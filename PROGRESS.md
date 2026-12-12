@@ -13,3 +13,5 @@ Windows packaging follows 54c8060. That import checkpoint passed [Windows CI](ht
 2026-12-12. Installer job passed for d881469. Matched SHA-256 after download, verified fresh clone and manual launch, then added sample isolation test and retained screenshots. [Build record](evidence/0.1.0.md). Branch remains unmerged. Next step is in HANDOFF.md.
 
 2026-12-12. Push verification for 163014d passed but [the PR run](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49031587988) observed zero devices before the sample loaded. The follow-up waits for the rendered sample, edit count and project URL. Both hosted checks must pass on the correction. No release or application change.
+
+2026-12-12. Recorded the owner’s 0.1.0 testing feedback as [the next development prompt](NEXT_PROMPT.md), NEXT-01 through NEXT-06. Setup, shortcuts, removal, icons, calibration and the Calculations dashboard are pending implementation. No application, installer, schema or master specification change in this documentation checkpoint.
