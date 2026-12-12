@@ -1,3 +1,5 @@
 # Release control
 
 0.1.0 is an internal development version independent of the source draft and schema. No public artifacts, production tags or updates. Require protected review, passing CI, audited dependency inventory and licenses, signed immutable artifacts, verified hashes and approved resources. Verify exact clean installation, populated baseline upgrade, rollback, interrupted update, data preservation and offline use. Verify server and PWA cache transitions separately. Retain the prior compatible binary and tested database backup as a pair. Require independent engineering and security review and explicit owner approval.
+
+Windows development pipeline uses windows/studio.iss, a bundled Node runtime, local user data and a .NET Framework launcher. CI calls windows/verify-installer.ps1 only on a disposable hosted runner. Check SHA256 and logs on the exact job. A repeated installation of the same binary is a preservation check. A real prior-version upgrade and rollback remain mandatory. No signing key, update feed, release tag or production authorization is configured.

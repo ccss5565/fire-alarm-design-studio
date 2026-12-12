@@ -33,3 +33,17 @@ jobs:
           name: dependencies
           path: inventory.json
           retention-days: 7
+
+      - name: Bundle local runtime and test storage
+        run: node scripts/package.mjs
+      - name: Install, reopen, reinstall and uninstall development build
+        shell: pwsh
+        run: ./windows/verify-installer.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-internal-windows-x64
+          path: |
+            artifacts/*.exe
+            artifacts/*.exe.sha256
+          if-no-files-found: error
+          retention-days: 7

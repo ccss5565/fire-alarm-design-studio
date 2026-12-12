@@ -7,3 +7,5 @@ Before release also test clean install, populated upgrade, rollback, uninterrupt
 npm run verify now includes TypeScript, the Node suite, Vite and real Edge tests against isolated temporary databases. Screenshots go to artifacts/. Set STUDIO_BROWSER=chrome to exercise Chrome separately. Edge mobile viewport is not physical-device testing. Offline shell test uses browser network emulation. No release gate is satisfied by that alone.
 
 tests/import.spec.ts uses browser-generated PNG and two-page PDF input, synthetic linework and malformed image data. It checks rendering, independent scales, reopening and byte-preserving backup. It does not establish drawing fidelity on real plans.
+
+node scripts/package.mjs builds and exercises the packaged backend from a completed client build. tests/package.mjs checks the service with a temporary profile and an ephemeral loopback port. CI repeats against the installed files and verifies retention through reinstall and removal. This does not exercise the launcher UI or prove real upgrade safety.

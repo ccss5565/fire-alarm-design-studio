@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** — M2 original-backed image, PDF and partial DXF import (FAS-034–037, 114).
+**Current** — Windows runtime bundle and isolated installer verification (FAS-018, 099, 224, 238).
 
-**Next** — M1 Windows packaging, runtime checks and installer evidence. Keep shared server deployment gated on identity.
+**Next** — Verify installer job and launch lifecycle. Implement authenticated private server boundaries, exclusive edit leases and restoration tests.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

@@ -12,7 +12,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-013 | [Human oversight. AI-generated changes affecting devices, wiring, equipment, or compli…](MASTER_PROMPT.md#L13) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
 | FAS-014 | [Accuracy over promises. Zero bugs cannot be guaranteed; enforce stringent verificatio…](MASTER_PROMPT.md#L14) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
 | FAS-015 | [No silent changes. Preserve source plans, manufacturer-data versions, adopted code pr…](MASTER_PROMPT.md#L15) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
-| FAS-018 | [Deliver a shared web/PWA interface and a native-feeling, fast standalone Windows appl…](MASTER_PROMPT.md#L18) | 1. | Not started | See TASKS.md | Pending |
+| FAS-018 | [Deliver a shared web/PWA interface and a native-feeling, fast standalone Windows appl…](MASTER_PROMPT.md#L18) | 1. | In progress | windows/ and scripts/package.mjs | tests/package.mjs |
 | FAS-019 | [Evaluate React/TypeScript for the shared interface, .NET for the engineering engine a…](MASTER_PROMPT.md#L19) | 1. | Not started | See TASKS.md | Pending |
 | FAS-020 | [Modular boundaries: shared web/PWA UI; deployment adapters; backend API; project/vers…](MASTER_PROMPT.md#L20) | 1. | Not started | See TASKS.md | Pending |
 | FAS-021 | [Use versioned schemas, migrations, dependency injection, auditable interfaces, struct…](MASTER_PROMPT.md#L21) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
@@ -71,7 +71,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-096 | [Use Git and a private GitHub repository controlled by the independent project owner. …](MASTER_PROMPT.md#L96) | 10B. | In progress | Private development branch | 0268412 |
 | FAS-097 | [Use semantic application versioning MAJOR.MINOR.PATCH, beginning at 0.1.0; keep appli…](MASTER_PROMPT.md#L97) | 10B. | Not started | See TASKS.md | Pending |
 | FAS-098 | [Protect main with required CI checks and review before merging; use feature branches …](MASTER_PROMPT.md#L98) | 10B. | Blocked | PR workflow and local hook | GitHub 403 on private protection and rulesets |
-| FAS-099 | [Maintain CHANGELOG.md, release notes, architecture decision records, migration histor…](MASTER_PROMPT.md#L99) | 10B. | Not started | See TASKS.md | Pending |
+| FAS-099 | [Maintain CHANGELOG.md, release notes, architecture decision records, migration histor…](MASTER_PROMPT.md#L99) | 10B. | In progress | windows/ and scripts/package.mjs | tests/package.mjs |
 | FAS-100 | [Provide configurable automatic update checks and a manual Check for Updates action. R…](MASTER_PROMPT.md#L100) | 10B. | Not started | See TASKS.md | Pending |
 | FAS-101 | [Back up project data before migrations; test upgrade and recovery paths. Support roll…](MASTER_PROMPT.md#L101) | 10B. | Not started | See TASKS.md | Pending |
 | FAS-102 | [Exclude API keys, passwords, customer drawings, project databases, proprietary licens…](MASTER_PROMPT.md#L102) | 10B. | Not started | See TASKS.md | Pending |
@@ -157,7 +157,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-217 | [A user can install the app on Windows, create a project, import/calibrate plans, choo…](MASTER_PROMPT.md#L217) | DEFINITION | Not started | See TASKS.md | Pending |
 | FAS-219 | [START NOW: Inspect the available development environment, select and justify the stac…](MASTER_PROMPT.md#L219) | DEFINITION | Not started | See TASKS.md | Pending |
 | FAS-223 | [Build one responsive web interface, installable as a Progressive Web App where suppor…](MASTER_PROMPT.md#L223) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
-| FAS-224 | [Standalone mode: Windows installer bundles the web interface, local engineering backe…](MASTER_PROMPT.md#L224) | 24. | Not started | See TASKS.md | Pending |
+| FAS-224 | [Standalone mode: Windows installer bundles the web interface, local engineering backe…](MASTER_PROMPT.md#L224) | 24. | In progress | windows/ and scripts/package.mjs | tests/package.mjs |
 | FAS-225 | [Server mode: deliver a documented self-hosted deployment for an authorized organizati…](MASTER_PROMPT.md#L225) | 24. | Not started | See TASKS.md | Pending |
 | FAS-226 | [Share engineering logic, versioned API contracts, project schema, validation, interfa…](MASTER_PROMPT.md#L226) | 24. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-227 | [Cache application assets safely; clearly distinguish offline cached viewing from engi…](MASTER_PROMPT.md#L227) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
@@ -169,7 +169,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-235 | [Every proposed release, including patches, hotfixes, installer changes and data/schem…](MASTER_PROMPT.md#L235) | 25. | Not started | See TASKS.md | Pending |
 | FAS-236 | [Before release, test backups and verified restoration, schema migrations, existing pr…](MASTER_PROMPT.md#L236) | 25. | Not started | See TASKS.md | Pending |
 | FAS-237 | [Require verified pre-upgrade backups and safe rollback or restoration of the previous…](MASTER_PROMPT.md#L237) | 25. | Not started | See TASKS.md | Pending |
-| FAS-238 | [Automate upgrade regression tests in CI using Windows environments with actual prior …](MASTER_PROMPT.md#L238) | 25. | Not started | See TASKS.md | Pending |
+| FAS-238 | [Automate upgrade regression tests in CI using Windows environments with actual prior …](MASTER_PROMPT.md#L238) | 25. | In progress | windows/ and scripts/package.mjs | tests/package.mjs |
 | FAS-239 | [Release-blocking gate: no user-facing update may be published or offered through the …](MASTER_PROMPT.md#L239) | 25. | Not started | See TASKS.md | Pending |
 | FAS-242 | [Deliver a guided Windows bootstrapper that checks OS compatibility, architecture, sto…](MASTER_PROMPT.md#L242) | 26. | Not started | See TASKS.md | Pending |
 | FAS-243 | [At installation, check the authorized GitHub Releases distribution endpoint for the l…](MASTER_PROMPT.md#L243) | 26. | Not started | See TASKS.md | Pending |

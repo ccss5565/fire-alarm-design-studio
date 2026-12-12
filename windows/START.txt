@@ -1,0 +1,12 @@
+Fire Alarm Design Studio 0.1.0
+Unsigned pre-production Windows x64 development build
+For synthetic data only. No engineering approval or submission use.
+
+Open Studio.exe. Your default browser opens the local workspace.
+Keep the service window open while editing. Wait for Saved, then use Stop and close.
+If a second copy is open, stop it before restarting. Use modern Edge or Chrome.
+
+Each Windows profile has its own data folder in %LOCALAPPDATA%\Fire Alarm Design Studio Dev\Data.
+Export .fads backups before experimenting. Reopen a backup to create a separate copy.
+This build has no user accounts, encryption at rest, verified rules or automatic updates.
+Uninstalling the development program leaves data in the profile.

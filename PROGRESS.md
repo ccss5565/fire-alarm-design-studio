@@ -7,3 +7,5 @@ Setup checkpoint 095c94c passed [Windows verification](https://github.com/ccss55
 Browser checkpoint after b66796d. Added src, public, Vite, shell cache and Playwright tests. Fixed a visible backup picker and narrow-screen palette discovered during screenshot review. Edge workflow, backup reimport, SVG warning and disconnected shell checks passed. No installation or engineering claims.
 
 M2 import increment follows aebbf75, which passed Windows CI. Added importPlan.ts, dxf.worker.ts, editor flow and import tests. Chrome passed npm run verify (8 Node and 4 browser tests). Edge passed the focused import test.
+
+Windows packaging follows 54c8060. That import checkpoint passed [Windows CI](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49030773935). Corrected a Windows compiler input path. Locally compiled Studio.exe and verified the bundled backend, asset response, data persistence and clean shutdown. Installer CI pending.

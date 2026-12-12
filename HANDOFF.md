@@ -9,3 +9,5 @@ M1 API checkpoint follows 095c94c. Schema 1 initializes only new databases. Resu
 Browser checkpoint on b66796d. Use npm run verify. Resume with original-backed plan import in the editor, then local packaging. No schema migration.
 
 M2 import follows aebbf75. Schema remains 1. Next package and exercise the local Windows runtime and installer workflow. See limitations in README.
+
+Packaging checkpoint follows 54c8060. Inspect the latest Windows verification job including compiler and installer steps. Preserve the first successful installer hash as development evidence. No upgrade or release authorized.

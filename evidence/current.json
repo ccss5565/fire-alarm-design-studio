@@ -1,6 +1,6 @@
 {
-  "checkpoint": "aebbf759c2acf11d99a9e842eb2b38ff6da11218",
-  "tests": "2026-12-12T21:50:44.3295244Z · Chrome npm run verify. 8 Node and 4 browser tests passed. 0 failed, 0 skipped. Focused Edge import passed. Installer and engineering suites not run.",
+  "checkpoint": "54c80606335f02825941e2d8e67ac975e39649e8",
+  "tests": "2026-12-12T21:53:11.6378923Z · 8 Node and 4 Edge checks passed on import checkpoint. Packaged runtime test passed locally. 0 failed, 0 skipped. Hosted installer, actual upgrade, engineering and security review pending.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
@@ -12,6 +12,11 @@
       "In progress",
       "src/Editor.tsx, main.tsx, Sheet.tsx",
       "tests/workspace.spec.ts"
+    ],
+    "18": [
+      "In progress",
+      "windows/ and scripts/package.mjs",
+      "tests/package.mjs"
     ],
     "21": [
       "In progress",
@@ -93,6 +98,11 @@
       "PR workflow and local hook",
       "GitHub 403 on private protection and rulesets"
     ],
+    "99": [
+      "In progress",
+      "windows/ and scripts/package.mjs",
+      "tests/package.mjs"
+    ],
     "113": [
       "In progress",
       "shared/design.ts and server",
@@ -113,6 +123,11 @@
       "src/Editor.tsx, main.tsx, Sheet.tsx",
       "tests/workspace.spec.ts"
     ],
+    "224": [
+      "In progress",
+      "windows/ and scripts/package.mjs",
+      "tests/package.mjs"
+    ],
     "226": [
       "In progress",
       "shared/design.ts and server",
@@ -127,6 +142,11 @@
       "In progress",
       "src/Editor.tsx, main.tsx, Sheet.tsx",
       "tests/workspace.spec.ts"
+    ],
+    "238": [
+      "In progress",
+      "windows/ and scripts/package.mjs",
+      "tests/package.mjs"
     ],
     "319": [
       "In progress",
