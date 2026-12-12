@@ -14,6 +14,7 @@
 - **NEXT-06** — Added Calculations in both modes. Manual battery, supply, auxiliary, SLC and NAC estimates update from the current drawing. Missing values, limits and the expansion policy remain visible. Apply saves inputs with the project. No engineering approval is implied.
 - **Calculation checks** — Fixed rounding near thresholds by using decimal arithmetic. The isolated browser tests confirmed mode consistency, saved inputs, undo, circuit assignment, overload warnings and invalidation after clearing a scale. The calibration build at 6755548 passed both Windows jobs.
 - **Maintenance** — Test the current changelog heading against both package files, the launcher and setup notes. Added Windows checks for default shortcut scope, target, icon location and removal.
+- **Pause at e90fc18** — Local verification passed 21 Node tests, nine browser scenarios in each of Edge and Chrome, packaging and 16 retention combinations. The final hosted installer checks were running. See [resume instructions](HANDOFF.md).
 - **Pending** — Independent engineering review, visual Windows checks and remaining release gates in KNOWN_ISSUES.md.
 
 ## 0.1.0 · Unreleased development

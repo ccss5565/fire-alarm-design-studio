@@ -1,6 +1,6 @@
 # Build order and dependencies
 
-**Current** — 0.1.1 Known Issues patch, NEXT-01 through NEXT-06 have initial implementations. Verify the final installer and retain open validation items in KNOWN_ISSUES.md. Record each increment in CHANGELOG.md.
+**Current** — 0.1.1 Known Issues patch, NEXT-01 through NEXT-06 have initial implementations. Resume at HANDOFF.md to verify the final installer and retain open validation items in KNOWN_ISSUES.md. Record each increment in CHANGELOG.md.
 
 **Next** — M1 exclusive editor lease and read-only second client (FAS-022, 226). Keep revision conflict protection. Then address identity, server boundaries and restoration.
 

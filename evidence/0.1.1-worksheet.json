@@ -1,0 +1,262 @@
+{
+  "checkpoint": "e90fc18706c250e5d64ab256f8e171737ab06a1d",
+  "tests": "2026-12-12T23:00:12.3544131Z · 21 Node checks and nine browser scenarios passed in both Edge and Chrome. Packaging and all 16 retention cases passed locally. Final installer jobs still running at pause. See HANDOFF.md.",
+  "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
+  "progress": {
+    "10": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "11": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "18": [
+      "In progress",
+      "windows, server/profile.ts and scripts/package.mjs",
+      "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
+    ],
+    "21": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "22": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "23": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "26": [
+      "Verified",
+      "src/main.tsx",
+      "tests/workspace.spec.ts and evidence/0.1.0.md"
+    ],
+    "27": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "28": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "29": [
+      "In progress",
+      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
+    ],
+    "30": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "31": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "34": [
+      "In progress",
+      "src/Calibration.tsx, src/importPlan.ts and shared/scales.ts",
+      "tests/scales.test.mjs and tests/import.spec.ts"
+    ],
+    "35": [
+      "In progress",
+      "src/Calibration.tsx, src/importPlan.ts and shared/scales.ts",
+      "tests/scales.test.mjs and tests/import.spec.ts"
+    ],
+    "36": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "42": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "57": [
+      "In progress",
+      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
+    ],
+    "70": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "96": [
+      "Verified",
+      "Private repository and branch",
+      "evidence/0.1.0.md"
+    ],
+    "97": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "98": [
+      "Blocked",
+      "PR workflow and local hook",
+      "GitHub 403 on private protection and rulesets"
+    ],
+    "99": [
+      "In progress",
+      "AGENTS.md, RELEASE.md, CHANGELOG.md, .github/workflows",
+      "tests/repository.test.mjs"
+    ],
+    "102": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "113": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "114": [
+      "In progress",
+      "src/Calibration.tsx, src/importPlan.ts and shared/scales.ts",
+      "tests/scales.test.mjs and tests/import.spec.ts"
+    ],
+    "192": [
+      "In progress",
+      "Root records",
+      "See HANDOFF.md"
+    ],
+    "193": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "196": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "198": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "203": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "204": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "207": [
+      "Verified",
+      "src/sample.ts",
+      "tests/workspace.spec.ts"
+    ],
+    "209": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "223": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "224": [
+      "In progress",
+      "windows, server/profile.ts and scripts/package.mjs",
+      "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
+    ],
+    "226": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "227": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "228": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "238": [
+      "In progress",
+      "windows, server/profile.ts and scripts/package.mjs",
+      "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
+    ],
+    "242": [
+      "In progress",
+      "windows, server/profile.ts and scripts/package.mjs",
+      "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
+    ],
+    "257": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "263": [
+      "In progress",
+      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
+    ],
+    "310": [
+      "Verified",
+      "package.json and MASTER_PROMPT.md",
+      "evidence/0.1.0.md"
+    ],
+    "311": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "313": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "319": [
+      "In progress",
+      "Continuity records",
+      "See AGENTS.md"
+    ],
+    "322": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "325": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "328": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "334": [
+      "In progress",
+      "scripts/status.mjs",
+      "tests/repository.test.mjs"
+    ],
+    "337": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ]
+  }
+}

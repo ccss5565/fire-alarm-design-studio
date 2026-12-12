@@ -1,13 +1,17 @@
-# Recovery point · 0.1.1 pre-production
+# Resume here · 0.1.1 · December 12, 2026
 
-Use dev/0.1.0-incomplete. Base main 43e7827. Specification 0268412. Hosted Windows checkpoint 06f65d8 passed both jobs including profile migration via a tested SQLite backup. Current application 0.1.1, spec 0.1.0, SQLite schema 1. No catalog or rule editions are active.
+Owner paused to conserve credits. Resume on **dev/0.1.0-incomplete**, [draft PR #1](https://github.com/ccss5565/fire-alarm-design-studio/pull/1). Last application commit **e90fc18706c250e5d64ab256f8e171737ab06a1d**. Application 0.1.1, original specification 0.1.0, SQLite schema 1. Keep this batch at 0.1.1. Each new Known Issues batch increments PATCH once. **Always update CHANGELOG.md with every meaningful change**, for all development work.
 
-Read AGENTS.md and the listed baseline records. Compare the private remote tip with the local checkout, preserve surviving edits, then run npm ci --ignore-scripts and npm run verify. See [baseline evidence](evidence/0.1.0.md). If offline preserve local commits and compare remote hashes when reconnected. If interrupted, reconcile actual code, branch and tests before trusting STATUS.md. The isolated clone passed. A fresh independent operator and interruption drill remain outstanding.
+## First action on return
 
-Next implement an exclusive local project editing lease with read-only second open, disconnect recovery, expiry, guarded saves and competing-client tests. Preserve the current revision conflict check. Add private server identity boundaries before any network deployment. Never expose the development API. Do not merge until private branch protection, review and checks are resolved. Keep the installer for the exact baseline. No release has been approved.
+1. Check the [Windows push job](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49037430058) and [PR job](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49037433787) for e90fc18. Both were running at the pause. Inspect any failures, especially the new default shortcut target, icon and removal checks. Keep fixes at 0.1.1.
+2. After both pass, download the push job's unsigned-internal-windows-x64 artifact into artifacts/Windows-0.1.1. Verify Studio-0.1.1-unsigned-dev-x64.exe against its SHA-256 file and the job log. Record the exact build evidence and give the owner a local link. Do not install on the owner's machine. The original 0.1.0 installer is preserved under artifacts/Windows-0.1.0. The CI baseline from run 49031028276 has limited retention.
+3. Update the draft PR description, CHANGELOG.md and the status records. Keep the PR in draft. No merge, release or production use. Remaining visual checks and engineering limits are in KNOWN_ISSUES.md and ENGINEERING.md. Then resume TASKS.md with the exclusive editor lease and a read-only second client.
 
-The first PR run at 163014d exposed an asynchronous test race. Fetch the latest remote checkpoint and check both Windows jobs before editing. The fix changes test synchronization only. Baseline installer and schema are unchanged.
+## Work saved
 
-## 0.1.1 patch in progress
+All six feedback items have initial implementations. Setup has two scopes, two shortcut choices, embedded icons, selective retention and verified profile migration. Calibration uses PDF text or offline OCR, editable inches and separate details. Calculations is in both toolbars and uses manually entered data. Estimates require professional review.
 
-The current work follows the six items in KNOWN_ISSUES.md. Calibration includes local text recognition and separate detail scales. The offline Calculations dashboard keeps manual worksheet inputs on the project, devices and routes. Inspect ENGINEERING.md for boundaries. Verify the latest installer, then resume the TASKS.md queue. Keep pre-upgrade originals for older versions. Keep version 0.1.1 across the batch. Always update the changelog. No production authorization.
+At e90fc18 the local checks passed 21 Node tests, nine scenarios in both Edge and Chrome, runtime packaging and 16 synthetic retention combinations. The prior calibration build 6755548 passed both hosted jobs including a populated upgrade. The final installer is still unverified at this checkpoint.
+
+Read AGENTS.md before resuming. Compare local and remote state and preserve edits. GitHub denied private server protection and rulesets. Main remains unchanged. Use only synthetic fixtures.
