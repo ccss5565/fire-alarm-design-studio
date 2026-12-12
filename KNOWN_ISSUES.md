@@ -7,3 +7,63 @@
 Plan import is bounded and partial. No revision alignment or architectural recognition. DXF omits unsupported entities. PDF rendering is rasterized. Automatic placement, circuit connectivity, engineering calculations and professional drawing sets remain open.
 
 The local store uses stale revision rejection. It lacks an exclusive editor lease. Users on the same Windows account can access the local application while it runs. Use only synthetic projects. The installer exercised the same version twice. A real upgrade, offline machine test and independent validation remain outstanding.
+
+## 0.1.0 testing feedback · December 12, 2026
+
+All six items are open. The first three entries describe problems encountered during testing. The remaining entries describe missing capabilities. The order below groups similar issues. The NEXT IDs stay fixed for follow-up work and test evidence.
+
+### Reported problems
+
+#### NEXT-01 · Windows installation location and permissions
+
+**Observed** — The destination was unclear. Choosing `C:\Program Files\Fire Alarm Design Studio` in the per-user installer produced “Error 5: Access is denied.” The 0.1.0 default is under the user's local Programs folder. The installer starting beside its own executable has not been confirmed.
+
+**Current workaround** — Keep the suggested per-user destination for the unsigned 0.1.0 build.
+
+**Expected behavior** — Offer **All users** and **Just me**. Default an all-users installation to the Windows Program Files folder under `Fire Alarm Design Studio` and request elevation when needed. Use `%LOCALAPPDATA%\Programs\Fire Alarm Design Studio` for a per-user installation. Offer that option if elevation is unavailable or declined. Allow a custom destination. Check permissions and disk space before writing. Verify that launching from Downloads, Desktop or a USB drive does not change the default.
+
+Keep each user's settings, database and working data under `%LOCALAPPDATA%\Fire Alarm Design Studio`. Detect previous installs, including the 0.1.0 development data under `%LOCALAPPDATA%\Fire Alarm Design Studio Dev\Data`. Verify a backup and recovery path before migration. Preserve projects, revisions, preferences and custom locations without silently merging profiles.
+
+#### NEXT-02 · Confusing Start Menu folder and shortcut selection
+
+**Observed** — Setup displays an unexplained `(Default)` Start Menu folder. The current build creates a Start menu entry automatically and offers a separate desktop option.
+
+**Expected behavior** — Replace that screen with **Create shortcuts**. Offer independent **Start menu** and **Desktop** checkboxes, both selected initially. Show **Fire Alarm Design Studio** as the name. Verify all four combinations, the correct user scope, and no duplicates or lost choices on upgrade.
+
+#### NEXT-04 · Missing Windows icon
+
+**Observed** — The Start menu shortcut lacked the product icon. Check the other surfaces individually.
+
+**Expected behavior** — Use the existing red-and-white flame in `public/mark.svg` to create a multi-resolution Windows ICO and appropriate web icons. Verify the launcher executable and window, Start menu, desktop, taskbar and pinned shortcut, Installed Apps, installer, uninstaller, browser tab and installed PWA. Check common display scaling settings, restart, upgrade and reinstall.
+
+### Missing capabilities
+
+#### NEXT-03 · Uninstall with selective data retention
+
+**Current behavior** — The 0.1.0 uninstaller leaves the profile data in place. It does not offer retention choices.
+
+**Expected behavior** — Ask **What would you like to keep?** Offer four independent choices, initially selected, for settings and preferences, saved projects and drawings, downloaded catalogs and references, and backups. Show what will be removed and where. Require explicit confirmation before permanently removing user data.
+
+Stop the application's own processes safely. Remove the program, shortcuts, app-specific registrations, caches and any services owned by this installation. If the user chooses full removal, remove the remaining app-owned data within the selected scope. Protect external originals, unrelated files, shared browser profiles and other users' data. Report anything that could not be removed. Test selective retention, full removal, clean reinstall, restoration of retained data and an actual upgrade from a populated 0.1.0 installation.
+
+#### NEXT-05 · PDF scale detection and inch-based calibration
+
+**Current behavior** — Calibration requires two manually selected points and an entry in decimal feet.
+
+**Expected behavior** — Check each page and detail for scale bars, dimensions, title blocks and scale text, including scanned pages where possible. Highlight the evidence, confidence and conflicts. Ask the user to confirm any suggested scale. Support different scales on one page and across pages. Do not automatically apply a scale to a resized drawing.
+
+If the scale is missing or unreliable, ask **Would you like to calibrate the drawing using an exterior door opening?** Offer a door opening, another known dimension or skipping for now. Let the user mark both endpoints. Suggest **38.28 inches** (3.19 decimal feet) as an editable user preference. Door widths vary. Never treat the suggested value as a verified dimension or a universal standard.
+
+Default calibration to inches, accept fractions such as `36 1/2`, remember the preferred reference width, and allow recalibration. Track the reference and its verification state. Keep dependent results unresolved without a confirmed scale and invalidate stale results immediately. Test conflicting, mixed and missing scales, scans, coincident points, fractional input and reopening older projects without changing physical dimensions.
+
+#### NEXT-06 · Calculations dashboard and battery sizing
+
+**Current behavior** — The editor has no battery calculations or Calculations dashboard. The review list reports missing evidence.
+
+**Expected behavior** — Add a visible **Calculations** toolbar button in both modes. Start with battery sizing and standby and alarm current. Include NAC voltage drop and loading, SLC capacity and address use, auxiliary power, power supply sizing, conductor selection, estimated wire length, expansion reserve, warnings and failures. Distinguish plan length from installed wire estimates.
+
+Simple mode should show results, remaining capacity, issues and next actions. Advanced mode should also show inputs, units, intermediate values, formulas, device and circuit contributions, assumptions, limits and source revisions. Use a shared deterministic offline engine, tie results to project revisions, mark stale results immediately and recalculate after edits.
+
+Keep the 10% expansion reserve in [section 28 of the master prompt](MASTER_PROMPT.md#L263) distinct from code, listing and manufacturer requirements. Verify authoritative inputs and applicable rules. Do not infer loads, topology, required durations or compatibility from generic symbols. Identify missing inputs with links to the affected items. Return **Insufficient Information** or **Requires Professional Review** when evidence is missing. Never show unimplemented checks as passing.
+
+Verify battery sizing, overloads, voltage-drop boundaries, reserve rounding, missing and conflicting inputs, recalculation and mode consistency against independently derived expected results. Retain professional review and submission gates.
