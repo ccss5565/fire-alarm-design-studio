@@ -11,3 +11,5 @@ tests/import.spec.ts uses browser-generated PNG and two-page PDF input, syntheti
 node scripts/package.mjs builds and exercises the packaged backend from a completed client build. tests/package.mjs checks the service with a temporary profile and an ephemeral loopback port. CI repeats against the installed files and verifies retention through reinstall and removal. This does not exercise the launcher UI or prove real upgrade safety.
 
 See the [first Windows baseline](evidence/0.1.0.md) for hashes, evidence and scope. The added Recent projects scenario verifies that the existing-system sample can be reopened without changing the source example.
+
+When opening a sample or a recent project, wait for editor content before reading device counts. The URL changes after the storage request resolves. Keep the initial nonempty assertion and assert the saved count after reopening.
