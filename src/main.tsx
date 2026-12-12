@@ -154,7 +154,14 @@ function App() {
         </button>
       </header>
       {snapshot ? (
-        <Editor key={snapshot.project.id} snapshot={snapshot} advanced={advanced} dirty={setDirty} />
+        <Editor
+          door={prefs.door}
+          setDoor={(door) => void updatePrefs({ ...prefs, door })}
+          key={snapshot.project.id}
+          snapshot={snapshot}
+          advanced={advanced}
+          dirty={setDirty}
+        />
       ) : (
         <main className="home">
           <div className="title">
@@ -344,7 +351,7 @@ function App() {
           <h3>Drawing basics</h3>
           <p>
             Open a sample or create a project. Import a plan, then choose Calibrate and click the two
-            ends of a known dimension. Enter its distance in feet.
+            ends of a known dimension. Enter its distance in inches.
           </p>
           <p>
             Pick a symbol to place it. Select an item to move, label, lock or delete it. Choose Draw

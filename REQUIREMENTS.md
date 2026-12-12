@@ -12,7 +12,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-013 | [Human oversight. AI-generated changes affecting devices, wiring, equipment, or compli…](MASTER_PROMPT.md#L13) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
 | FAS-014 | [Accuracy over promises. Zero bugs cannot be guaranteed; enforce stringent verificatio…](MASTER_PROMPT.md#L14) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
 | FAS-015 | [No silent changes. Preserve source plans, manufacturer-data versions, adopted code pr…](MASTER_PROMPT.md#L15) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
-| FAS-018 | [Deliver a shared web/PWA interface and a native-feeling, fast standalone Windows appl…](MASTER_PROMPT.md#L18) | 1. | In progress | windows and scripts/package.mjs | evidence/0.1.0.md |
+| FAS-018 | [Deliver a shared web/PWA interface and a native-feeling, fast standalone Windows appl…](MASTER_PROMPT.md#L18) | 1. | In progress | windows, server/profile.ts and scripts/package.mjs | windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs |
 | FAS-019 | [Evaluate React/TypeScript for the shared interface, .NET for the engineering engine a…](MASTER_PROMPT.md#L19) | 1. | Not started | See TASKS.md | Pending |
 | FAS-020 | [Modular boundaries: shared web/PWA UI; deployment adapters; backend API; project/vers…](MASTER_PROMPT.md#L20) | 1. | Not started | See TASKS.md | Pending |
 | FAS-021 | [Use versioned schemas, migrations, dependency injection, auditable interfaces, struct…](MASTER_PROMPT.md#L21) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
@@ -24,8 +24,8 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-029 | [Simple mode defaults to essential controls and guided explanations. Advanced mode exp…](MASTER_PROMPT.md#L29) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-030 | [Avoid modal overload, jargon and repetitive confirmations. Require confirmations wher…](MASTER_PROMPT.md#L30) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-031 | [Provide tutorials, in-app help, sample projects, and practical documentation. Make ro…](MASTER_PROMPT.md#L31) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
-| FAS-034 | [Import multi-page vector PDFs, scanned/raster PDFs, DXF, and common image formats. Pr…](MASTER_PROMPT.md#L34) | 3. | In progress | src/importPlan.ts and dxf.worker.ts | tests/import.spec.ts |
-| FAS-035 | [Detect/assist identification of floors, rooms, walls, doors, corridors, stairs, eleva…](MASTER_PROMPT.md#L35) | 3. | In progress | shared/design.ts and server | tests/projects.test.mjs |
+| FAS-034 | [Import multi-page vector PDFs, scanned/raster PDFs, DXF, and common image formats. Pr…](MASTER_PROMPT.md#L34) | 3. | In progress | src/Calibration.tsx, src/importPlan.ts and shared/scales.ts | tests/scales.test.mjs and tests/import.spec.ts |
+| FAS-035 | [Detect/assist identification of floors, rooms, walls, doors, corridors, stairs, eleva…](MASTER_PROMPT.md#L35) | 3. | In progress | src/Calibration.tsx, src/importPlan.ts and shared/scales.ts | tests/scales.test.mjs and tests/import.spec.ts |
 | FAS-036 | [Allow manual tracing and correction of geometry, rooms, boundaries, restricted pathwa…](MASTER_PROMPT.md#L36) | 3. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-037 | [On revised-plan upload ask: Compare Drawings / Add Without Comparing / Cancel Upload.…](MASTER_PROMPT.md#L37) | 3. | Not started | See TASKS.md | Pending |
 | FAS-040 | [Project-specific immutable, versioned code profile with jurisdiction, adopted edition…](MASTER_PROMPT.md#L40) | 4. | Not started | See TASKS.md | Pending |
@@ -82,7 +82,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-109 | [Security: least privilege, encrypted sensitive data where appropriate, secure local c…](MASTER_PROMPT.md#L109) | 11. | Not started | See TASKS.md | Pending |
 | FAS-110 | [Performance: responsive pan/zoom on large PDFs, cancellable background analysis, clea…](MASTER_PROMPT.md#L110) | 11. | Not started | See TASKS.md | Pending |
 | FAS-113 | [Create private GitHub repository (or local Git pending authorization), branch protect…](MASTER_PROMPT.md#L113) | 12. | In progress | shared/design.ts and server | tests/projects.test.mjs |
-| FAS-114 | [Implement real PDF/DXF/image import, calibration, multi-floor geometry and editable d…](MASTER_PROMPT.md#L114) | 12. | In progress | src/Editor.tsx and importPlan.ts | tests/import.spec.ts |
+| FAS-114 | [Implement real PDF/DXF/image import, calibration, multi-floor geometry and editable d…](MASTER_PROMPT.md#L114) | 12. | In progress | src/Calibration.tsx, src/importPlan.ts and shared/scales.ts | tests/scales.test.mjs and tests/import.spec.ts |
 | FAS-115 | [Implement catalog/provenance, deterministic electrical engine, rules infrastructure, …](MASTER_PROMPT.md#L115) | 12. | Not started | See TASKS.md | Pending |
 | FAS-116 | [Implement device placement, AI-assisted routing, manual editing/locking, automatic re…](MASTER_PROMPT.md#L116) | 12. | Not started | See TASKS.md | Pending |
 | FAS-117 | [Implement existing-system survey and pathway reuse; architectural revision comparison…](MASTER_PROMPT.md#L117) | 12. | Not started | See TASKS.md | Pending |
@@ -157,7 +157,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-217 | [A user can install the app on Windows, create a project, import/calibrate plans, choo…](MASTER_PROMPT.md#L217) | DEFINITION | Not started | See TASKS.md | Pending |
 | FAS-219 | [START NOW: Inspect the available development environment, select and justify the stac…](MASTER_PROMPT.md#L219) | DEFINITION | Not started | See TASKS.md | Pending |
 | FAS-223 | [Build one responsive web interface, installable as a Progressive Web App where suppor…](MASTER_PROMPT.md#L223) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
-| FAS-224 | [Standalone mode: Windows installer bundles the web interface, local engineering backe…](MASTER_PROMPT.md#L224) | 24. | In progress | windows and scripts/package.mjs | evidence/0.1.0.md |
+| FAS-224 | [Standalone mode: Windows installer bundles the web interface, local engineering backe…](MASTER_PROMPT.md#L224) | 24. | In progress | windows, server/profile.ts and scripts/package.mjs | windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs |
 | FAS-225 | [Server mode: deliver a documented self-hosted deployment for an authorized organizati…](MASTER_PROMPT.md#L225) | 24. | Not started | See TASKS.md | Pending |
 | FAS-226 | [Share engineering logic, versioned API contracts, project schema, validation, interfa…](MASTER_PROMPT.md#L226) | 24. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-227 | [Cache application assets safely; clearly distinguish offline cached viewing from engi…](MASTER_PROMPT.md#L227) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
@@ -169,9 +169,9 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-235 | [Every proposed release, including patches, hotfixes, installer changes and data/schem…](MASTER_PROMPT.md#L235) | 25. | Not started | See TASKS.md | Pending |
 | FAS-236 | [Before release, test backups and verified restoration, schema migrations, existing pr…](MASTER_PROMPT.md#L236) | 25. | Not started | See TASKS.md | Pending |
 | FAS-237 | [Require verified pre-upgrade backups and safe rollback or restoration of the previous…](MASTER_PROMPT.md#L237) | 25. | Not started | See TASKS.md | Pending |
-| FAS-238 | [Automate upgrade regression tests in CI using Windows environments with actual prior …](MASTER_PROMPT.md#L238) | 25. | In progress | windows and scripts/package.mjs | evidence/0.1.0.md |
+| FAS-238 | [Automate upgrade regression tests in CI using Windows environments with actual prior …](MASTER_PROMPT.md#L238) | 25. | In progress | windows, server/profile.ts and scripts/package.mjs | windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs |
 | FAS-239 | [Release-blocking gate: no user-facing update may be published or offered through the …](MASTER_PROMPT.md#L239) | 25. | Not started | See TASKS.md | Pending |
-| FAS-242 | [Deliver a guided Windows bootstrapper that checks OS compatibility, architecture, sto…](MASTER_PROMPT.md#L242) | 26. | Not started | See TASKS.md | Pending |
+| FAS-242 | [Deliver a guided Windows bootstrapper that checks OS compatibility, architecture, sto…](MASTER_PROMPT.md#L242) | 26. | In progress | windows, server/profile.ts and scripts/package.mjs | windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs |
 | FAS-243 | [At installation, check the authorized GitHub Releases distribution endpoint for the l…](MASTER_PROMPT.md#L243) | 26. | Not started | See TASKS.md | Pending |
 | FAS-244 | [Maintain a versioned required-resource manifest identifying each dependency, manufact…](MASTER_PROMPT.md#L244) | 26. | Not started | See TASKS.md | Pending |
 | FAS-245 | [Ship a complete offline installer/resource bundle containing all legally redistributa…](MASTER_PROMPT.md#L245) | 26. | Not started | See TASKS.md | Pending |

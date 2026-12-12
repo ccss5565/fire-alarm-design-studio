@@ -1,3 +1,4 @@
+import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
 import { importPlan, usePlan } from './importPlan.ts'
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import {
@@ -47,10 +48,16 @@ import { SymbolMark } from './Plan.tsx'
 import { Sheet, type Layers, type Tool } from './Sheet.tsx'
 import { Modal, download } from './ui.tsx'
 
-type Props = { snapshot: Snapshot; advanced: boolean; dirty: (value: boolean) => void }
+type Props = {
+  snapshot: Snapshot
+  advanced: boolean
+  dirty: (value: boolean) => void
+  door: string
+  setDoor: (value: string) => void
+}
 const initialLayers = { plan: true, devices: true, routes: true }
 const isRoute = (item: Device | Route): item is Route => 'points' in item
-export function Editor({ snapshot, advanced, dirty }: Props) {
+export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
   const store = useProject(snapshot, dirty)
   const { project: p, edit, rev } = store
   const [floorId, go] = useState(p.floors[0].id)
@@ -68,6 +75,30 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
   }, [])
   const [layers, setLayers] = useState<Layers>(initialLayers)
   const [value, input] = useState('')
+  const [zone, focusZone] = useState(-1)
+  const [reference, setRef] = useState<Reference>('dimension')
+  const prompted = useRef(new Set<string>())
+  function pickScale(i = -1) {
+    choose()
+    focusZone(i)
+    show('pickScale')
+  }
+  function applyScale(scale: Floor['scale']) {
+    if (zone < 0) change({ ...f, scale })
+    else change({ ...f, details: f.details?.map((d, i) => (i === zone ? { ...d, scale } : d)) })
+    choose()
+  }
+  useEffect(() => {
+    if (
+      f.source &&
+      !f.scale &&
+      p.sources.find((s) => s.id === f.source)?.type === 'pdf' &&
+      !prompted.current.has(f.id)
+    ) {
+      prompted.current.add(f.id)
+      pickScale()
+    }
+  }, [f.id])
   const item: Device | Route | undefined = [...f.devices, ...f.routes].find((i) => i.id === selected)
   const issues = findings(p)
   const source = p.sources.find((s) => s.id === f.source)
@@ -144,9 +175,24 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
         locked: false,
       }
       change({ ...f, devices: [...f.devices, device] })
-    } else if (tool === 'Scale' || painting) {
+    } else if (tool === 'Scale' || tool === 'Detail' || painting) {
       if (points.length && distance(at, points.at(-1)!) < 1) return
       mark([...points, at])
+      if (tool === 'Detail' && points.length) {
+        const a = points[0],
+          b = at
+        if (Math.abs(a.x - b.x) <= 1 || Math.abs(a.y - b.y) <= 1) {
+          mark([a])
+          return
+        }
+        const details = [...(f.details || []), { a, b, scale: null }]
+        if (details.length > 30) {
+          choose()
+          return
+        }
+        change({ ...f, details })
+        pickScale(details.length - 1)
+      }
       if (tool === 'Scale' && points.length) {
         input('')
         show('scale')
@@ -239,17 +285,23 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
     show('')
   }
   const instruction =
-    tool === 'Scale'
-      ? points.length
-        ? 'Select the other end of the known distance'
-        : 'Select the start of a known distance'
-      : painting
-        ? tool === 'Room'
-          ? 'Mark room corners'
-          : 'Mark each bend in the route'
-        : tool === 'Pan'
-          ? 'Drag to pan'
-          : 'Click to place a ' + (symbols[tool as Device['kind']] || '').toLowerCase()
+    tool === 'Detail'
+      ? 'Select opposite corners of the detail'
+      : tool === 'Scale' && reference === 'door'
+        ? points.length
+          ? 'Select the other side of the opening'
+          : 'Select one side of the exterior door'
+        : tool === 'Scale'
+          ? points.length
+            ? 'Select the other end of the known distance'
+            : 'Select the start of a known distance'
+          : painting
+            ? tool === 'Room'
+              ? 'Mark room corners'
+              : 'Mark each bend in the route'
+            : tool === 'Pan'
+              ? 'Drag to pan'
+              : 'Click to place a ' + (symbols[tool as Device['kind']] || '').toLowerCase()
   return (
     <main className="studio">
       <nav className="toolbar">
@@ -272,7 +324,15 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
           <Redo2 />
         </button>
         <i />
-        {clickTool('Scale', 'Calibrate', <Ruler />, true)}
+        <button
+          aria-label="Calibrate"
+          title="Calibrate"
+          className={tool === 'Scale' ? 'active' : ''}
+          onClick={() => pickScale()}
+        >
+          <Ruler />
+          <span>Calibrate</span>
+        </button>
         <button title="Layers" aria-label="Layers" onClick={() => show('layers')}>
           <LayerIcon />
           <span>Layers</span>
@@ -479,7 +539,7 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
                 <>
                   <p>
                     {item.kind === 'Room' ? 'Perimeter' : 'Plan length'}{' '}
-                    <b>{length === null ? 'Unscaled' : length.toFixed(1) + ' ft'}</b>
+                    <b>{length === null ? 'Scale needed' : length.toFixed(1) + ' ft'}</b>
                   </p>
                   <small>Drag a vertex to adjust. Plan geometry only.</small>
                 </>
@@ -517,7 +577,7 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
         <span>{f.routes.filter((r) => r.kind !== 'Room').length} routes</span>
         <span>
           <ScanLine />
-          {f.scale ? 'User scale' : 'Scale unset'}
+          {f.scale && f.scale.confirmed !== false ? 'User scale' : 'Scale unset'}
         </span>
         <div className="spacer" />
         <span>Rev {rev}</span>
@@ -580,40 +640,62 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
           </button>
         </Modal>
       )}
-      {(modal === 'floor' || modal === 'scale') && (
-        <Modal title={modal === 'floor' ? 'Add floor' : 'Calibrate drawing'} close={() => choose()}>
+      {modal === 'pickScale' && (
+        <PickScale
+          key={zone}
+          zone={zone}
+          floor={f}
+          background={plan.url}
+          scanned={source?.type === 'pdf'}
+          close={() => choose()}
+          detail={focusZone}
+          remove={() => {
+            change({ ...f, details: f.details?.filter((_, i) => i !== zone) })
+            choose()
+          }}
+          create={() => choose('Detail')}
+          measure={(mode) => {
+            setRef(mode)
+            choose('Scale')
+          }}
+          apply={applyScale}
+        />
+      )}
+      {modal === 'scale' && (
+        <EnterDistance
+          door={door}
+          mode={reference}
+          points={points}
+          box={zone >= 0 ? f.details?.[zone] : undefined}
+          close={() => choose()}
+          apply={(scale, text) => {
+            applyScale(scale)
+            if (reference === 'door') setDoor(text)
+          }}
+        />
+      )}
+      {modal === 'floor' && (
+        <Modal title="Add floor" close={() => choose()}>
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              if (modal === 'floor') {
-                const next = newFloor(value.trim())
-                if (edit({ ...p, floors: [...p.floors, next] })) switchFloor(next.id)
-              } else {
-                change({ ...f, scale: { a: points[0], b: points[1], feet: Number(value) } })
-                choose()
-              }
+              const next = newFloor(value.trim())
+              if (edit({ ...p, floors: [...p.floors, next] })) switchFloor(next.id)
             }}
           >
-            {modal === 'scale' && (
-              <p>Use a verified drawing dimension. This sets the scale for {f.name} only.</p>
-            )}
             <label>
-              {modal === 'floor' ? 'Floor name' : 'Known distance (ft)'}
+              Floor name
               <input
                 required
                 autoFocus
-                type={modal === 'floor' ? 'text' : 'number'}
-                min=".001"
-                max="100000"
                 maxLength={100}
-                step="any"
                 value={value}
                 onChange={(e) => input(e.target.value)}
               />
             </label>
             <button className="primary" disabled={!value.trim()}>
               <Check />
-              {modal === 'floor' ? 'Add floor' : 'Set scale'}
+              Add floor
             </button>
           </form>
         </Modal>

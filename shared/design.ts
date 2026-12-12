@@ -1,3 +1,4 @@
+import { activeScale, hintSchema, insideBox } from './scales.ts'
 import { z } from 'zod'
 
 const id = z.uuid()
@@ -27,7 +28,13 @@ const route = z.strictObject({
   points: z.array(point).min(2).max(500),
 })
 const scale = z
-  .strictObject({ a: point, b: point, feet: z.number().positive().max(100000) })
+  .strictObject({
+    a: point,
+    b: point,
+    feet: z.number().positive().max(100000),
+    confirmed: z.boolean().optional(),
+    reference: z.string().max(180).optional(),
+  })
   .refine((s) => distance(s.a, s.b) >= 1)
 const unique = (items: { id: string }[]) => new Set(items.map((item) => item.id)).size === items.length
 const floorSchema = z
@@ -40,12 +47,27 @@ const floorSchema = z
     width: z.number().min(10).max(10000),
     height: z.number().min(10).max(10000),
     scale: scale.nullable(),
+    scan: z.boolean().optional(),
+    hints: z.array(hintSchema).max(20).optional(),
+    paperWidth: z.number().positive().max(100000).optional(),
+    details: z
+      .array(z.strictObject({ a: point, b: point, scale: scale.nullable() }))
+      .max(30)
+      .optional(),
     devices: z.array(device).max(2000),
     routes: z.array(route).max(500),
   })
   .refine((f) => {
     const inside = ({ x, y }: Point) => x <= f.width && y <= f.height
     return (
+      (f.details || []).every(
+        (d) =>
+          inside(d.a) &&
+          inside(d.b) &&
+          Math.abs(d.a.x - d.b.x) > 1 &&
+          Math.abs(d.a.y - d.b.y) > 1 &&
+          (!d.scale || (insideBox(d.scale.a, d) && insideBox(d.scale.b, d))),
+      ) &&
       unique([...f.devices, ...f.routes]) &&
       f.devices.every((d) => inside(d.at)) &&
       f.routes.every((r) => r.points.every(inside) && (r.kind !== 'Room' || r.points.length >= 3)) &&
@@ -127,7 +149,7 @@ export function makeProject(name: string): Project {
   }
 }
 export function lengthFeet(floor: Floor, points: Point[]) {
-  const s = floor.scale
+  const s = activeScale(floor, points)
   if (!s || distance(s.a, s.b) < 1) return null
   return (
     (points.slice(1).reduce((sum, p, i) => sum + distance(points[i], p), 0) * s.feet) /
@@ -138,7 +160,12 @@ export function findings(p: Project) {
   const missing = 'Insufficient Information'
   const issues = [
     ...p.floors
-      .filter((f) => !f.scale)
+      .filter(
+        (f) =>
+          !f.scale ||
+          f.scale.confirmed === false ||
+          f.details?.some((d) => !d.scale || d.scale.confirmed === false),
+      )
       .map((f) => ({
         code: 'scale',
         title: f.name + ' needs a scale',

@@ -2,15 +2,21 @@
 
 - GitHub HTTP 403 for both protection and rulesets on the private plan. Local hooks cannot prevent other clients from pushing. Require actual server enforcement before relying on review gates.
 - No verified engineering rules, catalog, professional review, validated automation or permission to use the product for installations.
-- No authenticated office server, security assessment, signed installation, upgrade evidence or release approval. All open requirements in REQUIREMENTS.md remain in scope.
+- No authenticated office server, security assessment, signed installation or release approval. All open requirements in REQUIREMENTS.md remain in scope.
 
 Plan import is bounded and partial. No revision alignment or architectural recognition. DXF omits unsupported entities. PDF rendering is rasterized. Automatic placement, circuit connectivity, engineering calculations and professional drawing sets remain open.
 
-The local store uses stale revision rejection. It lacks an exclusive editor lease. Users on the same Windows account can access the local application while it runs. Use only synthetic projects. The installer exercised the same version twice. A real upgrade, offline machine test and independent validation remain outstanding.
+The local store uses stale revision rejection. It lacks an exclusive editor lease. Users on the same Windows account can access the local application while it runs. Use only synthetic projects. The 0.1.1 installer passed a populated 0.1.0 upgrade on hosted Windows. An offline machine test and independent validation remain outstanding.
 
 ## 0.1.0 testing feedback · December 12, 2026
 
 The 0.1.1 patch addresses these items incrementally. See CHANGELOG.md for verified results. The first three entries describe problems encountered during testing. The remaining entries describe missing capabilities. The order below groups similar issues. The NEXT IDs stay fixed for follow-up work and test evidence.
+
+### 0.1.1 verification record
+
+- **NEXT-01–03** — Both hosted jobs on 06f65d8 passed an upgrade from the original populated installer, both install scopes, shortcut combinations, reinstall and silent removal. All 16 retention combinations passed on isolated profiles. The interactive elevation flow, removable media, visible prompts and custom installations still need hands-on checks.
+- **NEXT-04** — Icons are embedded in setup and the launcher and assigned to shortcuts. Check the shell, taskbar, pinned items and installed PWA at different display scales.
+- **NEXT-05** — PDF text, local OCR, ratio confirmation, editable door width and detail-specific calibration are implemented. Graphic scales and dimensions provide manual references only. Unlabelled graphics, title block layout and OCR accuracy on field plans need further work.
 
 ### Reported problems
 

@@ -922,3 +922,41 @@ button.active:hover:not(:disabled) {
     bottom: 64px;
   }
 }
+.scaleTarget {
+  background: #f1f4f8;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.scaleHints {
+  max-height: 180px;
+  overflow: auto;
+}
+.scaleHints button {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  border: 1px solid #d2dce7;
+  margin: 4px 0;
+  padding: 10px;
+}
+.scaleHints button:disabled {
+  opacity: 0.82;
+}
+.scaleHints span {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.scaleHints b {
+  color: #315b9c;
+}
+.scanLine {
+  padding: 6px 0;
+  color: #506682;
+  font-size: 12px;
+}
+.layer input {
+  flex: none;
+}

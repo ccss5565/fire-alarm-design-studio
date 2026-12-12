@@ -1,3 +1,4 @@
+import { scaleHints } from '../shared/scales.ts'
 import { useEffect, useState } from 'react'
 import { type Floor, type Source, newFloor, uid } from '../shared/design.ts'
 const dataUrl = (file: Blob) =>
@@ -88,7 +89,23 @@ export async function importPlan(file: File) {
       for (let i = 1; i <= doc.numPages; i++) {
         const page = await doc.getPage(i)
         const { width, height } = page.getViewport({ scale: 1 })
+        const text = await page.getTextContent().catch(() => null)
+        const lines: string[] = []
+        let line = ''
+        for (const item of text?.items ?? []) {
+          if (!('str' in item)) continue
+          line += item.str
+          if (item.hasEOL || line.length > 320) {
+            lines.push(line)
+            line = ''
+          }
+        }
+        if (line) lines.push(line)
+        const hints = scaleHints(lines)
         floors.push({
+          paperWidth: width,
+          hints,
+          scan: lines.join('').trim().length < 4,
           ...newFloor(doc.numPages > 1 ? name + ' · ' + i : name),
           source: source.id,
           page: i,

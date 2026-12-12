@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, type PointerEvent } from 'react'
 import { Minus, Plus, Maximize2 } from 'lucide-react'
 import { type Device, type Point, type Route, type Floor, symbols, distance } from '../shared/design.ts'
 import { Architecture, SymbolMark, Line } from './Plan.tsx'
-export type Tool = 'Select' | 'Pan' | 'Scale' | 'Room' | 'SLC' | 'NAC' | keyof typeof symbols
+export type Tool = 'Select' | 'Detail' | 'Pan' | 'Scale' | 'Room' | 'SLC' | 'NAC' | keyof typeof symbols
 export type Layers = { plan: boolean; devices: boolean; routes: boolean }
 type Props = {
   floor: Floor
@@ -215,6 +215,23 @@ export function Sheet({
             <Architecture base={f.base} />
           </>
         )}
+        {floor.details?.map(({ a, b, scale }, i) => (
+          <g pointerEvents="none" key={i}>
+            <rect
+              x={Math.min(a.x, b.x)}
+              y={Math.min(a.y, b.y)}
+              width={Math.abs(a.x - b.x)}
+              height={Math.abs(a.y - b.y)}
+              fill="none"
+              stroke={scale ? '#227975' : '#bd650e'}
+              strokeWidth="1.6"
+              strokeDasharray="7 4"
+            />
+            <text x={Math.min(a.x, b.x) + 4} y={Math.min(a.y, b.y) + 15} fontSize={12}>
+              Detail {i + 1} · {scale ? 'User scale' : 'Unscaled'}
+            </text>
+          </g>
+        ))}
         {layers.routes &&
           floor.routes.map((r) => (
             <g data-testid="route" data-id={r.id} key={r.id}>

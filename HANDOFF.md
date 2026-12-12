@@ -1,6 +1,6 @@
-# Recovery point · 0.1.0 pre-production
+# Recovery point · 0.1.1 pre-production
 
-Use dev/0.1.0-incomplete. Base main 43e7827. Specification 0268412. Last tested Windows application checkpoint d881469, followed by evidence and a sample isolation test. Application and spec both start at 0.1.0. SQLite schema 1 initializes new stores and has no upgrade path. No catalog or rule editions are active.
+Use dev/0.1.0-incomplete. Base main 43e7827. Specification 0268412. Hosted Windows checkpoint 06f65d8 passed both jobs including profile migration via a tested SQLite backup. Current application 0.1.1, spec 0.1.0, SQLite schema 1. No catalog or rule editions are active.
 
 Read AGENTS.md and the listed baseline records. Compare the private remote tip with the local checkout, preserve surviving edits, then run npm ci --ignore-scripts and npm run verify. See [baseline evidence](evidence/0.1.0.md). If offline preserve local commits and compare remote hashes when reconnected. If interrupted, reconcile actual code, branch and tests before trusting STATUS.md. The isolated clone passed. A fresh independent operator and interruption drill remain outstanding.
 
@@ -10,4 +10,4 @@ The first PR run at 163014d exposed an asynchronous test race. Fetch the latest 
 
 ## 0.1.1 patch in progress
 
-The current work follows the six items in KNOWN_ISSUES.md. At the Windows checkpoint, rerun the complete baseline and check the hosted installer job. Next implement calibration and calculation workflows. Keep version 0.1.1 across the batch. Always update the changelog. No production authorization.
+The current work follows the six items in KNOWN_ISSUES.md. Calibration includes local text recognition and separate detail scales. Next work on NEXT-06 and verify both hosted jobs. Keep version 0.1.1 across the batch. Always update the changelog. No production authorization.

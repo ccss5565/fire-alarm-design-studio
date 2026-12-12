@@ -31,16 +31,28 @@ for (const name of [
   'dxf-parser',
   'loglevel',
   'pdfjs-dist',
+  'tesseract.js',
+  'tesseract.js-core',
 ]) {
   const base = join('node_modules', name)
   const meta = JSON.parse(readFileSync(join(base, 'package.json'), 'utf8'))
   notices.push(
     name + ' ' + meta.version,
-    readFileSync(join(base, name === 'loglevel' ? 'LICENSE-MIT' : 'LICENSE'), 'utf8'),
+    readFileSync(
+      join(
+        base,
+        name === 'loglevel' ? 'LICENSE-MIT' : name === 'tesseract.js' ? 'LICENSE.md' : 'LICENSE',
+      ),
+      'utf8',
+    ),
   )
 }
+notices.push(
+  '@tesseract.js-data/eng 1.0.0 — English trained data, packaged under MIT, https://github.com/naptha/tessdata',
+  readFileSync('node_modules/tesseract.js/dist/worker.min.js.LICENSE.txt', 'utf8'),
+)
 writeFileSync(join(dir, 'Third-party notices.txt'), notices.join('\n\n'))
-copyFileSync('artifacts/studio.ico',join(dir,'studio.ico'))
+copyFileSync('artifacts/studio.ico', join(dir, 'studio.ico'))
 copyFileSync('windows/START.txt', join(dir, 'START.txt'))
 execFileSync(
   join(process.env.WINDIR, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe'),
@@ -51,7 +63,7 @@ execFileSync(
     '/optimize+',
     '/out:' + join(dir, 'Studio.exe'),
     '/codepage:65001',
-    '/win32icon:'+resolve('artifacts/studio.ico'),
+    '/win32icon:' + resolve('artifacts/studio.ico'),
     resolve('windows/Profile.cs'),
     resolve('windows/Studio.cs'),
   ],
