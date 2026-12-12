@@ -66,7 +66,7 @@ begin
     end;
     ParentDir := ExtractFileDir(ParentDir);
   end;
-  Probe := AddBackslash(ParentDir) + 'FADS-check-' + GetDateTimeString('yyyymmddhhnnsszzz','','');
+  Probe := AddBackslash(ParentDir) + 'FADS-check-' + GetDateTimeString('yyyymmddhhnnsszzz','-','-');
   if not CreateDir(Probe) then begin
     Result := 'Setup cannot write here. Choose a writable folder or restart setup and select Just me.';
     exit;

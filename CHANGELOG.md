@@ -7,6 +7,7 @@
 - **Verification** — The original 13 tests passed before edits. Four new checks passed for migration, corrupt input, preferences and icon sizes.
 - **NEXT-01–03** — Added per-user and all-users setup, destination checks, shortcut choices and interactive retention controls. All 16 synthetic retention combinations passed locally. Silent removal preserves user data.
 - Expanded device hit areas after a saved Advanced mode exposed a gap between labels and symbols.
+- **Installer checks** — The first Windows build compiled but returned exit code 1 on upgrade. Added per-invocation logging and explicit date separators for the destination probe.
 - **Pending** — Hosted installation and upgrade verification, calibration and calculations.
 
 ## 0.1.0 · Unreleased development

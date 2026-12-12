@@ -15,3 +15,5 @@ Windows packaging follows 54c8060. That import checkpoint passed [Windows CI](ht
 2026-12-12. Push verification for 163014d passed but [the PR run](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49031587988) observed zero devices before the sample loaded. The follow-up waits for the rendered sample, edit count and project URL. Both hosted checks must pass on the correction. No release or application change.
 
 2026-12-12. Started the 0.1.1 Known Issues batch at 317779f. Original verification passed 8 Node and 5 browser tests. The owner requested one PATCH increment per batch and continuous changelog updates. See CHANGELOG.md for work in progress.
+
+Windows checkpoint 7ee9af7 passed 12 Node checks, 5 Edge scenarios, local packaging and all 16 retention cases. CI compiled both installers, but the new version exited before upgrade verification. Added setup diagnostic logs for a hosted rerun. Calibration work remains in progress locally.

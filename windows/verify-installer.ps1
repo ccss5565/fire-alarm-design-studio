@@ -21,9 +21,11 @@ $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
 $baseline = (Resolve-Path -LiteralPath "artifacts\baseline\Studio-0.1.0-unsigned-dev-x64.exe").Path
 if ((Get-FileHash -LiteralPath $baseline).Hash -ne '2CCC6C3126E78D49FE417A9F438BA62E4FDAFF42AD9DA2BB0111469F71379209'){throw 'Wrong upgrade baseline.'}
 function Invoke-FixtureSetup([string]$program, [string[]]$options) {
-  $params = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') + $options
+  $logFile = Join-Path $env:RUNNER_TEMP ("studio-" + [guid]::NewGuid() + ".log")
+  Write-Output "Testing $program $options"
+  $params = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=`"$logFile`"") + $options
   $result = Start-Process -FilePath $program -ArgumentList $params -WindowStyle Hidden -Wait -PassThru
-  if ($result.ExitCode -ne 0) { throw "Installer $program failed with $($result.ExitCode)" }
+  if ($result.ExitCode -ne 0) { if(Test-Path -LiteralPath $logFile){ Get-Content -LiteralPath $logFile -Tail 45 }; throw "Installer $program failed with $($result.ExitCode)" }
 }
 $target = Join-Path $env:RUNNER_TEMP 'StudioFixture'
 $profile = Join-Path $env:RUNNER_TEMP 'StudioData'
