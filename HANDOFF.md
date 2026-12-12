@@ -7,3 +7,7 @@ Read AGENTS.md and the listed baseline records. Compare the private remote tip w
 Next implement an exclusive local project editing lease with read-only second open, disconnect recovery, expiry, guarded saves and competing-client tests. Preserve the current revision conflict check. Add private server identity boundaries before any network deployment. Never expose the development API. Do not merge until private branch protection, review and checks are resolved. Keep the installer for the exact baseline. No release has been approved.
 
 The first PR run at 163014d exposed an asynchronous test race. Fetch the latest remote checkpoint and check both Windows jobs before editing. The fix changes test synchronization only. Baseline installer and schema are unchanged.
+
+## 0.1.1 patch in progress
+
+The current work follows the six items in KNOWN_ISSUES.md. At the Windows checkpoint, rerun the complete baseline and check the hosted installer job. Next implement calibration and calculation workflows. Keep version 0.1.1 across the batch. Always update the changelog. No production authorization.

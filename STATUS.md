@@ -1,6 +1,6 @@
 # Development status
 
-Application 0.1.0 · specification 0.1.0 · **Pre-production, release blocked**
+Application 0.1.1 · specification 0.1.0 · **Pre-production, release blocked**
 
 4 of 223 source requirements verified (1.8%). Scope includes compound requirements. This count does not measure effort or approval.
 
@@ -20,7 +20,7 @@ High and critical issue counts unknown. No completed security assessment or scan
 
 ## Work queue
 
-**Current** — M1/M2 local drawing and unsigned Windows development baseline verified within [documented limits](evidence/0.1.0.md).
+**Current** — 0.1.1 Known Issues patch, NEXT-01 through NEXT-06. Record each increment in CHANGELOG.md.
 
 **Next** — M1 exclusive editor lease and read-only second client (FAS-022, 226). Keep revision conflict protection. Then address identity, server boundaries and restoration.
 

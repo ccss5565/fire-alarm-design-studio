@@ -17,7 +17,11 @@ test('a sample opens as a separate draft and shows unresolved evidence', async (
   await btn(page, 'Review issues').click()
   await expect(page.getByText('Code profile unverified')).toBeVisible()
   await page.keyboard.press('Escape')
+  const stored = page.waitForResponse(
+    (r) => r.url().endsWith('/preferences') && r.request().method() === 'PUT',
+  )
   await btn(page, 'Advanced').click()
+  expect((await stored).ok()).toBeTruthy()
   await page.reload()
   await expect(btn(page, 'Advanced')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('sheet')).toBeVisible()
@@ -46,6 +50,7 @@ test('create, draw, undo, lock, autosave and reopen a draft with a user scale', 
   await draw(page, 300, 120)
   await page.getByLabel('Known distance (ft)').fill('20')
   await btn(page, 'Set scale').click()
+  await btn(page, 'Simple').click()
   await btn(page, 'Draw route').click()
   await draw(page, 100, 180)
   await draw(page, 400, 180)

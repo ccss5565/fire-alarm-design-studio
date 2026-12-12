@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   windows:
     name: Windows verification
@@ -36,6 +37,12 @@ jobs:
 
       - name: Bundle local runtime and test storage
         run: node scripts/package.mjs
+      - name: Test selective removal with synthetic user profiles
+        run: ./windows/test-profile.ps1
+      - name: Retrieve exact internal 0.1.0 baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49031028276 -n unsigned-internal-windows-x64 -D artifacts/baseline
       - name: Install, reopen, reinstall and uninstall development build
         shell: pwsh
         run: ./windows/verify-installer.ps1

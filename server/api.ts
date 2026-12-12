@@ -1,3 +1,4 @@
+import { settings, preferences } from './profile.ts'
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { readFile } from 'node:fs/promises'
@@ -44,6 +45,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   const original = db.prepare('SELECT data FROM originals WHERE project=? AND id=?')
   const insert = db.prepare('INSERT INTO projects VALUES(?,?,?,?)')
   const addFile = db.prepare('INSERT INTO originals VALUES(?,?,?)')
+  const prefs = settings(path)
   let url = ''
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
@@ -62,6 +64,30 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
       const raw = req.url?.split('?')[0] ?? ''
       if ('http://' + req.headers.host !== url || (req.headers.origin && req.headers.origin !== url))
         return send(403)
+      if (raw === '/api/v1/preferences') {
+        if (req.method === 'GET') return send(200, prefs.get() ?? {})
+        if (
+          req.method !== 'PUT' ||
+          req.headers.origin !== url ||
+          req.headers['content-type'] !== 'application/json'
+        )
+          return send(403)
+        const chunks: Buffer[] = []
+        let size = 0
+        for await (const c of req) {
+          size += c.length
+          if (size > 512) return send(413)
+          chunks.push(c)
+        }
+        let value
+        try {
+          value = preferences.parse(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+        } catch {
+          return send(400)
+        }
+        prefs.put(value)
+        return send(200, value)
+      }
       if (req.method === 'GET' && raw === '/api/v1/projects') return send(200, list.all())
       const match = /^\/api\/v1\/projects\/([a-f0-9-]{36})(?:\/(\d+))?$/.exec(raw)
       if (match) {

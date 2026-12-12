@@ -143,6 +143,7 @@ export function Sheet({
   }
   const device = (d: Device) => (
     <g data-testid="device" data-id={d.id} key={d.id} transform={`translate(${d.at.x} ${d.at.y})`}>
+      <rect x={-16} y={-16} width={32} height={32} fill="transparent" />
       {selected === d.id && (
         <rect
           x="-23"

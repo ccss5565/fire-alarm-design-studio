@@ -31,7 +31,26 @@ import { Editor } from './Editor.tsx'
 
 const examples = [sample(), sample(true)]
 function App() {
-  const [advanced, setAdvanced] = useState(localStorage.getItem('studio-mode') === 'advanced')
+  const [prefs, setPrefs] = useState({
+    advanced: localStorage.getItem('studio-mode') === 'advanced',
+    door: '38.28',
+  })
+  const { advanced } = prefs
+  async function updatePrefs(next: typeof prefs) {
+    setPrefs(next)
+    try {
+      const response = await fetch('/api/v1/preferences', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(next),
+        keepalive: true,
+      })
+      if (!response.ok) throw Error()
+      localStorage.removeItem('studio-mode')
+    } catch {
+      alert('Could not save preferences. Your changes apply to this window only.')
+    }
+  }
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [saved, setSaved] = useState<Summary[]>([])
   const [dialog, setDialog] = useState('')
@@ -65,7 +84,14 @@ function App() {
     }
   }
   useEffect(() => {
-    void load(location.hash.slice(1))
+    fetch('/api/v1/preferences')
+      .then((r) => r.json())
+      .then((data) => {
+        if (typeof data.advanced === 'boolean') setPrefs(data)
+        else if (localStorage.getItem('studio-mode')) void updatePrefs(prefs)
+      })
+      .catch(() => {})
+      .finally(() => void load(location.hash.slice(1)))
   }, [])
   async function create(p: Project) {
     if (busy) return
@@ -116,8 +142,7 @@ function App() {
               key={m}
               aria-pressed={advanced === !!i}
               onClick={() => {
-                setAdvanced(!!i)
-                localStorage.setItem('studio-mode', m.toLowerCase())
+                void updatePrefs({ ...prefs, advanced: !!i })
               }}
             >
               {m}

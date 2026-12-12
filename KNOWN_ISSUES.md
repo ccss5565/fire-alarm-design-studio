@@ -10,7 +10,7 @@ The local store uses stale revision rejection. It lacks an exclusive editor leas
 
 ## 0.1.0 testing feedback · December 12, 2026
 
-All six items are open. The first three entries describe problems encountered during testing. The remaining entries describe missing capabilities. The order below groups similar issues. The NEXT IDs stay fixed for follow-up work and test evidence.
+The 0.1.1 patch addresses these items incrementally. See CHANGELOG.md for verified results. The first three entries describe problems encountered during testing. The remaining entries describe missing capabilities. The order below groups similar issues. The NEXT IDs stay fixed for follow-up work and test evidence.
 
 ### Reported problems
 

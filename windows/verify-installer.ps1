@@ -18,19 +18,47 @@ if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 $installer = (Resolve-Path -LiteralPath "artifacts\Studio-$version-unsigned-dev-x64.exe").Path
 $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
 "$hash  $(Split-Path -Leaf $installer)" | Set-Content -LiteralPath "$installer.sha256" -Encoding ascii
+$baseline = (Resolve-Path -LiteralPath "artifacts\baseline\Studio-0.1.0-unsigned-dev-x64.exe").Path
+if ((Get-FileHash -LiteralPath $baseline).Hash -ne '2CCC6C3126E78D49FE417A9F438BA62E4FDAFF42AD9DA2BB0111469F71379209'){throw 'Wrong upgrade baseline.'}
+function Invoke-FixtureSetup([string]$program, [string[]]$options) {
+  $params = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') + $options
+  $result = Start-Process -FilePath $program -ArgumentList $params -WindowStyle Hidden -Wait -PassThru
+  if ($result.ExitCode -ne 0) { throw "Installer $program failed with $($result.ExitCode)" }
+}
 $target = Join-Path $env:RUNNER_TEMP 'StudioFixture'
 $profile = Join-Path $env:RUNNER_TEMP 'StudioData'
-foreach ($stage in 'clean','reinstall') {
-  $argsInstall = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=`"$target`"")
-  $result = Start-Process -FilePath $installer -ArgumentList $argsInstall -WindowStyle Hidden -Wait -PassThru
-  if ($result.ExitCode -ne 0) { throw "Installer failed at $stage" }
-  node tests/package.mjs "$target" "$profile" $stage
-  if ($LASTEXITCODE -ne 0) { throw "Packaged service failed at $stage" }
-}
+$legacy = Join-Path $env:RUNNER_TEMP 'LegacyStudioData'
+$mode = @('/CURRENTUSER',"/DIR=`"$target`"")
+Invoke-FixtureSetup $baseline $mode
+node tests/package.mjs "$target" "$legacy" clean
+if($LASTEXITCODE -ne 0){throw 'Baseline check failed'}
+$env:STUDIO_LEGACY = Join-Path $legacy 'studio.sqlite'
+$menu = [Environment]::GetFolderPath('Programs')
+$desk = [Environment]::GetFolderPath('DesktopDirectory')
 $uninstaller = Join-Path $target 'unins000.exe'
-$result = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -WindowStyle Hidden -Wait -PassThru
-if ($result.ExitCode -ne 0 -or (Test-Path -LiteralPath (Join-Path $target 'Studio.exe'))) {
-  throw 'Uninstall failed'
+foreach($choice in @('startmenu,desktopicon','desktopicon','startmenu','!desktopicon,!startmenu')){
+  Invoke-FixtureSetup $installer ($mode + @("/TASKS=`"$choice`""))
+  $hasMenu = Test-Path -LiteralPath (Join-Path $menu 'Fire Alarm Design Studio.lnk')
+  $hasDesktop = Test-Path -LiteralPath (Join-Path $desk 'Fire Alarm Design Studio.lnk')
+  if($hasMenu -ne ($choice -match '(^|,)startmenu') -or $hasDesktop -ne ($choice -match '(^|,)desktopicon')){throw "Wrong shortcuts for $choice. Menu=$hasMenu Desktop=$hasDesktop"}
+  if($choice -eq 'startmenu,desktopicon'){
+    node tests/package.mjs "$target" "$profile" upgrade
+    if ($LASTEXITCODE -ne 0) { throw 'Upgrade lost data' }
+    if(!(Test-Path (Join-Path $env:RUNNER_TEMP 'Backups\before-0.1.1.sqlite'))){throw 'Missing backup'}
+    $env:STUDIO_LEGACY=''
+  }
 }
-if (-not (Test-Path -LiteralPath (Join-Path $profile 'studio.sqlite'))) { throw 'Data file lost' }
-Write-Output "Clean install, reinstall and uninstall completed for $hash"
+node tests/package.mjs "$target" "$profile" reinstall
+if ($LASTEXITCODE -ne 0) { throw 'Reinstallation failed' }
+Invoke-FixtureSetup $uninstaller @()
+if((Test-Path (Join-Path $target 'Studio.exe')) -or !(Test-Path (Join-Path $profile 'studio.sqlite'))){throw 'Uninstall verification failed'}
+foreach($scope in @('/CURRENTUSER','/ALLUSERS')){
+  $baseDir = if($scope -eq '/ALLUSERS'){$env:ProgramFiles}else{Join-Path $env:LOCALAPPDATA 'Programs'}
+  $path = Join-Path $baseDir 'Fire Alarm Design Studio'
+  Invoke-FixtureSetup $installer @($scope)
+  if(!(Test-Path (Join-Path $path 'Studio.exe'))){ throw "Default path not found at $path" }
+  node tests/package.mjs "$path" (Join-Path $env:RUNNER_TEMP ($scope.Substring(1)+'-data')) clean
+  if($LASTEXITCODE -ne 0){throw "Clean $scope installation failed"}
+  Invoke-FixtureSetup (Join-Path $path 'unins000.exe') @()
+}
+Write-Output "Verified both install scopes, four shortcut choices, populated 0.1.0 upgrade, reinstall and silent uninstall for $hash"

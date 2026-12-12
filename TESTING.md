@@ -13,3 +13,9 @@ node scripts/package.mjs builds and exercises the packaged backend from a comple
 See the [first Windows baseline](evidence/0.1.0.md) for hashes, evidence and scope. The added Recent projects scenario verifies that the existing-system sample can be reopened without changing the source example.
 
 When opening a sample or a recent project, wait for editor content before reading device counts. The URL changes after the storage request resolves. Keep the initial nonempty assertion and assert the saved count after reopening.
+
+0.1.1 checks migration, preferences, generated icons, selective retention and the populated upgrade. On Windows run ./windows/test-profile.ps1. Hosted installation tests require the exact SHA-256-pinned 0.1.0 installer from run 49031028276. Preserve that original before artifact expiry. An unavailable baseline must be reported explicitly.
+
+Migrating browser mode to the local profile exposed an Advanced mode hit-test gap. The browser regression now targets the actual symbol and waits for preference persistence before reload.
+
+Simple and Advanced mode persist across browser contexts in the same local profile. The drawing test explicitly selects Simple for the Draw route command.

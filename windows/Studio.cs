@@ -5,7 +5,7 @@ using System.IO;
 using System.Windows.Forms;
 using System.Reflection;
 [assembly: AssemblyTitle("Fire Alarm Design Studio · Development")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.1.1.0")]
 internal sealed class Studio : Form {
   const string Address = "http://127.0.0.1:4317";
   readonly Process service = new Process();
@@ -14,6 +14,7 @@ internal sealed class Studio : Form {
   bool stopping;
   bool started;
   Studio(){
+    Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     Text = "Fire Alarm Design Studio";
     ClientSize = new Size(470,200);
     StartPosition = FormStartPosition.CenterScreen;
@@ -56,7 +57,8 @@ internal sealed class Studio : Form {
         WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,
         RedirectStandardInput=true,RedirectStandardOutput=true
       };
-      info.EnvironmentVariables["STUDIO_DATA"]=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Fire Alarm Design Studio Dev","Data");
+      info.EnvironmentVariables["STUDIO_DATA"]=Path.Combine(Profile.Root,"Data");
+      info.EnvironmentVariables["STUDIO_LEGACY"]=Path.Combine(Profile.Legacy,"Data","studio.sqlite");
       info.EnvironmentVariables["PORT"]="4317";
       service.StartInfo=info;
       service.EnableRaisingEvents=true;
@@ -78,9 +80,14 @@ internal sealed class Studio : Form {
       service.BeginOutputReadLine();
     } catch {status.Text="The local runtime could not start. Check the installation and local storage.";}
   }
-  [STAThread] static void Main(){
+  [STAThread] static void Main(string[] args){
     Application.EnableVisualStyles();
     Application.SetCompatibleTextRenderingDefault(false);
-    Application.Run(new Studio());
+    if(args.Length==1 && args[0]=="--retention"){ Profile.Ask(); return; }
+    bool first;
+    using(var guard = new System.Threading.Mutex(true,"FireAlarmDesignStudioLocal",out first)){
+      if(!first){MessageBox.Show("Studio is already running. Use Open workspace in the service window.");return;}
+      Application.Run(new Studio());
+    }
   }
 }

@@ -1,5 +1,11 @@
 # Release control
 
-0.1.0 is an internal development version independent of the source draft and schema. No public artifacts, production tags or updates. Require protected review, passing CI, audited dependency inventory and licenses, signed immutable artifacts, verified hashes and approved resources. Verify exact clean installation, populated baseline upgrade, rollback, interrupted update, data preservation and offline use. Verify server and PWA cache transitions separately. Retain the prior compatible binary and tested database backup as a pair. Require independent engineering and security review and explicit owner approval.
+0.1.x builds are internal development versions independent of the source draft and schema. No public artifacts, production tags or updates. Require protected review, passing CI, audited dependency inventory and licenses, signed immutable artifacts, verified hashes and approved resources. Verify exact clean installation, populated baseline upgrade, rollback, interrupted update, data preservation and offline use. Verify server and PWA cache transitions separately. Retain the prior compatible binary and tested database backup as a pair. Require independent engineering and security review and explicit owner approval.
 
 Windows development pipeline uses windows/studio.iss, a bundled Node runtime, local user data and a .NET Framework launcher. CI calls windows/verify-installer.ps1 only on a disposable hosted runner. Check SHA256 and logs on the exact job. A repeated installation of the same binary is a preservation check. A real prior-version upgrade and rollback remain mandatory. No signing key, update feed, release tag or production authorization is configured.
+
+## Version policy
+
+Always keep the changelog current for every development task, not only Known Issues batches.
+
+For an owner-requested Known Issues run, increment only PATCH once per batch. Keep that version throughout fixes, CI retries and documentation checkpoints. Keep the application, launcher, setup, package metadata and changelog aligned. Maintain CHANGELOG.md as work proceeds, in the same commit as each meaningful change. Separate verified changes from work still pending. Keep the specification and database version independent.

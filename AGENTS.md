@@ -5,3 +5,11 @@ At startup read MASTER_PROMPT.md, REQUIREMENTS.md, PROGRESS.md, HANDOFF.md, TASK
 Checkpoint coherent work after each task, before migrations, major changes, context loss or handoff, and every 15 minutes of active work where timing permits. Use task boundaries if interrupted. Keep work on a clearly marked incomplete branch. Preserve the spec and record IDs, changed files, base, results, failures, decisions, blockers, migration state and next actions in PROGRESS, HANDOFF, TASKS and evidence. Run npm run status, verify, commit, push privately and compare the remote SHA. Keep unfinished changes labelled and never claim remote durability while offline. Never commit real customer data or secrets. No scope reductions or releases without owner approval.
 
 Recover by cloning the latest development branch into a clean folder without relying on chat, reading the above, comparing versions and rerunning the baseline. For interruptions inspect code and surviving local changes before trusting the dashboard. If offline, preserve local commits and reconcile divergence before pushing. Record differences. Exercise interrupted and disconnected recovery separately and have a fresh maintainer confirm the next task. Never use a passing software test as engineering approval.
+
+## Always maintain the changelog
+
+For all development work, update CHANGELOG.md at each meaningful checkpoint, including fixes, feature work and changes to release procedures. This applies across sessions and independently of the task type.
+
+## Known Issues versioning
+
+For an owner-requested Known Issues run, increment only PATCH once per batch. Keep that version throughout fixes, CI retries and documentation checkpoints. Keep the application, launcher, setup, package metadata and changelog aligned. Maintain CHANGELOG.md as work proceeds, in the same commit as each meaningful change. Separate verified changes from work still pending. Keep the specification and database version independent.
