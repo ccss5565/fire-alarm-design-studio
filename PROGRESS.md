@@ -9,3 +9,5 @@ Browser checkpoint after b66796d. Added src, public, Vite, shell cache and Playw
 M2 import increment follows aebbf75, which passed Windows CI. Added importPlan.ts, dxf.worker.ts, editor flow and import tests. Chrome passed npm run verify (8 Node and 4 browser tests). Edge passed the focused import test.
 
 Windows packaging follows 54c8060. That import checkpoint passed [Windows CI](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49030773935). Corrected a Windows compiler input path. Locally compiled Studio.exe and verified the bundled backend, asset response, data persistence and clean shutdown. Installer CI pending.
+
+2026-12-12. Installer job passed for d881469. Matched SHA-256 after download, verified fresh clone and manual launch, then added sample isolation test and retained screenshots. [Build record](evidence/0.1.0.md). Branch remains unmerged. Next step is in HANDOFF.md.

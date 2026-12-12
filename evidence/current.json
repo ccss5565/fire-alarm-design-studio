@@ -1,6 +1,6 @@
 {
-  "checkpoint": "54c80606335f02825941e2d8e67ac975e39649e8",
-  "tests": "2026-12-12T21:53:11.6378923Z · 8 Node and 4 Edge checks passed on import checkpoint. Packaged runtime test passed locally. 0 failed, 0 skipped. Hosted installer, actual upgrade, engineering and security review pending.",
+  "checkpoint": "d88146982d8c2578aa15f0f8f38d0a16a41642c2",
+  "tests": "2026-12-12T21:59:02.1916629Z · Latest Chrome verification passed 8 Node and 5 browser tests, 0 failures, 0 skips. [Windows installer evidence](evidence/0.1.0.md) passed on d881469. Actual upgrade, engineering and release suites not run.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
@@ -15,13 +15,18 @@
     ],
     "18": [
       "In progress",
-      "windows/ and scripts/package.mjs",
-      "tests/package.mjs"
+      "windows and scripts/package.mjs",
+      "evidence/0.1.0.md"
     ],
     "21": [
       "In progress",
       "shared/design.ts and server",
       "tests/projects.test.mjs"
+    ],
+    "22": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
     ],
     "23": [
       "In progress",
@@ -29,9 +34,9 @@
       "tests/projects.test.mjs"
     ],
     "26": [
-      "In progress",
-      "src/Editor.tsx, main.tsx, Sheet.tsx",
-      "tests/workspace.spec.ts"
+      "Verified",
+      "src/main.tsx",
+      "tests/workspace.spec.ts and evidence/0.1.0.md"
     ],
     "27": [
       "In progress",
@@ -89,9 +94,14 @@
       "tests/workspace.spec.ts"
     ],
     "96": [
+      "Verified",
+      "Private repository and branch",
+      "evidence/0.1.0.md"
+    ],
+    "97": [
       "In progress",
-      "Private development branch",
-      "0268412"
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
     ],
     "98": [
       "Blocked",
@@ -100,8 +110,13 @@
     ],
     "99": [
       "In progress",
-      "windows/ and scripts/package.mjs",
-      "tests/package.mjs"
+      "windows and scripts/package.mjs",
+      "evidence/0.1.0.md"
+    ],
+    "102": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
     ],
     "113": [
       "In progress",
@@ -118,6 +133,41 @@
       "Root records",
       "See HANDOFF.md"
     ],
+    "193": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "196": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "198": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "203": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "204": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "207": [
+      "Verified",
+      "src/sample.ts",
+      "tests/workspace.spec.ts"
+    ],
+    "209": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
     "223": [
       "In progress",
       "src/Editor.tsx, main.tsx, Sheet.tsx",
@@ -125,8 +175,8 @@
     ],
     "224": [
       "In progress",
-      "windows/ and scripts/package.mjs",
-      "tests/package.mjs"
+      "windows and scripts/package.mjs",
+      "evidence/0.1.0.md"
     ],
     "226": [
       "In progress",
@@ -145,18 +195,58 @@
     ],
     "238": [
       "In progress",
-      "windows/ and scripts/package.mjs",
-      "tests/package.mjs"
+      "windows and scripts/package.mjs",
+      "evidence/0.1.0.md"
+    ],
+    "257": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "310": [
+      "Verified",
+      "package.json and MASTER_PROMPT.md",
+      "evidence/0.1.0.md"
+    ],
+    "311": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "313": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
     ],
     "319": [
       "In progress",
       "Continuity records",
       "See AGENTS.md"
     ],
+    "322": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "325": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "328": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
     "334": [
       "In progress",
       "scripts/status.mjs",
       "tests/repository.test.mjs"
+    ],
+    "337": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
     ]
   }
 }

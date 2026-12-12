@@ -9,3 +9,5 @@ npm run verify now includes TypeScript, the Node suite, Vite and real Edge tests
 tests/import.spec.ts uses browser-generated PNG and two-page PDF input, synthetic linework and malformed image data. It checks rendering, independent scales, reopening and byte-preserving backup. It does not establish drawing fidelity on real plans.
 
 node scripts/package.mjs builds and exercises the packaged backend from a completed client build. tests/package.mjs checks the service with a temporary profile and an ephemeral loopback port. CI repeats against the installed files and verifies retention through reinstall and removal. This does not exercise the launcher UI or prove real upgrade safety.
+
+See the [first Windows baseline](evidence/0.1.0.md) for hashes, evidence and scope. The added Recent projects scenario verifies that the existing-system sample can be reopened without changing the source example.

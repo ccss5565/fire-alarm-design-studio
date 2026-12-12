@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** — Windows runtime bundle and isolated installer verification (FAS-018, 099, 224, 238).
+**Current** — M1/M2 local drawing and unsigned Windows development baseline verified within [documented limits](evidence/0.1.0.md).
 
-**Next** — Verify installer job and launch lifecycle. Implement authenticated private server boundaries, exclusive edit leases and restoration tests.
+**Next** — M1 exclusive editor lease and read-only second client (FAS-022, 226). Keep revision conflict protection. Then address identity, server boundaries and restoration.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

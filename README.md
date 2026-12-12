@@ -8,6 +8,10 @@ Install Node 24.19.0 and run `npm ci --ignore-scripts` and `npm run verify`. Use
 
 Use synthetic data only. The software has no verified engineering or approval capability.
 
+[Tested Windows baseline](evidence/0.1.0.md) · [Remaining blockers](KNOWN_ISSUES.md)
+
+![Synthetic project open in the local editor](evidence/editor.png)
+
 ## Run locally
 
 Use Microsoft Edge on Windows. Run `npm run build` and `npm start`, then open [the local studio](http://127.0.0.1:4317/). Stop with Ctrl+C. The service binds only to this computer. After a build the runtime needs no external network. A cached browser alone cannot read or save projects.

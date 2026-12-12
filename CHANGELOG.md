@@ -9,3 +9,5 @@ Local SQLite revisions, shared drawing workspace, synthetic samples, editable ge
 Added original-backed images and PDF pages, plus a limited straight-line DXF preview.
 
 Bundled development runtime and Windows launcher. Added private CI packaging and installation checks.
+
+Recorded the first tested unsigned Windows development installer and isolated clone verification in [the evidence log](evidence/0.1.0.md).
