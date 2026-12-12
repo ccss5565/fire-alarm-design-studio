@@ -18,7 +18,10 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close()
       }}

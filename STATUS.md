@@ -4,23 +4,23 @@ Application 0.1.1 · specification 0.1.0 · **Pre-production, release blocked**
 
 4 of 223 source requirements verified (1.8%). Scope includes compound requirements. This count does not measure effort or approval.
 
-- Not started — 173
-- In progress — 45
+- Not started — 172
+- In progress — 46
 - Awaiting verification — 0
 - Verified — 4
 - Blocked — 1
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [06f65d8](https://github.com/ccss5565/fire-alarm-design-studio/commit/06f65d89a78a80d5b64ebd3641329a94d9b33e41). Newer work needs separate verification.
+Last confirmed remote checkpoint [6755548](https://github.com/ccss5565/fire-alarm-design-studio/commit/675554849b0a7feafd08518203b2c47afa6097a3). Newer work needs separate verification.
 
-2026-12-12T22:50:55.7522202Z · Both Windows jobs passed on 06f65d8 with the populated 0.1.0 baseline. All 16 synthetic retention cases passed. Interactive review remains open.
+2026-12-12T22:58:31.1872806Z · 15 Node and seven browser checks passed on the calibration build. Both Windows jobs passed. Manual electrical worksheet tests are in progress. See ENGINEERING.md for validation limits.
 
 High and critical issue counts unknown. No completed security assessment or scan recorded.
 
 ## Work queue
 
-**Current** — 0.1.1 Known Issues patch, NEXT-01 through NEXT-05 implemented with validation pending. Continue NEXT-06. Record each increment in CHANGELOG.md.
+**Current** — 0.1.1 Known Issues patch, NEXT-01 through NEXT-06 have initial implementations. Verify the final installer and retain open validation items in KNOWN_ISSUES.md. Record each increment in CHANGELOG.md.
 
 **Next** — M1 exclusive editor lease and read-only second client (FAS-022, 226). Keep revision conflict protection. Then address identity, server boundaries and restoration.
 

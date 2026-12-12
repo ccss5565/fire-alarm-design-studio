@@ -16,13 +16,52 @@ export const symbols = {
   P: 'Control panel',
 }
 const tag = { id, label: title, locked: z.boolean() }
+// All ratings are optional, manual worksheet inputs. Omitted values remain unknown.
+const amount = z.number().nonnegative().max(1e8).optional()
+const positive = z.number().positive().max(1e8).optional()
+const reference = z.string().max(240).optional()
+const loadFields = { standby: amount, alarm: amount, aux: amount, other: amount, source: reference }
+const worksheet = z.strictObject({
+  ...loadFields,
+  hours: positive,
+  minutes: positive,
+  factor: z.number().min(1).max(1e4).optional(),
+  battery: positive,
+  charger: positive,
+  supplyLimit: positive,
+  auxLimit: positive,
+})
 const device = z.strictObject({
+  load: z
+    .strictObject({
+      ...loadFields,
+      nacMa: amount,
+      slcMa: amount,
+      addresses: z.int().min(0).max(1e8).optional(),
+      nac: id.optional(),
+      slc: id.optional(),
+    })
+    .optional(),
   ...tag,
   at: point,
   kind: z.enum(Object.keys(symbols) as (keyof typeof symbols)[]),
   angle: z.number().int().min(0).max(359),
 })
 const route = z.strictObject({
+  circuit: z
+    .strictObject({
+      source: reference,
+      wire: reference,
+      ampacity: positive,
+      limit: positive,
+      extra: amount,
+      ohms: positive,
+      volts: positive,
+      minimum: positive,
+      radial: z.boolean().optional(),
+      addresses: z.int().positive().max(1e8).optional(),
+    })
+    .optional(),
   ...tag,
   kind: z.enum(['SLC', 'NAC', 'Room']),
   points: z.array(point).min(2).max(500),
@@ -98,6 +137,7 @@ const source = z
 export const projectSchema = z
   .strictObject({
     schema: z.literal(1),
+    worksheet: worksheet.optional(),
     id,
     name: title,
     address: z.string().max(250),
@@ -111,6 +151,7 @@ export const projectSchema = z
     (p) =>
       unique(p.sources) &&
       unique(p.floors) &&
+      unique(p.floors.flatMap((f) => [...f.devices, ...f.routes])) &&
       p.floors.every((f) => !f.source || p.sources.some((s) => s.id === f.source)),
   )
 export type Project = z.infer<typeof projectSchema>

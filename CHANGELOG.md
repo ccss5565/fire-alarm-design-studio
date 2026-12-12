@@ -11,7 +11,10 @@
 - **Installer rerun** — Both Windows jobs passed on 06f65d8 after the probe fix. Tested a populated 0.1.0 upgrade, both install scopes, four shortcut combinations, reinstall and silent removal. Interactive visual checks remain open.
 - **NEXT-05** — Added per-page scale suggestions from PDF text and offline English OCR. Ask before applying a ratio, offer editable inch or fractional measurements, remember the door width, and allow separate scaled details. Lengths crossing detail boundaries stay unresolved. The synthetic scan test now selects the suggestion button even when the recognized text matches the ratio.
 - **Packaging** — Corrected the OCR license file name after local packaging stopped on a missing notice. All 15 Node checks and seven browser scenarios had passed.
-- **Pending** — Calculations, independent review and remaining Windows visual checks.
+- **NEXT-06** — Added Calculations in both modes. Manual battery, supply, auxiliary, SLC and NAC estimates update from the current drawing. Missing values, limits and the expansion policy remain visible. Apply saves inputs with the project. No engineering approval is implied.
+- **Calculation checks** — Fixed rounding near thresholds by using decimal arithmetic. The isolated browser tests confirmed mode consistency, saved inputs, undo, circuit assignment, overload warnings and invalidation after clearing a scale. The calibration build at 6755548 passed both Windows jobs.
+- **Maintenance** — Test the current changelog heading against both package files, the launcher and setup notes. Added Windows checks for default shortcut scope, target, icon location and removal.
+- **Pending** — Independent engineering review, visual Windows checks and remaining release gates in KNOWN_ISSUES.md.
 
 ## 0.1.0 · Unreleased development
 

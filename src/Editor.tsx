@@ -1,7 +1,10 @@
+import { Calculations } from './Calculations.tsx'
+import { calculate } from '../shared/electrical.ts'
 import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
 import { importPlan, usePlan } from './importPlan.ts'
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import {
+  Calculator,
   FileUp,
   MousePointer2,
   Hand,
@@ -100,7 +103,20 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
     }
   }, [f.id])
   const item: Device | Route | undefined = [...f.devices, ...f.routes].find((i) => i.id === selected)
-  const issues = findings(p)
+  const electrical = calculate(p)
+  const issues = [
+    ...findings(p),
+    {
+      code: 'calculations',
+      title: 'Electrical estimates',
+      status: electrical.state,
+      detail:
+        electrical.issues.length +
+        ' worksheet issues · ' +
+        electrical.issues.filter((i) => i.exceeded).length +
+        ' limits exceeded. Open Calculations for details.',
+    },
+  ]
   const source = p.sources.find((s) => s.id === f.source)
   const plan = usePlan(source, f.page)
   const file = useRef<HTMLInputElement>(null)
@@ -336,6 +352,17 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
         <button title="Layers" aria-label="Layers" onClick={() => show('layers')}>
           <LayerIcon />
           <span>Layers</span>
+        </button>
+        <button
+          title="Calculations"
+          aria-label="Calculations"
+          onClick={() => {
+            choose()
+            show('calculations')
+          }}
+        >
+          <Calculator />
+          <span>Calculations</span>
         </button>
         <div className="spacer" />
         <small className="save">
@@ -586,6 +613,16 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           Unverified draft
         </span>
       </footer>
+      {modal === 'calculations' && (
+        <Calculations
+          project={p}
+          rev={rev}
+          saving={store.saving}
+          advanced={advanced}
+          close={() => show('')}
+          apply={edit}
+        />
+      )}
       {modal === 'review' && (
         <Modal title="Review issues" close={() => show('')}>
           <p className="notice">
@@ -597,6 +634,11 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
               <strong>{i.title}</strong>
               <p>{i.detail}</p>
               <small>{i.status}</small>
+              {i.code === 'calculations' && (
+                <button className="box wide" onClick={() => show('calculations')}>
+                  Open Calculations
+                </button>
+              )}
             </div>
           ))}
         </Modal>
@@ -666,6 +708,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           door={door}
           mode={reference}
           points={points}
+          details={f.details}
           box={zone >= 0 ? f.details?.[zone] : undefined}
           close={() => choose()}
           apply={(scale, text) => {

@@ -21,7 +21,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-026 | [Start screen: New Project, Open Project, Recent Projects; minimal clutter.](MASTER_PROMPT.md#L26) | 2. | Verified | src/main.tsx | tests/workspace.spec.ts and evidence/0.1.0.md |
 | FAS-027 | [New Project wizard: address/jurisdiction, new vs existing installation, occupancy/bui…](MASTER_PROMPT.md#L27) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-028 | [Main workspace: large zoomable floor-plan canvas; obvious Edit Design, AI Assistant, …](MASTER_PROMPT.md#L28) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
-| FAS-029 | [Simple mode defaults to essential controls and guided explanations. Advanced mode exp…](MASTER_PROMPT.md#L29) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
+| FAS-029 | [Simple mode defaults to essential controls and guided explanations. Advanced mode exp…](MASTER_PROMPT.md#L29) | 2. | In progress | shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md | tests/electrical.test.mjs and tests/worksheet.spec.ts |
 | FAS-030 | [Avoid modal overload, jargon and repetitive confirmations. Require confirmations wher…](MASTER_PROMPT.md#L30) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-031 | [Provide tutorials, in-app help, sample projects, and practical documentation. Make ro…](MASTER_PROMPT.md#L31) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-034 | [Import multi-page vector PDFs, scanned/raster PDFs, DXF, and common image formats. Pr…](MASTER_PROMPT.md#L34) | 3. | In progress | src/Calibration.tsx, src/importPlan.ts and shared/scales.ts | tests/scales.test.mjs and tests/import.spec.ts |
@@ -41,7 +41,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-054 | [Support new installations and modifications of existing systems. Model initiating dev…](MASTER_PROMPT.md#L54) | 6. | Not started | See TASKS.md | Pending |
 | FAS-055 | [Propose placements based on verified room geometry, ceiling characteristics, occupanc…](MASTER_PROMPT.md#L55) | 6. | Not started | See TASKS.md | Pending |
 | FAS-056 | [Model SLC/NAC/IDC/speaker/aux/control circuits; addresses, loading, circuit capacitie…](MASTER_PROMPT.md#L56) | 6. | Not started | See TASKS.md | Pending |
-| FAS-057 | [User can manually choose, add, remove, drag, rotate, relabel, reconnect, and lock dev…](MASTER_PROMPT.md#L57) | 6. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
+| FAS-057 | [User can manually choose, add, remove, drag, rotate, relabel, reconnect, and lock dev…](MASTER_PROMPT.md#L57) | 6. | In progress | shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md | tests/electrical.test.mjs and tests/worksheet.spec.ts |
 | FAS-058 | [AI routing is the default. Use real building geometry and known pathways; avoid prohi…](MASTER_PROMPT.md#L58) | 6. | Not started | See TASKS.md | Pending |
 | FAS-059 | [Existing systems: prefer reuse of existing verified pathways/conduit first, subject t…](MASTER_PROMPT.md#L59) | 6. | Not started | See TASKS.md | Pending |
 | FAS-060 | [AI change preview: ghost existing locations/routes, highlight proposed, summarize aff…](MASTER_PROMPT.md#L60) | 6. | Not started | See TASKS.md | Pending |
@@ -71,7 +71,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-096 | [Use Git and a private GitHub repository controlled by the independent project owner. …](MASTER_PROMPT.md#L96) | 10B. | Verified | Private repository and branch | evidence/0.1.0.md |
 | FAS-097 | [Use semantic application versioning MAJOR.MINOR.PATCH, beginning at 0.1.0; keep appli…](MASTER_PROMPT.md#L97) | 10B. | In progress | See TASKS.md and docs | evidence/0.1.0.md |
 | FAS-098 | [Protect main with required CI checks and review before merging; use feature branches …](MASTER_PROMPT.md#L98) | 10B. | Blocked | PR workflow and local hook | GitHub 403 on private protection and rulesets |
-| FAS-099 | [Maintain CHANGELOG.md, release notes, architecture decision records, migration histor…](MASTER_PROMPT.md#L99) | 10B. | In progress | windows and scripts/package.mjs | evidence/0.1.0.md |
+| FAS-099 | [Maintain CHANGELOG.md, release notes, architecture decision records, migration histor…](MASTER_PROMPT.md#L99) | 10B. | In progress | AGENTS.md, RELEASE.md, CHANGELOG.md, .github/workflows | tests/repository.test.mjs |
 | FAS-100 | [Provide configurable automatic update checks and a manual Check for Updates action. R…](MASTER_PROMPT.md#L100) | 10B. | Not started | See TASKS.md | Pending |
 | FAS-101 | [Back up project data before migrations; test upgrade and recovery paths. Support roll…](MASTER_PROMPT.md#L101) | 10B. | Not started | See TASKS.md | Pending |
 | FAS-102 | [Exclude API keys, passwords, customer drawings, project databases, proprietary licens…](MASTER_PROMPT.md#L102) | 10B. | In progress | See TASKS.md and docs | evidence/0.1.0.md |
@@ -187,7 +187,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-258 | [Provide an administrator-only Security Dashboard displaying failed login attempts, ac…](MASTER_PROMPT.md#L258) | 27. | Not started | See TASKS.md | Pending |
 | FAS-259 | [Maintain SECURITY.md with vulnerability reporting, responsible disclosure, incident r…](MASTER_PROMPT.md#L259) | 27. | Not started | See TASKS.md | Pending |
 | FAS-260 | [Mandatory release gate: no production release or update may ship with unresolved crit…](MASTER_PROMPT.md#L260) | 27. | Not started | See TASKS.md | Pending |
-| FAS-263 | [Default application engineering design policy: reserve at least 10% of applicable usa…](MASTER_PROMPT.md#L263) | 28. | Not started | See TASKS.md | Pending |
+| FAS-263 | [Default application engineering design policy: reserve at least 10% of applicable usa…](MASTER_PROMPT.md#L263) | 28. | In progress | shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md | tests/electrical.test.mjs and tests/worksheet.spec.ts |
 | FAS-264 | [Model complex ceilings including beams, slopes, pockets, high ceilings and obstructio…](MASTER_PROMPT.md#L264) | 28. | Not started | See TASKS.md | Pending |
 | FAS-265 | [Support voice evacuation design including speaker tap settings, amplifier and circuit…](MASTER_PROMPT.md#L265) | 28. | Not started | See TASKS.md | Pending |
 | FAS-266 | [Detect conflicts among architectural plans, electrical and Division 28 specifications…](MASTER_PROMPT.md#L266) | 28. | Not started | See TASKS.md | Pending |

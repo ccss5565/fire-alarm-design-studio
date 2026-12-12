@@ -76,7 +76,7 @@ type Box = { a: Point; b: Point }
 export function insideBox(point: Point, box: Box) {
   return (point.x - box.a.x) * (point.x - box.b.x) <= 0 && (point.y - box.a.y) * (point.y - box.b.y) <= 0
 }
-function crosses(a: Point, b: Point, box: Box) {
+export function crosses(a: Point, b: Point, box: Box) {
   let low = 0,
     high = 1
   for (const k of ['x', 'y'] as const) {

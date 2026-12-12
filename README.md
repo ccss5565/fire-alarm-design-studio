@@ -1,6 +1,6 @@
 # Fire Alarm Design Studio
 
-Private pre-production development · v0.1.0
+Private pre-production development · v0.1.1
 
 [Development dashboard](STATUS.md) · [Scope](MASTER_PROMPT.md) · [Test evidence](TESTING.md) · [Handoff](HANDOFF.md)
 
@@ -16,16 +16,22 @@ Use synthetic data only. The software has no verified engineering or approval ca
 
 Use Microsoft Edge on Windows. Run `npm run build` and `npm start`, then open [the local studio](http://127.0.0.1:4317/). Stop with Ctrl+C. The service binds only to this computer. After a build the runtime needs no external network. A cached browser alone cannot read or save projects.
 
-Open Meridian Commons or Oakwood Clinic to edit a synthetic copy. Place a symbol, switch to Select to drag it and click it to edit or lock. Click Calibrate, pick two known points and enter feet. Trace rooms and routes, then Finish. Advanced displays labels and both route types. The review list always retains unresolved engineering findings.
+Open Meridian Commons or Oakwood Clinic to edit a synthetic copy. Place a symbol, switch to Select to drag it and click it to edit or lock. Use Calibrate to confirm a scale or measure between two points in inches. Trace rooms and routes, then Finish. Advanced displays labels and both route types. The review list always retains unresolved engineering findings.
 
 Export the visible floor as SVG or a whole-project .fads backup. Open backup restores into a new project. These files are unencrypted. Never enter confidential information. Local data stays in .data unless STUDIO_DATA is set.
+
+## Calculations
+
+Select **Calculations** in the drawing toolbar in either mode. Enter base loads, durations and ratings under **Battery & supply**. Under **Devices**, enter each symbol's separate currents and assign its routes. Use **Circuits** for lengths, wire properties and limits. **Issues** links to missing inputs and overloads. **Apply changes** saves the inputs with your project. Advanced mode shows the arithmetic. See [engineering limits](ENGINEERING.md).
 
 ## Import plans
 
 Select Import plan on the Floors panel. PNG and JPEG images, PDFs up to 25 pages, and simple ASCII DXF files are accepted up to 8 MiB each. Keep projects below 23 MiB including encoded files. Import fills an empty floor or appends new floors. PDF pages become separate floors. Original bytes remain in the project. The canvas and SVG use raster previews up to 2600 pixels on the long edge. DXF previews show straight LINE and supported polyline geometry only. No blocks, annotations, curved paths or coordinate registration. Verify dimensions independently. Use only trusted synthetic test files.
 
+Review the suggested scale on each page, including any resizing. Scans use local English text recognition. Skip if unsure. For a two-point reference, enter decimal or fractional inches. Verify the actual door opening before using the editable 38.28-inch suggestion. Use **Mark a separate detail** for areas with independent scales. Routes crossing a boundary need separate review.
+
 ## Windows development build
 
 Run `npm run package:windows` on Windows x64 with Node 24.19.0 and .NET Framework 4.x. The script compiles the desktop launcher, bundles the service, runtime, notices and client, and tests package startup and persistence. The output path is printed and saved to artifacts/package-path.txt. Run Studio.exe from the complete folder. Keep its window open while working in the browser. The profile store is separate from the source checkout. Use Export and Open backup to transfer drafts.
 
-GitHub Actions builds an unsigned per-user installer in a disposable Windows job. It is for internal evaluation only. See RELEASE.md for remaining gates.
+GitHub Actions builds an unsigned installer with Just me and All users options in a disposable Windows job. It is for internal evaluation only. See RELEASE.md for remaining gates.

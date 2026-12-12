@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Ruler, DoorOpen, ScanText, BoxSelect, Check } from 'lucide-react'
-import { inches, scaleHints, insideBox, type Hint } from '../shared/scales.ts'
+import { inches, scaleHints, crosses, insideBox, type Hint } from '../shared/scales.ts'
 import type { Floor, Point } from '../shared/design.ts'
 import { Modal } from './ui.tsx'
 
@@ -200,18 +200,22 @@ export function EnterDistance({
   close,
   apply,
   box,
+  details,
 }: {
   mode: Reference
   points: Point[]
   door: string
   close: () => void
   apply: (s: NonNullable<Floor['scale']>, text: string) => void
+  details?: Floor['details']
   box?: { a: Point; b: Point }
 }) {
   const [value, input] = useState(mode === 'door' ? door : '')
   const [ok, confirm] = useState(false)
   const distance = inches(value)
-  const outside = box && points.some((p) => !insideBox(p, box))
+  const outside =
+    (box && points.some((p) => !insideBox(p, box))) ||
+    details?.some((d) => d !== box && crosses(points[0], points[1], d))
   return (
     <Modal title={mode === 'door' ? 'Exterior door opening' : 'Known dimension'} close={close}>
       <form
@@ -251,7 +255,7 @@ export function EnterDistance({
         </label>
         <p>
           {outside
-            ? 'Both points must be inside the selected detail.'
+            ? 'Keep both points inside the selected area and clear of other details.'
             : distance
               ? Number(distance.toFixed(5)) + ' in · ' + Number((distance / 12).toFixed(5)) + ' ft'
               : 'Enter a positive decimal or fraction.'}

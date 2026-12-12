@@ -10,4 +10,4 @@ The first PR run at 163014d exposed an asynchronous test race. Fetch the latest 
 
 ## 0.1.1 patch in progress
 
-The current work follows the six items in KNOWN_ISSUES.md. Calibration includes local text recognition and separate detail scales. Next work on NEXT-06 and verify both hosted jobs. Keep version 0.1.1 across the batch. Always update the changelog. No production authorization.
+The current work follows the six items in KNOWN_ISSUES.md. Calibration includes local text recognition and separate detail scales. The offline Calculations dashboard keeps manual worksheet inputs on the project, devices and routes. Inspect ENGINEERING.md for boundaries. Verify the latest installer, then resume the TASKS.md queue. Keep pre-upgrade originals for older versions. Keep version 0.1.1 across the batch. Always update the changelog. No production authorization.

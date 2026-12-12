@@ -1,6 +1,6 @@
 {
-  "checkpoint": "06f65d89a78a80d5b64ebd3641329a94d9b33e41",
-  "tests": "2026-12-12T22:50:55.7522202Z · Both Windows jobs passed on 06f65d8 with the populated 0.1.0 baseline. All 16 synthetic retention cases passed. Interactive review remains open.",
+  "checkpoint": "675554849b0a7feafd08518203b2c47afa6097a3",
+  "tests": "2026-12-12T22:58:31.1872806Z · 15 Node and seven browser checks passed on the calibration build. Both Windows jobs passed. Manual electrical worksheet tests are in progress. See ENGINEERING.md for validation limits.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
@@ -50,8 +50,8 @@
     ],
     "29": [
       "In progress",
-      "src/Editor.tsx, main.tsx, Sheet.tsx",
-      "tests/workspace.spec.ts"
+      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
     ],
     "30": [
       "In progress",
@@ -85,8 +85,8 @@
     ],
     "57": [
       "In progress",
-      "src/Editor.tsx, main.tsx, Sheet.tsx",
-      "tests/workspace.spec.ts"
+      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
     ],
     "70": [
       "In progress",
@@ -110,8 +110,8 @@
     ],
     "99": [
       "In progress",
-      "windows and scripts/package.mjs",
-      "evidence/0.1.0.md"
+      "AGENTS.md, RELEASE.md, CHANGELOG.md, .github/workflows",
+      "tests/repository.test.mjs"
     ],
     "102": [
       "In progress",
@@ -207,6 +207,11 @@
       "In progress",
       "See TASKS.md and docs",
       "evidence/0.1.0.md"
+    ],
+    "263": [
+      "In progress",
+      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
     ],
     "310": [
       "Verified",

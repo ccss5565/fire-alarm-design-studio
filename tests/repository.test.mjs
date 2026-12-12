@@ -27,3 +27,13 @@ test('the dashboard includes every scope record once and matches the evidence', 
   assert.ok(dashboard.includes(' of ' + rows.length + ' '))
   execFileSync(process.execPath, ['scripts/status.mjs', '--check'])
 })
+test('the active changelog entry matches the package, lockfile, launcher and installer notes', () => {
+  const read = (file) => readFileSync(file, 'utf8')
+  const v = JSON.parse(read('package.json')).version
+  const lock = JSON.parse(read('package-lock.json'))
+  assert.equal(lock.version, v)
+  assert.equal(lock.packages[''].version, v)
+  assert.equal(read('CHANGELOG.md').match(/^## (\d+\.\d+\.\d+)\b/m)?.[1], v)
+  assert.ok(read('windows/Studio.cs').includes('AssemblyVersion("' + v + '.0")'))
+  assert.ok(read('windows/START.txt').startsWith('Fire Alarm Design Studio ' + v))
+})

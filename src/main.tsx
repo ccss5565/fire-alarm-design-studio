@@ -348,6 +348,12 @@ function App() {
             Drafting with synthetic data only. No verified calculations, compliance checks or
             professional approvals.
           </p>
+          <h3>Calculations</h3>
+          <p>
+            Choose Calculations in either mode. Start with your battery inputs and assign individual
+            loads under Devices. Open Issues for missing values or exceeded limits. Apply changes to save
+            the worksheet with your project.
+          </p>
           <h3>Drawing basics</h3>
           <p>
             Open a sample or create a project. Import a plan, then choose Calibrate and click the two

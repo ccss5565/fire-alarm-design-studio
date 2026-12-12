@@ -4,7 +4,7 @@
 - No verified engineering rules, catalog, professional review, validated automation or permission to use the product for installations.
 - No authenticated office server, security assessment, signed installation or release approval. All open requirements in REQUIREMENTS.md remain in scope.
 
-Plan import is bounded and partial. No revision alignment or architectural recognition. DXF omits unsupported entities. PDF rendering is rasterized. Automatic placement, circuit connectivity, engineering calculations and professional drawing sets remain open.
+Plan import is bounded and partial. No revision alignment or architectural recognition. DXF omits unsupported entities. PDF rendering is rasterized. Automatic placement, circuit connectivity, verified engineering and professional drawing sets remain open.
 
 The local store uses stale revision rejection. It lacks an exclusive editor lease. Users on the same Windows account can access the local application while it runs. Use only synthetic projects. The 0.1.1 installer passed a populated 0.1.0 upgrade on hosted Windows. An offline machine test and independent validation remain outstanding.
 
@@ -17,6 +17,7 @@ The 0.1.1 patch addresses these items incrementally. See CHANGELOG.md for verifi
 - **NEXT-01–03** — Both hosted jobs on 06f65d8 passed an upgrade from the original populated installer, both install scopes, shortcut combinations, reinstall and silent removal. All 16 retention combinations passed on isolated profiles. The interactive elevation flow, removable media, visible prompts and custom installations still need hands-on checks.
 - **NEXT-04** — Icons are embedded in setup and the launcher and assigned to shortcuts. Check the shell, taskbar, pinned items and installed PWA at different display scales.
 - **NEXT-05** — PDF text, local OCR, ratio confirmation, editable door width and detail-specific calibration are implemented. Graphic scales and dimensions provide manual references only. Unlabelled graphics, title block layout and OCR accuracy on field plans need further work.
+- **NEXT-06** — Both modes now provide the same offline worksheet and issue links. The model covers one manually entered battery bank and supply, specific circuit assignments, one-way lengths, conductor rating comparisons and an optional end-loaded DC radial estimate. It cannot verify ratings, compatibility, wiring topology, code requirements or the suitability of conductors. See [engineering limits](ENGINEERING.md).
 
 ### Reported problems
 
@@ -46,7 +47,7 @@ Keep each user's settings, database and working data under `%LOCALAPPDATA%\Fire 
 
 #### NEXT-03 · Uninstall with selective data retention
 
-**Current behavior** — The 0.1.0 uninstaller leaves the profile data in place. It does not offer retention choices.
+**0.1.0 behavior** — The 0.1.0 uninstaller leaves the profile data in place. It does not offer retention choices.
 
 **Expected behavior** — Ask **What would you like to keep?** Offer four independent choices, initially selected, for settings and preferences, saved projects and drawings, downloaded catalogs and references, and backups. Show what will be removed and where. Require explicit confirmation before permanently removing user data.
 
@@ -54,7 +55,7 @@ Stop the application's own processes safely. Remove the program, shortcuts, app-
 
 #### NEXT-05 · PDF scale detection and inch-based calibration
 
-**Current behavior** — Calibration requires two manually selected points and an entry in decimal feet.
+**0.1.0 behavior** — Calibration requires two manually selected points and an entry in decimal feet.
 
 **Expected behavior** — Check each page and detail for scale bars, dimensions, title blocks and scale text, including scanned pages where possible. Highlight the evidence, confidence and conflicts. Ask the user to confirm any suggested scale. Support different scales on one page and across pages. Do not automatically apply a scale to a resized drawing.
 
@@ -64,7 +65,7 @@ Default calibration to inches, accept fractions such as `36 1/2`, remember the p
 
 #### NEXT-06 · Calculations dashboard and battery sizing
 
-**Current behavior** — The editor has no battery calculations or Calculations dashboard. The review list reports missing evidence.
+**0.1.0 behavior** — The editor has no battery calculations or Calculations dashboard. The review list reports missing evidence.
 
 **Expected behavior** — Add a visible **Calculations** toolbar button in both modes. Start with battery sizing and standby and alarm current. Include NAC voltage drop and loading, SLC capacity and address use, auxiliary power, power supply sizing, conductor selection, estimated wire length, expansion reserve, warnings and failures. Distinguish plan length from installed wire estimates.
 

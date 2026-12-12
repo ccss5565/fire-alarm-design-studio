@@ -28,6 +28,7 @@ for (const name of [
   '@fontsource-variable/inter',
   'lucide-react',
   'zod',
+  'decimal.js',
   'dxf-parser',
   'loglevel',
   'pdfjs-dist',
@@ -41,7 +42,13 @@ for (const name of [
     readFileSync(
       join(
         base,
-        name === 'loglevel' ? 'LICENSE-MIT' : name === 'tesseract.js' ? 'LICENSE.md' : 'LICENSE',
+        name === 'decimal.js'
+          ? 'LICENCE.md'
+          : name === 'loglevel'
+            ? 'LICENSE-MIT'
+            : name === 'tesseract.js'
+              ? 'LICENSE.md'
+              : 'LICENSE',
       ),
       'utf8',
     ),
