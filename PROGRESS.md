@@ -5,3 +5,5 @@
 Setup checkpoint 095c94c passed [Windows verification](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49029320042). Added shared/design.ts, server and tests/projects.test.mjs. Five new tests initially failed against missing behavior. After implementation npm test passed 8/8 and TypeScript passed. Source and revision storage remain local only.
 
 Browser checkpoint after b66796d. Added src, public, Vite, shell cache and Playwright tests. Fixed a visible backup picker and narrow-screen palette discovered during screenshot review. Edge workflow, backup reimport, SVG warning and disconnected shell checks passed. No installation or engineering claims.
+
+M2 import increment follows aebbf75, which passed Windows CI. Added importPlan.ts, dxf.worker.ts, editor flow and import tests. Chrome passed npm run verify (8 Node and 4 browser tests). Edge passed the focused import test.

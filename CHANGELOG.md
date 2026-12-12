@@ -5,3 +5,5 @@
 Preserved the original 0.1.0 working draft, established a private development branch, traceability ledger, verification workflow and project boundaries.
 
 Local SQLite revisions, shared drawing workspace, synthetic samples, editable geometry, calibration, review findings, visible SVG and project backup import/export.
+
+Added original-backed images and PDF pages, plus a limited straight-line DXF preview.

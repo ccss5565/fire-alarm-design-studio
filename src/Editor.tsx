@@ -1,5 +1,7 @@
-import { useState, useEffect, type ReactNode } from 'react'
+import { importPlan, usePlan } from './importPlan.ts'
+import { useRef, useState, useEffect, type ReactNode } from 'react'
 import {
+  FileUp,
   MousePointer2,
   Hand,
   Undo2,
@@ -68,6 +70,32 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
   const [value, input] = useState('')
   const item: Device | Route | undefined = [...f.devices, ...f.routes].find((i) => i.id === selected)
   const issues = findings(p)
+  const source = p.sources.find((s) => s.id === f.source)
+  const plan = usePlan(source, f.page)
+  const file = useRef<HTMLInputElement>(null)
+  const [importing, wait] = useState(false)
+  const [failure, fail] = useState(false)
+  async function addPlan(file: File) {
+    choose()
+    fail(false)
+    wait(true)
+    try {
+      const { source, floors } = await importPlan(file)
+      const empty = !f.source && f.base === 'blank' && !f.devices.length && !f.routes.length && !f.scale
+      const next = {
+        ...p,
+        sources: [...p.sources, source],
+        floors: empty ? p.floors.flatMap((v) => (v === f ? floors : [v])) : [...p.floors, ...floors],
+      }
+      if (new Blob([JSON.stringify(next)]).size > 23 * 1024 * 1024 || !edit(next))
+        throw Error('Import failed')
+      switchFloor(floors[0].id)
+    } catch {
+      fail(true)
+    } finally {
+      wait(false)
+    }
+  }
   const onSmall = () => {
     if (innerWidth <= 780) toggle(false)
   }
@@ -197,9 +225,10 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
     const footer = document.createElementNS('http://www.w3.org/2000/svg', 'text')
     footer.setAttribute('x', '12')
     footer.setAttribute('y', String(f.height + 26))
-    footer.setAttribute('font-size', '14')
+    footer.setAttribute('font-size', String(Math.min(14, f.width / 65)))
     footer.textContent =
       'UNVERIFIED DRAFT  •  ' +
+      (source?.type === 'dxf' ? 'DXF LINE PREVIEW  •  ' : '') +
       (store.saving ? 'Unsaved' : 'Revision ' + rev) +
       '  •  ' +
       f.name +
@@ -277,6 +306,17 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
           <span>Export</span>
         </button>
       </nav>
+      {failure && (
+        <div className="error">
+          Unable to import. Use PNG, JPEG, simple ASCII DXF or PDF up to 25 pages, 8 MiB per file and 23
+          MiB per project.<button onClick={() => fail(false)}>Dismiss</button>
+        </div>
+      )}
+      {importing && (
+        <Modal title="Reading plan…" close={() => {}}>
+          <p>Checking file format and page dimensions.</p>
+        </Modal>
+      )}
       {store.error && (
         <div role="alert" className="error">
           {store.error}
@@ -313,6 +353,25 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
                   </button>
                 ))}
               </div>
+              <input
+                type="file"
+                ref={file}
+                hidden
+                accept=".png,.jpg,.jpeg,.pdf,.dxf"
+                onChange={(e) => {
+                  const chosen = e.target.files?.[0]
+                  e.target.value = ''
+                  if (chosen) void addPlan(chosen)
+                }}
+              />
+              <button
+                aria-label="Import plan"
+                title="PNG, JPEG, PDF or simple DXF · 8 MiB max · Adds floors to preserve existing work"
+                onClick={() => file.current?.click()}
+              >
+                <FileUp />
+                Import plan
+              </button>
             </section>
             <section>
               <header>
@@ -351,18 +410,28 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
           </aside>
         )}
         <div className="canvas">
-          <Sheet
-            key={f.id}
-            floor={f}
-            tool={tool}
-            selected={selected}
-            points={points}
-            layers={layers}
-            advanced={advanced}
-            pick={pick}
-            place={place}
-            change={change}
-          />
+          {source?.type === 'dxf' && <span className="dxf">DXF preview · Straight lines only</span>}
+          {plan.pending || plan.error ? (
+            <div className="load">
+              {plan.error
+                ? 'Plan unavailable. Open another floor or restore a backup.'
+                : 'Rendering plan…'}
+            </div>
+          ) : (
+            <Sheet
+              background={plan.url}
+              key={f.id}
+              floor={f}
+              tool={tool}
+              selected={selected}
+              points={points}
+              layers={layers}
+              advanced={advanced}
+              pick={pick}
+              place={place}
+              change={change}
+            />
+          )}
           {tool !== 'Select' && (
             <div className="toast">
               {instruction}
@@ -505,7 +574,7 @@ export function Editor({ snapshot, advanced, dirty }: Props) {
             <FileJson />
             Project backup
           </button>
-          <button className="box wide" onClick={exportSvg}>
+          <button className="box wide" disabled={!!plan.pending || !!plan.error} onClick={exportSvg}>
             <FileDown />
             Visible drawing (SVG)
           </button>

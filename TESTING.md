@@ -5,3 +5,5 @@ Use Node from .nvmrc. Run npm ci --ignore-scripts then npm run verify. The repos
 Before release also test clean install, populated upgrade, rollback, uninterrupted offline use, authorization, concurrency, large plans, supported browsers, independently computed engineering fixtures and approval gates. See MASTER_PROMPT.md sections 11 and 22–37.
 
 npm run verify now includes TypeScript, the Node suite, Vite and real Edge tests against isolated temporary databases. Screenshots go to artifacts/. Set STUDIO_BROWSER=chrome to exercise Chrome separately. Edge mobile viewport is not physical-device testing. Offline shell test uses browser network emulation. No release gate is satisfied by that alone.
+
+tests/import.spec.ts uses browser-generated PNG and two-page PDF input, synthetic linework and malformed image data. It checks rendering, independent scales, reopening and byte-preserving backup. It does not establish drawing fidelity on real plans.

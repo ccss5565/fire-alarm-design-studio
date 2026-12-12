@@ -24,7 +24,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-029 | [Simple mode defaults to essential controls and guided explanations. Advanced mode exp…](MASTER_PROMPT.md#L29) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-030 | [Avoid modal overload, jargon and repetitive confirmations. Require confirmations wher…](MASTER_PROMPT.md#L30) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-031 | [Provide tutorials, in-app help, sample projects, and practical documentation. Make ro…](MASTER_PROMPT.md#L31) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
-| FAS-034 | [Import multi-page vector PDFs, scanned/raster PDFs, DXF, and common image formats. Pr…](MASTER_PROMPT.md#L34) | 3. | Not started | See TASKS.md | Pending |
+| FAS-034 | [Import multi-page vector PDFs, scanned/raster PDFs, DXF, and common image formats. Pr…](MASTER_PROMPT.md#L34) | 3. | In progress | src/importPlan.ts and dxf.worker.ts | tests/import.spec.ts |
 | FAS-035 | [Detect/assist identification of floors, rooms, walls, doors, corridors, stairs, eleva…](MASTER_PROMPT.md#L35) | 3. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-036 | [Allow manual tracing and correction of geometry, rooms, boundaries, restricted pathwa…](MASTER_PROMPT.md#L36) | 3. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-037 | [On revised-plan upload ask: Compare Drawings / Add Without Comparing / Cancel Upload.…](MASTER_PROMPT.md#L37) | 3. | Not started | See TASKS.md | Pending |
@@ -82,7 +82,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-109 | [Security: least privilege, encrypted sensitive data where appropriate, secure local c…](MASTER_PROMPT.md#L109) | 11. | Not started | See TASKS.md | Pending |
 | FAS-110 | [Performance: responsive pan/zoom on large PDFs, cancellable background analysis, clea…](MASTER_PROMPT.md#L110) | 11. | Not started | See TASKS.md | Pending |
 | FAS-113 | [Create private GitHub repository (or local Git pending authorization), branch protect…](MASTER_PROMPT.md#L113) | 12. | In progress | shared/design.ts and server | tests/projects.test.mjs |
-| FAS-114 | [Implement real PDF/DXF/image import, calibration, multi-floor geometry and editable d…](MASTER_PROMPT.md#L114) | 12. | Not started | See TASKS.md | Pending |
+| FAS-114 | [Implement real PDF/DXF/image import, calibration, multi-floor geometry and editable d…](MASTER_PROMPT.md#L114) | 12. | In progress | src/Editor.tsx and importPlan.ts | tests/import.spec.ts |
 | FAS-115 | [Implement catalog/provenance, deterministic electrical engine, rules infrastructure, …](MASTER_PROMPT.md#L115) | 12. | Not started | See TASKS.md | Pending |
 | FAS-116 | [Implement device placement, AI-assisted routing, manual editing/locking, automatic re…](MASTER_PROMPT.md#L116) | 12. | Not started | See TASKS.md | Pending |
 | FAS-117 | [Implement existing-system survey and pathway reuse; architectural revision comparison…](MASTER_PROMPT.md#L117) | 12. | Not started | See TASKS.md | Pending |

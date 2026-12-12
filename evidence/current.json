@@ -1,6 +1,6 @@
 {
-  "checkpoint": "b66796d71c843c0eca79c45276f383015d41b6ec",
-  "tests": "2026-12-12T21:47:11.8207638Z · npm run verify. 8 Node and 3 Edge tests passed. 0 failed, 0 skipped. TypeScript and build passed. Installer and engineering suites not run.",
+  "checkpoint": "aebbf759c2acf11d99a9e842eb2b38ff6da11218",
+  "tests": "2026-12-12T21:50:44.3295244Z · Chrome npm run verify. 8 Node and 4 browser tests passed. 0 failed, 0 skipped. Focused Edge import passed. Installer and engineering suites not run.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
@@ -53,6 +53,11 @@
       "src/Editor.tsx, main.tsx, Sheet.tsx",
       "tests/workspace.spec.ts"
     ],
+    "34": [
+      "In progress",
+      "src/importPlan.ts and dxf.worker.ts",
+      "tests/import.spec.ts"
+    ],
     "35": [
       "In progress",
       "shared/design.ts and server",
@@ -92,6 +97,11 @@
       "In progress",
       "shared/design.ts and server",
       "tests/projects.test.mjs"
+    ],
+    "114": [
+      "In progress",
+      "src/Editor.tsx and importPlan.ts",
+      "tests/import.spec.ts"
     ],
     "192": [
       "In progress",

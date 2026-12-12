@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** — M1 browser workspace (FAS-026–031, 113, 223, 227–228) and manual drawing tools.
+**Current** — M2 original-backed image, PDF and partial DXF import (FAS-034–037, 114).
 
-**Next** — Preserve and render imported originals in M2, then verify Windows packaging. Server access remains gated on authentication.
+**Next** — M1 Windows packaging, runtime checks and installer evidence. Keep shared server deployment gated on identity.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

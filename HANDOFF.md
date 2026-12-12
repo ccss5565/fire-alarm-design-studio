@@ -7,3 +7,5 @@ From a fresh checkout read AGENTS.md and reconcile the remote head, local differ
 M1 API checkpoint follows 095c94c. Schema 1 initializes only new databases. Resume with the browser workflow tests, project library and drawing editor. No shared deployment or installer yet.
 
 Browser checkpoint on b66796d. Use npm run verify. Resume with original-backed plan import in the editor, then local packaging. No schema migration.
+
+M2 import follows aebbf75. Schema remains 1. Next package and exercise the local Windows runtime and installer workflow. See limitations in README.
