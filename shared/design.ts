@@ -1,0 +1,169 @@
+import { z } from 'zod'
+
+const id = z.uuid()
+const title = z.string().trim().min(1).max(100)
+const point = z.strictObject({ x: z.number().min(0).max(10000), y: z.number().min(0).max(10000) })
+export type Point = z.infer<typeof point>
+export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+export const symbols = {
+  S: 'Smoke detector',
+  H: 'Heat detector',
+  F: 'Pull station',
+  HS: 'Horn / strobe',
+  V: 'Strobe',
+  P: 'Control panel',
+}
+const tag = { id, label: title, locked: z.boolean() }
+const device = z.strictObject({
+  ...tag,
+  at: point,
+  kind: z.enum(Object.keys(symbols) as (keyof typeof symbols)[]),
+  angle: z.number().int().min(0).max(359),
+})
+const route = z.strictObject({
+  ...tag,
+  kind: z.enum(['SLC', 'NAC', 'Room']),
+  points: z.array(point).min(2).max(500),
+})
+const scale = z
+  .strictObject({ a: point, b: point, feet: z.number().positive().max(100000) })
+  .refine((s) => distance(s.a, s.b) >= 1)
+const unique = (items: { id: string }[]) => new Set(items.map((item) => item.id)).size === items.length
+const floorSchema = z
+  .strictObject({
+    id,
+    name: title,
+    base: z.enum(['blank', 'office', 'clinic']),
+    source: id.optional(),
+    page: z.int().min(1).max(100).optional(),
+    width: z.number().min(10).max(10000),
+    height: z.number().min(10).max(10000),
+    scale: scale.nullable(),
+    devices: z.array(device).max(2000),
+    routes: z.array(route).max(500),
+  })
+  .refine((f) => {
+    const inside = ({ x, y }: Point) => x <= f.width && y <= f.height
+    return (
+      unique([...f.devices, ...f.routes]) &&
+      f.devices.every((d) => inside(d.at)) &&
+      f.routes.every((r) => r.points.every(inside) && (r.kind !== 'Room' || r.points.length >= 3)) &&
+      (!f.scale || (inside(f.scale.a) && inside(f.scale.b))) &&
+      (!f.source || f.base === 'blank')
+    )
+  })
+const source = z
+  .strictObject({
+    id,
+    name: z.string().min(1).max(255),
+    type: z.enum(['png', 'jpeg', 'pdf', 'dxf']),
+    base64: z.base64().min(4).max(12000000),
+  })
+  .refine((s) => {
+    const header = atob(s.base64.slice(0, 64))
+    switch (s.type) {
+      case 'png':
+        return header.startsWith('\x89PNG\r\n\x1a\n')
+      case 'jpeg':
+        return header.startsWith('\xff\xd8\xff')
+      case 'pdf':
+        return header.startsWith('%PDF-')
+      case 'dxf':
+        return /^\s*0\s+SECTION/i.test(header)
+    }
+  })
+export const projectSchema = z
+  .strictObject({
+    schema: z.literal(1),
+    id,
+    name: title,
+    address: z.string().max(250),
+    jurisdiction: z.string().max(120),
+    occupancy: z.string().max(120),
+    work: z.enum(['New construction', 'Existing system']),
+    sources: z.array(source).max(40),
+    floors: z.array(floorSchema).min(1).max(100),
+  })
+  .refine(
+    (p) =>
+      unique(p.sources) &&
+      unique(p.floors) &&
+      p.floors.every((f) => !f.source || p.sources.some((s) => s.id === f.source)),
+  )
+export type Project = z.infer<typeof projectSchema>
+export type Floor = z.infer<typeof floorSchema>
+export type Source = z.infer<typeof source>
+export type Device = z.infer<typeof device>
+export type Route = z.infer<typeof route>
+export type Snapshot = { revision: number; project: Project; updated: string }
+export type Summary = Pick<Project, 'id' | 'name' | 'work' | 'address'> & {
+  revision: number
+  updated: string
+  count: number
+}
+export const uid = () => crypto.randomUUID()
+export const newFloor = (name: string): Floor => ({
+  id: uid(),
+  name,
+  base: 'blank',
+  width: 1100,
+  height: 680,
+  scale: null,
+  devices: [],
+  routes: [],
+})
+export function makeProject(name: string): Project {
+  return {
+    id: uid(),
+    schema: 1,
+    name,
+    address: '',
+    jurisdiction: '',
+    occupancy: '',
+    work: 'New construction',
+    sources: [],
+    floors: [newFloor('Floor 1')],
+  }
+}
+export function lengthFeet(floor: Floor, points: Point[]) {
+  const s = floor.scale
+  if (!s || distance(s.a, s.b) < 1) return null
+  return (
+    (points.slice(1).reduce((sum, p, i) => sum + distance(points[i], p), 0) * s.feet) /
+    distance(s.a, s.b)
+  )
+}
+export function findings(p: Project) {
+  const missing = 'Insufficient Information'
+  const issues = [
+    ...p.floors
+      .filter((f) => !f.scale)
+      .map((f) => ({
+        code: 'scale',
+        title: f.name + ' needs a scale',
+        detail: 'Calibrate two points using a known dimension before measuring.',
+        status: missing,
+      })),
+    {
+      code: 'profile',
+      title: 'Code profile unverified',
+      detail: 'No adopted edition or local amendments have been verified for this site.',
+      status: missing,
+    },
+    {
+      code: 'catalog',
+      title: 'Equipment data unavailable',
+      detail: 'Symbols are generic. Listings, compatibility and electrical loads have not been checked.',
+      status: missing,
+    },
+    {
+      code: 'review',
+      title: 'Engineering review required',
+      detail:
+        'Coverage, circuit design and installation conditions require independent verification. This draft cannot be submitted.',
+      status: 'Requires Professional Review',
+    },
+  ]
+  return issues
+}

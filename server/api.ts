@@ -1,0 +1,149 @@
+import { createServer } from 'node:http'
+import { DatabaseSync } from 'node:sqlite'
+import { readFile } from 'node:fs/promises'
+import { resolve, extname } from 'node:path'
+import { once } from 'node:events'
+import { z } from 'zod'
+import { projectSchema, type Source } from '../shared/design.ts'
+
+const command = z.strictObject({ revision: z.int().nonnegative(), project: projectSchema })
+const types: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+  '.json': 'application/json',
+}
+const limit = 24 * 1024 * 1024
+export async function start(port: number, path: string) {
+  const db = new DatabaseSync(path)
+  const version = db.prepare('PRAGMA user_version').get()?.user_version
+  if (version !== 0 && version !== 1) {
+    db.close()
+    throw Error('Unsupported project database version. Restore a compatible copy.')
+  }
+  db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000')
+  if (version === 0)
+    db.exec(`BEGIN IMMEDIATE;
+CREATE TABLE projects(id TEXT, revision INTEGER, updated TEXT, snapshot TEXT NOT NULL, PRIMARY KEY(id,revision));
+CREATE TABLE originals(project TEXT, id TEXT, data TEXT NOT NULL, PRIMARY KEY(project,id));
+PRAGMA user_version=1; COMMIT;`)
+  const latest = db.prepare(
+    'SELECT revision,updated,snapshot FROM projects WHERE id=? ORDER BY revision DESC LIMIT 1',
+  )
+  const snapshot = db.prepare('SELECT revision,updated,snapshot FROM projects WHERE id=? AND revision=?')
+  const list = db.prepare(`SELECT p.id,p.revision,p.updated,json_extract(p.snapshot,'$.name') name,
+json_extract(p.snapshot,'$.work') work,json_extract(p.snapshot,'$.address') address,
+json_array_length(p.snapshot,'$.floors') count
+FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id) ORDER BY updated DESC`)
+  const original = db.prepare('SELECT data FROM originals WHERE project=? AND id=?')
+  const insert = db.prepare('INSERT INTO projects VALUES(?,?,?,?)')
+  const addFile = db.prepare('INSERT INTO originals VALUES(?,?,?)')
+  let url = ''
+  const server = createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:",
+    )
+    function send(status: number, body: unknown = {}) {
+      res.writeHead(status, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify(body))
+    }
+    try {
+      const raw = req.url?.split('?')[0] ?? ''
+      if ('http://' + req.headers.host !== url || (req.headers.origin && req.headers.origin !== url))
+        return send(403)
+      if (req.method === 'GET' && raw === '/api/v1/projects') return send(200, list.all())
+      const match = /^\/api\/v1\/projects\/([a-f0-9-]{36})(?:\/(\d+))?$/.exec(raw)
+      if (match) {
+        const [, id, rev] = match
+        if (req.method === 'GET') {
+          const row = rev ? snapshot.get(id, Number(rev)) : latest.get(id)
+          if (!row) return send(404)
+          const stored = JSON.parse(String(row.snapshot))
+          stored.sources = stored.sources.map((s: Source) => ({
+            ...s,
+            base64: original.get(id, s.id)?.data,
+          }))
+          const project = projectSchema.parse(stored)
+          return send(200, { revision: row.revision, updated: row.updated, project })
+        }
+        if (req.method !== 'PUT' || rev) return send(405)
+        if (req.headers.origin !== url) return send(403)
+        if (req.headers['content-type'] !== 'application/json') return send(415)
+        let size = 0
+        const chunks: Buffer[] = []
+        for await (const chunk of req) {
+          size += chunk.length
+          if (size > limit) return send(413)
+          chunks.push(chunk)
+        }
+        let body: unknown
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+        } catch {
+          return send(400)
+        }
+        const parsed = command.safeParse(body)
+        if (!parsed.success || parsed.data.project.id !== id) return send(400)
+        const { revision, project } = parsed.data
+        const updated = new Date().toISOString()
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          if ((latest.get(id)?.revision ?? 0) !== revision) {
+            db.exec('ROLLBACK')
+            return send(409)
+          }
+          for (const file of project.sources) {
+            const existing = original.get(id, file.id)
+            if (!existing) addFile.run(id, file.id, file.base64)
+            else if (existing.data !== file.base64) {
+              db.exec('ROLLBACK')
+              return send(409)
+            }
+          }
+          const compact = {
+            ...project,
+            sources: project.sources.map(({ id, name, type }) => ({ id, name, type })),
+          }
+          insert.run(id, revision + 1, updated, JSON.stringify(compact))
+          db.exec('COMMIT')
+        } catch (err) {
+          db.exec('ROLLBACK')
+          throw err
+        }
+        return send(200, { revision: revision + 1, updated })
+      }
+      if (req.method !== 'GET') return send(405)
+      const file = raw === '/' ? 'index.html' : raw.slice(1)
+      if (!/^(assets\/)?[\w.-]+$/.test(file) || !Object.hasOwn(types, extname(file))) return send(404)
+      const data = await readFile(resolve('dist', file)).catch(() => null)
+      if (!data) return send(404)
+      res.writeHead(200, { 'Content-Type': types[extname(file)] })
+      res.end(data)
+    } catch {
+      send(500, { error: 'Local storage unavailable. Preserve a project copy and check the database.' })
+    }
+  })
+  server.listen(port, '127.0.0.1')
+  await once(server, 'listening')
+  const address = server.address()
+  if (!address || typeof address === 'string') throw Error('No loopback address')
+  url = 'http://127.0.0.1:' + address.port
+  return {
+    url,
+    close: async () => {
+      server.close()
+      await once(server, 'close')
+      db.close()
+    },
+  }
+}

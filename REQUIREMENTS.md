@@ -6,7 +6,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 |---|---|---|---|---|---|
 | FAS-005 | [You are the principal architect and implementation team for Fire Alarm Design Studio,…](MASTER_PROMPT.md#L5) | YOUR | Not started | See TASKS.md | Pending |
 | FAS-007 | [This is an independently funded personal software project, not an OnGuard company pro…](MASTER_PROMPT.md#L7) | YOUR | Not started | See TASKS.md | Pending |
-| FAS-010 | [Life safety first. Never invent code requirements, AHJ requirements, equipment specif…](MASTER_PROMPT.md#L10) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
+| FAS-010 | [Life safety first. Never invent code requirements, AHJ requirements, equipment specif…](MASTER_PROMPT.md#L10) | NONNEGOTIABLE | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-011 | [Extreme simplicity without losing capability. A first-time installer should be able t…](MASTER_PROMPT.md#L11) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
 | FAS-012 | [Real engineering, not AI theater. Use deterministic, unit-tested geometry, electrical…](MASTER_PROMPT.md#L12) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
 | FAS-013 | [Human oversight. AI-generated changes affecting devices, wiring, equipment, or compli…](MASTER_PROMPT.md#L13) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
@@ -15,9 +15,9 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-018 | [Deliver a shared web/PWA interface and a native-feeling, fast standalone Windows appl…](MASTER_PROMPT.md#L18) | 1. | Not started | See TASKS.md | Pending |
 | FAS-019 | [Evaluate React/TypeScript for the shared interface, .NET for the engineering engine a…](MASTER_PROMPT.md#L19) | 1. | Not started | See TASKS.md | Pending |
 | FAS-020 | [Modular boundaries: shared web/PWA UI; deployment adapters; backend API; project/vers…](MASTER_PROMPT.md#L20) | 1. | Not started | See TASKS.md | Pending |
-| FAS-021 | [Use versioned schemas, migrations, dependency injection, auditable interfaces, struct…](MASTER_PROMPT.md#L21) | 1. | Not started | See TASKS.md | Pending |
+| FAS-021 | [Use versioned schemas, migrations, dependency injection, auditable interfaces, struct…](MASTER_PROMPT.md#L21) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-022 | [Usernames/passwords independent of Windows login; secure password hashing, role-based…](MASTER_PROMPT.md#L22) | 1. | Not started | See TASKS.md | Pending |
-| FAS-023 | [Autosave, manual backup, configurable scheduled backups, local/network/optional cloud…](MASTER_PROMPT.md#L23) | 1. | Not started | See TASKS.md | Pending |
+| FAS-023 | [Autosave, manual backup, configurable scheduled backups, local/network/optional cloud…](MASTER_PROMPT.md#L23) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-026 | [Start screen: New Project, Open Project, Recent Projects; minimal clutter.](MASTER_PROMPT.md#L26) | 2. | Not started | See TASKS.md | Pending |
 | FAS-027 | [New Project wizard: address/jurisdiction, new vs existing installation, occupancy/bui…](MASTER_PROMPT.md#L27) | 2. | Not started | See TASKS.md | Pending |
 | FAS-028 | [Main workspace: large zoomable floor-plan canvas; obvious Edit Design, AI Assistant, …](MASTER_PROMPT.md#L28) | 2. | Not started | See TASKS.md | Pending |
@@ -25,12 +25,12 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-030 | [Avoid modal overload, jargon and repetitive confirmations. Require confirmations wher…](MASTER_PROMPT.md#L30) | 2. | Not started | See TASKS.md | Pending |
 | FAS-031 | [Provide tutorials, in-app help, sample projects, and practical documentation. Make ro…](MASTER_PROMPT.md#L31) | 2. | Not started | See TASKS.md | Pending |
 | FAS-034 | [Import multi-page vector PDFs, scanned/raster PDFs, DXF, and common image formats. Pr…](MASTER_PROMPT.md#L34) | 3. | Not started | See TASKS.md | Pending |
-| FAS-035 | [Detect/assist identification of floors, rooms, walls, doors, corridors, stairs, eleva…](MASTER_PROMPT.md#L35) | 3. | Not started | See TASKS.md | Pending |
+| FAS-035 | [Detect/assist identification of floors, rooms, walls, doors, corridors, stairs, eleva…](MASTER_PROMPT.md#L35) | 3. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-036 | [Allow manual tracing and correction of geometry, rooms, boundaries, restricted pathwa…](MASTER_PROMPT.md#L36) | 3. | Not started | See TASKS.md | Pending |
 | FAS-037 | [On revised-plan upload ask: Compare Drawings / Add Without Comparing / Cancel Upload.…](MASTER_PROMPT.md#L37) | 3. | Not started | See TASKS.md | Pending |
 | FAS-040 | [Project-specific immutable, versioned code profile with jurisdiction, adopted edition…](MASTER_PROMPT.md#L40) | 4. | Not started | See TASKS.md | Pending |
 | FAS-041 | [Research before encoding: independently verify Indiana's legally adopted NFPA 72 edit…](MASTER_PROMPT.md#L41) | 4. | Not started | See TASKS.md | Pending |
-| FAS-042 | [Implement traceable, section-level rules with scope, exceptions, required inputs, cal…](MASTER_PROMPT.md#L42) | 4. | Not started | See TASKS.md | Pending |
+| FAS-042 | [Implement traceable, section-level rules with scope, exceptions, required inputs, cal…](MASTER_PROMPT.md#L42) | 4. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-043 | [Address-based AHJ lookup with verified department/contact/website/permit/submission/i…](MASTER_PROMPT.md#L43) | 4. | Not started | See TASKS.md | Pending |
 | FAS-044 | [Never assert legal or professional approval. Block “Ready for AHJ Submission” when cr…](MASTER_PROMPT.md#L44) | 4. | Not started | See TASKS.md | Pending |
 | FAS-047 | [Completely manufacturer-agnostic architecture; seed research for Potter IPA/PFC, Fire…](MASTER_PROMPT.md#L47) | 5. | Not started | See TASKS.md | Pending |
@@ -81,7 +81,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-108 | [Cross-check critical calculations independently and have qualified fire alarm profess…](MASTER_PROMPT.md#L108) | 11. | Not started | See TASKS.md | Pending |
 | FAS-109 | [Security: least privilege, encrypted sensitive data where appropriate, secure local c…](MASTER_PROMPT.md#L109) | 11. | Not started | See TASKS.md | Pending |
 | FAS-110 | [Performance: responsive pan/zoom on large PDFs, cancellable background analysis, clea…](MASTER_PROMPT.md#L110) | 11. | Not started | See TASKS.md | Pending |
-| FAS-113 | [Create private GitHub repository (or local Git pending authorization), branch protect…](MASTER_PROMPT.md#L113) | 12. | Not started | See TASKS.md | Pending |
+| FAS-113 | [Create private GitHub repository (or local Git pending authorization), branch protect…](MASTER_PROMPT.md#L113) | 12. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-114 | [Implement real PDF/DXF/image import, calibration, multi-floor geometry and editable d…](MASTER_PROMPT.md#L114) | 12. | Not started | See TASKS.md | Pending |
 | FAS-115 | [Implement catalog/provenance, deterministic electrical engine, rules infrastructure, …](MASTER_PROMPT.md#L115) | 12. | Not started | See TASKS.md | Pending |
 | FAS-116 | [Implement device placement, AI-assisted routing, manual editing/locking, automatic re…](MASTER_PROMPT.md#L116) | 12. | Not started | See TASKS.md | Pending |
@@ -159,7 +159,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-223 | [Build one responsive web interface, installable as a Progressive Web App where suppor…](MASTER_PROMPT.md#L223) | 24. | Not started | See TASKS.md | Pending |
 | FAS-224 | [Standalone mode: Windows installer bundles the web interface, local engineering backe…](MASTER_PROMPT.md#L224) | 24. | Not started | See TASKS.md | Pending |
 | FAS-225 | [Server mode: deliver a documented self-hosted deployment for an authorized organizati…](MASTER_PROMPT.md#L225) | 24. | Not started | See TASKS.md | Pending |
-| FAS-226 | [Share engineering logic, versioned API contracts, project schema, validation, interfa…](MASTER_PROMPT.md#L226) | 24. | Not started | See TASKS.md | Pending |
+| FAS-226 | [Share engineering logic, versioned API contracts, project schema, validation, interfa…](MASTER_PROMPT.md#L226) | 24. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-227 | [Cache application assets safely; clearly distinguish offline cached viewing from engi…](MASTER_PROMPT.md#L227) | 24. | Not started | See TASKS.md | Pending |
 | FAS-228 | [Keep Simple mode default, common tasks within two or three clicks after project setup…](MASTER_PROMPT.md#L228) | 24. | Not started | See TASKS.md | Pending |
 | FAS-229 | [Evaluate React/TypeScript, .NET, WebGL, SQLite, PostgreSQL and Tauri or equivalent te…](MASTER_PROMPT.md#L229) | 24. | Not started | See TASKS.md | Pending |

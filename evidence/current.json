@@ -1,8 +1,33 @@
 {
-  "checkpoint": "026841233293d5ea9afde9ecc80f789d9bc70b28",
-  "tests": "Local npm run verify at 2026-12-12T21:36:17.6042031Z. Repository 3 passed, 0 failed, 0 skipped. Application, UI, installer and engineering suites not run.",
+  "checkpoint": "095c94cd68d8f708999d229653ff471720cf16b7",
+  "tests": "2026-12-12T21:38:52.8007761Z · npm test 8 passed, 0 failed, 0 skipped. TypeScript passed. UI, installer and engineering suites not run.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
+    "10": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "21": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "23": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "35": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "42": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
     "96": [
       "In progress",
       "Private development branch",
@@ -13,10 +38,20 @@
       "PR workflow and local hook",
       "GitHub 403 on private protection and rulesets"
     ],
+    "113": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
     "192": [
       "In progress",
       "Root records",
       "See HANDOFF.md"
+    ],
+    "226": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
     ],
     "319": [
       "In progress",

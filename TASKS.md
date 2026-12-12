@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** — M1. Establish the private branch, version, traceability, CI and review gate (FAS-096–104, 189–200, 319–337).
+**Current** — M1 local API and schema (FAS-021, 023, 113, 226). Windows setup workflow passed.
 
-**Next** — Implement M1 local project creation and revision storage, then the shared editor and offline Windows build (FAS-018–031, 113, 223–230).
+**Next** — Implement the project library, shared editor and offline Windows build (FAS-018–031, 113, 223–230).
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 
