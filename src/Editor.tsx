@@ -1,0 +1,554 @@
+import { useState, useEffect, type ReactNode } from 'react'
+import {
+  MousePointer2,
+  Hand,
+  Undo2,
+  Redo2,
+  Ruler,
+  Download,
+  TriangleAlert,
+  Layers as LayerIcon,
+  Plus,
+  PanelLeft,
+  Check,
+  CloudCheck,
+  X,
+  Trash2,
+  LockKeyhole,
+  LockKeyholeOpen,
+  RotateCw,
+  Waypoints,
+  BoxSelect,
+  ChevronRight,
+  FileDown,
+  FileJson,
+  ScanLine,
+  SquareStack,
+  Info,
+  Map as MapIcon,
+} from 'lucide-react'
+import {
+  type Floor,
+  type Snapshot,
+  type Point,
+  type Device,
+  type Route,
+  findings,
+  lengthFeet,
+  symbols,
+  newFloor,
+  uid,
+  distance,
+} from '../shared/design.ts'
+import { useProject } from './useProject.ts'
+import { SymbolMark } from './Plan.tsx'
+import { Sheet, type Layers, type Tool } from './Sheet.tsx'
+import { Modal, download } from './ui.tsx'
+
+type Props = { snapshot: Snapshot; advanced: boolean; dirty: (value: boolean) => void }
+const initialLayers = { plan: true, devices: true, routes: true }
+const isRoute = (item: Device | Route): item is Route => 'points' in item
+export function Editor({ snapshot, advanced, dirty }: Props) {
+  const store = useProject(snapshot, dirty)
+  const { project: p, edit, rev } = store
+  const [floorId, go] = useState(p.floors[0].id)
+  const f = p.floors.find((item) => item.id === floorId) || p.floors[0]
+  const [tool, setTool] = useState<Tool>('Select')
+  const [selected, pick] = useState('')
+  const [points, mark] = useState<Point[]>([])
+  const [modal, show] = useState('')
+  const [drawer, toggle] = useState(innerWidth > 780)
+  useEffect(() => {
+    const q = matchMedia('(max-width:780px)')
+    const reset = () => toggle(!q.matches)
+    q.addEventListener('change', reset)
+    return () => q.removeEventListener('change', reset)
+  }, [])
+  const [layers, setLayers] = useState<Layers>(initialLayers)
+  const [value, input] = useState('')
+  const item: Device | Route | undefined = [...f.devices, ...f.routes].find((i) => i.id === selected)
+  const issues = findings(p)
+  const onSmall = () => {
+    if (innerWidth <= 780) toggle(false)
+  }
+  const painting = tool === 'SLC' || tool === 'NAC' || tool === 'Room'
+  function choose(t: Tool = 'Select') {
+    setTool(t)
+    mark([])
+    pick('')
+    show('')
+    onSmall()
+    if (t in symbols) setLayers({ ...layers, devices: true })
+    if (t === 'SLC' || t === 'NAC' || t === 'Room') setLayers({ ...layers, routes: true })
+  }
+  function switchFloor(id: string) {
+    go(id)
+    choose()
+    setLayers(initialLayers)
+  }
+  function change(floor: Floor) {
+    edit({ ...p, floors: p.floors.map((v) => (v.id === floor.id ? floor : v)) })
+  }
+  function patch(next: Device | Route) {
+    if (isRoute(next)) change({ ...f, routes: f.routes.map((i) => (i.id === next.id ? next : i)) })
+    else change({ ...f, devices: f.devices.map((i) => (i.id === next.id ? next : i)) })
+  }
+  function remove() {
+    if (!item || item.locked) return
+    change({
+      ...f,
+      routes: f.routes.filter((i) => i !== item),
+      devices: f.devices.filter((i) => i !== item),
+    })
+    pick('')
+  }
+  function place(at: Point) {
+    if (tool in symbols) {
+      const kind = tool as Device['kind']
+      let n = 1
+      while (f.devices.some((d) => d.label === kind + '-' + String(n).padStart(2, '0'))) n++
+      const device = {
+        id: uid(),
+        kind,
+        at,
+        angle: 0,
+        label: kind + '-' + String(n).padStart(2, '0'),
+        locked: false,
+      }
+      change({ ...f, devices: [...f.devices, device] })
+    } else if (tool === 'Scale' || painting) {
+      if (points.length && distance(at, points.at(-1)!) < 1) return
+      mark([...points, at])
+      if (tool === 'Scale' && points.length) {
+        input('')
+        show('scale')
+      }
+    }
+  }
+  const canFinish = points.length >= (tool === 'Room' ? 3 : 2)
+  function finish() {
+    if (!painting || !canFinish) return
+    const route = {
+      id: uid(),
+      points,
+      kind: tool,
+      label: tool + '-' + (f.routes.length + 1),
+      locked: false,
+    }
+    change({ ...f, routes: [...f.routes, route] })
+    choose()
+    pick(route.id)
+  }
+  function undo() {
+    if (points.length) mark(points.slice(0, -1))
+    else {
+      choose()
+      store.undo()
+    }
+  }
+  function redo() {
+    choose()
+    store.redo()
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        document.querySelector('dialog[open]') ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement
+      )
+        return
+      if (e.key === 'Escape') choose()
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) redo()
+        else undo()
+      }
+      if (e.key === 'Delete') remove()
+      if (e.key === 'Enter') finish()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  function clickTool(t: Tool, name: string, icon: ReactNode, label = false) {
+    return (
+      <button
+        aria-label={name}
+        key={t}
+        className={tool === t ? 'active' : ''}
+        title={name}
+        onClick={() => choose(tool === t ? 'Select' : t)}
+      >
+        {icon}
+        {label && <span>{name}</span>}
+      </button>
+    )
+  }
+  const length =
+    item && isRoute(item)
+      ? lengthFeet(f, item.kind === 'Room' ? [...item.points, item.points[0]] : item.points)
+      : null
+  function exportSvg() {
+    const svg = document.querySelector<SVGSVGElement>('.sheet')!.cloneNode(true) as SVGSVGElement
+    svg.removeAttribute('style')
+    svg.setAttribute('width', String(f.width))
+    svg.setAttribute('height', String(f.height + 40))
+    svg.setAttribute('viewBox', `0 0 ${f.width} ${f.height + 40}`)
+    const footer = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    footer.setAttribute('x', '12')
+    footer.setAttribute('y', String(f.height + 26))
+    footer.setAttribute('font-size', '14')
+    footer.textContent =
+      'UNVERIFIED DRAFT  •  ' +
+      (store.saving ? 'Unsaved' : 'Revision ' + rev) +
+      '  •  ' +
+      f.name +
+      '  •  ' +
+      p.name
+    svg.appendChild(footer)
+    download(f.name + '.svg', new XMLSerializer().serializeToString(svg), 'image/svg+xml')
+    show('')
+  }
+  const instruction =
+    tool === 'Scale'
+      ? points.length
+        ? 'Select the other end of the known distance'
+        : 'Select the start of a known distance'
+      : painting
+        ? tool === 'Room'
+          ? 'Mark room corners'
+          : 'Mark each bend in the route'
+        : tool === 'Pan'
+          ? 'Drag to pan'
+          : 'Click to place a ' + (symbols[tool as Device['kind']] || '').toLowerCase()
+  return (
+    <main className="studio">
+      <nav className="toolbar">
+        <button aria-label="Toggle tools" title="Toggle tools" onClick={() => toggle(!drawer)}>
+          <PanelLeft />
+        </button>
+        <i />
+        {clickTool('Select', 'Select', <MousePointer2 />)}
+        {clickTool('Pan', 'Pan', <Hand />)}
+        <i />
+        <button
+          title="Undo"
+          aria-label="Undo"
+          disabled={!store.canUndo && !points.length}
+          onClick={undo}
+        >
+          <Undo2 />
+        </button>
+        <button title="Redo" aria-label="Redo" disabled={!store.canRedo} onClick={redo}>
+          <Redo2 />
+        </button>
+        <i />
+        {clickTool('Scale', 'Calibrate', <Ruler />, true)}
+        <button title="Layers" aria-label="Layers" onClick={() => show('layers')}>
+          <LayerIcon />
+          <span>Layers</span>
+        </button>
+        <div className="spacer" />
+        <small className="save">
+          <CloudCheck />
+          {store.error ? 'Unsaved' : store.saving ? 'Saving…' : 'Saved'}
+        </small>
+        <i />
+        <button
+          className="review"
+          aria-label="Review issues"
+          title="Review issues"
+          onClick={() => show('review')}
+        >
+          <TriangleAlert />
+          <span>Review</span>
+          <b>{issues.length}</b>
+        </button>
+        <button
+          className="primary"
+          title="Export"
+          aria-label="Export"
+          onClick={() => {
+            choose()
+            show('export')
+          }}
+        >
+          <Download />
+          <span>Export</span>
+        </button>
+      </nav>
+      {store.error && (
+        <div role="alert" className="error">
+          {store.error}
+          <button onClick={store.retry}>Retry save</button>
+        </div>
+      )}
+      <div className="work">
+        {drawer && (
+          <aside className="palette">
+            <section>
+              <header>
+                <h4>Floors</h4>
+                <button
+                  title="Add floor"
+                  aria-label="Add floor"
+                  onClick={() => {
+                    input('Floor ' + (p.floors.length + 1))
+                    show('floor')
+                  }}
+                >
+                  <Plus />
+                </button>
+              </header>
+              <div className="floors">
+                {p.floors.map((v) => (
+                  <button
+                    key={v.id}
+                    className={v === f ? 'current' : ''}
+                    onClick={() => switchFloor(v.id)}
+                  >
+                    <SquareStack />
+                    {v.name}
+                    {v === f && <ChevronRight />}
+                  </button>
+                ))}
+              </div>
+            </section>
+            <section>
+              <header>
+                <h4>Devices</h4>
+                <small>{f.devices.length}</small>
+              </header>
+              {(Object.keys(symbols) as Device['kind'][]).map((k) =>
+                clickTool(
+                  k,
+                  symbols[k],
+                  <svg viewBox="-21 -21 42 42" className="glyph">
+                    <SymbolMark kind={k} />
+                  </svg>,
+                  true,
+                ),
+              )}
+            </section>
+            <section>
+              <header>
+                <h4>Drawing</h4>
+              </header>
+              {clickTool('SLC', advanced ? 'SLC route' : 'Draw route', <Waypoints />, true)}
+              {advanced && clickTool('NAC', 'NAC route', <Waypoints />, true)}
+              {clickTool('Room', 'Trace room', <BoxSelect />, true)}
+            </section>
+            <div className="spacer" />
+            <section className="legend">
+              <h4>Route legend</h4>
+              <div>
+                <em />
+                SLC
+                <em />
+                NAC
+              </div>
+            </section>
+          </aside>
+        )}
+        <div className="canvas">
+          <Sheet
+            key={f.id}
+            floor={f}
+            tool={tool}
+            selected={selected}
+            points={points}
+            layers={layers}
+            advanced={advanced}
+            pick={pick}
+            place={place}
+            change={change}
+          />
+          {tool !== 'Select' && (
+            <div className="toast">
+              {instruction}
+              {painting && (
+                <button className="primary" disabled={!canFinish} onClick={finish}>
+                  Finish
+                </button>
+              )}
+              <button aria-label="Cancel tool" onClick={() => choose()}>
+                <X />
+              </button>
+            </div>
+          )}
+          {item && (
+            <section className="inspector" key={item.id}>
+              <header>
+                <h3>
+                  {isRoute(item)
+                    ? item.kind === 'Room'
+                      ? 'Room'
+                      : item.kind + ' route'
+                    : symbols[item.kind]}
+                </h3>
+                <button aria-label="Close" onClick={() => pick('')}>
+                  <X />
+                </button>
+              </header>
+              <label>
+                Label
+                <input
+                  defaultValue={item.label}
+                  disabled={item.locked}
+                  maxLength={50}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur()
+                  }}
+                  onBlur={(e) => {
+                    const label = e.target.value.trim()
+                    if (label && label !== item.label) patch({ ...item, label })
+                    else e.target.value = item.label
+                  }}
+                />
+              </label>
+              {isRoute(item) ? (
+                <>
+                  <p>
+                    {item.kind === 'Room' ? 'Perimeter' : 'Plan length'}{' '}
+                    <b>{length === null ? 'Unscaled' : length.toFixed(1) + ' ft'}</b>
+                  </p>
+                  <small>Drag a vertex to adjust. Plan geometry only.</small>
+                </>
+              ) : (
+                <p>Manual symbol · Unverified</p>
+              )}
+              <div className="row">
+                <button className="box" onClick={() => patch({ ...item, locked: !item.locked })}>
+                  {item.locked ? <LockKeyhole /> : <LockKeyholeOpen />}
+                  {item.locked ? 'Unlock' : 'Lock'}
+                </button>
+                {!isRoute(item) && (
+                  <button
+                    title="Rotate 90°"
+                    disabled={item.locked}
+                    onClick={() => patch({ ...item, angle: (item.angle + 90) % 360 })}
+                  >
+                    <RotateCw />
+                  </button>
+                )}
+                <button aria-label="Delete" title="Delete" disabled={item.locked} onClick={remove}>
+                  <Trash2 />
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+      <footer className="status">
+        <span>
+          <MapIcon />
+          {f.name}
+        </span>
+        <span>{f.devices.length} devices</span>
+        <span>{f.routes.filter((r) => r.kind !== 'Room').length} routes</span>
+        <span>
+          <ScanLine />
+          {f.scale ? 'User scale' : 'Scale unset'}
+        </span>
+        <div className="spacer" />
+        <span>Rev {rev}</span>
+        <span>
+          <Info />
+          Unverified draft
+        </span>
+      </footer>
+      {modal === 'review' && (
+        <Modal title="Review issues" close={() => show('')}>
+          <p className="notice">
+            <TriangleAlert />
+            Submission blocked · {issues.length} unresolved
+          </p>
+          {issues.map((i, n) => (
+            <div className="issue" key={n}>
+              <strong>{i.title}</strong>
+              <p>{i.detail}</p>
+              <small>{i.status}</small>
+            </div>
+          ))}
+        </Modal>
+      )}
+      {modal === 'layers' && (
+        <Modal title="Drawing layers" close={() => show('')}>
+          {(Object.keys(layers) as (keyof Layers)[]).map((k) => (
+            <label className="layer" key={k}>
+              <input
+                type="checkbox"
+                checked={layers[k]}
+                onChange={() => {
+                  choose()
+                  setLayers({ ...layers, [k]: !layers[k] })
+                }}
+              />
+              {k === 'plan' ? 'Floor plan' : k === 'devices' ? 'Device symbols' : 'Routes and rooms'}
+            </label>
+          ))}
+        </Modal>
+      )}
+      {modal === 'export' && (
+        <Modal title="Export draft" close={() => show('')}>
+          <p>
+            Drafts are unverified and unsuitable for submission. Backups include original files. Keep
+            them private.
+          </p>
+          <button
+            className="box wide"
+            onClick={() => {
+              download(p.name + '.fads', JSON.stringify(p))
+              show('')
+            }}
+          >
+            <FileJson />
+            Project backup
+          </button>
+          <button className="box wide" onClick={exportSvg}>
+            <FileDown />
+            Visible drawing (SVG)
+          </button>
+        </Modal>
+      )}
+      {(modal === 'floor' || modal === 'scale') && (
+        <Modal title={modal === 'floor' ? 'Add floor' : 'Calibrate drawing'} close={() => choose()}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (modal === 'floor') {
+                const next = newFloor(value.trim())
+                if (edit({ ...p, floors: [...p.floors, next] })) switchFloor(next.id)
+              } else {
+                change({ ...f, scale: { a: points[0], b: points[1], feet: Number(value) } })
+                choose()
+              }
+            }}
+          >
+            {modal === 'scale' && (
+              <p>Use a verified drawing dimension. This sets the scale for {f.name} only.</p>
+            )}
+            <label>
+              {modal === 'floor' ? 'Floor name' : 'Known distance (ft)'}
+              <input
+                required
+                autoFocus
+                type={modal === 'floor' ? 'text' : 'number'}
+                min=".001"
+                max="100000"
+                maxLength={100}
+                step="any"
+                value={value}
+                onChange={(e) => input(e.target.value)}
+              />
+            </label>
+            <button className="primary" disabled={!value.trim()}>
+              <Check />
+              {modal === 'floor' ? 'Add floor' : 'Set scale'}
+            </button>
+          </form>
+        </Modal>
+      )}
+    </main>
+  )
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Fire Alarm Design Studio",
+  "short_name": "Design Studio",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f8fa",
+  "theme_color": "#dc2931",
+  "icons": [
+    {
+      "src": "/mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -3,3 +3,5 @@
 2026-12-12. main started at 43e7827 with only README. Uploaded MASTER_PROMPT.md as 0268412 and matched its Git blob to the supplied file. No pre-existing application tests. M1 setup adds root documents, .github, .githooks, npm configuration, scripts/status.mjs, evidence and repository tests. The initial empty-matrix test failed as expected. Branch protection remains blocked by plan eligibility. See STATUS.md.
 
 Setup checkpoint 095c94c passed [Windows verification](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49029320042). Added shared/design.ts, server and tests/projects.test.mjs. Five new tests initially failed against missing behavior. After implementation npm test passed 8/8 and TypeScript passed. Source and revision storage remain local only.
+
+Browser checkpoint after b66796d. Added src, public, Vite, shell cache and Playwright tests. Fixed a visible backup picker and narrow-screen palette discovered during screenshot review. Edge workflow, backup reimport, SVG warning and disconnected shell checks passed. No installation or engineering claims.

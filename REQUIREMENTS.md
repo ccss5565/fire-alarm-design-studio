@@ -7,7 +7,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-005 | [You are the principal architect and implementation team for Fire Alarm Design Studio,…](MASTER_PROMPT.md#L5) | YOUR | Not started | See TASKS.md | Pending |
 | FAS-007 | [This is an independently funded personal software project, not an OnGuard company pro…](MASTER_PROMPT.md#L7) | YOUR | Not started | See TASKS.md | Pending |
 | FAS-010 | [Life safety first. Never invent code requirements, AHJ requirements, equipment specif…](MASTER_PROMPT.md#L10) | NONNEGOTIABLE | In progress | shared/design.ts and server | tests/projects.test.mjs |
-| FAS-011 | [Extreme simplicity without losing capability. A first-time installer should be able t…](MASTER_PROMPT.md#L11) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
+| FAS-011 | [Extreme simplicity without losing capability. A first-time installer should be able t…](MASTER_PROMPT.md#L11) | NONNEGOTIABLE | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-012 | [Real engineering, not AI theater. Use deterministic, unit-tested geometry, electrical…](MASTER_PROMPT.md#L12) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
 | FAS-013 | [Human oversight. AI-generated changes affecting devices, wiring, equipment, or compli…](MASTER_PROMPT.md#L13) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
 | FAS-014 | [Accuracy over promises. Zero bugs cannot be guaranteed; enforce stringent verificatio…](MASTER_PROMPT.md#L14) | NONNEGOTIABLE | Not started | See TASKS.md | Pending |
@@ -18,15 +18,15 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-021 | [Use versioned schemas, migrations, dependency injection, auditable interfaces, struct…](MASTER_PROMPT.md#L21) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-022 | [Usernames/passwords independent of Windows login; secure password hashing, role-based…](MASTER_PROMPT.md#L22) | 1. | Not started | See TASKS.md | Pending |
 | FAS-023 | [Autosave, manual backup, configurable scheduled backups, local/network/optional cloud…](MASTER_PROMPT.md#L23) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
-| FAS-026 | [Start screen: New Project, Open Project, Recent Projects; minimal clutter.](MASTER_PROMPT.md#L26) | 2. | Not started | See TASKS.md | Pending |
-| FAS-027 | [New Project wizard: address/jurisdiction, new vs existing installation, occupancy/bui…](MASTER_PROMPT.md#L27) | 2. | Not started | See TASKS.md | Pending |
-| FAS-028 | [Main workspace: large zoomable floor-plan canvas; obvious Edit Design, AI Assistant, …](MASTER_PROMPT.md#L28) | 2. | Not started | See TASKS.md | Pending |
-| FAS-029 | [Simple mode defaults to essential controls and guided explanations. Advanced mode exp…](MASTER_PROMPT.md#L29) | 2. | Not started | See TASKS.md | Pending |
-| FAS-030 | [Avoid modal overload, jargon and repetitive confirmations. Require confirmations wher…](MASTER_PROMPT.md#L30) | 2. | Not started | See TASKS.md | Pending |
-| FAS-031 | [Provide tutorials, in-app help, sample projects, and practical documentation. Make ro…](MASTER_PROMPT.md#L31) | 2. | Not started | See TASKS.md | Pending |
+| FAS-026 | [Start screen: New Project, Open Project, Recent Projects; minimal clutter.](MASTER_PROMPT.md#L26) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
+| FAS-027 | [New Project wizard: address/jurisdiction, new vs existing installation, occupancy/bui…](MASTER_PROMPT.md#L27) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
+| FAS-028 | [Main workspace: large zoomable floor-plan canvas; obvious Edit Design, AI Assistant, …](MASTER_PROMPT.md#L28) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
+| FAS-029 | [Simple mode defaults to essential controls and guided explanations. Advanced mode exp…](MASTER_PROMPT.md#L29) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
+| FAS-030 | [Avoid modal overload, jargon and repetitive confirmations. Require confirmations wher…](MASTER_PROMPT.md#L30) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
+| FAS-031 | [Provide tutorials, in-app help, sample projects, and practical documentation. Make ro…](MASTER_PROMPT.md#L31) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-034 | [Import multi-page vector PDFs, scanned/raster PDFs, DXF, and common image formats. Pr…](MASTER_PROMPT.md#L34) | 3. | Not started | See TASKS.md | Pending |
 | FAS-035 | [Detect/assist identification of floors, rooms, walls, doors, corridors, stairs, eleva…](MASTER_PROMPT.md#L35) | 3. | In progress | shared/design.ts and server | tests/projects.test.mjs |
-| FAS-036 | [Allow manual tracing and correction of geometry, rooms, boundaries, restricted pathwa…](MASTER_PROMPT.md#L36) | 3. | Not started | See TASKS.md | Pending |
+| FAS-036 | [Allow manual tracing and correction of geometry, rooms, boundaries, restricted pathwa…](MASTER_PROMPT.md#L36) | 3. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-037 | [On revised-plan upload ask: Compare Drawings / Add Without Comparing / Cancel Upload.…](MASTER_PROMPT.md#L37) | 3. | Not started | See TASKS.md | Pending |
 | FAS-040 | [Project-specific immutable, versioned code profile with jurisdiction, adopted edition…](MASTER_PROMPT.md#L40) | 4. | Not started | See TASKS.md | Pending |
 | FAS-041 | [Research before encoding: independently verify Indiana's legally adopted NFPA 72 edit…](MASTER_PROMPT.md#L41) | 4. | Not started | See TASKS.md | Pending |
@@ -41,7 +41,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-054 | [Support new installations and modifications of existing systems. Model initiating dev…](MASTER_PROMPT.md#L54) | 6. | Not started | See TASKS.md | Pending |
 | FAS-055 | [Propose placements based on verified room geometry, ceiling characteristics, occupanc…](MASTER_PROMPT.md#L55) | 6. | Not started | See TASKS.md | Pending |
 | FAS-056 | [Model SLC/NAC/IDC/speaker/aux/control circuits; addresses, loading, circuit capacitie…](MASTER_PROMPT.md#L56) | 6. | Not started | See TASKS.md | Pending |
-| FAS-057 | [User can manually choose, add, remove, drag, rotate, relabel, reconnect, and lock dev…](MASTER_PROMPT.md#L57) | 6. | Not started | See TASKS.md | Pending |
+| FAS-057 | [User can manually choose, add, remove, drag, rotate, relabel, reconnect, and lock dev…](MASTER_PROMPT.md#L57) | 6. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-058 | [AI routing is the default. Use real building geometry and known pathways; avoid prohi…](MASTER_PROMPT.md#L58) | 6. | Not started | See TASKS.md | Pending |
 | FAS-059 | [Existing systems: prefer reuse of existing verified pathways/conduit first, subject t…](MASTER_PROMPT.md#L59) | 6. | Not started | See TASKS.md | Pending |
 | FAS-060 | [AI change preview: ghost existing locations/routes, highlight proposed, summarize aff…](MASTER_PROMPT.md#L60) | 6. | Not started | See TASKS.md | Pending |
@@ -50,7 +50,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-065 | [Unrelated existing deficiencies belong in a separate “Existing System Deficiencies — …](MASTER_PROMPT.md#L65) | 7. | Not started | See TASKS.md | Pending |
 | FAS-068 | [Generate crisp, professional, scalable vector PDF sets with architectural background,…](MASTER_PROMPT.md#L68) | 8. | Not started | See TASKS.md | Pending |
 | FAS-069 | [Sheets as applicable: cover and code basis, floor plans, riser, wiring diagrams, sequ…](MASTER_PROMPT.md#L69) | 8. | Not started | See TASKS.md | Pending |
-| FAS-070 | [Default visual scheme: light gray architectural plan, clear red fire devices, distinc…](MASTER_PROMPT.md#L70) | 8. | Not started | See TASKS.md | Pending |
+| FAS-070 | [Default visual scheme: light gray architectural plan, clear red fire devices, distinc…](MASTER_PROMPT.md#L70) | 8. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-071 | [Ship a built-in template editor in the first release for company logos, title blocks,…](MASTER_PROMPT.md#L71) | 8. | Not started | See TASKS.md | Pending |
 | FAS-072 | [No oversized PRELIMINARY watermark. Show project status in metadata/title block appro…](MASTER_PROMPT.md#L72) | 8. | Not started | See TASKS.md | Pending |
 | FAS-075 | [Automatically maintain a separate 8.5 x 11 Design Review / Notes Report with assumpti…](MASTER_PROMPT.md#L75) | 9. | Not started | See TASKS.md | Pending |
@@ -156,12 +156,12 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-216 | [Offline automatic design, full wire engineering and takeoff, and verified first-relea…](MASTER_PROMPT.md#L216) | DEFINITION | Not started | See TASKS.md | Pending |
 | FAS-217 | [A user can install the app on Windows, create a project, import/calibrate plans, choo…](MASTER_PROMPT.md#L217) | DEFINITION | Not started | See TASKS.md | Pending |
 | FAS-219 | [START NOW: Inspect the available development environment, select and justify the stac…](MASTER_PROMPT.md#L219) | DEFINITION | Not started | See TASKS.md | Pending |
-| FAS-223 | [Build one responsive web interface, installable as a Progressive Web App where suppor…](MASTER_PROMPT.md#L223) | 24. | Not started | See TASKS.md | Pending |
+| FAS-223 | [Build one responsive web interface, installable as a Progressive Web App where suppor…](MASTER_PROMPT.md#L223) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-224 | [Standalone mode: Windows installer bundles the web interface, local engineering backe…](MASTER_PROMPT.md#L224) | 24. | Not started | See TASKS.md | Pending |
 | FAS-225 | [Server mode: deliver a documented self-hosted deployment for an authorized organizati…](MASTER_PROMPT.md#L225) | 24. | Not started | See TASKS.md | Pending |
 | FAS-226 | [Share engineering logic, versioned API contracts, project schema, validation, interfa…](MASTER_PROMPT.md#L226) | 24. | In progress | shared/design.ts and server | tests/projects.test.mjs |
-| FAS-227 | [Cache application assets safely; clearly distinguish offline cached viewing from engi…](MASTER_PROMPT.md#L227) | 24. | Not started | See TASKS.md | Pending |
-| FAS-228 | [Keep Simple mode default, common tasks within two or three clicks after project setup…](MASTER_PROMPT.md#L228) | 24. | Not started | See TASKS.md | Pending |
+| FAS-227 | [Cache application assets safely; clearly distinguish offline cached viewing from engi…](MASTER_PROMPT.md#L227) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
+| FAS-228 | [Keep Simple mode default, common tasks within two or three clicks after project setup…](MASTER_PROMPT.md#L228) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-229 | [Evaluate React/TypeScript, .NET, WebGL, SQLite, PostgreSQL and Tauri or equivalent te…](MASTER_PROMPT.md#L229) | 24. | Not started | See TASKS.md | Pending |
 | FAS-230 | [First-release acceptance requires actual standalone Windows offline operation, self-h…](MASTER_PROMPT.md#L230) | 24. | Not started | See TASKS.md | Pending |
 | FAS-233 | [Implement an integrated update manager in the initial Windows release. Use GitHub Rel…](MASTER_PROMPT.md#L233) | 25. | Not started | See TASKS.md | Pending |

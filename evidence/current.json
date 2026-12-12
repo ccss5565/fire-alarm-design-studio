@@ -1,12 +1,17 @@
 {
-  "checkpoint": "095c94cd68d8f708999d229653ff471720cf16b7",
-  "tests": "2026-12-12T21:38:52.8007761Z · npm test 8 passed, 0 failed, 0 skipped. TypeScript passed. UI, installer and engineering suites not run.",
+  "checkpoint": "b66796d71c843c0eca79c45276f383015d41b6ec",
+  "tests": "2026-12-12T21:47:11.8207638Z · npm run verify. 8 Node and 3 Edge tests passed. 0 failed, 0 skipped. TypeScript and build passed. Installer and engineering suites not run.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
       "In progress",
       "shared/design.ts and server",
       "tests/projects.test.mjs"
+    ],
+    "11": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
     ],
     "21": [
       "In progress",
@@ -18,15 +23,60 @@
       "shared/design.ts and server",
       "tests/projects.test.mjs"
     ],
+    "26": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "27": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "28": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "29": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "30": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "31": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
     "35": [
       "In progress",
       "shared/design.ts and server",
       "tests/projects.test.mjs"
     ],
+    "36": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
     "42": [
       "In progress",
       "shared/design.ts and server",
       "tests/projects.test.mjs"
+    ],
+    "57": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "70": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
     ],
     "96": [
       "In progress",
@@ -48,10 +98,25 @@
       "Root records",
       "See HANDOFF.md"
     ],
+    "223": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
     "226": [
       "In progress",
       "shared/design.ts and server",
       "tests/projects.test.mjs"
+    ],
+    "227": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "228": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
     ],
     "319": [
       "In progress",

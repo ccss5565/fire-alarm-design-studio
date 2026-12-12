@@ -7,3 +7,11 @@ Private pre-production development · v0.1.0
 Install Node 24.19.0 and run `npm ci --ignore-scripts` and `npm run verify`. Use `git config --local core.hooksPath .githooks` to guard against accidental pushes to main. Open a pull request for review.
 
 Use synthetic data only. The software has no verified engineering or approval capability.
+
+## Run locally
+
+Use Microsoft Edge on Windows. Run `npm run build` and `npm start`, then open [the local studio](http://127.0.0.1:4317/). Stop with Ctrl+C. The service binds only to this computer. After a build the runtime needs no external network. A cached browser alone cannot read or save projects.
+
+Open Meridian Commons or Oakwood Clinic to edit a synthetic copy. Place a symbol, switch to Select to drag it and click it to edit or lock. Click Calibrate, pick two known points and enter feet. Trace rooms and routes, then Finish. Advanced displays labels and both route types. The review list always retains unresolved engineering findings.
+
+Export the visible floor as SVG or a whole-project .fads backup. Open backup restores into a new project. These files are unencrypted. Never enter confidential information. Local data stays in .data unless STUDIO_DATA is set.

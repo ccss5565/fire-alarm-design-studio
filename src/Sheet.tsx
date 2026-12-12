@@ -1,0 +1,243 @@
+import { useEffect, useState, useRef, type PointerEvent } from 'react'
+import { Minus, Plus, Maximize2 } from 'lucide-react'
+import { type Device, type Point, type Route, type Floor, symbols, distance } from '../shared/design.ts'
+import { Architecture, SymbolMark, Line } from './Plan.tsx'
+export type Tool = 'Select' | 'Pan' | 'Scale' | 'Room' | 'SLC' | 'NAC' | keyof typeof symbols
+export type Layers = { plan: boolean; devices: boolean; routes: boolean }
+type Props = {
+  floor: Floor
+  tool: Tool
+  selected: string
+  points: Point[]
+  advanced: boolean
+  layers: Layers
+  pick: (id: string) => void
+  place: (p: Point) => void
+  change: (f: Floor) => void
+  background?: string
+}
+const base = { x: 0, y: 0, zoom: 1 }
+export function Sheet({
+  floor: f,
+  tool,
+  selected,
+  points,
+  advanced,
+  layers,
+  pick,
+  place,
+  change,
+  background,
+}: Props) {
+  const area = useRef<HTMLDivElement>(null)
+  const paper = useRef<SVGSVGElement>(null)
+  const [scale, setScale] = useState(0.8)
+  const [view, setView] = useState(base)
+  const [cursor, setCursor] = useState<Point>()
+  const [temp, preview] = useState<Floor>()
+  const [space, hold] = useState(false)
+  const dragging = useRef<
+    | { start: Point; at: Point; offset: typeof view; pan: boolean; id?: string; vertex?: number }
+    | undefined
+  >(undefined)
+  const floor = temp || f
+  useEffect(() => {
+    const el = area.current!
+    const resize = new ResizeObserver(([{ contentRect: r }]) =>
+      setScale(Math.max(0.05, Math.min((r.width - 50) / f.width, (r.height - 86) / f.height))),
+    )
+    resize.observe(el)
+    function down(e: KeyboardEvent) {
+      if (e.key === ' ' && e.target === document.body) {
+        e.preventDefault()
+        hold(true)
+      }
+    }
+    function up() {
+      hold(false)
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', up)
+    return () => {
+      resize.disconnect()
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', up)
+    }
+  }, [f.width, f.height])
+  const where = (e: PointerEvent): Point => {
+    const r = paper.current!.getBoundingClientRect()
+    return {
+      x: Math.max(0, Math.min(f.width, ((e.clientX - r.left) * f.width) / r.width)),
+      y: Math.max(0, Math.min(f.height, ((e.clientY - r.top) * f.height) / r.height)),
+    }
+  }
+  function down(e: PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || e.button > 1) return
+    const target = e.target as Element
+    if (target.closest('button')) return
+    const at = where(e)
+    const pan = space || tool === 'Pan' || e.button === 1
+    if (!pan && !target.closest('svg')) {
+      pick('')
+      return
+    }
+    const id = target.closest('[data-id]')?.getAttribute('data-id') || ''
+    const route = f.routes.find((r) => r.id === id)
+    const vertex = route?.points.findIndex((p) => distance(p, at) < 10)
+    if (!pan && tool === 'Select') pick(id)
+    dragging.current = { start: { x: e.clientX, y: e.clientY }, at, offset: view, pan, id, vertex }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  function move(e: PointerEvent) {
+    const d = dragging.current
+    const p = where(e)
+    if (points.length) setCursor(p)
+    if (!d || !e.isPrimary) return
+    const dx = e.clientX - d.start.x,
+      dy = e.clientY - d.start.y
+    if (d.pan) {
+      setView({ ...view, x: d.offset.x + dx, y: d.offset.y + dy })
+      return
+    }
+    if (tool !== 'Select' || Math.hypot(dx, dy) < 3) return
+    if (!d.id) {
+      setView({ ...view, x: d.offset.x + dx, y: d.offset.y + dy })
+      return
+    }
+    const device = f.devices.find((v) => v.id === d.id)
+    if (device && !device.locked)
+      preview({ ...f, devices: f.devices.map((v) => (v === device ? { ...v, at: p } : v)) })
+    const route = f.routes.find((v) => v.id === d.id)
+    if (route && !route.locked && d.vertex !== undefined && d.vertex >= 0)
+      preview({
+        ...f,
+        routes: f.routes.map((v) =>
+          v === route ? { ...v, points: v.points.map((a, i) => (i === d.vertex ? p : a)) } : v,
+        ),
+      })
+  }
+  function up(e: PointerEvent) {
+    const d = dragging.current
+    if (!d || !e.isPrimary) return
+    if (temp) change(temp)
+    else if (tool !== 'Select' && !d.pan) place(where(e))
+    dragging.current = undefined
+    preview(undefined)
+    setCursor(undefined)
+  }
+  function zoom(mult: number, x = 0, y = 0) {
+    setView((v) => {
+      const z = Math.min(8, Math.max(0.35, v.zoom * mult))
+      return { zoom: z, x: x + ((v.x - x) * z) / v.zoom, y: y + ((v.y - y) * z) / v.zoom }
+    })
+  }
+  const drawing = points.length > 0
+  const path: Route = {
+    id: 'draft',
+    kind: tool === 'Room' || tool === 'NAC' ? tool : 'SLC',
+    label: '',
+    locked: false,
+    points: cursor ? [...points, cursor] : points,
+  }
+  const device = (d: Device) => (
+    <g data-testid="device" data-id={d.id} key={d.id} transform={`translate(${d.at.x} ${d.at.y})`}>
+      {selected === d.id && (
+        <rect
+          x="-23"
+          y="-23"
+          width="46"
+          height="46"
+          rx="5"
+          fill="#4185ff1a"
+          stroke="#3778ee"
+          strokeDasharray="4 2"
+          strokeWidth="2"
+        />
+      )}
+      <g transform={'rotate(' + d.angle + ')'}>
+        <SymbolMark kind={d.kind} />
+      </g>
+      {advanced && (
+        <text
+          x="17"
+          y="-12"
+          fontSize="11"
+          fontWeight="650"
+          fill="#a81721"
+          stroke="white"
+          strokeWidth="3"
+          paintOrder="stroke"
+        >
+          {d.label}
+        </text>
+      )}
+      {d.locked && <circle cx="14" cy="13" r="4" fill="#152847" />}
+    </g>
+  )
+  return (
+    <div
+      className={
+        'area ' + (space || tool === 'Pan' ? 'panning' : tool === 'Select' ? 'selecting' : 'placing')
+      }
+      ref={area}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => {
+        dragging.current = undefined
+        preview(undefined)
+      }}
+      onWheel={(e) => {
+        const r = e.currentTarget.getBoundingClientRect()
+        zoom(
+          Math.exp(-e.deltaY * 0.0015),
+          e.clientX - r.left - r.width / 2,
+          e.clientY - r.top - r.height / 2,
+        )
+      }}
+    >
+      <svg
+        ref={paper}
+        className="sheet"
+        data-testid="sheet"
+        width={f.width * scale * view.zoom}
+        height={f.height * scale * view.zoom}
+        viewBox={`0 0 ${f.width} ${f.height}`}
+        style={{ transform: `translate(${view.x}px,${view.y}px)` }}
+      >
+        <rect width="100%" height="100%" fill="white" />
+        {layers.plan && (
+          <>
+            {background && <image width={f.width} height={f.height} href={background} />}
+            <Architecture base={f.base} />
+          </>
+        )}
+        {layers.routes &&
+          floor.routes.map((r) => (
+            <g data-testid="route" data-id={r.id} key={r.id}>
+              <Line route={r} active={r.id === selected} />
+            </g>
+          ))}
+        {layers.devices && floor.devices.map(device)}
+        {drawing && <Line route={path} active />}
+      </svg>
+      <div className="zoom">
+        <button title="Zoom out" onClick={() => zoom(0.8)}>
+          <Minus />
+        </button>
+        <button className="percent" title="Reset zoom" onClick={() => setView(base)}>
+          {Math.round(view.zoom * 100)}%
+        </button>
+        <button title="Zoom in" onClick={() => zoom(1.25)}>
+          <Plus />
+        </button>
+        <i />
+        <button title="Fit drawing" onClick={() => setView(base)}>
+          <Maximize2 />
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** — M1 local API and schema (FAS-021, 023, 113, 226). Windows setup workflow passed.
+**Current** — M1 browser workspace (FAS-026–031, 113, 223, 227–228) and manual drawing tools.
 
-**Next** — Implement the project library, shared editor and offline Windows build (FAS-018–031, 113, 223–230).
+**Next** — Preserve and render imported originals in M2, then verify Windows packaging. Server access remains gated on authentication.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 
