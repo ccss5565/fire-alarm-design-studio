@@ -1,0 +1,30 @@
+name: Verify
+on:
+  push:
+    branches: [main, 'dev/**', 'feature/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: Windows verification
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run verify
+      - run: npm sbom --sbom-format cyclonedx > inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependencies
+          path: inventory.json
+          retention-days: 7

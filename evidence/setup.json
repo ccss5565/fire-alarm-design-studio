@@ -1,0 +1,32 @@
+{
+  "checkpoint": "026841233293d5ea9afde9ecc80f789d9bc70b28",
+  "tests": "Local npm run verify at 2026-12-12T21:36:17.6042031Z. Repository 3 passed, 0 failed, 0 skipped. Application, UI, installer and engineering suites not run.",
+  "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
+  "progress": {
+    "96": [
+      "In progress",
+      "Private development branch",
+      "0268412"
+    ],
+    "98": [
+      "Blocked",
+      "PR workflow and local hook",
+      "GitHub 403 on private protection and rulesets"
+    ],
+    "192": [
+      "In progress",
+      "Root records",
+      "See HANDOFF.md"
+    ],
+    "319": [
+      "In progress",
+      "Continuity records",
+      "See AGENTS.md"
+    ],
+    "334": [
+      "In progress",
+      "scripts/status.mjs",
+      "tests/repository.test.mjs"
+    ]
+  }
+}
