@@ -1,5 +1,13 @@
 # Milestones
 
+## 0.3.1 Known Issues
+
+December 13, 2026. Created dev/0.3.1-incomplete at verified parent ffef781e4ee58eb3cb74bd15fcfcb0f2afc6830b. Application 0.3.1, specification 0.1.0, schema 1. No migration, owner-PC installation, merge or release.
+
+NEXT-07 logged from owner testing. The one-time administrator setup code is rendered in a non-selectable Windows launcher label. Recorded expected selectable/copyable presentation, keyboard and button copying, paste into first-run setup, incorrect-code rejection and interactive Windows acceptance checks in KNOWN_ISSUES.md. No behavior fix is included in this checkpoint.
+
+Next - Implement and test NEXT-07 on the separate 0.3.1 branch, then obtain interactive Windows and independent review. Preserve draft PRs 1 and 2 and all M2 approval limits.
+
 ## M2 plan evidence, geometry and revisions
 
 December 13, 2026. M2 development is implemented on private dev/0.3.0-incomplete through source checkpoint a9e746a24b0f94fd1e0a2d06eff90a66912db935 and verified documentation checkpoint c8b052e1660d81217ad76481b81b11af87000508. Application 0.3.0, specification 0.1.0, project schema 1. No SQLite migration, owner-PC installation, deployment, merge or release.

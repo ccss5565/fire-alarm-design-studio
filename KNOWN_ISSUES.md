@@ -12,6 +12,16 @@ Plan import is bounded and partial. No revision alignment or architectural recog
 
 The original 183a863 installer uses stale revision rejection only. The subsequent M1 source adds a local editor lease. A viewer sees a fixed revision until reloading. Build 4b34d82 ties editor access to a signed-in account. Build e56de7d records editor acquisition, release and expiry cleanup. Independent audit-integrity review is open. The installed c6c2944 predates sign-in. Use only synthetic projects. The 0.1.1 installer passed a populated 0.1.0 upgrade on hosted Windows. An offline machine test and independent validation remain outstanding.
 
+## 0.3.1 testing feedback · December 13, 2026
+
+### NEXT-07 · One-time setup code cannot be copied
+
+**Observed** — The Windows launcher presents the first-administrator setup code in a non-selectable label. The user must manually transcribe the one-time code into the browser. No copy control is provided. Browser paste behavior has not yet been independently tested.
+
+**Expected behavior** — Present the code in a selectable, read-only field with an accessible **Copy setup code** action and clear confirmation after copying. Support mouse selection, Ctrl+C and Ctrl+V, and keyboard-only use. Allow the user to paste the complete code into the **Setup code** field without altering its characters. Keep the existing one-time setup and incorrect-code rejection behavior. Do not log the code, expose it after administrator enrollment, or store it in browser autofill data.
+
+**Acceptance checks** — Verify selection, button and keyboard copying, paste into a fresh first-run setup, and successful enrollment with the pasted code on Windows. Test an incorrect pasted code and confirm setup still rejects it. Check clipboard confirmation without displaying the code elsewhere. Preserve the running local service and existing profiles. Automated coverage must be supplemented by an interactive Windows check; no fix is claimed by this issue record.
+
 ## 0.1.0 testing feedback · December 12, 2026
 
 The 0.1.1 patch addresses these items incrementally. See CHANGELOG.md for verified results. The first three entries describe problems encountered during testing. The remaining entries describe missing capabilities. The order below groups similar issues. The NEXT IDs stay fixed for follow-up work and test evidence.

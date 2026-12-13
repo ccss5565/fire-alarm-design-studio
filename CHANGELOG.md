@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 - In development - December 13, 2026
+
+- NEXT-07 logged from owner testing: the one-time administrator setup code is shown in a non-selectable Windows launcher label and must be manually transcribed. Add selectable/copyable presentation and verify copy/paste into the setup field. Issue record only; no behavior fix or verification claimed. Created dev/0.3.1-incomplete at ffef781. No schema change.
+
 ## 0.3.0 - In development - December 13, 2026
 
 - FAS-098 and 337. Created dev/0.3.0-incomplete at 8b0116f. Owner requires a separate branch for every version including patches. Updated AGENTS.md, RELEASE.md, .github/workflows/verify.yml, scripts/check-recovery.mjs and tests/recovery.test.mjs. Preserve earlier branches and PR 1.

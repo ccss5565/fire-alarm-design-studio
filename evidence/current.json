@@ -1,6 +1,6 @@
 {
-  "checkpoint": "c8b052e1660d81217ad76481b81b11af87000508",
-  "tests": "M2 local verification passed TypeScript, 44 Node tests, production build and 20 Chromium scenarios with zero failures or skips. Hosted push 49147490838 and PR 49147495324 each passed 44 Node, 20 Edge and 16 retention cases plus packaged and installer verification, with zero failures or skips. Independent and professional engineering review remain pending. Schema remains 1 with no migration, owner-PC installation, merge or release.",
+  "checkpoint": "ffef781e4ee58eb3cb74bd15fcfcb0f2afc6830b",
+  "tests": "M2 local verification passed TypeScript, 44 Node tests, production build and 20 Chromium scenarios with zero failures or skips. Hosted push 49147490838 and PR 49147495324 each passed 44 Node, 20 Edge and 16 retention cases plus packaged and installer verification, with zero failures or skips. Independent and professional engineering review remain pending. Schema remains 1 with no migration, owner-PC installation, merge or release. 0.3.1 NEXT-07 setup-code clipboard issue is logged; no fix or interactive verification is claimed yet.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [

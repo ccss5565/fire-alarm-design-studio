@@ -1,6 +1,6 @@
 # Fire Alarm Design Studio
 
-Private pre-production development · v0.3.0
+Private pre-production development · v0.3.1
 
 [Development dashboard](STATUS.md) · [Scope](MASTER_PROMPT.md) · [Test evidence](TESTING.md) · [Handoff](HANDOFF.md)
 

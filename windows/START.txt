@@ -1,4 +1,4 @@
-Fire Alarm Design Studio 0.3.0
+Fire Alarm Design Studio 0.3.1
 Unsigned pre-production Windows x64 development build
 For synthetic data only. No engineering approval or submission use.
 

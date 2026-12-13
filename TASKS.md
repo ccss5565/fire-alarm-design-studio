@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - M2 development implemented and hosted-verified at c8b052e. Local verification passed TypeScript, 44 Node tests, build and 20 Chromium scenarios. Hosted push 49147490838 and PR 49147495324 each passed 44 Node, 20 Edge and 16 retention cases plus packaged/installer checks, with zero failures or skips. FAS-034 through 037 and 114 remain Awaiting verification.
+**Current** - 0.3.1 NEXT-07 issue logged on dev/0.3.1-incomplete at parent ffef781. The one-time setup code is not selectable or copyable in the Windows launcher. No fix is claimed by the issue-log checkpoint.
 
-**Next** - Obtain independent review and record its evidence before changing any requirement to Verified or merging draft PR 2.
+**Next** - Add a selectable read-only code field and Copy setup code action; test button and keyboard copy/paste into fresh setup, incorrect-code rejection and interactive Windows behavior. Use a separate 0.3.1 draft PR.
 
-**Blockers** - Private draft PRs 1 and 2 stay open and unmerged. Bounded DXF support, evidence-assisted identification and raster differences require explicit review. Keep the separate office test, professional engineering approval and release pending.
+**Blockers** - No owner-PC installation, merge or release. Preserve draft PRs 1 and 2. M2 independent review, professional engineering approval and the separate office test remain open.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).
