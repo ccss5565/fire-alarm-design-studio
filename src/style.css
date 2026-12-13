@@ -1106,3 +1106,64 @@ dialog:has(.compare) {
   margin-top: 9px;
   font-size: 12px;
 }
+
+.printFooter {
+  display: none;
+}
+
+@page {
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .studio {
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .area,
+  .area * {
+    visibility: visible !important;
+  }
+  .area {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column;
+    width: 100% !important;
+    height: 100vh !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+  .sheet {
+    width: 100% !important;
+    height: auto !important;
+    max-height: calc(100vh - 50px) !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .printFooter {
+    display: block !important;
+    flex: none;
+    width: 100%;
+    padding-top: 8px;
+    color: #8d1720 !important;
+    font-size: 12pt;
+    font-weight: 700;
+    text-align: center;
+  }
+  .zoom {
+    display: none !important;
+  }
+}

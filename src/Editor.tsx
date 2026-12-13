@@ -39,6 +39,7 @@ import {
   SquareStack,
   Info,
   Map as MapIcon,
+  Printer,
 } from 'lucide-react'
 import {
   type Floor,
@@ -958,6 +959,14 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           <button className="box wide" disabled={!!plan.pending || !!plan.error} onClick={exportSvg}>
             <FileDown />
             Visible drawing (SVG)
+          </button>
+          <button
+            className="box wide"
+            disabled={!!plan.pending || !!plan.error}
+            onClick={() => window.print()}
+          >
+            <Printer />
+            Print drawing
           </button>
         </Modal>
       )}

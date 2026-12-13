@@ -78,6 +78,30 @@ test('create, draw, undo, lock, autosave and reopen a draft with a user scale', 
   await expect(page.getByText('Draft 45 (copy)')).toBeVisible()
   await expect(page.getByTestId('device')).toHaveCount(1)
 })
+test('print outputs only the current vector sheet with an unverified-draft marking', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await btn(page, 'New project').click()
+  await page.getByLabel('Project name').fill('Printable M2')
+  await btn(page, 'Create project').click()
+  await page.evaluate(() => {
+    window.print = () => {
+      document.documentElement.dataset.printInvoked = 'true'
+    }
+  })
+  await btn(page, 'Export').click()
+  await btn(page, 'Print drawing').click()
+  await expect(page.locator('html')).toHaveAttribute('data-print-invoked', 'true')
+  await expect(page.locator('.printFooter')).toContainText('UNVERIFIED DRAFT')
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByTestId('sheet')).toBeVisible()
+  await expect(page.locator('.printFooter')).toBeVisible()
+  await expect(page.locator('.toolbar')).toBeHidden()
+  await expect(page.locator('.inspector')).toBeHidden()
+  await expect(page.locator('.zoom')).toBeHidden()
+  await expect(page.getByRole('dialog')).toBeHidden()
+})
 test('an offline shell explicitly marks storage unavailable', async ({ page, context }) => {
   await page.goto('/')
   await page.evaluate(async () => {

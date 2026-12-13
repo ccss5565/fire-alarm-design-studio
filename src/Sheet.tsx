@@ -302,6 +302,7 @@ export function Sheet({
         {layers.devices && floor.devices.map(device)}
         {drawing && <Line route={path} active />}
       </svg>
+      <footer className="printFooter">UNVERIFIED DRAFT · {f.name} · NOT FOR CONSTRUCTION</footer>
       <div className="zoom">
         <button title="Zoom out" onClick={() => zoom(0.8)}>
           <Minus />
