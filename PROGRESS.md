@@ -1,5 +1,7 @@
 # Milestones
 
+Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. Interactive setup and removal still need confirmation. See evidence/setup-repair.md. Documentation checkpoint on c6c2944 updates CHANGELOG, HANDOFF, PROGRESS, TASKS, STATUS, KNOWN_ISSUES and evidence. No project migration or release.
+
 - At 9b399db the sheet fix passed, but runs 49061423117 and 49061426629 still blocked editing on reload. Added atomic rotation of a retired editor ID in server/api.ts, server/leases.ts and src/useEditorLease.ts. API.md and both lease tests cover missing or delayed unload delivery. Local 23 tests pass. Hosted checks pending. No migration.
 
 0.1.1 setup repair on 6d0934e. Withdraw build 183a863 after an interactive installation reached Saving uninstall information and raised an UninstallSilent expression error. File integrity checks passed but silent setup had hidden the defect. Do not run that earlier installer. See evidence/setup-repair.md.

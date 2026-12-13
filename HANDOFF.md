@@ -1,9 +1,9 @@
 # Resume 0.1.1 on dev/0.1.0-incomplete
 
-- At 9b399db the sheet fix passed, but runs 49061423117 and 49061426629 still blocked editing on reload. Added atomic rotation of a retired editor ID in server/api.ts, server/leases.ts and src/useEditorLease.ts. API.md and both lease tests cover missing or delayed unload delivery. Local 23 tests pass. Hosted checks pending. No migration.
+Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. Interactive setup and removal still need confirmation.
 
-0.1.1 setup repair on 6d0934e. Withdraw build 183a863 after an interactive installation reached Saving uninstall information and raised an UninstallSilent expression error. File integrity checks passed but silent setup had hidden the defect. Do not run that earlier installer. See evidence/setup-repair.md.
+Use only artifacts/Windows-0.1.1/repair-c6c2944/Studio-0.1.1-Repair-c6c2944-x64.exe. The earlier build 183a863 failed during interactive setup. Do not uninstall first. The original installation was in Program Files. Confirm Help shows build c6c2944 and recent drafts are accessible. Do not install on the owner PC without approval. See evidence/setup-repair.md and evidence/leases.md.
 
-Local Git metadata is read-only at 26923ac. Compare the working files to the private remote checkpoint before reconciling. Preserve all differences. Spec 0.1.0 and schema 1 unchanged. Do not bump this batch.
+Local Git metadata is read-only at 26923ac. The working files include changes pushed privately through GitHub. Compare files and remote SHA before reconciliation. Preserve unrelated edits. Keep PR 1 in draft. App 0.1.1, original specification 0.1.0, SQLite schema 1 unchanged. No release or engineering approval.
 
-Check push and PR jobs for the repair. Retrieve the new artifact separately and confirm both hashes. Keep PR 1 in draft. No local install, merge, release or engineering approval. M1 needs authenticated identity, audit and recovery follow-up.
+Next M1 work covers authenticated identity, authorization, durable audit and restore testing. FAS-022 and FAS-226 remain in progress. Keep all outstanding acceptance checks in KNOWN_ISSUES.md.

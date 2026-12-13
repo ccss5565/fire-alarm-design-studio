@@ -2,6 +2,8 @@
 
 ## 0.1.1 · In development · December 12, 2026
 
+- **Verified repair** - Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. Interactive setup and removal still need confirmation. Use the Repair file in the c6c2944 folder. Do not use 183a863.
+
 - At 9b399db the sheet fix passed, but runs 49061423117 and 49061426629 still blocked editing on reload. Added atomic rotation of a retired editor ID in server/api.ts, server/leases.ts and src/useEditorLease.ts. API.md and both lease tests cover missing or delayed unload delivery. Local 23 tests pass. Hosted checks pending. No migration.
 
 - **Setup repair** - 0.1.1 setup repair on 6d0934e. Withdraw build 183a863 after an interactive installation reached Saving uninstall information and raised an UninstallSilent expression error. File integrity checks passed but silent setup had hidden the defect. Do not run that earlier installer. Moved retention to the interactive uninstall event. Check installer logs for script errors and test an in-place Program Files repair. The regression failed on the original script and passes locally. Hosted checks pending.

@@ -12,15 +12,15 @@ Application 0.1.1 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [9b399db](https://github.com/ccss5565/fire-alarm-design-studio/commit/9b399db11eb16aa86bad687d518782079f8e84fc). Newer work needs separate verification.
+Last confirmed remote checkpoint [c6c2944](https://github.com/ccss5565/fire-alarm-design-studio/commit/c6c29444cb0fa60a52e5360fb80c8d94c3087270). Newer work needs separate verification.
 
-At 9b399db the sheet fix passed, but runs 49061423117 and 49061426629 still blocked editing on reload. Added atomic rotation of a retired editor ID in server/api.ts, server/leases.ts and src/useEditorLease.ts. API.md and both lease tests cover missing or delayed unload delivery. Local 23 tests pass. Hosted checks pending. No migration.
+Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. Interactive setup and removal still need confirmation.
 
 High and critical issue counts unknown. No completed security assessment or scan recorded.
 
 ## Work queue
 
-**Current** - Verify setup repair, two-window editing and reload on Windows. Replace withdrawn 183a863 with a separately named, hash-checked artifact after both jobs pass.
+**Current** - Build c6c2944 passed automated repair and lease checks. Confirm interactive Windows repair and retention. Preserve visual and engineering validation.
 
 **Next** - Identity, server boundaries and restoration. Keep NEXT-01 through NEXT-06 visual and engineering validation open in KNOWN_ISSUES.md.
 
