@@ -61,6 +61,9 @@ internal static class TestShutdown {
   static void Cleanup(Studio form, Process service) {
     try {
       if(service != null) {
+        service.SynchronizingObject = null;
+        try { service.CancelOutputRead(); } catch { }
+        Application.DoEvents();
         if(!service.HasExited) {
           try { service.StandardInput.Close(); } catch { }
           if(!service.WaitForExit(1000)) {

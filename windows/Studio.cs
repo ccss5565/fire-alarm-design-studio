@@ -54,15 +54,26 @@ internal sealed class Studio : Form {
     setup.Controls.AddRange(new Control[]{setupLabel,setupCode,copySetup});
     Controls.AddRange(new Control[]{title,status,setup,open,stop});
     Shown+=(s,e)=>StartService();
-    FormClosing+=(s,e)=>{
-      if(!started || service.HasExited)return;
-      if(open.Enabled && MessageBox.Show("Wait for Saved in the workspace before stopping. Stop the service now?",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes){
-        e.Cancel=true;return;
-      }
+    FormClosing+=(s,e)=>CloseService(e);
+  }
+  void ServiceStopped() {
+    HideSetupCode();
+    open.Enabled=false;
+    status.Text=stopping
+      ? "The local service stopped. You can close this window."
+      : "The service stopped. Close any other running Studio instance and check local storage before retrying.";
+  }
+  void CloseService(FormClosingEventArgs e, bool? confirmed = null, int waitMilliseconds = 5000) {
+    if(!started || service.HasExited)return;
+    if(open.Enabled){
+      bool approved = confirmed ?? MessageBox.Show("Wait for Saved in the workspace before stopping. Stop the service now?",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes;
+      if(!approved){e.Cancel=true;return;}
+    }
+    if(!stopping){
       stopping=true;
       service.StandardInput.Close();
-      if(!service.WaitForExit(5000)){e.Cancel=true;status.Text="Waiting for local storage to finish. Please try closing again.";}
-    };
+    }
+    if(!service.WaitForExit(waitMilliseconds)){e.Cancel=true;status.Text="Waiting for local storage to finish. Please try closing again.";}
   }
   void ShowSetupCode(string code) {
     setupCode.Text=code;
@@ -109,12 +120,7 @@ internal sealed class Studio : Form {
       service.StartInfo=info;
       service.EnableRaisingEvents=true;
       service.SynchronizingObject=this;
-      service.Exited+=(s,e)=>{
-        HideSetupCode();
-        if(stopping)return;
-        open.Enabled=false;
-        status.Text="The service stopped. Close any other running Studio instance and check local storage before retrying.";
-      };
+      service.Exited+=(s,e)=>ServiceStopped();
       service.OutputDataReceived+=(s,e)=>{
         if(e.Data==null || !e.Data.EndsWith(Address) || stopping || IsDisposed)return;
         BeginInvoke(new Action(()=>{
