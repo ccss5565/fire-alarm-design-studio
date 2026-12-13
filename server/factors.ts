@@ -11,6 +11,23 @@ import { z } from 'zod'
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 export const digest = (s: string) => createHash('sha256').update(s).digest('hex')
+export function base32(bytes: Uint8Array) {
+  if (bytes.length !== 20) throw Error('Authenticator secrets require 20 bytes')
+  const bits = [...bytes].map((byte) => byte.toString(2).padStart(8, '0')).join('')
+  return bits.match(/.{5}/g)!.map((part) => alphabet[Number.parseInt(part, 2)]).join('')
+}
+export function enrollmentUri(username: string, secret: string) {
+  const issuer = 'Fire Alarm Design Studio'
+  return (
+    'otpauth://totp/' +
+    encodeURIComponent(issuer + ':' + username) +
+    '?secret=' +
+    secret +
+    '&issuer=' +
+    encodeURIComponent(issuer) +
+    '&algorithm=SHA1&digits=6&period=30'
+  )
+}
 export function otp(secret: string, step: number) {
   const bytes = secret
     .split('')
@@ -80,13 +97,13 @@ export function factors(db: DatabaseSync, clock: () => number) {
       detail,
     )
   }
-  function challenge(id: string, gen: number, key: Buffer, salt: Buffer) {
+  function challenge(id: string, gen: number, key: Buffer, salt: Buffer, username: string) {
     for (const [k, v] of pending) if (v.until <= clock()) pending.delete(k)
     if (pending.size >= 64) return
     const ticket = randomBytes(32).toString('hex')
-    const secret = get(id) ? '' : Array.from(randomBytes(32), (b) => alphabet[b & 31]).join('')
+    const secret = get(id) ? '' : base32(randomBytes(20))
     pending.set(ticket, { id, gen, key, salt, secret, until: clock() + 180000, attempts: 0 })
-    return { ticket, secret }
+    return { ticket, secret, ...(secret ? { uri: enrollmentUri(username, secret) } : {}) }
   }
   function finish(body: unknown) {
     const result = z

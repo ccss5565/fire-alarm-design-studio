@@ -405,7 +405,7 @@ export function accounts(db: DatabaseSync, path: string, clock: () => number, in
       const secondary = saved ? Buffer.from(saved.salt as Uint8Array) : randomBytes(16)
       const wrap = await derive(data.password, secondary)
       if (f.control(id).gen !== (state?.gen ?? 0)) return reject(401)
-      const challenge = f.challenge(id, state?.gen ?? 0, wrap, secondary)
+      const challenge = f.challenge(id, state?.gen ?? 0, wrap, secondary, String(row.username))
       if (!challenge) return send(429)
       failures.delete(key)
       return send(202, challenge)

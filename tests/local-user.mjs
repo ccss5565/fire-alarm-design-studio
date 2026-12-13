@@ -1,4 +1,4 @@
-import { otp } from '../server/factors.ts'
+import { independentOtp } from './totpFixture.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 let spares = []
 import assert from 'node:assert/strict'
@@ -40,7 +40,9 @@ export async function signedIn(...apps) {
     const { ticket, secret } = await response.json()
     const file = app.testKit
     if (file && !secret) spares = JSON.parse(readFileSync(file, 'utf8'))
-    const factor = secret ? otp(secret, Math.floor(Date.now() / 30000)) : spares.shift()
+    const factor = secret
+      ? independentOtp(secret, Math.floor(Date.now() / 30000))
+      : spares.shift()
     const done = await request('factor', {
       method: 'POST',
       body: JSON.stringify({ ticket, factor }),

@@ -14,7 +14,9 @@ The owner reviewed and approved the written spec. Its test-first implementation 
 
 Inline Task 1 is implemented after a verified red/green cycle. Session now returns a cookie-probe result and issues a non-secret port-specific probe; setup, login and factor return 412 before identity mutation without it. Existing authentication sessions remain valid without the probe. TypeScript and seven focused tests pass. The first green run exposed an incorrect new write assertion that required an editor lease; it was corrected to a protected read to isolate cookie behavior.
 
-Next - Execute inline Task 2 for canonical secrets, enrollment URIs and independent authenticator verification. Then complete browser continuation and local QR tasks. Implement NEXT-07 and NEXT-10 separately. Preserve draft PRs 1 and 2 and all M2 approval limits.
+Inline Task 2 is implemented after the expected missing-export red test. New enrollment secrets are canonical 20-byte Base32 values with standard otpauth URIs. Independent Base32 decoding and HMAC codes verify current, previous and next steps; outside-window, expired and exhausted challenges fail. TypeScript and ten focused tests pass. Existing factors, sessions and recovery behavior remain unchanged.
+
+Next - Execute inline Task 3 for blocked-cookie continuation and interrupted-enrollment guidance, then Task 4 local QR rendering. Implement NEXT-07 and NEXT-10 separately. Preserve draft PRs 1 and 2 and all M2 approval limits.
 
 ## M2 plan evidence, geometry and revisions
 

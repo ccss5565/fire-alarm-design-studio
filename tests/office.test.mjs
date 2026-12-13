@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { start } from '../server/api.ts'
 import { officeConfig, privateHost } from '../server/office.ts'
-import { otp } from '../server/factors.ts'
+import { independentOtp } from './totpFixture.ts'
 import { makeProject } from '../shared/design.ts'
 test('standalone never inherits office mode and office requires explicit private configuration', async () => {
   assert.equal(officeConfig(['--desktop'], { STUDIO_BIND: '10.0.0.1' }), undefined)
@@ -97,7 +97,7 @@ test('private HTTPS serves the same authenticated project and conflict contract'
     (
       await call('factor', {
         ticket: data.ticket,
-        factor: otp(data.secret, Math.floor(Date.now() / 30000)),
+        factor: independentOtp(data.secret, Math.floor(Date.now() / 30000)),
       })
     ).status,
     200,

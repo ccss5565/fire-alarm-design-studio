@@ -1,4 +1,5 @@
 import { otp } from '../server/factors.ts'
+import { independentOtp } from './totpFixture.ts'
 test('RFC 6238 SHA-1 last six digits', () => {
   assert.equal(otp('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 1), '287082')
 })
@@ -74,7 +75,7 @@ test('first admin, local roles, logout, expiry and lockout are enforced on the s
     assert.equal(r.status, 202)
     assert.equal(r.headers.get('set-cookie'), null)
     const { ticket, secret } = await r.json()
-    const factor = otp(secret, Math.floor(now / 30000))
+    const factor = independentOtp(secret, Math.floor(now / 30000))
     const result = await call('factor', '', { ticket, factor })
     assert.equal(result.status, 200)
     assert.equal((await call('factor', '', { ticket, factor })).status, 401)

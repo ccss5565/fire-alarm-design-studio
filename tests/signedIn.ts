@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test'
-import { otp } from '../server/factors.ts'
+import { independentOtp } from './totpFixture.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 export async function confirmFactor(page: Page, enroll: boolean, owner = false) {
@@ -8,7 +8,7 @@ export async function confirmFactor(page: Page, enroll: boolean, owner = false) 
   const input = page.getByLabel('Verification code')
   await expect(input).toBeVisible()
   const factor = enroll
-    ? otp(await page.locator('code.kit').innerText(), Math.floor(Date.now() / 30000))
+    ? independentOtp(await page.locator('code.kit').innerText(), Math.floor(Date.now() / 30000))
     : codes.shift()!
   if (!enroll) writeFileSync(scratch, JSON.stringify(codes))
   await input.fill(factor)

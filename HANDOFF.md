@@ -10,7 +10,9 @@ The owner approved the written spec. The completed implementation plan is docs/s
 
 Inline Task 1 passed its red/green cycle: server cookie probe and 412 identity-mutation guard are implemented, fixtures retain both cookies, and TypeScript plus seven focused tests pass. No browser UI or authenticator-format change is included yet.
 
-Next - Use the executing-plans workflow inline for Task 2 canonical secrets and independent authenticator tests, then Tasks 3–5. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
+Inline Task 2 passed its red/green cycle: canonical 20-byte Base32 secrets and otpauth URIs are implemented, independent enrollment and challenge-limit tests pass, and existing fixtures use independent codes. TypeScript plus ten focused tests pass. Browser continuation and QR rendering are not implemented yet.
+
+Next - Use the executing-plans workflow inline for Task 3 cookie continuation and resume guidance, then Tasks 4–5. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
 
 ## NEXT-07 setup-code clipboard issue
 
