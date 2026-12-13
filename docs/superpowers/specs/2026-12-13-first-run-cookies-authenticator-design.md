@@ -4,7 +4,7 @@
 **Application:** 0.3.1  
 **Branch:** `dev/0.3.1-incomplete`  
 **Tracked issues:** NEXT-08 and NEXT-09  
-**Status:** Approved design; implementation and verification pending
+**Status:** Approved design; implementation and owner verification complete
 
 ## Purpose
 

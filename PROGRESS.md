@@ -24,7 +24,9 @@ Inline Task 5 local verification is complete. API, security and testing records 
 
 Implementation checkpoint b4aa303217227fc6b3221e840c13a0af7bd6a9cc was privately pushed and matched the remote branch. Hosted push run 49163578019 and PR run 49163583587 each passed 47 Node tests, 21 Edge scenarios and all 16 retention combinations with zero failures or skips, plus packaged and disposable installer verification. The downloaded unsigned installer matches the job and sidecar SHA-256 281A87FA7CD45A39B1D4AAAA54C10344A7199DD9FC797CE93D7B9F3708452AB3. Draft PR 4 remains open, draft and unmerged. No owner-PC installation occurred.
 
-Next - Use the verified unsigned 0.3.1 installer for the specified disposable-profile Google Authenticator and Microsoft Authenticator acceptance checks without retaining secrets. Resume the interrupted synthetic enrollment by signing in with the existing administrator credentials; do not erase or bypass the workspace. Implement NEXT-07 setup-code copying and NEXT-10 launcher shutdown state separately in 0.3.1. Preserve draft PRs 1, 2 and 4 unmerged and all M2 approval limits.
+Owner interactive acceptance on December 13, 2026 passed interrupted-workspace resume, Google Authenticator QR enrollment and later sign-in, Microsoft Authenticator QR enrollment and later sign-in, manual enrollment, blocked-cookie setup/retry, and recovery-kit delivery with the verified unsigned 0.3.1 installer. NEXT-08 and NEXT-09 are Verified. Only pass/fail results were recorded; no credentials, secrets, QR images, codes, recovery material or account databases were retained.
+
+Next - Implement NEXT-07 selectable/copyable setup-code presentation and NEXT-10 accurate launcher shutdown state as the remaining separate 0.3.1 tasks, each with focused regression coverage and interactive Windows acceptance. Preserve draft PRs 1, 2 and 4 unmerged and all M2 approval limits.
 
 ## M2 plan evidence, geometry and revisions
 

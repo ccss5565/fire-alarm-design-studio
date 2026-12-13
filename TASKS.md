@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - 0.3.1 NEXT-08 cookie interruption and NEXT-09 authenticator interoperability fixes are implemented on dev/0.3.1-incomplete. Local verification and hosted push run 49163578019 and PR run 49163583587 passed 47 Node tests and 21 browser scenarios with zero failures or skips; hosted runs also passed all 16 retention combinations and disposable installer verification. The unsigned installer hash matches its sidecar. Both issues are Implemented; awaiting interactive verification, not Verified.
+**Current** - 0.3.1 NEXT-08 cookie interruption and NEXT-09 authenticator interoperability are Verified on dev/0.3.1-incomplete. Local and hosted automated checks passed, and the owner reported Pass for interrupted-workspace resume, Google and Microsoft QR enrollment and later sign-in, manual enrollment, blocked-cookie setup/retry, and recovery-kit delivery on December 13, 2026. No secrets or recovery material were retained in evidence.
 
-**Next** - Complete the approved disposable-profile Google Authenticator and Microsoft Authenticator QR enrollment, later sign-in, manual fallback, blocked-cookie and recovery-kit acceptance checks. Resume the interrupted synthetic workspace through normal sign-in without erasing it. Separately implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state. Use the existing 0.3.1 draft PR 4 and keep each issue's verification distinct.
+**Next** - Implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state as the remaining separate 0.3.1 tasks. Add focused regression coverage and interactive Windows acceptance for each. Use the existing 0.3.1 draft PR 4 and keep each issue's verification distinct.
 
-**Blockers** - No owner-PC installation, merge or release. Preserve the interrupted synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. Real phone scans and hands-on Windows acceptance remain pending. M2 independent review, professional engineering approval and the separate office test remain open.
+**Blockers** - No merge or release. Preserve the restored synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. NEXT-07 and NEXT-10 implementation and interactive Windows acceptance remain pending. M2 independent review, professional engineering approval and the separate office test remain open.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).
