@@ -2,7 +2,7 @@
 
 **Current** - M1 remains open for GitHub enforcement on private main and confirmation of the review rule. Do not change plan, visibility or ownership without explicit owner authorization.
 
-**Next** - Use a clean connected clone for the next handoff and verify the office client on a separate authorized workstation. Retain the existing installation and draft PR. M2 follows the M1 gate.
+**Next** - Confirm the hosted recovery clone and both Windows jobs. Verify the office client on a separate authorized workstation with synthetic data. Preserve draft PR 1 and installed c6c2944. Keep M2 behind M1.
 
 **Blockers** — The current private GitHub plan does not enforce main protection. See [M1 evidence](evidence/m1-review.md). Separate qualified engineering, licensing, security and owner reviews remain open.
 

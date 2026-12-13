@@ -99,10 +99,10 @@ test('a scanned-only PDF offers local OCR evidence and never applies a result wi
   await click('New project')
   await page.getByLabel('Project name').fill('Scanned page')
   await click('Create project')
+  const origin = new URL(page.url()).origin
   const external: string[] = []
   page.on('request', (r) => {
-    if (r.url().startsWith('http') && !r.url().startsWith('http://127.0.0.1:46218/'))
-      external.push(r.url())
+    if (r.url().startsWith('http') && new URL(r.url()).origin !== origin) external.push(r.url())
   })
   const chooser = page.waitForEvent('filechooser')
   await click('Import plan')

@@ -1,5 +1,11 @@
 # Milestones
 
+M1 recovery on e8e2a7aa82e54a3bd04d262f05eae65202a49ecc, December 13, 2026. FAS-098, 113, 328 and 337. A fresh maintainer confirmed the same M1 priorities. Recovered all 117 files and the original Git tree. Added separate interrupted and offline tests, a commit and tree check, and an isolated browser service. Local Chromium passed all 14 cases after fixing the OCR origin check. Hosted clone and Windows checks pending. See [recovery evidence](evidence/recovery.md).
+
+Changed .github/workflows/verify.yml, playwright.config.ts, scripts/check-recovery.mjs, tests/accounts.spec.ts, tests/browserSetup.ts, tests/import.spec.ts, tests/recovery.test.mjs, tests/signedIn.ts, AGENTS.md, CHANGELOG.md, HANDOFF.md, PROGRESS.md, TASKS.md, TESTING.md, KNOWN_ISSUES.md, evidence/recovery.md, evidence/current.json, STATUS.md, REQUIREMENTS.md. Application 0.2.0, spec 0.1.0, project schema 1. No migration, installation or release.
+
+Next - Confirm the hosted recovery clone and both Windows jobs. Verify the office client on a separate authorized workstation with synthetic data. Preserve draft PR 1 and installed c6c2944. Keep M2 behind M1.
+
 Base e56de7d34fca2c481e9eb58b904036615fc273b4. 0.2.0 M1 verification on e56de7d, December 13, 2026. Windows push 49114699455 and PR 49114703231 each passed 30 Node, 14 Edge and 16 retention tests with no failures or skips. Verified the Windows ZIP and installer hashes, account upgrade and isolated rollback. A fresh maintainer confirmed the next task. Direct clone and local Edge remain unavailable. Private main protection is blocked. See [M1 review](evidence/m1-review.md).
 
 Files for this checkpoint include CHANGELOG.md, PROGRESS.md, TASKS.md, HANDOFF.md, evidence/m1.md, evidence/current.json, STATUS.md, REQUIREMENTS.md, AGENTS.md, KNOWN_ISSUES.md, API.md, README.md, evidence/m1-review.md. Project schema 1 and specification 0.1.0 unchanged. No release, engineering approval or installation on the owner PC.

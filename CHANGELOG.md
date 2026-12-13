@@ -2,6 +2,8 @@
 
 ## 0.2.0 - In development - December 12, 2026
 
+- M1 recovery on e8e2a7aa82e54a3bd04d262f05eae65202a49ecc, December 13, 2026. FAS-098, 113, 328 and 337. A fresh maintainer confirmed the same M1 priorities. Recovered all 117 files and the original Git tree. Added separate interrupted and offline tests, a commit and tree check, and an isolated browser service. Local Chromium passed all 14 cases after fixing the OCR origin check. Hosted clone and Windows checks pending. See [recovery evidence](evidence/recovery.md).
+
 - 0.2.0 M1 verification on e56de7d, December 13, 2026. Windows push 49114699455 and PR 49114703231 each passed 30 Node, 14 Edge and 16 retention tests with no failures or skips. Verified the Windows ZIP and installer hashes, account upgrade and isolated rollback. A fresh maintainer confirmed the next task. Direct clone and local Edge remain unavailable. Private main protection is blocked. See [M1 review](evidence/m1-review.md).
 
 - M1 private HTTPS office adapter, service-side interrupted edits and lease cleanup. Both 99939e2 runs 49114069246 and 49114072936 passed with 27 Node tests, 13 Edge scenarios and 16 retention cases. After a local output directory permission failure, isolated each run. New build passed type checks, 30 Node tests and packaged restart. Local Edge still fails to launch. Hosted combined checks pending. No live office deployment.

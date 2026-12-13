@@ -21,3 +21,9 @@ Migrating browser mode to the local profile exposed an Advanced mode hit-test ga
 Simple and Advanced mode persist across browser contexts in the same local profile. The drawing test explicitly selects Simple for the Draw route command.
 
 Office and recovery checks need PowerShell 7 for a disposable test certificate. Run node --test tests/office.test.mjs tests/interrupt.test.mjs tests/archives.test.mjs. The browser history tests verify a new revision after restore, a backup run, and signing back in to recover a staged edit. The runner uses a unique temporary output directory on each run.
+
+## Recovery baseline
+
+On a private development push, verify a fresh single-branch clone against the push SHA and the GitHub commit tree before installing dependencies. The PR job still tests its merge ref. A moving branch should fail the clone check. Inspect the newer tip before retrying. For a manual check use the full commit and tree IDs from GitHub with `node scripts/check-recovery.mjs COMMIT_SHA TREE_SHA` in the clone root. This does not contact the remote. Run `node --test tests/recovery.test.mjs` for isolated interruption and disconnected scenarios.
+
+Each browser run starts the same server API on a temporary port. The default remains Edge. For a local comparison only, set STUDIO_TEST_EXECUTABLE to the absolute path of a trusted Chromium executable before npm run verify. Record the browser version separately. The packaged restart test covers the server entry point.

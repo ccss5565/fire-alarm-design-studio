@@ -226,4 +226,4 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-328 | [At every new session, read AGENTS.md, MASTER_PROMPT.md, REQUIREMENTS.md, PROGRESS.md,…](MASTER_PROMPT.md#L328) | 37.4 | In progress | See TASKS.md and docs | evidence/0.1.0.md |
 | FAS-331 | [Break work into bounded milestones; load relevant source and supporting documentation…](MASTER_PROMPT.md#L331) | 37.5 | Not started | See TASKS.md | Pending |
 | FAS-334 | [Maintain an automatically generated, repository-visible development status dashboard …](MASTER_PROMPT.md#L334) | 37.6 | In progress | scripts/status.mjs | tests/repository.test.mjs |
-| FAS-337 | [Demonstrate a fresh agent/session with no prior conversation recovering the project f…](MASTER_PROMPT.md#L337) | 37.7 | In progress | Fresh maintainer, interrupted and disconnected checks | evidence/m1-review.md. Connected clone remains open. |
+| FAS-337 | [Demonstrate a fresh agent/session with no prior conversation recovering the project f…](MASTER_PROMPT.md#L337) | 37.7 | In progress | Recovery clone, interrupted and disconnected work, independent handoff | evidence/recovery.md and tests/recovery.test.mjs |

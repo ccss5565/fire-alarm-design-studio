@@ -12,9 +12,9 @@ Application 0.2.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [e56de7d](https://github.com/ccss5565/fire-alarm-design-studio/commit/e56de7d34fca2c481e9eb58b904036615fc273b4). Newer work needs separate verification.
+Last confirmed remote checkpoint [e8e2a7a](https://github.com/ccss5565/fire-alarm-design-studio/commit/e8e2a7aa82e54a3bd04d262f05eae65202a49ecc). Newer work needs separate verification.
 
-0.2.0 M1 verification on e56de7d, December 13, 2026. Windows push 49114699455 and PR 49114703231 each passed 30 Node, 14 Edge and 16 retention tests with no failures or skips. Verified the Windows ZIP and installer hashes, account upgrade and isolated rollback. A fresh maintainer confirmed the next task. Direct clone and local Edge remain unavailable. Private main protection is blocked. See [M1 review](evidence/m1-review.md).
+M1 recovery on e8e2a7aa82e54a3bd04d262f05eae65202a49ecc, December 13, 2026. FAS-098, 113, 328 and 337. A fresh maintainer confirmed the same M1 priorities. Recovered all 117 files and the original Git tree. Added separate interrupted and offline tests, a commit and tree check, and an isolated browser service. Local Chromium passed all 14 cases after fixing the OCR origin check. Hosted clone and Windows checks pending. See [recovery evidence](evidence/recovery.md).
 
 High and critical issue counts unknown. No completed security assessment or scan recorded.
 
@@ -22,7 +22,7 @@ High and critical issue counts unknown. No completed security assessment or scan
 
 **Current** - M1 remains open for GitHub enforcement on private main and confirmation of the review rule. Do not change plan, visibility or ownership without explicit owner authorization.
 
-**Next** - Use a clean connected clone for the next handoff and verify the office client on a separate authorized workstation. Retain the existing installation and draft PR. M2 follows the M1 gate.
+**Next** - Confirm the hosted recovery clone and both Windows jobs. Verify the office client on a separate authorized workstation with synthetic data. Preserve draft PR 1 and installed c6c2944. Keep M2 behind M1.
 
 **Blockers** — The current private GitHub plan does not enforce main protection. See [M1 evidence](evidence/m1-review.md). Separate qualified engineering, licensing, security and owner reviews remain open.
 

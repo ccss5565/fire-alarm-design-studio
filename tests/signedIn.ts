@@ -37,6 +37,11 @@ export async function enter(page: Page) {
   await expect(page.getByRole('button', { name: 'New project' })).toBeEnabled()
 }
 export const test = base.extend({
+  baseURL: async ({}, use) => {
+    const url = process.env.STUDIO_TEST_URL
+    if (!url) throw Error('No isolated Studio test service')
+    await use(url)
+  },
   page: async ({ page }, use) => {
     await enter(page)
     await use(page)

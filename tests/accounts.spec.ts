@@ -1,8 +1,6 @@
-import { test, expect } from '@playwright/test'
-import { enter, confirmFactor } from './signedIn.ts'
+import { test, expect, confirmFactor } from './signedIn.ts'
 
 test('admin adds a viewer who can open a project but cannot edit it', async ({ page }) => {
-  await enter(page)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('New project').click()
   await page.getByLabel('Project name').fill('Account test')
