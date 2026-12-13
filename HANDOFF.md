@@ -1,5 +1,11 @@
 # Resume 0.3.1 on dev/0.3.1-incomplete
 
+## NEXT-10 launcher shutdown and installer launch design
+
+December 13, 2026. The owner approved the minimal launcher event-state correction and requested a finish-page **Launch Fire Alarm Design Studio** checkbox, checked by default. The approved specification is docs/superpowers/specs/2026-12-13-launcher-shutdown-installer-launch-design.md. Root cause is the Exited handler's early return when stopping is true after a timed-out close. Preserve graceful storage flushing, correct the exit-state update, and use nowait, postinstall, skipifsilent and runasoriginaluser without unchecked for the installer entry. No behavior fix or installer change has occurred.
+
+Next - Review the written specification, then create a test-first implementation plan for the native shutdown harness, launcher correction, installer-source regression and interactive Windows acceptance. Application 0.3.1, specification 0.1.0 and schema 1 remain unchanged. Preserve all profiles and draft PRs 1, 2 and 4 unmerged.
+
 ## NEXT-08/09 first-run cookie and authenticator design
 
 December 13, 2026. Owner approved a design for server-enforced cookie preflight, interrupted-enrollment guidance, canonical 20-byte Base32 authenticator secrets and locally generated QR enrollment with manual fallback. The written spec is docs/superpowers/specs/2026-12-13-first-run-cookies-authenticator-design.md. NEXT-08, NEXT-09 and the separate NEXT-10 stale launcher status are recorded in KNOWN_ISSUES.md. No behavior fix, profile change or installation has occurred.

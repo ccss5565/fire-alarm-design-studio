@@ -46,11 +46,15 @@ The original 183a863 installer uses stale revision rejection only. The subsequen
 
 ### NEXT-10 · Launcher retains a stale shutdown message after service exit
 
+**Status — Design approved; implementation pending.**
+
 **Observed** — The launcher showed **Waiting for local storage to finish. Please try closing again.** while the browser reported the local service unavailable. Read-only inspection found no listener on port 4317; the remaining Node process belonged to another application. The launcher could then be closed normally after its service had exited.
 
 **Expected behavior** — A canceled or timed-out close must leave accurate launcher state and controls. When the service later exits, always clear the waiting state and report that the service stopped, including when a close was previously attempted. Never leave a stale storage warning after exit. Preserve graceful storage flushing and do not force termination while the service is still active.
 
-**Acceptance checks** — Simulate delayed exit followed by service termination, cancel a close, and verify accurate status and enabled controls in each path. Confirm normal shutdown, restart and profile persistence on Windows. This issue is recorded separately from the approved cookie/authenticator design; no fix is claimed yet.
+**Installer addition** — The finish page must offer **Launch Fire Alarm Design Studio**, checked by default. Selected launch starts Studio after interactive setup; clearing the checkbox does not. Silent test installations do not auto-launch.
+
+**Acceptance checks** — Simulate delayed exit followed by service termination, cancel a close, and verify accurate status and enabled controls in each path. Confirm normal shutdown, restart and profile persistence on Windows. Verify the installer checkbox default, selected launch and cleared opt-out interactively. The approved specification is docs/superpowers/specs/2026-12-13-launcher-shutdown-installer-launch-design.md. No fix or installer change is claimed yet.
 
 ## 0.1.0 testing feedback · December 12, 2026
 
