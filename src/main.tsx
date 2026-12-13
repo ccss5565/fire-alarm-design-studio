@@ -177,24 +177,26 @@ function App({ user }: { user: Account }) {
             </div>
             {user.create && (
               <div className="actions">
-                <input
-                  ref={file}
-                  hidden
-                  type="file"
-                  accept=".fads"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0]
-                    e.target.value = ''
-                    if (!f) return
-                    try {
-                      if (f.size > 24 * 1024 * 1024) throw Error()
-                      const data = projectSchema.parse(JSON.parse(await f.text()))
-                      await create({ ...data, name: data.name.slice(0, 90) + ' (copy)' })
-                    } catch {
-                      setError('Choose a valid .fads backup up to 24 MiB.')
-                    }
-                  }}
-                />
+                {!busy && (
+                  <input
+                    ref={file}
+                    hidden
+                    type="file"
+                    accept=".fads"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0]
+                      e.target.value = ''
+                      if (!f) return
+                      try {
+                        if (f.size > 24 * 1024 * 1024) throw Error()
+                        const data = projectSchema.parse(JSON.parse(await f.text()))
+                        await create({ ...data, name: data.name.slice(0, 90) + ' (copy)' })
+                      } catch {
+                        setError('Choose a valid .fads backup up to 24 MiB.')
+                      }
+                    }}
+                  />
+                )}
                 <button className="box" disabled={busy} onClick={() => file.current?.click()}>
                   <FolderOpen />
                   Open backup

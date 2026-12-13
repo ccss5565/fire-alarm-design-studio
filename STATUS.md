@@ -4,25 +4,25 @@ Application 0.2.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 4 of 223 source requirements verified (1.8%). Scope includes compound requirements. This count does not measure effort or approval.
 
-- Not started — 170
-- In progress — 48
+- Not started — 169
+- In progress — 49
 - Awaiting verification — 0
 - Verified — 4
 - Blocked — 1
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [f3d836a](https://github.com/ccss5565/fire-alarm-design-studio/commit/f3d836a2222f8ed22ec1b8c5ffa0ab74f16b576a). Newer work needs separate verification.
+Last confirmed remote checkpoint [67688b2](https://github.com/ccss5565/fire-alarm-design-studio/commit/67688b2dc2af8b1d4475b6d1c0b631a1b825941f). Newer work needs separate verification.
 
-M1 access controls and recovery. Startup matched all 50 working files against f3d836a. Offline npm ci --ignore-scripts installed 53 packages in a separate copy. The git metadata test failed there. Workspace verify passed all 24 original Node checks and built. Local Edge failed to launch in all scenarios, then the runner stalled and was stopped. New TypeScript and 25 Node checks passed. Hosted verification pending. Existing identity stores get an integrity-checked database pair before adding tables.
+M1 project history, restore as new edits, encrypted backups, retention and failure reporting. At 67688b2 Windows push 49064115595 passed. PR check 49064120728 lost an import while the project list was busy, then two replacement-worker tests lacked disposable sign-in codes. Gate import until ready and persist synthetic codes only in the test folder. Offline clean install passed. The isolated build hit EISDIR on its temporary path, while the workspace built successfully. Local type check and 27 Node tests passed including corrupt archives and recovery into a separate profile. Hosted rerun pending.
 
 High and critical issue counts unknown. No completed security assessment or scan recorded.
 
 ## Work queue
 
-**Current** - Verify the identity build and finish revision recovery, history and backups.
+**Current** - Verify recovery in Windows and implement the private HTTPS office adapter.
 
-**Next** - Complete the private server adapter and deployment tests. Check protection and recovery evidence.
+**Next** - Check interruption recovery, branch protection and outstanding foundation acceptance.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

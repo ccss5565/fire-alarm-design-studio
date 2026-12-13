@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from 'react'
 import { UserRound, LogOut, ShieldCheck } from 'lucide-react'
+import { Backups } from './History.tsx'
 import { Modal, download, api } from './ui.tsx'
 import './accounts.css'
 
@@ -344,6 +345,18 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
 export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }) {
   const [open, show] = useState(false)
   const [adding, add] = useState(false)
+  const [backups, openBackups] = useState(false)
+  const [warning, warn] = useState(false)
+  useEffect(() => {
+    if (user.role !== 'Admin') return
+    const refresh = () =>
+      void accountRequest('backups')
+        .then((data) => warn(!!data.failure))
+        .catch(() => warn(true))
+    refresh()
+    const timer = setInterval(refresh, 60000)
+    return () => clearInterval(timer)
+  }, [user.id])
   const [people, list] = useState<Person[]>([])
   const [person, manage] = useState<Person>()
   const [projects, options] = useState<{ id: string; name: string }[]>([])
@@ -382,6 +395,7 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
   function close() {
     if (!busy) {
       show(false)
+      openBackups(false)
       manage(undefined)
       inspect(undefined)
       add(false)
@@ -435,21 +449,30 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
     <>
       <button title="My account" aria-label="My account" onClick={load}>
         <UserRound />
+        {warning && (
+          <span title="Check backup status" className="backupWarning">
+            !
+          </span>
+        )}
       </button>
       {open && (
         <Modal
           title={
-            activity
-              ? 'Security activity'
-              : person
-                ? 'Manage ' + person.username
-                : adding
-                  ? 'Add account'
-                  : 'My account'
+            backups
+              ? 'Project backups'
+              : activity
+                ? 'Security activity'
+                : person
+                  ? 'Manage ' + person.username
+                  : adding
+                    ? 'Add account'
+                    : 'My account'
           }
           close={close}
         >
-          {activity ? (
+          {backups ? (
+            <Backups back={() => openBackups(false)} />
+          ) : activity ? (
             <>
               <button className="box" onClick={() => inspect(undefined)}>
                 Back
@@ -627,6 +650,9 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
                     }}
                   >
                     Add account
+                  </button>
+                  <button className="box wide" onClick={() => openBackups(true)}>
+                    {warning ? 'Check backups' : 'Project backups'}
                   </button>
                   <button className="box wide" onClick={security}>
                     Security activity

@@ -1,3 +1,4 @@
+import { archives, backupSettings } from './archives.ts'
 import { accounts } from './accounts.ts'
 import { editorHash, editorLeases } from './leases.ts'
 import { settings, preferences } from './profile.ts'
@@ -50,6 +51,8 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   const addFile = db.prepare('INSERT INTO originals VALUES(?,?,?)')
   const leases = editorLeases(db, path, clock)
   const auth = accounts(db, path, clock, setupCode)
+  const copies =
+    path === ':memory:' ? undefined : archives(db, path, clock, process.env.STUDIO_BACKUP_DIR)
   const prefs = settings(path)
   let url = ''
   const server = createServer(async (req, res) => {
@@ -74,8 +77,43 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           raw,
         )
       if (authPath) return await auth.handle(authPath[1], req, res, url, send)
-      const actor = auth.current(req, !raw.endsWith('/lease'))
+      const actor = auth.current(req, raw.startsWith('/api/v1/projects') && !raw.endsWith('/lease'))
       if (raw.startsWith('/api/') && !actor) return send(401)
+      if (raw === '/api/v1/backups') {
+        if (actor?.role !== 'Admin') return send(403)
+        if (!copies) return send(503)
+        if (req.method === 'GET') return send(200, copies.status())
+        if (
+          req.method !== 'POST' ||
+          req.headers.origin !== url ||
+          req.headers['content-type'] !== 'application/json'
+        )
+          return send(403)
+        let body = ''
+        for await (const chunk of req) {
+          body += chunk.toString()
+          if (body.length > 256) return send(413)
+        }
+        let input
+        try {
+          input = backupSettings.parse(JSON.parse(body))
+        } catch {
+          return send(400)
+        }
+        if (auth.current(req)?.role !== 'Admin') return send(403)
+        auth.audit(
+          actor.id,
+          'Backup settings',
+          '',
+          JSON.stringify({
+            before: { hours: copies.status().hours, keep: copies.status().keep },
+            after: input,
+          }),
+        )
+        const result = await copies.configure(input)
+        if (!auth.current(req)) return send(401)
+        return send(200, result)
+      }
       if (raw === '/api/v1/preferences' && actor) {
         if (req.method === 'GET') {
           if (actor.role === 'Admin') return send(200, prefs.get() ?? {})
@@ -159,6 +197,30 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         if (status === 200 && req.method !== 'PUT')
           auth.audit(actor!.id, req.method === 'POST' ? 'Editor acquired' : 'Editor released', lock[1])
         return send(status, status === 200 ? { ttl: leases.ttl } : {})
+      }
+      if (resource && raw.endsWith('/history') && req.method === 'GET') {
+        const id = resource[1]
+        const rows = db
+          .prepare(
+            `SELECT p.revision,p.updated,json_extract(p.snapshot,'$.name') name,
+       json_array_length(p.snapshot,'$.floors') floors,(SELECT sum(json_array_length(value,'$.devices')) FROM json_each(p.snapshot,'$.floors')) devices,
+       (SELECT sum(json_array_length(value,'$.routes')) FROM json_each(p.snapshot,'$.floors')) routes
+       FROM projects p WHERE p.id=? ORDER BY revision DESC LIMIT 100`,
+          )
+          .all(id)
+        const authors = new Map(
+          db
+            .prepare(
+              `SELECT json_extract(detail,'$.after') revision,username FROM identity.activity JOIN identity.users ON actor=users.id
+       WHERE subject=? AND event='Revision saved' ORDER BY seq DESC LIMIT 100`,
+            )
+            .all(id)
+            .map((r) => [r.revision, r.username]),
+        )
+        return send(
+          200,
+          rows.map((row) => ({ ...row, author: authors.get(row.revision) ?? 'Not recorded' })),
+        )
       }
       const match = /^\/api\/v1\/projects\/([a-f0-9-]{36})(?:\/(\d+))?$/.exec(raw)
       if (match) {
@@ -260,6 +322,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
     close: async () => {
       server.close()
       await once(server, 'close')
+      await copies?.close()
       db.close()
     },
   }

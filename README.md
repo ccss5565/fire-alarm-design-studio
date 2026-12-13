@@ -41,3 +41,9 @@ Review the suggested scale on each page, including any resizing. Scans use local
 Run `npm run package:windows` on Windows x64 with Node 24.19.0 and .NET Framework 4.x. The script compiles the desktop launcher, bundles the service, runtime, notices and client, and tests package startup and persistence. The output path is printed and saved to artifacts/package-path.txt. Run Studio.exe from the complete folder. Keep its window open while working in the browser. The profile store is separate from the source checkout. Use Export and Open backup to transfer drafts.
 
 GitHub Actions builds an unsigned installer with Just me and All users options in a disposable Windows job. It is for internal evaluation only. See RELEASE.md for remaining gates.
+
+## Restore a project
+
+Use Revision history in the drawing toolbar to inspect the last 100 saved versions. Download copy saves a separate .fads file. Restore creates a new edit without deleting the previous revisions. Wait for Saved before leaving.
+
+An administrator can open My account > Project backups, choose a schedule and run Back up now. The default is every 24 hours while the service runs, retaining seven verified archives. A red mark on My account indicates a problem. Open Location and recovery and keep an offline copy of the recovery key file separately. Read DATABASE.md for recovery instructions. Protect the key and original data folder with restricted OS access and disk encryption.

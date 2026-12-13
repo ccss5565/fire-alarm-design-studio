@@ -73,6 +73,7 @@ test('create, draw, undo, lock, autosave and reopen a draft with a user scale', 
   const svg = await (await import('node:fs/promises')).readFile(await (await drawing).path(), 'utf8')
   expect(svg).toContain('UNVERIFIED DRAFT')
   await btn(page, 'Projects').click()
+  await expect(btn(page, 'Open backup')).toBeEnabled()
   await page.locator('input[type=file]').setInputFiles(await backup.path())
   await expect(page.getByText('Draft 45 (copy)')).toBeVisible()
   await expect(page.getByTestId('device')).toHaveCount(1)

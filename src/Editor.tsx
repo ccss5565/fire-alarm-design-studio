@@ -1,3 +1,5 @@
+import { History } from './History.tsx'
+import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
 import { calculate } from '../shared/electrical.ts'
 import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
@@ -395,6 +397,9 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           <span>Review</span>
           <b>{issues.length}</b>
         </button>
+        <button title="Revision history" aria-label="Revision history" onClick={() => show('history')}>
+          <ClockHistory />
+        </button>
         <button
           className="primary"
           title="Export"
@@ -721,6 +726,20 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
             </label>
           ))}
         </Modal>
+      )}
+      {modal === 'history' && (
+        <History
+          id={p.id}
+          rev={rev}
+          locked={readOnly || store.saving}
+          close={() => show('')}
+          restore={(project) => {
+            if (!store.saving && edit(project)) {
+              switchFloor(project.floors[0].id)
+              show('')
+            }
+          }}
+        />
       )}
       {modal === 'export' && (
         <Modal title="Export draft" close={() => show('')}>

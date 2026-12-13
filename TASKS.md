@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** - Verify the identity build and finish revision recovery, history and backups.
+**Current** - Verify recovery in Windows and implement the private HTTPS office adapter.
 
-**Next** - Complete the private server adapter and deployment tests. Check protection and recovery evidence.
+**Next** - Check interruption recovery, branch protection and outstanding foundation acceptance.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

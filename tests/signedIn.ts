@@ -1,18 +1,23 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import { otp } from '../server/factors.ts'
-let codes: string[] = []
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 export async function confirmFactor(page: Page, enroll: boolean, owner = false) {
+  const scratch = join(process.env.STUDIO_TEST_FOLDER!, 'fixture.tmp')
+  let codes: string[] = enroll ? [] : JSON.parse(readFileSync(scratch, 'utf8'))
   const input = page.getByLabel('Verification code')
   await expect(input).toBeVisible()
   const factor = enroll
     ? otp(await page.locator('code.kit').innerText(), Math.floor(Date.now() / 30000))
     : codes.shift()!
+  if (!enroll) writeFileSync(scratch, JSON.stringify(codes))
   await input.fill(factor)
   await page.getByRole('button', { name: 'Verify', exact: true }).click()
   if (enroll) {
     const kit = page.locator('pre.kit')
     await kit.waitFor({ state: 'attached' })
     if (owner) codes = (await kit.textContent())!.trim().split('\n').slice(1)
+    if (owner) writeFileSync(scratch, JSON.stringify(codes), { mode: 0o600 })
     await page.getByRole('button', { name: 'I saved my kit' }).click()
   }
 }

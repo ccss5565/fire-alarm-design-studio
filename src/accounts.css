@@ -98,3 +98,35 @@
 .signin p {
   line-height: 1.45;
 }
+
+.revision {
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+  overflow-wrap: anywhere;
+}
+.revision div {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.revision small {
+  color: #566479;
+}
+.backupWarning {
+  color: #fff;
+  background: #b32b2b;
+  padding: 1px 7px;
+  border-radius: 12px;
+}
+code.kit {
+  display: block;
+}
+@media (max-width: 480px) {
+  .toolbar {
+    overflow-x: auto;
+  }
+  .toolbar button {
+    flex-shrink: 0;
+  }
+}
