@@ -1,10 +1,8 @@
 # Build order and dependencies
 
-- At 9b399db the sheet fix passed, but runs 49061423117 and 49061426629 still blocked editing on reload. Added atomic rotation of a retired editor ID in server/api.ts, server/leases.ts and src/useEditorLease.ts. API.md and both lease tests cover missing or delayed unload delivery. Local 23 tests pass. Hosted checks pending. No migration.
+**Current** - Implement and test protected account recovery and access changes after the verified 4b34d82 checkpoint. See evidence/accounts.md.
 
-**Current** - Verify M1 local account enrollment, grants and upgrade. See evidence/accounts.md.
-
-**Next** - Protected recovery, MFA, access changes, project isolation, audit and restore testing. Retain prior Windows and engineering gates.
+**Next** - MFA, project isolation, audit and restore testing. Retain prior Windows and engineering gates.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

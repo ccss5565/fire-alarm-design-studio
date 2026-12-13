@@ -1,6 +1,6 @@
 # Milestones
 
-M1 local accounts on 3f6adb4 (FAS-022, 226, 254). Added first-administrator enrollment, Argon2id sign-in, per-account preferences, Manager and User grants, service checks for creation, edits and leases, logout and expiration. Local 24 Node tests, build, packaged restart and 16 retention cases passed. Edge launch failed locally. Hosted checks pending. See evidence/accounts.md for changes and limits. No project schema migration.
+M1 local accounts on 3f6adb4 (FAS-022, 226, 254). Added first-administrator enrollment, Argon2id sign-in, per-account preferences, Manager and User grants, service checks for creation, edits and leases, logout and expiration. Local 24 Node tests, build, packaged restart and 16 retention cases passed. Edge launch failed locally. Build 4b34d82 passed Windows push 49063013723 and PR 49063017603. The push verified 24 Node tests, 12 browser scenarios, 16 retention combinations, both installation scopes, four shortcut choices, a populated 0.1.0 upgrade, reinstall and silent removal. The installed 0.1.1 entry page and offline manifest still select c6c2944. No account update installed on the owner PC. See evidence/accounts.md for changes and limits. No project schema migration.
 
 Owner confirmation on bf83e6f. Updated the changelog, handoff, progress, tasks, known issues, status and evidence. All 23 Node tests passed. No code, version or migration changes.
 
