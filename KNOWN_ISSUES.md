@@ -22,6 +22,30 @@ The original 183a863 installer uses stale revision rejection only. The subsequen
 
 **Acceptance checks** — Verify selection, button and keyboard copying, paste into a fresh first-run setup, and successful enrollment with the pasted code on Windows. Test an incorrect pasted code and confirm setup still rejects it. Check clipboard confirmation without displaying the code elsewhere. Preserve the running local service and existing profiles. Automated coverage must be supplemented by an interactive Windows check; no fix is claimed by this issue record.
 
+### NEXT-08 · Blocked cookies can interrupt first-run setup after account creation
+
+**Observed** — Cookies were initially blocked during first administrator setup. After they were allowed, the page refreshed to Sign in and no recovery file had been downloaded. The service currently creates the administrator before confirming that the browser accepted its session cookie. An interruption before authenticator enrollment produces no recovery kit.
+
+**Expected behavior** — Verify a non-sensitive cookie round-trip before setup, login, or factor enrollment can mutate identity state. If cookies are unavailable, show **Allow cookies to continue**, identify the exact local Studio origin, and provide a keyboard-accessible **Check again** action. Do not create an administrator or factor while the probe fails. Explain that interrupted authenticator enrollment resumes by signing in with the administrator credentials already created. Keep existing session security and recovery rules.
+
+**Acceptance checks** — Simulate rejected `Set-Cookie` responses and confirm no account is created. Allow cookies, retry without restarting Studio, and complete setup. Verify interrupted enrollment resumes and all existing sign-in and recovery scenarios pass. The approved design is `docs/superpowers/specs/2026-12-13-first-run-cookies-authenticator-design.md`; no behavior fix is claimed yet.
+
+### NEXT-09 · Studio rejects Google and Microsoft Authenticator codes
+
+**Observed** — The owner entered setup keys into Google Authenticator and Microsoft Authenticator, but Studio rejected the generated six-digit codes from both. Studio currently maps 32 random bytes to 52 Base32 characters with random unused padding bits. Its RFC test uses a canonical 32-character secret, and browser enrollment derives expected codes with Studio's own TOTP implementation, so application interoperability is not independently tested.
+
+**Expected behavior** — Generate a canonical 20-byte, 32-character Base32 secret. Display a standard `otpauth://totp/` enrollment URI as a locally generated SVG QR code by default, with manual entry as fallback. Use issuer **Fire Alarm Design Studio**, SHA-1, six digits and 30 seconds. Never send the secret to an external QR service or expose it after enrollment. Preserve challenge limits, verification, recovery-kit delivery and existing enrolled factors.
+
+**Acceptance checks** — Independently decode generated secrets and calculate expected HMAC-SHA1 TOTP values without production encoding or OTP helpers. Test URI parameters, challenge expiry, attempt limits and time windows. In disposable Windows profiles, scan and enroll with both Google and Microsoft Authenticator, complete a later sign-in with each, and verify manual fallback. Do not retain secrets, QR images, codes or recovery material in evidence. No behavior fix or interoperability verification is claimed yet.
+
+### NEXT-10 · Launcher retains a stale shutdown message after service exit
+
+**Observed** — The launcher showed **Waiting for local storage to finish. Please try closing again.** while the browser reported the local service unavailable. Read-only inspection found no listener on port 4317; the remaining Node process belonged to another application. The launcher could then be closed normally after its service had exited.
+
+**Expected behavior** — A canceled or timed-out close must leave accurate launcher state and controls. When the service later exits, always clear the waiting state and report that the service stopped, including when a close was previously attempted. Never leave a stale storage warning after exit. Preserve graceful storage flushing and do not force termination while the service is still active.
+
+**Acceptance checks** — Simulate delayed exit followed by service termination, cancel a close, and verify accurate status and enabled controls in each path. Confirm normal shutdown, restart and profile persistence on Windows. This issue is recorded separately from the approved cookie/authenticator design; no fix is claimed yet.
+
 ## 0.1.0 testing feedback · December 12, 2026
 
 The 0.1.1 patch addresses these items incrementally. See CHANGELOG.md for verified results. The first three entries describe problems encountered during testing. The remaining entries describe missing capabilities. The order below groups similar issues. The NEXT IDs stay fixed for follow-up work and test evidence.

@@ -3,6 +3,7 @@
 ## 0.3.1 - In development - December 13, 2026
 
 - NEXT-07 logged from owner testing: the one-time administrator setup code is shown in a non-selectable Windows launcher label and must be manually transcribed. Add selectable/copyable presentation and verify copy/paste into the setup field. Issue record only; no behavior fix or verification claimed. Created dev/0.3.1-incomplete at ffef781. No schema change.
+- Logged NEXT-08 blocked-cookie first-run interruption, NEXT-09 authenticator interoperability failure and NEXT-10 stale launcher shutdown status from owner testing. The owner approved the NEXT-08/09 design: server-enforced cookie round-trip, resumable-enrollment guidance, canonical 20-byte Base32 secrets and local QR enrollment with manual fallback. Added independent and interactive acceptance requirements. Documentation only; no application fix or installation is claimed. Local verification passed TypeScript, 44 Node tests, production build and 20 Chromium scenarios with zero failures or skips. NEXT-07 and NEXT-10 remain separate implementation tasks.
 
 ## 0.3.0 - In development - December 13, 2026
 

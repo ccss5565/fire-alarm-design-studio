@@ -1,5 +1,13 @@
 # Resume 0.3.1 on dev/0.3.1-incomplete
 
+## NEXT-08/09 first-run cookie and authenticator design
+
+December 13, 2026. Owner approved a design for server-enforced cookie preflight, interrupted-enrollment guidance, canonical 20-byte Base32 authenticator secrets and locally generated QR enrollment with manual fallback. The written spec is docs/superpowers/specs/2026-12-13-first-run-cookies-authenticator-design.md. NEXT-08, NEXT-09 and the separate NEXT-10 stale launcher status are recorded in KNOWN_ISSUES.md. No behavior fix, profile change or installation has occurred.
+
+Observed evidence: blocked cookies led to sign-in without a recovery kit; both Google and Microsoft Authenticator codes were rejected; the launcher displayed a stale shutdown message while no service listened on port 4317. An independent Python TOTP calculation matched Studio for one sampled noncanonical secret, so canonical encoding is a required correction and leading compatibility hypothesis, not proof of the only cause. Test challenge expiry, attempts and time windows too. Never retain owner secrets or recovery material in evidence.
+
+Next - Have the owner review the written spec, invoke the planning workflow, then implement with failing independent tests first. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
+
 ## NEXT-07 setup-code clipboard issue
 
 December 13, 2026. Created dev/0.3.1-incomplete at verified parent ffef781e4ee58eb3cb74bd15fcfcb0f2afc6830b. Application 0.3.1, specification 0.1.0, schema 1. Preserve earlier branches and draft PRs 1 and 2. No owner-PC installation, merge or release.

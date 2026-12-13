@@ -6,7 +6,11 @@ December 13, 2026. Created dev/0.3.1-incomplete at verified parent ffef781e4ee58
 
 NEXT-07 logged from owner testing. The one-time administrator setup code is rendered in a non-selectable Windows launcher label. Recorded expected selectable/copyable presentation, keyboard and button copying, paste into first-run setup, incorrect-code rejection and interactive Windows acceptance checks in KNOWN_ISSUES.md. No behavior fix is included in this checkpoint.
 
-Next - Implement and test NEXT-07 on the separate 0.3.1 branch, then obtain interactive Windows and independent review. Preserve draft PRs 1 and 2 and all M2 approval limits.
+NEXT-08, NEXT-09 and NEXT-10 are now logged from the same owner test. Cookie rejection can interrupt setup after account creation; Studio rejected codes from both Google and Microsoft Authenticator; the launcher retained a stale storage-shutdown message after service exit. Read-only diagnosis confirmed no listener on port 4317 and did not modify any profile. The owner approved the NEXT-08/09 design at docs/superpowers/specs/2026-12-13-first-run-cookies-authenticator-design.md. It requires server-enforced cookie preflight, canonical 20-byte Base32 secrets, local QR enrollment, manual fallback, independent tests and real Google/Microsoft acceptance checks. No application behavior is fixed by this documentation checkpoint.
+
+The design documentation checkpoint passed npm run status and full local verification: TypeScript, 44 Node tests, production build and 20 Chromium scenarios, with zero failures or skips. These results verify the existing application and documentation consistency, not the pending first-run fixes.
+
+Next - Obtain owner review of the written NEXT-08/09 design, then create its implementation plan. Implement and test NEXT-07 and NEXT-10 as separately tracked tasks in the 0.3.1 batch. Preserve draft PRs 1 and 2 and all M2 approval limits.
 
 ## M2 plan evidence, geometry and revisions
 

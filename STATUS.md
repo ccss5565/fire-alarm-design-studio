@@ -25,10 +25,10 @@ High and critical issue counts unknown. Scan date unavailable. No completed secu
 
 ## Work queue
 
-**Current** - 0.3.1 NEXT-07 issue logged on dev/0.3.1-incomplete at parent ffef781. The one-time setup code is not selectable or copyable in the Windows launcher. No fix is claimed by the issue-log checkpoint.
+**Current** - 0.3.1 NEXT-07 through NEXT-10 are logged on dev/0.3.1-incomplete. The owner approved the NEXT-08/09 cookie and authenticator design, now written at docs/superpowers/specs/2026-12-13-first-run-cookies-authenticator-design.md. No behavior fix is claimed by the issue/design checkpoints.
 
-**Next** - Add a selectable read-only code field and Copy setup code action; test button and keyboard copy/paste into fresh setup, incorrect-code rejection and interactive Windows behavior. Use a separate 0.3.1 draft PR.
+**Next** - Obtain owner review of the written spec and create its implementation plan. Add a server-enforced cookie probe, resumable-enrollment guidance, canonical 20-byte Base32 secrets and local QR enrollment with independent Google/Microsoft acceptance checks. Separately implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state. Use one 0.3.1 draft PR and keep each issue's verification distinct.
 
-**Blockers** - No owner-PC installation, merge or release. Preserve draft PRs 1 and 2. M2 independent review, professional engineering approval and the separate office test remain open.
+**Blockers** - No owner-PC installation, merge or release. Preserve the interrupted synthetic profile and all existing profiles. Preserve draft PRs 1 and 2. M2 independent review, professional engineering approval and the separate office test remain open.
 
 [Evidence history](evidence/) · [Requirement matrix](REQUIREMENTS.md) · [Open risks](KNOWN_ISSUES.md) · [CI](../../actions)
