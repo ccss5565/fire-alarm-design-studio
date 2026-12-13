@@ -1,6 +1,6 @@
 # Milestones
 
-- 0.1.1 NEXT-01-06, base 26923ac, spec 0.1.0, schema 1 unchanged. Both Windows jobs 49037430058 and 49037433787 failed at step 12. Removed duplicated fixture code inside the icon expression in windows/verify-installer.ps1. Parser errors fell from eight to zero. npm ci hit EPERM, initial verification lacked tsc. Offline npm install restored tools. Type check, 21 tests and build passed. Browser retry encountered port 46218 in use. Hosted verification and installer digest pending. Local Git metadata read-only. Reconcile with remote before continuing to M1.
+- 0.1.1 NEXT-01–06, base 26923ac, spec 0.1.0, schema 1 unchanged. Both Windows jobs 49037430058 and 49037433787 failed at step 12. Removed duplicated fixture code inside the icon expression in windows/verify-installer.ps1. Parser errors fell from eight to zero. npm ci hit EPERM, initial verification lacked tsc. Offline npm install restored tools. Type check, 21 tests and build passed. Browser retry encountered port 46218 in use. Hosted verification and installer digest pending. Local Git metadata read-only. Reconcile with remote before continuing to M1.
 
 2026-12-12. main started at 43e7827 with only README. Uploaded MASTER_PROMPT.md as 0268412 and matched its Git blob to the supplied file. No pre-existing application tests. M1 setup adds root documents, .github, .githooks, npm configuration, scripts/status.mjs, evidence and repository tests. The initial empty-matrix test failed as expected. Branch protection remains blocked by plan eligibility. See STATUS.md.
 

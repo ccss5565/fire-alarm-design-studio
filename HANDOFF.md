@@ -1,6 +1,6 @@
-# Resume here � 0.1.1 � December 12, 2026
+# Resume here · 0.1.1 · December 12, 2026
 
-- 0.1.1 NEXT-01-06, base 26923ac, spec 0.1.0, schema 1 unchanged. Both Windows jobs 49037430058 and 49037433787 failed at step 12. Removed duplicated fixture code inside the icon expression in windows/verify-installer.ps1. Parser errors fell from eight to zero. npm ci hit EPERM, initial verification lacked tsc. Offline npm install restored tools. Type check, 21 tests and build passed. Browser retry encountered port 46218 in use. Hosted verification and installer digest pending. Local Git metadata read-only. Reconcile with remote before continuing to M1.
+- 0.1.1 NEXT-01–06, base 26923ac, spec 0.1.0, schema 1 unchanged. Both Windows jobs 49037430058 and 49037433787 failed at step 12. Removed duplicated fixture code inside the icon expression in windows/verify-installer.ps1. Parser errors fell from eight to zero. npm ci hit EPERM, initial verification lacked tsc. Offline npm install restored tools. Type check, 21 tests and build passed. Browser retry encountered port 46218 in use. Hosted verification and installer digest pending. Local Git metadata read-only. Reconcile with remote before continuing to M1.
 
 Owner paused to conserve credits. Resume on **dev/0.1.0-incomplete**, [draft PR #1](https://github.com/ccss5565/fire-alarm-design-studio/pull/1). Last application commit **e90fc18706c250e5d64ab256f8e171737ab06a1d**. Application 0.1.1, original specification 0.1.0, SQLite schema 1. Keep this batch at 0.1.1. Each new Known Issues batch increments PATCH once. **Always update CHANGELOG.md with every meaningful change**, for all development work.
 
