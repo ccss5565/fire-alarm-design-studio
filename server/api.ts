@@ -1,3 +1,4 @@
+import { editorHash, editorLeases } from './leases.ts'
 import { settings, preferences } from './profile.ts'
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
@@ -22,7 +23,7 @@ const types: Record<string, string> = {
   '.json': 'application/json',
 }
 const limit = 24 * 1024 * 1024
-export async function start(port: number, path: string) {
+export async function start(port: number, path: string, clock = Date.now) {
   const db = new DatabaseSync(path)
   const version = db.prepare('PRAGMA user_version').get()?.user_version
   if (version !== 0 && version !== 1) {
@@ -46,6 +47,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   const original = db.prepare('SELECT data FROM originals WHERE project=? AND id=?')
   const insert = db.prepare('INSERT INTO projects VALUES(?,?,?,?)')
   const addFile = db.prepare('INSERT INTO originals VALUES(?,?,?)')
+  const leases = editorLeases(db, path, clock)
   const prefs = settings(path)
   let url = ''
   const server = createServer(async (req, res) => {
@@ -90,6 +92,19 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         return send(200, value)
       }
       if (req.method === 'GET' && raw === '/api/v1/projects') return send(200, list.all())
+      const lock = /^\/api\/v1\/projects\/([a-f0-9-]{36})\/lease$/.exec(raw)
+      if (lock) {
+        if (req.headers.origin !== url) return send(403)
+        const holder = editorHash(req.headers['x-studio-editor'])
+        if (!holder) return send(400)
+        const status = leases.update(
+          req.method || '',
+          lock[1],
+          holder,
+          Number(req.headers['x-studio-revision']),
+        )
+        return send(status, status === 200 ? { ttl: leases.ttl } : {})
+      }
       const match = /^\/api\/v1\/projects\/([a-f0-9-]{36})(?:\/(\d+))?$/.exec(raw)
       if (match) {
         const [, id, rev] = match
@@ -126,6 +141,10 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         const updated = new Date().toISOString()
         db.exec('BEGIN IMMEDIATE')
         try {
+          if (revision > 0 && !leases.canWrite(id, editorHash(req.headers['x-studio-editor']))) {
+            db.exec('ROLLBACK')
+            return send(423)
+          }
           if ((latest.get(id)?.revision ?? 0) !== revision) {
             db.exec('ROLLBACK')
             return send(409)

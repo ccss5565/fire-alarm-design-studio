@@ -6,4 +6,4 @@ Local Git metadata is read-only at 26923ac. Compare the working files to the pri
 
 The verified unsigned installer, sidecar and ZIP are in artifacts/Windows-0.1.1. See evidence/installer-retry.md. Do not install. Keep PR 1 in draft. No release or engineering approval.
 
-Next implement the M1 exclusive editor lease and read-only second client with revision protection. Retain all open visual and engineering checks.
+M1 FAS-022 and FAS-226 on e95da7e. Added one local editor per project, read-only viewing, renewal, expiry, retry and backup after interrupted access. The verified 183a863 installer predates this change. Check both Windows jobs for the new checkpoint and record results. Retain all open visual and engineering checks. Identity, persistent audit and recovery remain separate work.

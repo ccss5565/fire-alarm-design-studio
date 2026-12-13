@@ -960,3 +960,37 @@ button.active:hover:not(:disabled) {
 .layer input {
   flex: none;
 }
+
+.accessNotice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  background: #edf4fc;
+  color: #254566;
+  border-bottom: 1px solid #cedff0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.accessNotice span {
+  flex: 1;
+}
+.accessNotice strong {
+  margin-right: 6px;
+}
+.accessNotice button {
+  flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .accessNotice {
+    padding: 8px 10px;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .accessNotice span {
+    flex-basis: calc(100% - 32px);
+  }
+  .accessNotice button {
+    margin-left: 28px;
+  }
+}

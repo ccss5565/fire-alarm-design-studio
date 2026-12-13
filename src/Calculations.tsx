@@ -82,11 +82,12 @@ type Props = {
   project: Project
   rev: number
   saving: boolean
+  readOnly: boolean
   advanced: boolean
   close: () => void
   apply: (p: Project) => boolean
 }
-export function Calculations({ project, rev, saving, advanced, close, apply }: Props) {
+export function Calculations({ project, rev, saving, readOnly, advanced, close, apply }: Props) {
   const [p, set] = useState(project)
   const [tab, select] = useState('battery')
   const [invalid, setInvalid] = useState(false)
@@ -175,202 +176,212 @@ export function Calculations({ project, rev, saving, advanced, close, apply }: P
           ref={body}
           onChange={(e) => setInvalid(!!e.currentTarget.querySelector('input:invalid'))}
         >
-          <div hidden={tab !== 'battery'}>
-            <h3>Battery sizing</h3>
-            <p>
-              Enter the base load for one battery bank, excluding every symbol on the drawing. Add each
-              symbol’s contribution on Devices. Leave unknowns blank.
-            </p>
-            <div className="calcFields">
-              {number('standby', 'Base standby (mA)')}
-              {number('alarm', 'Base alarm (mA)')}
-              {number('hours', 'Standby (hours)', 0.000001)}
-              {number('minutes', 'Alarm (minutes)', 0.000001)}
-              {number('factor', 'Adjustment factor', 1)}
-              {number('battery', 'Selected battery (Ah)', 0.000001)}
-              {number('charger', 'Charger maximum (Ah)', 0.000001)}
-              {text(
-                'source',
-                'Basis for durations, adjustment and ratings · document, revision and page',
+          <fieldset disabled={readOnly} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+            <div hidden={tab !== 'battery'}>
+              <h3>Battery sizing</h3>
+              <p>
+                Enter the base load for one battery bank, excluding every symbol on the drawing. Add each
+                symbol’s contribution on Devices. Leave unknowns blank.
+              </p>
+              <div className="calcFields">
+                {number('standby', 'Base standby (mA)')}
+                {number('alarm', 'Base alarm (mA)')}
+                {number('hours', 'Standby (hours)', 0.000001)}
+                {number('minutes', 'Alarm (minutes)', 0.000001)}
+                {number('factor', 'Adjustment factor', 1)}
+                {number('battery', 'Selected battery (Ah)', 0.000001)}
+                {number('charger', 'Charger maximum (Ah)', 0.000001)}
+                {text(
+                  'source',
+                  'Basis for durations, adjustment and ratings · document, revision and page',
+                )}
+              </div>
+              <p>
+                Studio adds 10% for expansion after your adjustment. Verify all inputs against the
+                applicable requirements and equipment documents.
+              </p>
+              {advanced && (
+                <div className="calcMath">
+                  <b>Standby mA × hours ÷ 1,000 + alarm mA × minutes ÷ 60,000</b>
+                  <div>
+                    {fmt(result.standbyAh, 'Ah')} + {fmt(result.alarmAh, 'Ah')} → {fmt(result.raw, 'Ah')}{' '}
+                    × {fmt(w.factor)} → {fmt(result.adjusted, 'Ah')} adjusted × 1.10 →{' '}
+                    {fmt(result.required, 'Ah')}
+                  </div>
+                </div>
+              )}
+              <h3>Power supply & auxiliary output</h3>
+              <p>
+                Use simultaneous output loads on a single supply. Enter each load once in its own
+                category. Battery currents are separate.
+              </p>
+              <div className="calcFields">
+                {number('other', 'Other base load (mA)')}
+                {number('aux', 'Base auxiliary (mA)')}
+                {number('supplyLimit', 'Supply limit (mA)', 0.000001)}
+                {number('auxLimit', 'Auxiliary limit (mA)', 0.000001)}
+              </div>
+              <Limit name="Power supply" value={result.supply} />
+              <Limit name="Auxiliary" value={result.aux} />
+              {advanced && (
+                <p>
+                  Supply load = other + auxiliary + NAC + SLC. Each output retains 10% of its entered
+                  capacity for expansion. Countable reserves round up.
+                </p>
               )}
             </div>
-            <p>
-              Studio adds 10% for expansion after your adjustment. Verify all inputs against the
-              applicable requirements and equipment documents.
-            </p>
-            {advanced && (
-              <div className="calcMath">
-                <b>Standby mA × hours ÷ 1,000 + alarm mA × minutes ÷ 60,000</b>
-                <div>
-                  {fmt(result.standbyAh, 'Ah')} + {fmt(result.alarmAh, 'Ah')} → {fmt(result.raw, 'Ah')} ×{' '}
-                  {fmt(w.factor)} → {fmt(result.adjusted, 'Ah')} adjusted × 1.10 →{' '}
-                  {fmt(result.required, 'Ah')}
-                </div>
-              </div>
-            )}
-            <h3>Power supply & auxiliary output</h3>
-            <p>
-              Use simultaneous output loads on a single supply. Enter each load once in its own category.
-              Battery currents are separate.
-            </p>
-            <div className="calcFields">
-              {number('other', 'Other base load (mA)')}
-              {number('aux', 'Base auxiliary (mA)')}
-              {number('supplyLimit', 'Supply limit (mA)', 0.000001)}
-              {number('auxLimit', 'Auxiliary limit (mA)', 0.000001)}
-            </div>
-            <Limit name="Power supply" value={result.supply} />
-            <Limit name="Auxiliary" value={result.aux} />
-            {advanced && (
+            <div hidden={tab !== 'devices'}>
+              <h3>Device contributions</h3>
               <p>
-                Supply load = other + auxiliary + NAC + SLC. Each output retains 10% of its entered
-                capacity for expansion. Countable reserves round up.
+                {devices.length
+                  ? 'Enter total battery currents for each state and separate output loads. Use zero only for a known zero. Assign each nonzero circuit load to its route.'
+                  : 'Place devices on your drawing to enter individual loads. Symbols have no assumed ratings.'}
               </p>
-            )}
-          </div>
-          <div hidden={tab !== 'devices'}>
-            <h3>Device contributions</h3>
-            <p>
-              {devices.length
-                ? 'Enter total battery currents for each state and separate output loads. Use zero only for a known zero. Assign each nonzero circuit load to its route.'
-                : 'Place devices on your drawing to enter individual loads. Symbols have no assumed ratings.'}
-            </p>
-            {devices.map(({ d, f }) => {
-              const load = d.load ?? {}
-              function update(next: Device['load']) {
-                change(f, { ...f, devices: f.devices.map((v) => (v === d ? { ...d, load: next } : v)) })
-              }
-              const field = fields<NonNullable<Device['load']>>(load, update)
-              function route(kind: 'NAC' | 'SLC') {
-                const key = kind === 'NAC' ? 'nac' : 'slc'
-                const selected = load[key] ?? ''
-                const options = routes.filter(({ r }) => r.kind === kind)
+              {devices.map(({ d, f }) => {
+                const load = d.load ?? {}
+                function update(next: Device['load']) {
+                  change(f, {
+                    ...f,
+                    devices: f.devices.map((v) => (v === d ? { ...d, load: next } : v)),
+                  })
+                }
+                const field = fields<NonNullable<Device['load']>>(load, update)
+                function route(kind: 'NAC' | 'SLC') {
+                  const key = kind === 'NAC' ? 'nac' : 'slc'
+                  const selected = load[key] ?? ''
+                  const options = routes.filter(({ r }) => r.kind === kind)
+                  return (
+                    <label>
+                      {kind} assignment
+                      <select
+                        value={selected}
+                        onChange={(e) => update({ ...load, [key]: e.target.value || undefined })}
+                      >
+                        <option value="">Unassigned</option>
+                        {selected && !options.some(({ r }) => r.id === selected) && (
+                          <option value={selected}>Missing route</option>
+                        )}
+                        {options.map(({ r, f }) => (
+                          <option key={r.id} value={r.id}>
+                            {f.name} · {r.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )
+                }
                 return (
-                  <label>
-                    {kind} assignment
-                    <select
-                      value={selected}
-                      onChange={(e) => update({ ...load, [key]: e.target.value || undefined })}
-                    >
-                      <option value="">Unassigned</option>
-                      {selected && !options.some(({ r }) => r.id === selected) && (
-                        <option value={selected}>Missing route</option>
-                      )}
-                      {options.map(({ r, f }) => (
-                        <option key={r.id} value={r.id}>
-                          {f.name} · {r.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="calcItem" tabIndex={-1} key={d.id} id={'row-' + d.id}>
+                    <strong>
+                      {f.name} · {d.label}
+                    </strong>{' '}
+                    <small>{symbols[d.kind]}</small>
+                    <div className="calcFields">
+                      {field.number('standby', 'Device standby (mA)')}
+                      {field.number('alarm', 'Device alarm (mA)')}
+                      {field.number('aux', 'Auxiliary (mA)')}
+                      {field.number('other', 'Other output (mA)')}
+                      {field.number('nacMa', 'NAC (mA)')}
+                      {route('NAC')}
+                      {field.number('slcMa', 'SLC (mA)')}
+                      {route('SLC')}
+                      {field.number('addresses', 'SLC addresses', 0, true)}
+                      {field.text('source', 'Model, source, revision and page')}
+                    </div>
+                  </div>
                 )
-              }
-              return (
-                <div className="calcItem" tabIndex={-1} key={d.id} id={'row-' + d.id}>
-                  <strong>
-                    {f.name} · {d.label}
-                  </strong>{' '}
-                  <small>{symbols[d.kind]}</small>
-                  <div className="calcFields">
-                    {field.number('standby', 'Device standby (mA)')}
-                    {field.number('alarm', 'Device alarm (mA)')}
-                    {field.number('aux', 'Auxiliary (mA)')}
-                    {field.number('other', 'Other output (mA)')}
-                    {field.number('nacMa', 'NAC (mA)')}
-                    {route('NAC')}
-                    {field.number('slcMa', 'SLC (mA)')}
-                    {route('SLC')}
-                    {field.number('addresses', 'SLC addresses', 0, true)}
-                    {field.text('source', 'Model, source, revision and page')}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+              })}
+            </div>
 
-          <div hidden={tab !== 'circuits'}>
-            <h3>Circuits & conductors</h3>
-            <p>
-              {routes.length
-                ? 'Each route represents one independent circuit in this worksheet. Assign loads on Devices and verify the actual wiring separately.'
-                : 'Draw SLC and NAC routes in Advanced mode. Confirm each scale, then assign devices.'}
-            </p>
-            {routes.map(({ r, f }, i) => {
-              const c = r.circuit ?? {},
-                v = circuits[i]
-              function update(next: Route['circuit']) {
-                change(f, { ...f, routes: f.routes.map((a) => (a === r ? { ...a, circuit: next } : a)) })
-              }
-              const field = fields<NonNullable<Route['circuit']>>(c, update)
-              return (
-                <div key={r.id} tabIndex={-1} id={'row-' + r.id} className="calcItem">
-                  <strong>
-                    {v.label} · {r.kind}
-                  </strong>
-                  <p>
-                    Plan length <b>{fmt(v.plan, 'ft')}</b> · Estimated one-way run{' '}
-                    <b>{fmt(v.installed, 'ft')}</b> · {v.members.length} assigned
-                  </p>
-                  {advanced && (
+            <div hidden={tab !== 'circuits'}>
+              <h3>Circuits & conductors</h3>
+              <p>
+                {routes.length
+                  ? 'Each route represents one independent circuit in this worksheet. Assign loads on Devices and verify the actual wiring separately.'
+                  : 'Draw SLC and NAC routes in Advanced mode. Confirm each scale, then assign devices.'}
+              </p>
+              {routes.map(({ r, f }, i) => {
+                const c = r.circuit ?? {},
+                  v = circuits[i]
+                function update(next: Route['circuit']) {
+                  change(f, {
+                    ...f,
+                    routes: f.routes.map((a) => (a === r ? { ...a, circuit: next } : a)),
+                  })
+                }
+                const field = fields<NonNullable<Route['circuit']>>(c, update)
+                return (
+                  <div key={r.id} tabIndex={-1} id={'row-' + r.id} className="calcItem">
+                    <strong>
+                      {v.label} · {r.kind}
+                    </strong>
                     <p>
-                      {v.members
-                        .map(
-                          (d) =>
-                            d.label + ' ' + fmt(r.kind === 'NAC' ? d.load?.nacMa : d.load?.slcMa, 'mA'),
-                        )
-                        .join(' + ')}
+                      Plan length <b>{fmt(v.plan, 'ft')}</b> · Estimated one-way run{' '}
+                      <b>{fmt(v.installed, 'ft')}</b> · {v.members.length} assigned
                     </p>
-                  )}
-                  <div className="calcFields">
-                    {field.number('limit', 'Circuit limit (mA)', 0.000001)}
-                    {r.kind === 'SLC' && field.number('addresses', 'Address capacity', 1, true)}
-                    {field.number('extra', 'Extra one-way length (ft)')}
-                    {field.number('ampacity', 'Wire limit (mA)', 0.000001)}
-                    {field.text('wire', 'Selected conductor · gauge, material and type')}
-                    {field.text('source', 'Circuit and wire sources, revisions and pages')}
-                  </div>
-                  <Limit name={r.kind} value={v.load} />
-                  {r.kind === 'SLC' ? (
-                    <Limit name="SLC addresses" value={v.addresses} unit="count" />
-                  ) : (
-                    <>
-                      <label className="layer">
-                        <input
-                          type="checkbox"
-                          checked={!!c.radial}
-                          onChange={(e) => update({ ...c, radial: e.target.checked })}
-                        />
-                        Model one DC radial pair with the full load at the end
-                      </label>
-                      <div className="calcFields">
-                        {field.number('ohms', 'Conductor Ω / 1,000 ft', 0.000001)}
-                        {field.number('volts', 'Source minimum (V)', 0.000001)}
-                        {field.number('minimum', 'Device minimum (V)', 0.000001)}
-                      </div>
+                    {advanced && (
                       <p>
-                        Voltage drop <b>{fmt(v.drop, 'V')}</b> · End voltage <b>{fmt(v.end, 'V')}</b> ·
-                        Margin{' '}
-                        <b className={(v.margin ?? 0) < 0 ? 'negative' : ''}>{fmt(v.margin, 'V')}</b>
+                        {v.members
+                          .map(
+                            (d) =>
+                              d.label +
+                              ' ' +
+                              fmt(r.kind === 'NAC' ? d.load?.nacMa : d.load?.slcMa, 'mA'),
+                          )
+                          .join(' + ')}
                       </p>
-                      {advanced && (
-                        <div className="calcMath">
-                          Loop Ω = 2 × one-way ft × Ω per 1,000 ft ÷ 1,000 = {fmt(v.loop, 'Ω')}. Drop =
-                          load in mA × loop Ω ÷ 1,000. End voltage = source − drop.
+                    )}
+                    <div className="calcFields">
+                      {field.number('limit', 'Circuit limit (mA)', 0.000001)}
+                      {r.kind === 'SLC' && field.number('addresses', 'Address capacity', 1, true)}
+                      {field.number('extra', 'Extra one-way length (ft)')}
+                      {field.number('ampacity', 'Wire limit (mA)', 0.000001)}
+                      {field.text('wire', 'Selected conductor · gauge, material and type')}
+                      {field.text('source', 'Circuit and wire sources, revisions and pages')}
+                    </div>
+                    <Limit name={r.kind} value={v.load} />
+                    {r.kind === 'SLC' ? (
+                      <Limit name="SLC addresses" value={v.addresses} unit="count" />
+                    ) : (
+                      <>
+                        <label className="layer">
+                          <input
+                            type="checkbox"
+                            checked={!!c.radial}
+                            onChange={(e) => update({ ...c, radial: e.target.checked })}
+                          />
+                          Model one DC radial pair with the full load at the end
+                        </label>
+                        <div className="calcFields">
+                          {field.number('ohms', 'Conductor Ω / 1,000 ft', 0.000001)}
+                          {field.number('volts', 'Source minimum (V)', 0.000001)}
+                          {field.number('minimum', 'Device minimum (V)', 0.000001)}
                         </div>
-                      )}
-                    </>
-                  )}
-                  <p>
-                    Conductor current remaining{' '}
-                    <b className={(v.wireRemaining ?? 0) < 0 ? 'negative' : ''}>
-                      {fmt(v.wireRemaining, 'mA')}
-                    </b>
-                    . Verify wire suitability independently.
-                  </p>
-                </div>
-              )
-            })}
-          </div>
+                        <p>
+                          Voltage drop <b>{fmt(v.drop, 'V')}</b> · End voltage <b>{fmt(v.end, 'V')}</b> ·
+                          Margin{' '}
+                          <b className={(v.margin ?? 0) < 0 ? 'negative' : ''}>{fmt(v.margin, 'V')}</b>
+                        </p>
+                        {advanced && (
+                          <div className="calcMath">
+                            Loop Ω = 2 × one-way ft × Ω per 1,000 ft ÷ 1,000 = {fmt(v.loop, 'Ω')}. Drop =
+                            load in mA × loop Ω ÷ 1,000. End voltage = source − drop.
+                          </div>
+                        )}
+                      </>
+                    )}
+                    <p>
+                      Conductor current remaining{' '}
+                      <b className={(v.wireRemaining ?? 0) < 0 ? 'negative' : ''}>
+                        {fmt(v.wireRemaining, 'mA')}
+                      </b>
+                      . Verify wire suitability independently.
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+          </fieldset>
           <div hidden={tab !== 'issues'}>
             <h3>Review inputs and limits</h3>
             <p>
@@ -403,13 +414,15 @@ export function Calculations({ project, rev, saving, advanced, close, apply }: P
         </div>
         <footer>
           <small>
-            {invalid
-              ? 'Correct the highlighted inputs before applying.'
-              : 'Manual estimates only · Professional review required'}
+            {readOnly
+              ? 'Read-only. Close to check editing access.'
+              : invalid
+                ? 'Correct the highlighted inputs before applying.'
+                : 'Manual estimates only · Professional review required'}
           </small>
           <button
             className="primary"
-            disabled={!edited || invalid}
+            disabled={readOnly || !edited || invalid}
             onClick={() => {
               if (apply(p)) close()
             }}

@@ -16,7 +16,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-019 | [Evaluate React/TypeScript for the shared interface, .NET for the engineering engine a…](MASTER_PROMPT.md#L19) | 1. | Not started | See TASKS.md | Pending |
 | FAS-020 | [Modular boundaries: shared web/PWA UI; deployment adapters; backend API; project/vers…](MASTER_PROMPT.md#L20) | 1. | Not started | See TASKS.md | Pending |
 | FAS-021 | [Use versioned schemas, migrations, dependency injection, auditable interfaces, struct…](MASTER_PROMPT.md#L21) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
-| FAS-022 | [Usernames/passwords independent of Windows login; secure password hashing, role-based…](MASTER_PROMPT.md#L22) | 1. | In progress | See TASKS.md and docs | evidence/0.1.0.md |
+| FAS-022 | [Usernames/passwords independent of Windows login; secure password hashing, role-based…](MASTER_PROMPT.md#L22) | 1. | In progress | Local editing leases and revision checks | evidence/leases.md |
 | FAS-023 | [Autosave, manual backup, configurable scheduled backups, local/network/optional cloud…](MASTER_PROMPT.md#L23) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-026 | [Start screen: New Project, Open Project, Recent Projects; minimal clutter.](MASTER_PROMPT.md#L26) | 2. | Verified | src/main.tsx | tests/workspace.spec.ts and evidence/0.1.0.md |
 | FAS-027 | [New Project wizard: address/jurisdiction, new vs existing installation, occupancy/bui…](MASTER_PROMPT.md#L27) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
@@ -159,7 +159,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-223 | [Build one responsive web interface, installable as a Progressive Web App where suppor…](MASTER_PROMPT.md#L223) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-224 | [Standalone mode: Windows installer bundles the web interface, local engineering backe…](MASTER_PROMPT.md#L224) | 24. | In progress | windows, server/profile.ts and scripts/package.mjs | windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs |
 | FAS-225 | [Server mode: deliver a documented self-hosted deployment for an authorized organizati…](MASTER_PROMPT.md#L225) | 24. | Not started | See TASKS.md | Pending |
-| FAS-226 | [Share engineering logic, versioned API contracts, project schema, validation, interfa…](MASTER_PROMPT.md#L226) | 24. | In progress | shared/design.ts and server | tests/projects.test.mjs |
+| FAS-226 | [Share engineering logic, versioned API contracts, project schema, validation, interfa…](MASTER_PROMPT.md#L226) | 24. | In progress | Local editing leases and revision checks | evidence/leases.md |
 | FAS-227 | [Cache application assets safely; clearly distinguish offline cached viewing from engi…](MASTER_PROMPT.md#L227) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-228 | [Keep Simple mode default, common tasks within two or three clicks after project setup…](MASTER_PROMPT.md#L228) | 24. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
 | FAS-229 | [Evaluate React/TypeScript, .NET, WebGL, SQLite, PostgreSQL and Tauri or equivalent te…](MASTER_PROMPT.md#L229) | 24. | Not started | See TASKS.md | Pending |

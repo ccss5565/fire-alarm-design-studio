@@ -45,8 +45,10 @@ export function download(name: string, contents: string, type = 'application/jso
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
+export class LeaseLost extends Error {}
 export async function api(path = '', init?: RequestInit) {
   const response = await fetch('/api/v1/projects' + path, init)
+  if (response.status === 423) throw new LeaseLost()
   if (!response.ok)
     throw Error(
       response.status === 409
@@ -57,10 +59,10 @@ export async function api(path = '', init?: RequestInit) {
     )
   return response.json()
 }
-export function save(project: import('../shared/design.ts').Project, revision: number) {
+export function save(project: import('../shared/design.ts').Project, revision: number, editor?: string) {
   return api('/' + project.id, {
     method: 'PUT',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...(editor ? { 'x-studio-editor': editor } : {}) },
     body: JSON.stringify({ project, revision }),
   })
 }

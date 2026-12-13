@@ -12,15 +12,15 @@ Application 0.1.1 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [cde4245](https://github.com/ccss5565/fire-alarm-design-studio/commit/cde42458b960f5a35a76ef4d8db2dfd6060590cc). Newer work needs separate verification.
+Last confirmed remote checkpoint [e95da7e](https://github.com/ccss5565/fire-alarm-design-studio/commit/e95da7ee8a6c31e389e217f763070505734a0a07). Newer work needs separate verification.
 
-2026-12-12. Build 183a863 passed Windows push 49059637166 and PR 49059640306. Verified 21 Node tests, nine browser scenarios, upgrade, shortcut and removal checks. Local ZIP and installer hashes matched. See evidence/installer-retry.md for local limits.
+M1 local type check, 22 Node tests, build and 16 retention cases passed. Port 46218 occupied. Hosted browser tests pending. The earlier verified installer is recorded in evidence/installer-retry.md.
 
 High and critical issue counts unknown. No completed security assessment or scan recorded.
 
 ## Work queue
 
-**Current** - M1 exclusive editor lease and read-only second client (FAS-022, 226). Preserve revision conflict protection.
+**Current** - Verify M1 exclusive editor and read-only viewer (FAS-022, FAS-226). See evidence/leases.md.
 
 **Next** - Identity, server boundaries and restoration. Keep NEXT-01 through NEXT-06 visual and engineering validation open in KNOWN_ISSUES.md.
 

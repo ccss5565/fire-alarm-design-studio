@@ -1,6 +1,6 @@
 {
-  "checkpoint": "cde42458b960f5a35a76ef4d8db2dfd6060590cc",
-  "tests": "2026-12-12. Build 183a863 passed Windows push 49059637166 and PR 49059640306. Verified 21 Node tests, nine browser scenarios, upgrade, shortcut and removal checks. Local ZIP and installer hashes matched. See evidence/installer-retry.md for local limits.",
+  "checkpoint": "e95da7ee8a6c31e389e217f763070505734a0a07",
+  "tests": "M1 local type check, 22 Node tests, build and 16 retention cases passed. Port 46218 occupied. Hosted browser tests pending. The earlier verified installer is recorded in evidence/installer-retry.md.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
@@ -25,8 +25,8 @@
     ],
     "22": [
       "In progress",
-      "See TASKS.md and docs",
-      "evidence/0.1.0.md"
+      "Local editing leases and revision checks",
+      "evidence/leases.md"
     ],
     "23": [
       "In progress",
@@ -180,8 +180,8 @@
     ],
     "226": [
       "In progress",
-      "shared/design.ts and server",
-      "tests/projects.test.mjs"
+      "Local editing leases and revision checks",
+      "evidence/leases.md"
     ],
     "227": [
       "In progress",

@@ -60,13 +60,19 @@ test('saved revisions survive a restart, a stale save cannot overwrite them', as
     rmSync(dir, { recursive: true, force: true })
   })
   const p = makeProject('Original')
+  const editor = crypto.randomUUID()
   const send = (revision, project = p) =>
     fetch(api.url + '/api/v1/projects/' + p.id, {
       method: 'PUT',
-      headers: { 'content-type': 'application/json', origin: api.url },
+      headers: { 'content-type': 'application/json', origin: api.url, 'x-studio-editor': editor },
       body: JSON.stringify({ revision, project }),
     })
   assert.equal((await send(0)).status, 200)
+  const lock = await fetch(api.url + '/api/v1/projects/' + p.id + '/lease', {
+    method: 'POST',
+    headers: { origin: api.url, 'x-studio-editor': editor, 'x-studio-revision': '1' },
+  })
+  assert.equal(lock.status, 200)
   assert.equal((await send(1, { ...p, name: 'Revised' })).status, 200)
   assert.equal((await send(1)).status, 409)
   assert.equal((await send(2, { ...p, schema: 12 })).status, 400)

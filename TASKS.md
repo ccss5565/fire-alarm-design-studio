@@ -1,6 +1,6 @@
 # Build order and dependencies
 
-**Current** - M1 exclusive editor lease and read-only second client (FAS-022, 226). Preserve revision conflict protection.
+**Current** - Verify M1 exclusive editor and read-only viewer (FAS-022, FAS-226). See evidence/leases.md.
 
 **Next** - Identity, server boundaries and restoration. Keep NEXT-01 through NEXT-06 visual and engineering validation open in KNOWN_ISSUES.md.
 

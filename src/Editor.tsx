@@ -62,7 +62,7 @@ const initialLayers = { plan: true, devices: true, routes: true }
 const isRoute = (item: Device | Route): item is Route => 'points' in item
 export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
   const store = useProject(snapshot, dirty)
-  const { project: p, edit, rev } = store
+  const { project: p, edit, rev, readOnly, access } = store
   const [floorId, go] = useState(p.floors[0].id)
   const f = p.floors.find((item) => item.id === floorId) || p.floors[0]
   const [tool, setTool] = useState<Tool>('Select')
@@ -93,6 +93,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
   }
   useEffect(() => {
     if (
+      !readOnly &&
       f.source &&
       !f.scale &&
       p.sources.find((s) => s.id === f.source)?.type === 'pdf' &&
@@ -101,7 +102,15 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
       prompted.current.add(f.id)
       pickScale()
     }
-  }, [f.id])
+  }, [f.id, readOnly])
+  useEffect(() => {
+    if (readOnly && access !== 'checking') {
+      setTool('Select')
+      mark([])
+      pick('')
+      show((open) => (['scale', 'pickScale', 'floor'].includes(open) ? '' : open))
+    }
+  }, [readOnly, access])
   const item: Device | Route | undefined = [...f.devices, ...f.routes].find((i) => i.id === selected)
   const electrical = calculate(p)
   const issues = [
@@ -169,7 +178,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
     else change({ ...f, devices: f.devices.map((i) => (i.id === next.id ? next : i)) })
   }
   function remove() {
-    if (!item || item.locked) return
+    if (readOnly || !item || item.locked) return
     change({
       ...f,
       routes: f.routes.filter((i) => i !== item),
@@ -178,6 +187,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
     pick('')
   }
   function place(at: Point) {
+    if (readOnly) return
     if (tool in symbols) {
       const kind = tool as Device['kind']
       let n = 1
@@ -249,6 +259,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
       )
         return
       if (e.key === 'Escape') choose()
+      if (readOnly) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         if (e.shiftKey) redo()
@@ -263,6 +274,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
   function clickTool(t: Tool, name: string, icon: ReactNode, label = false) {
     return (
       <button
+        disabled={readOnly && t !== 'Select' && t !== 'Pan'}
         aria-label={name}
         key={t}
         className={tool === t ? 'active' : ''}
@@ -331,7 +343,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
         <button
           title="Undo"
           aria-label="Undo"
-          disabled={!store.canUndo && !points.length}
+          disabled={readOnly || (!store.canUndo && !points.length)}
           onClick={undo}
         >
           <Undo2 />
@@ -341,6 +353,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
         </button>
         <i />
         <button
+          disabled={readOnly}
           aria-label="Calibrate"
           title="Calibrate"
           className={tool === 'Scale' ? 'active' : ''}
@@ -365,10 +378,12 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           <span>Calculations</span>
         </button>
         <div className="spacer" />
-        <small className="save">
-          <CloudCheck />
-          {store.error ? 'Unsaved' : store.saving ? 'Saving…' : 'Saved'}
-        </small>
+        {!readOnly && (
+          <small className="save">
+            <CloudCheck />
+            {store.error ? 'Unsaved' : store.saving ? 'Saving…' : 'Saved'}
+          </small>
+        )}
         <i />
         <button
           className="review"
@@ -393,6 +408,36 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           <span>Export</span>
         </button>
       </nav>
+      {readOnly && (
+        <div className="accessNotice" role="status">
+          <LockKeyhole />
+          <span>
+            {access === 'checking' ? (
+              'Checking editing access…'
+            ) : (
+              <>
+                <strong>Read-only · Rev {rev}</strong>{' '}
+                {access === 'occupied'
+                  ? 'Another window is editing this project.'
+                  : access === 'stale'
+                    ? 'A newer revision is available.'
+                    : 'Editing access interrupted.'}
+                {store.saving && ' Unsaved changes are in this window. Export a backup before leaving.'}
+              </>
+            )}
+          </span>
+          {access !== 'checking' &&
+            (store.saving && access === 'stale' ? (
+              <button className="box" onClick={() => show('export')}>
+                Export backup
+              </button>
+            ) : (
+              <button className="box" onClick={store.retryEditing}>
+                {store.saving ? 'Retry editing' : 'Reload & try editing'}
+              </button>
+            ))}
+        </div>
+      )}
       {failure && (
         <div className="error">
           Unable to import. Use PNG, JPEG, simple ASCII DXF or PDF up to 25 pages, 8 MiB per file and 23
@@ -404,7 +449,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           <p>Checking file format and page dimensions.</p>
         </Modal>
       )}
-      {store.error && (
+      {!readOnly && store.error && (
         <div role="alert" className="error">
           {store.error}
           <button onClick={store.retry}>Retry save</button>
@@ -417,6 +462,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
               <header>
                 <h4>Floors</h4>
                 <button
+                  disabled={readOnly}
                   title="Add floor"
                   aria-label="Add floor"
                   onClick={() => {
@@ -441,6 +487,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
                 ))}
               </div>
               <input
+                disabled={readOnly}
                 type="file"
                 ref={file}
                 hidden
@@ -452,6 +499,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
                 }}
               />
               <button
+                disabled={readOnly}
                 aria-label="Import plan"
                 title="PNG, JPEG, PDF or simple DXF · 8 MiB max · Adds floors to preserve existing work"
                 onClick={() => file.current?.click()}
@@ -507,7 +555,8 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           ) : (
             <Sheet
               background={plan.url}
-              key={f.id}
+              key={f.id + (readOnly ? '-view' : '-edit')}
+              readOnly={readOnly}
               floor={f}
               tool={tool}
               selected={selected}
@@ -550,7 +599,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
                 Label
                 <input
                   defaultValue={item.label}
-                  disabled={item.locked}
+                  disabled={readOnly || item.locked}
                   maxLength={50}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') e.currentTarget.blur()
@@ -568,26 +617,35 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
                     {item.kind === 'Room' ? 'Perimeter' : 'Plan length'}{' '}
                     <b>{length === null ? 'Scale needed' : length.toFixed(1) + ' ft'}</b>
                   </p>
-                  <small>Drag a vertex to adjust. Plan geometry only.</small>
+                  {!readOnly && <small>Drag a vertex to adjust. Plan geometry only.</small>}
                 </>
               ) : (
                 <p>Manual symbol · Unverified</p>
               )}
               <div className="row">
-                <button className="box" onClick={() => patch({ ...item, locked: !item.locked })}>
+                <button
+                  disabled={readOnly}
+                  className="box"
+                  onClick={() => patch({ ...item, locked: !item.locked })}
+                >
                   {item.locked ? <LockKeyhole /> : <LockKeyholeOpen />}
                   {item.locked ? 'Unlock' : 'Lock'}
                 </button>
                 {!isRoute(item) && (
                   <button
                     title="Rotate 90°"
-                    disabled={item.locked}
+                    disabled={readOnly || item.locked}
                     onClick={() => patch({ ...item, angle: (item.angle + 90) % 360 })}
                   >
                     <RotateCw />
                   </button>
                 )}
-                <button aria-label="Delete" title="Delete" disabled={item.locked} onClick={remove}>
+                <button
+                  aria-label="Delete"
+                  title="Delete"
+                  disabled={readOnly || item.locked}
+                  onClick={remove}
+                >
                   <Trash2 />
                 </button>
               </div>
@@ -618,6 +676,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           project={p}
           rev={rev}
           saving={store.saving}
+          readOnly={readOnly}
           advanced={advanced}
           close={() => show('')}
           apply={edit}

@@ -2,6 +2,7 @@
 
 ## 0.1.1 · In development · December 12, 2026
 
+- M1 FAS-022 and FAS-226 on e95da7e. Added one local editor per project, read-only viewing, renewal, expiry, retry and backup after interrupted access. The verified 183a863 installer predates this change. 22 Node tests and all 16 retention cases passed locally. Windows browser and installer checks pending.
 - Verified the downloaded 0.1.1 ZIP against GitHub, then matched the installer SHA-256 to both the sidecar and Windows job log. No local installation. See [build evidence](evidence/installer-retry.md).
 - Restored UTF-8 punctuation after the remote status comparison failed on b29f0d1. Local status check passed.
 - The first shortcut test script failed to parse in both Windows jobs. Removed the duplicated fixture code and reran the full workflow.

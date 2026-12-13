@@ -5,6 +5,7 @@ import { Architecture, SymbolMark, Line } from './Plan.tsx'
 export type Tool = 'Select' | 'Detail' | 'Pan' | 'Scale' | 'Room' | 'SLC' | 'NAC' | keyof typeof symbols
 export type Layers = { plan: boolean; devices: boolean; routes: boolean }
 type Props = {
+  readOnly: boolean
   floor: Floor
   tool: Tool
   selected: string
@@ -18,6 +19,7 @@ type Props = {
 }
 const base = { x: 0, y: 0, zoom: 1 }
 export function Sheet({
+  readOnly,
   floor: f,
   tool,
   selected,
@@ -106,6 +108,7 @@ export function Sheet({
       setView({ ...view, x: d.offset.x + dx, y: d.offset.y + dy })
       return
     }
+    if (readOnly) return
     const device = f.devices.find((v) => v.id === d.id)
     if (device && !device.locked)
       preview({ ...f, devices: f.devices.map((v) => (v === device ? { ...v, at: p } : v)) })

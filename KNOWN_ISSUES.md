@@ -6,7 +6,7 @@
 
 Plan import is bounded and partial. No revision alignment or architectural recognition. DXF omits unsupported entities. PDF rendering is rasterized. Automatic placement, circuit connectivity, verified engineering and professional drawing sets remain open.
 
-The local store uses stale revision rejection. It lacks an exclusive editor lease. Users on the same Windows account can access the local application while it runs. Use only synthetic projects. The 0.1.1 installer passed a populated 0.1.0 upgrade on hosted Windows. An offline machine test and independent validation remain outstanding.
+The original 183a863 installer uses stale revision rejection only. The subsequent M1 source adds a local editor lease. A viewer sees a fixed revision until reloading. Authenticated editor identities and durable lock history remain open. Users on the same Windows account can access the local application while it runs. Use only synthetic projects. The 0.1.1 installer passed a populated 0.1.0 upgrade on hosted Windows. An offline machine test and independent validation remain outstanding.
 
 ## 0.1.0 testing feedback · December 12, 2026
 
