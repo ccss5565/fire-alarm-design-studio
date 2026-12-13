@@ -1,3 +1,4 @@
+import { shapes, circuits, isArea } from './geometry.ts'
 import { activeScale, hintSchema, insideBox } from './scales.ts'
 import { z } from 'zod'
 
@@ -63,7 +64,9 @@ const route = z.strictObject({
     })
     .optional(),
   ...tag,
-  kind: z.enum(['SLC', 'NAC', 'Room']),
+  kind: z.enum([...circuits, ...shapes]),
+  ceilingFt: positive,
+  note: reference,
   points: z.array(point).min(2).max(500),
 })
 const scale = z
@@ -109,7 +112,7 @@ const floorSchema = z
       ) &&
       unique([...f.devices, ...f.routes]) &&
       f.devices.every((d) => inside(d.at)) &&
-      f.routes.every((r) => r.points.every(inside) && (r.kind !== 'Room' || r.points.length >= 3)) &&
+      f.routes.every((r) => r.points.every(inside) && (!isArea(r.kind) || r.points.length >= 3)) &&
       (!f.scale || (inside(f.scale.a) && inside(f.scale.b))) &&
       (!f.source || f.base === 'blank')
     )

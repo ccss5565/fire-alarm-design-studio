@@ -1,6 +1,6 @@
 # Fire Alarm Design Studio
 
-Private pre-production development · v0.2.0
+Private pre-production development · v0.3.0
 
 [Development dashboard](STATUS.md) · [Scope](MASTER_PROMPT.md) · [Test evidence](TESTING.md) · [Handoff](HANDOFF.md)
 
@@ -51,3 +51,7 @@ An administrator can open My account > Project backups, choose a schedule and ru
 ## Deployment and interrupted edits
 
 Use [the office deployment guide](OFFICE.md) for the optional private HTTPS mode. The Windows launcher always uses its own local workspace. If an edit reaches the service before autosave finishes, reopening with the same account offers Recover edit, Download edit or Discard edit. A newer saved revision prevents applying the interrupted edit directly. Work that never reached the service may be lost. Wait for Saved.
+
+### Trace a floor
+
+Select the floor, confirm a known dimension under Calibrate, then choose Trace room or Trace wall. Mark corners once and select Finish. More tracing tools includes doors, corridors, stairs, boundaries, restricted paths and obstacles. Select a trace to edit its label, source or ceiling height, drag a vertex or lock the shape. Use Layers to isolate linework. Each floor has its own calibration and edits. A missing scale leaves the trace unmeasured. All drawings are pre-production drafts.

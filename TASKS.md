@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - M1 development complete. GitHub Free with manual review is the owner-approved workflow (ADR 005). Keep the repository private.
+**Current** - M2 floor geometry. FAS-036 and 114. Tracing and floor edits passed local verification with 36 Node and 15 Chromium cases. Fixed a shared detail corner and a layer dialog that closed on toggle. Hosted checks pending.
 
-**Next** - M2 is unblocked. Start with manual room and wall tracing on calibrated plans, per-floor editing and save/reopen tests (FAS-034 through 036 and 114). Keep the separate workstation test pending for release acceptance under FAS-225 and 230. Preserve draft PR 1 and the installed 0.1.1 repair.
+**Next** - Finish FAS-034 and 035 import fidelity and offline identification, then FAS-037 revised-plan comparison.
 
-**Blockers** — No M2 dependency on a paid plan. The second workstation remains pending for release. See [recovery evidence](evidence/recovery.md). Separate qualified engineering, licensing, security and owner reviews remain open.
+**Blockers** - Private draft PR 1 stays open. Keep the separate office test pending. Release and qualified review remain open.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).

@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 18
     steps:
       - name: Clone private development branch for recovery
-        if: github.event_name == 'push' && github.ref == 'refs/heads/dev/0.1.0-incomplete'
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/dev/')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
@@ -23,11 +23,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $tree = gh api "repos/$env:GITHUB_REPOSITORY/git/commits/$env:GITHUB_SHA" --jq .tree.sha
           if ($LASTEXITCODE -ne 0 -or $tree -notmatch '^[0-9a-f]{40}$') { throw 'Missing remote tree' }
-          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' clone --single-branch --branch dev/0.1.0-incomplete "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY.git" .
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' clone --single-branch --branch "$env:GITHUB_REF_NAME" "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY.git" .
           if ($LASTEXITCODE -ne 0) { throw 'Recovery clone failed' }
           "STUDIO_EXPECTED_TREE=$tree" >> $env:GITHUB_ENV
       - uses: actions/checkout@v4
-        if: github.event_name != 'push' || github.ref != 'refs/heads/dev/0.1.0-incomplete'
+        if: github.event_name != 'push' || !startsWith(github.ref, 'refs/heads/dev/')
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -35,7 +35,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - name: Verify clean recovery against GitHub commit and tree
-        if: github.event_name == 'push' && github.ref == 'refs/heads/dev/0.1.0-incomplete'
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/dev/')
         shell: pwsh
         run: node scripts/check-recovery.mjs "$env:GITHUB_SHA" "$env:STUDIO_EXPECTED_TREE"
       - run: npm ci --ignore-scripts --no-audit

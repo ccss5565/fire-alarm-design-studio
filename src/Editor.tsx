@@ -1,3 +1,4 @@
+import { shapes, areaFeet, validShape, layerFor, isCircuit, isArea, pathOf } from '../shared/geometry.ts'
 import { History } from './History.tsx'
 import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
@@ -60,7 +61,14 @@ type Props = {
   door: string
   setDoor: (value: string) => void
 }
-const initialLayers = { plan: true, devices: true, routes: true }
+const initialLayers = {
+  plan: true,
+  devices: true,
+  routes: true,
+  rooms: true,
+  walls: true,
+  restrictions: true,
+}
 const isRoute = (item: Device | Route): item is Route => 'points' in item
 export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
   const store = useProject(snapshot, dirty)
@@ -110,7 +118,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
       setTool('Select')
       mark([])
       pick('')
-      show((open) => (['scale', 'pickScale', 'floor'].includes(open) ? '' : open))
+      show((open) => (['scale', 'pickScale', 'floor', 'rename'].includes(open) ? '' : open))
     }
   }, [readOnly, access])
   const item: Device | Route | undefined = [...f.devices, ...f.routes].find((i) => i.id === selected)
@@ -139,7 +147,13 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
     wait(true)
     try {
       const { source, floors } = await importPlan(file)
-      const empty = !f.source && f.base === 'blank' && !f.devices.length && !f.routes.length && !f.scale
+      const empty =
+        !f.source &&
+        f.base === 'blank' &&
+        !f.devices.length &&
+        !f.routes.length &&
+        !f.scale &&
+        !f.details?.length
       const next = {
         ...p,
         sources: [...p.sources, source],
@@ -157,7 +171,8 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
   const onSmall = () => {
     if (innerWidth <= 780) toggle(false)
   }
-  const painting = tool === 'SLC' || tool === 'NAC' || tool === 'Room'
+  const drawingTool = [...shapes, 'SLC', 'NAC'].find((k) => k === tool) as Route['kind'] | undefined
+  const painting = !!drawingTool
   function choose(t: Tool = 'Select') {
     setTool(t)
     mark([])
@@ -165,7 +180,8 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
     show('')
     onSmall()
     if (t in symbols) setLayers({ ...layers, devices: true })
-    if (t === 'SLC' || t === 'NAC' || t === 'Room') setLayers({ ...layers, routes: true })
+    if (t === 'SLC' || t === 'NAC' || shapes.some((k) => k === t))
+      setLayers({ ...layers, [layerFor(t)]: true })
   }
   function switchFloor(id: string) {
     go(id)
@@ -173,7 +189,18 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
     setLayers(initialLayers)
   }
   function change(floor: Floor) {
-    edit({ ...p, floors: p.floors.map((v) => (v.id === floor.id ? floor : v)) })
+    if (
+      floor.routes.some(
+        (r) =>
+          !isCircuit(r) &&
+          r.points !== f.routes.find((old) => old.id === r.id)?.points &&
+          !validShape(r.kind, r.points),
+      )
+    ) {
+      alert('Check for crossed edges, overlapping corners or a zero length. The original was kept.')
+      return false
+    }
+    return edit({ ...p, floors: p.floors.map((v) => (v.id === floor.id ? floor : v)) })
   }
   function patch(next: Device | Route) {
     if (isRoute(next)) change({ ...f, routes: f.routes.map((i) => (i.id === next.id ? next : i)) })
@@ -204,6 +231,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
       }
       change({ ...f, devices: [...f.devices, device] })
     } else if (tool === 'Scale' || tool === 'Detail' || painting) {
+      if (tool === 'Door' && points.length === 2) return
       if (points.length && distance(at, points.at(-1)!) < 1) return
       mark([...points, at])
       if (tool === 'Detail' && points.length) {
@@ -227,17 +255,17 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
       }
     }
   }
-  const canFinish = points.length >= (tool === 'Room' ? 3 : 2)
+  const canFinish = validShape(tool, points)
   function finish() {
-    if (!painting || !canFinish) return
+    if (!drawingTool || !canFinish || readOnly) return
     const route = {
       id: uid(),
       points,
-      kind: tool,
+      kind: drawingTool,
       label: tool + '-' + (f.routes.length + 1),
       locked: false,
     }
-    change({ ...f, routes: [...f.routes, route] })
+    if (!change({ ...f, routes: [...f.routes, route] })) return
     choose()
     pick(route.id)
   }
@@ -288,10 +316,8 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
       </button>
     )
   }
-  const length =
-    item && isRoute(item)
-      ? lengthFeet(f, item.kind === 'Room' ? [...item.points, item.points[0]] : item.points)
-      : null
+  const length = item && isRoute(item) ? lengthFeet(f, pathOf(item)) : null
+  const area = item && isRoute(item) ? areaFeet(f, item) : null
   function exportSvg() {
     const svg = document.querySelector<SVGSVGElement>('.sheet')!.cloneNode(true) as SVGSVGElement
     svg.removeAttribute('style')
@@ -326,9 +352,13 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
             ? 'Select the other end of the known distance'
             : 'Select the start of a known distance'
           : painting
-            ? tool === 'Room'
-              ? 'Mark room corners'
-              : 'Mark each bend in the route'
+            ? isArea(tool)
+              ? points.length >= 3 && !canFinish
+                ? 'Check crossed edges or repeated corners'
+                : 'Mark corners, then finish to close'
+              : tool === 'Door'
+                ? 'Mark both door jambs'
+                : 'Mark endpoints and bends'
             : tool === 'Pan'
               ? 'Drag to pan'
               : 'Click to place a ' + (symbols[tool as Device['kind']] || '').toLowerCase()
@@ -499,6 +529,17 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
               <header>
                 <h4>Floors</h4>
                 <button
+                  aria-label="Rename floor"
+                  disabled={readOnly}
+                  title="Rename floor"
+                  onClick={() => {
+                    input(f.name)
+                    show('rename')
+                  }}
+                >
+                  Edit
+                </button>
+                <button
                   disabled={readOnly}
                   title="Add floor"
                   aria-label="Add floor"
@@ -567,7 +608,15 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
               </header>
               {clickTool('SLC', advanced ? 'SLC route' : 'Draw route', <Waypoints />, true)}
               {advanced && clickTool('NAC', 'NAC route', <Waypoints />, true)}
-              {clickTool('Room', 'Trace room', <BoxSelect />, true)}
+              {shapes
+                .slice(0, 2)
+                .map((k) => clickTool(k, 'Trace ' + k.toLowerCase(), <BoxSelect />, true))}
+              <details open={shapes.slice(2).some((k) => k === tool) || undefined}>
+                <summary>More tracing tools</summary>
+                {shapes
+                  .slice(2)
+                  .map((k) => clickTool(k, 'Trace ' + k.toLowerCase(), <BoxSelect />, true))}
+              </details>
             </section>
             <div className="spacer" />
             <section className="legend">
@@ -623,8 +672,8 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
               <header>
                 <h3>
                   {isRoute(item)
-                    ? item.kind === 'Room'
-                      ? 'Room'
+                    ? !isCircuit(item)
+                      ? item.kind
                       : item.kind + ' route'
                     : symbols[item.kind]}
                 </h3>
@@ -651,9 +700,52 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
               {isRoute(item) ? (
                 <>
                   <p>
-                    {item.kind === 'Room' ? 'Perimeter' : 'Plan length'}{' '}
+                    {isArea(item.kind) ? 'Perimeter' : 'Plan length'}{' '}
                     <b>{length === null ? 'Scale needed' : length.toFixed(1) + ' ft'}</b>
                   </p>
+                  {isArea(item.kind) && (
+                    <>
+                      <p>
+                        Area <b>{area === null ? 'Check scale and shape' : area.toFixed(1) + ' ft²'}</b>
+                      </p>
+                      <label>
+                        Ceiling height (ft)
+                        <input
+                          disabled={readOnly || item.locked}
+                          type="number"
+                          min="0.01"
+                          max="100000"
+                          step="any"
+                          placeholder="Unknown"
+                          defaultValue={item.ceilingFt ?? ''}
+                          onBlur={(e) => {
+                            const el = e.currentTarget
+                            if (!el.validity.valid) {
+                              el.value = String(item.ceilingFt ?? '')
+                              return
+                            }
+                            const ceilingFt = el.value ? Number(el.value) : undefined
+                            if (ceilingFt !== item.ceilingFt) patch({ ...item, ceilingFt })
+                          }}
+                        />
+                      </label>
+                    </>
+                  )}
+                  {!isCircuit(item) && (
+                    <label>
+                      Source or assumption
+                      <input
+                        disabled={readOnly || item.locked}
+                        maxLength={240}
+                        placeholder="Manual trace"
+                        defaultValue={item.note}
+                        onBlur={(e) => {
+                          if (e.target.value !== (item.note ?? ''))
+                            patch({ ...item, note: e.target.value })
+                        }}
+                      />
+                    </label>
+                  )}
                   {!readOnly && <small>Drag a vertex to adjust. Plan geometry only.</small>}
                 </>
               ) : (
@@ -696,7 +788,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           {f.name}
         </span>
         <span>{f.devices.length} devices</span>
-        <span>{f.routes.filter((r) => r.kind !== 'Room').length} routes</span>
+        <span>{f.routes.filter(isCircuit).length} routes</span>
         <span>
           <ScanLine />
           {f.scale && f.scale.confirmed !== false ? 'User scale' : 'Scale unset'}
@@ -747,11 +839,22 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
                 type="checkbox"
                 checked={layers[k]}
                 onChange={() => {
-                  choose()
+                  pick('')
+                  setTool('Select')
+                  mark([])
                   setLayers({ ...layers, [k]: !layers[k] })
                 }}
               />
-              {k === 'plan' ? 'Floor plan' : k === 'devices' ? 'Device symbols' : 'Routes and rooms'}
+              {
+                {
+                  plan: 'Floor plan',
+                  devices: 'Device symbols',
+                  routes: 'Circuit routes',
+                  rooms: 'Rooms and boundaries',
+                  walls: 'Walls and doors',
+                  restrictions: 'Restrictions and obstacles',
+                }[k]
+              }
             </label>
           ))}
         </Modal>
@@ -827,11 +930,15 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           }}
         />
       )}
-      {modal === 'floor' && (
-        <Modal title="Add floor" close={() => choose()}>
+      {(modal === 'floor' || modal === 'rename') && (
+        <Modal title={modal === 'rename' ? 'Rename floor' : 'Add floor'} close={() => choose()}>
           <form
             onSubmit={(e) => {
               e.preventDefault()
+              if (modal === 'rename') {
+                if (change({ ...f, name: value.trim() })) choose()
+                return
+              }
               const next = newFloor(value.trim())
               if (edit({ ...p, floors: [...p.floors, next] })) switchFloor(next.id)
             }}
@@ -848,7 +955,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
             </label>
             <button className="primary" disabled={!value.trim()}>
               <Check />
-              Add floor
+              {modal === 'rename' ? 'Save name' : 'Add floor'}
             </button>
           </form>
         </Modal>

@@ -1,6 +1,6 @@
 {
-  "checkpoint": "27b596d9361092f61c82e98b4ef5c6b8e34fedf7",
-  "tests": "Windows verified the private 122-file recovery clone and the draft PR on 27b596d. Both jobs passed the installation checks in addition to the counted tests. The earlier interrupted installer run is documented separately. Local Chromium passed. Local Edge startup and direct shell cloning remain unavailable.",
+  "checkpoint": "8b0116f74693ea261996bd5427f3c344da5a62b8",
+  "tests": "FAS-036 and 114. Tracing and floor edits passed local verification with 36 Node and 15 Chromium cases. Fixed a shared detail corner and a layer dialog that closed on toggle. Hosted checks pending.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -74,9 +74,9 @@
       "tests/scales.test.mjs and tests/import.spec.ts"
     ],
     "36": [
-      "In progress",
-      "src/Editor.tsx, main.tsx, Sheet.tsx",
-      "tests/workspace.spec.ts"
+      "Awaiting verification",
+      "shared/geometry.ts, src/Editor.tsx, Sheet.tsx and Plan.tsx",
+      "tests/geometry.test.mjs, tests/geometry.spec.ts and evidence/m2.md"
     ],
     "42": [
       "In progress",
@@ -125,8 +125,8 @@
     ],
     "114": [
       "In progress",
-      "src/Calibration.tsx, src/importPlan.ts and shared/scales.ts",
-      "tests/scales.test.mjs and tests/import.spec.ts"
+      "src/importPlan.ts, Calibration.tsx, Editor.tsx and shared/geometry.ts",
+      "tests/import.spec.ts and tests/geometry.spec.ts"
     ],
     "192": [
       "In progress",

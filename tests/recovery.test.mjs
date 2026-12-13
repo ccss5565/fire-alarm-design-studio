@@ -23,12 +23,13 @@ function fixture(t) {
       ],
       { cwd: dir, encoding: 'utf8', stdio: 'pipe' },
     ).trim()
-  const branch = 'dev/0.1.0-incomplete'
+  const branch = 'dev/0.3.1-incomplete'
   const remote = 'refs/remotes/origin/' + branch
   git('init', '-b', branch)
   git('remote', 'add', 'origin', join(dir, 'offline.git'))
   writeFileSync(join(dir, 'HANDOFF.md'), 'Synthetic checkpoint\n')
-  git('add', 'HANDOFF.md')
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ version: '0.3.1' }))
+  git('add', 'HANDOFF.md', 'package.json')
   git('commit', '-m', 'fixture')
   const head = git('rev-parse', 'HEAD'),
     tree = git('rev-parse', 'HEAD^{tree}')
@@ -38,7 +39,7 @@ function fixture(t) {
 
 test('recovery rejects an interrupted checkpoint, preserving untracked and staged work', (t) => {
   const { dir, git, head, tree } = fixture(t)
-  assert.equal(checkRecovery(dir, head, tree).files, 1)
+  assert.equal(checkRecovery(dir, head, tree).files, 2)
   assert.throws(() => checkRecovery(dir, head, '0'.repeat(40)), /Tree mismatch/)
   const path = join(dir, 'new-work.txt')
   writeFileSync(path, 'unrecorded')
@@ -61,4 +62,10 @@ test('disconnected fetch retains the local commit and rejects stale remote evide
   assert.throws(() => checkRecovery(dir, local, git('write-tree')), /Commit mismatch/)
   git('merge-base', '--is-ancestor', remote, local)
   assert.equal(git('show', 'HEAD:HANDOFF.md'), 'Saved offline')
+})
+
+test('a patch requires its own matching branch even for the same tree', (t) => {
+  const { dir, git, head, tree } = fixture(t)
+  git('switch', '-c', 'dev/0.3.0-incomplete')
+  assert.throws(() => checkRecovery(dir, head, tree), /Unexpected recovery branch/)
 })

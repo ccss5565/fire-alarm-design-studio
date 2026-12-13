@@ -23,3 +23,7 @@ Use Node 24 from the source checkout and run `node scripts/restore.mjs "archive.
 The scheduler checks once per minute while running. After a failure it waits five minutes. Retention prunes only matching archive names for the same key following a verified save. Temporary SQLite snapshots require local space. The live database, temporary files and key rely on operating-system protection. Archive and key folders are deliberately preserved during uninstall. Clean up separately after verifying an independent restore.
 
 Private interrupted edits use identity.drafts. A newer successful save clears the writer draft. Startup removes entries older than seven days. No browser storage of plans or sign-in factors. coordination.sessions associates leases with live session identifiers. Like leases these are transient.
+
+## M2 drawing records
+
+0.3.0 reads existing schema 1 projects. Floor routes retain point arrays in the drawing coordinate system. The kind distinguishes SLC and NAC from non-electrical geometry. Optional ceilingFt is a positive user entry in feet and note stores the manual basis. Omission means unknown. Older clients may reject the added fields or kinds. Preserve originals and use a separate pre-upgrade backup for rollback. No SQLite change.

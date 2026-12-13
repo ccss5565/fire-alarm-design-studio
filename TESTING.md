@@ -29,3 +29,5 @@ On a private development push, verify a fresh single-branch clone against the pu
 Each browser run starts the same server API on a temporary port. The default remains Edge. For a local comparison only, set STUDIO_TEST_EXECUTABLE to the absolute path of a trusted Chromium executable before npm run verify. Record the browser version separately. The packaged restart test covers the server entry point.
 
 For dashboard evidence record one entry per completed Windows run in evidence/current.json under runs. Use the source commit, run ID (job), UTC finish time (completed), counted suites, total, passed, failed, skipped and notRun. Count only enumerated cases and link to the job evidence. Do not infer totals from a green job alone. Use an empty list when no counts are known and keep the reason in the tests summary. Run npm run status.
+
+M2 uses tests/geometry.test.mjs and tests/geometry.spec.ts for scale boundaries, invalid outlines, electrical separation, drag correction, locking, visibility, autosave and reopening separate floors. See evidence/m2.md.

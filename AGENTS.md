@@ -1,5 +1,7 @@
 # Continuity and development procedure
 
+For every new application version, including each patch, create a distinct private dev/<version>-incomplete branch at the verified prior checkpoint before committing changes. Never reuse a prior version branch, retarget its draft PR or push this version there. Verify package.json, the local branch, remote parent and final SHA. Keep a separate draft PR per version.
+
 At startup read MASTER_PROMPT.md, REQUIREMENTS.md, PROGRESS.md, HANDOFF.md, TASKS.md and the supporting root documents. Inspect git status -sb, git log -5, git remote -v and git branch -avv. Fetch origin if reachable. Compare the local tip with the latest remote checkpoint, inspect differences and untracked work, and confirm application, spec and schema versions. Avoid destructive resets. Run npm ci --ignore-scripts and npm run verify, recording the result before editing. Resume the highest priority unblocked task in owner scope.
 
 Checkpoint coherent work after each task, before migrations, major changes, context loss or handoff, and every 15 minutes of active work where timing permits. Use task boundaries if interrupted. Keep work on a clearly marked incomplete branch. Preserve the spec and record IDs, changed files, base, results, failures, decisions, blockers, migration state and next actions in PROGRESS, HANDOFF, TASKS and evidence. Run npm run status, verify, commit, push privately and compare the remote SHA. Keep unfinished changes labelled and never claim remote durability while offline. Never commit real customer data or secrets. No scope reductions or releases without owner approval.
@@ -16,7 +18,7 @@ For an owner-requested Known Issues run, increment only PATCH once per batch. Ke
 
 ## Recovery verification
 
-Clone dev/0.1.0-incomplete into a fresh directory when connected. Verify the remote head by commit and compare the file tree. Inspect git status --short including untracked files before relying on the dashboard. Rehearse a missing checkpoint and a disconnected fetch separately in disposable repositories. For disconnected work, retain the local commit, check ancestry after reconnection and reconcile before a normal non-force push. Have a fresh maintainer independently identify the next task. See evidence/recovery.md for the latest exercise and evidence/m1-review.md for the earlier baseline.
+Clone the current dev/<version>-incomplete branch into a fresh directory when connected. Verify the remote head by commit and compare the file tree. Inspect git status --short including untracked files before relying on the dashboard. Rehearse a missing checkpoint and a disconnected fetch separately in disposable repositories. For disconnected work, retain the local commit, check ancestry after reconnection and reconcile before a normal non-force push. Have a fresh maintainer independently identify the next task. See evidence/recovery.md for the latest exercise and evidence/m1-review.md for the earlier baseline.
 
 After cloning the development branch, compare with independently obtained GitHub IDs using `node scripts/check-recovery.mjs COMMIT_SHA TREE_SHA`. This checks local state only. Confirm remote freshness separately. See evidence/recovery.md and TESTING.md.
 

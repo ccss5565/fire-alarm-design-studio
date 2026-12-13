@@ -764,7 +764,6 @@ button.active:hover:not(:disabled) {
   .toolbar span,
   .toolbar i,
   .toolbar button[title='Pan'],
-  .toolbar button[title='Layers'],
   .status span:nth-child(3),
   .status span:nth-last-child(2) {
     display: none;
@@ -993,4 +992,25 @@ button.active:hover:not(:disabled) {
   .accessNotice button {
     margin-left: 28px;
   }
+}
+.palette details summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #455773;
+  padding: 9px;
+}
+.palette details button {
+  display: flex;
+  width: 100%;
+  font-size: 13px;
+  justify-content: flex-start;
+  padding-left: 12px;
+}
+.inspector {
+  max-height: calc(100% - 32px);
+  overflow: auto;
+}
+.inspector small {
+  display: block;
+  margin-top: 12px;
 }

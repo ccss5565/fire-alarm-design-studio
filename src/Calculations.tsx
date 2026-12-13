@@ -1,3 +1,4 @@
+import { isCircuit } from '../shared/geometry.ts'
 import { useRef, useState } from 'react'
 import { BatteryMedium, ChevronRight, TriangleAlert, Check } from 'lucide-react'
 import { type Project, type Floor, type Device, type Route, symbols } from '../shared/design.ts'
@@ -102,7 +103,7 @@ export function Calculations({ project, rev, saving, readOnly, advanced, close, 
   const failures = issues.filter((i) => i.exceeded).length
   const devices = p.floors.flatMap((f) => f.devices.map((d) => ({ d, f })))
   const routes = p.floors.flatMap((f) =>
-    f.routes.filter((r) => r.kind !== 'Room').map((r) => ({ r, f })),
+    f.routes.filter(isCircuit).map((r) => ({ r, f })),
   )
   function change(f: Floor, next: Floor) {
     set({ ...p, floors: p.floors.map((v) => (v === f ? next : v)) })

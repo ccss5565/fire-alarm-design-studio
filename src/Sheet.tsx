@@ -1,9 +1,17 @@
 import { useEffect, useState, useRef, type PointerEvent } from 'react'
 import { Minus, Plus, Maximize2 } from 'lucide-react'
 import { type Device, type Point, type Route, type Floor, symbols, distance } from '../shared/design.ts'
+import { layerFor, shapes } from '../shared/geometry.ts'
 import { Architecture, SymbolMark, Line } from './Plan.tsx'
-export type Tool = 'Select' | 'Detail' | 'Pan' | 'Scale' | 'Room' | 'SLC' | 'NAC' | keyof typeof symbols
-export type Layers = { plan: boolean; devices: boolean; routes: boolean }
+export type Tool = 'Select' | 'Detail' | 'Pan' | 'Scale' | Route['kind'] | keyof typeof symbols
+export type Layers = {
+  plan: boolean
+  devices: boolean
+  routes: boolean
+  rooms: boolean
+  walls: boolean
+  restrictions: boolean
+}
 type Props = {
   readOnly: boolean
   floor: Floor
@@ -149,7 +157,7 @@ export function Sheet({
   const drawing = points.length > 0
   const path: Route = {
     id: 'draft',
-    kind: tool === 'Room' || tool === 'NAC' ? tool : 'SLC',
+    kind: (shapes.some((k) => k === tool) || tool === 'NAC' ? tool : 'SLC') as Route['kind'],
     label: '',
     locked: false,
     points: cursor ? [...points, cursor] : points,
@@ -245,9 +253,11 @@ export function Sheet({
             </text>
           </g>
         ))}
-        {layers.routes &&
-          floor.routes.map((r) => (
-            <g data-testid="route" data-id={r.id} key={r.id}>
+        {floor.routes
+          .filter((r) => layers[layerFor(r.kind)])
+          .sort((a, b) => Number(layerFor(a.kind) !== 'rooms') - Number(layerFor(b.kind) !== 'rooms'))
+          .map((r) => (
+            <g data-kind={r.kind} data-testid="route" data-id={r.id} key={r.id}>
               <Line route={r} active={r.id === selected} />
             </g>
           ))}

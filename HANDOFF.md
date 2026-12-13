@@ -1,11 +1,15 @@
-# Resume 0.2.0 on dev/0.1.0-incomplete
+# Resume 0.3.0 on dev/0.3.0-incomplete
 
-M1 development complete on 27b596d9361092f61c82e98b4ef5c6b8e34fedf7, December 13, 2026. FAS-098, 113, 328, 334 and 337. A clean hosted clone and both Windows jobs passed, each with 33 Node, 14 Edge and 16 retention tests plus installer verification. Same application code as 464656c. Owner decision ADR 005 removes the paid branch protection dependency. Keep the repository private, use pull requests, run Windows verification and review before merging. Office workstation test pending by owner direction. See [recovery evidence](evidence/recovery.md).
+## M2 floor geometry
 
-Changed CHANGELOG.md, HANDOFF.md, PROGRESS.md, STATUS.md, TASKS.md, evidence/current.json, evidence/recovery.md, DECISIONS.md, KNOWN_ISSUES.md, REQUIREMENTS.md, RELEASE.md, AGENTS.md, README.md. Application 0.2.0, spec 0.1.0, project schema 1. No migration, installation or release.
+FAS-098 and 337. Created dev/0.3.0-incomplete at 8b0116f. Owner requires a separate branch for every version including patches. Updated AGENTS.md, RELEASE.md, .github/workflows/verify.yml, scripts/check-recovery.mjs and tests/recovery.test.mjs. Preserve earlier branches and PR 1.
 
-Next - M2 is unblocked. Start with manual room and wall tracing on calibrated plans, per-floor editing and save/reopen tests (FAS-034 through 036 and 114). Keep the separate workstation test pending for release acceptance under FAS-225 and 230. Preserve draft PR 1 and the installed 0.1.1 repair.
+December 13, 2026. Base 8b0116f74693ea261996bd5427f3c344da5a62b8. Application 0.3.0, specification 0.1.0, schema 1. No migration, deployment or release.
 
-Keep PR 1 in draft. Git metadata here is read-only at 26923ac. Compare normalized files to the actual remote head before reconciliation. Online GitHub access works through the connector. Never reset the checkout. The installed repair c6c2944 is still 0.1.1. Keep it in place. See evidence/m1.md for the 0.2.0 checkpoints and evidence/accounts.md for earlier results. Check KNOWN_ISSUES.md for outstanding gates. Apply ADR 005. No GitHub plan change or branch protection setup needed. Independent security, professional and owner acceptance remain open.
+FAS-036 and 114. Tracing and floor edits passed local verification with 36 Node and 15 Chromium cases. Fixed a shared detail corner and a layer dialog that closed on toggle. Hosted checks pending.
 
-For a connected recovery follow AGENTS.md. Inspect actual files before relying on the dashboard, preserve untracked work and check the branch tip and versions. npm ci --ignore-scripts and npm run verify are required. For disconnected recovery preserve commits offline and check ancestry on reconnection. Interrupted and disconnected probes are separate. See evidence/recovery.md for the latest verification. The historical installer hash in evidence/m1-review.md applies only to e56de7d.
+Changed CHANGELOG.md, DATABASE.md, ENGINEERING.md, HANDOFF.md, PROGRESS.md, README.md, REQUIREMENTS.md, STATUS.md, TASKS.md, TESTING.md, evidence/current.json, evidence/m2.md, package-lock.json, package.json, shared/design.ts, shared/electrical.ts, shared/geometry.ts, src/Calculations.tsx, src/Editor.tsx, src/Plan.tsx, src/Sheet.tsx, src/style.css, tests/geometry.spec.ts, tests/geometry.test.mjs, windows/START.txt, windows/Studio.cs.
+
+Next - Finish FAS-034 and 035 import fidelity and offline identification, then FAS-037 revised-plan comparison. Private draft PR 1 stays open. Keep the separate office test pending. Release and qualified review remain open.
+
+See [M2 verification](evidence/m2.md). Follow AGENTS.md and ADR 005. Keep installed 0.1.1 and the existing profile untouched. The shared OneDrive checkout has read-only Git metadata at 26923ac. Compare normalized source blobs against the actual GitHub development head before editing. Use the isolated matching checkout if available. Direct GitHub shell DNS failed. Use the private connector with an expected parent and verify the returned tree and head. See evidence/recovery.md for previous recovery drills.

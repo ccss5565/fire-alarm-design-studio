@@ -1,6 +1,6 @@
 {
   "name": "fire-alarm-design-studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fire Alarm Design Studio",
   "scripts": {
     "test": "node --test tests/*.test.mjs",

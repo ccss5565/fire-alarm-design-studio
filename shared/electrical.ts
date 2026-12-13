@@ -1,3 +1,4 @@
+import { isCircuit } from '../shared/geometry.ts'
 import Decimal from 'decimal.js'
 import { lengthFeet, type Project, type Device } from './design.ts'
 import { activeScale } from './scales.ts'
@@ -42,7 +43,7 @@ export function calculate(project: Project) {
   }
   const devices = project.floors.flatMap((f) => f.devices.map((device) => ({ device, floor: f.name })))
   const routes = project.floors.flatMap((f) =>
-    f.routes.filter((r) => r.kind !== 'Room').map((route) => ({ route, floor: f })),
+    f.routes.filter(isCircuit).map((route) => ({ route, floor: f })),
   )
   const types = new Map(routes.map(({ route }) => [route.id, route.kind]))
   const linked = new Map<string, Device[]>()

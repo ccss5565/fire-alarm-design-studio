@@ -15,3 +15,7 @@ Use synthetic test data only. All durations, loads, conductor properties, model 
 - Synthetic hand check for tests only. Standby contributes 2.4 Ah and alarm contributes 0.1 Ah. The fixture's adjustment of 1.2 yields 3.0 Ah, then Studio adds 0.3 Ah. With 11 hypothetical addresses, 2 remain reserved. A 1 Ω synthetic loop at 0.6 A drops 0.6 V. See tests/electrical.test.mjs. These examples are arithmetic checks only.
 
 All input changes recalculate from the current draft. Apply stores the inputs in the project revision. Undo, device edits, assignments and calibration changes recompute affected results. Missing, ambiguous and legacy scales block electrical length estimates. Displayed values may be rounded. Professional engineering validation, manufacturer compatibility checks, conductor selection approval, field testing and jurisdictional review remain open.
+
+## Plan measurements
+
+Only a user scale supplies real units. Areas use the absolute shoelace sum divided by two times the square of feet per drawing unit. Suppress area on crossed, degenerate, mixed-scale or enclosing-detail outlines. Perimeter includes the closing edge. Manual ceiling heights do not establish coverage. Only SLC and NAC paths enter electrical worksheets. The 20 by 10 ft rectangle is synthetic, with 60 ft perimeter and 200 square feet.

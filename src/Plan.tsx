@@ -1,3 +1,4 @@
+import { isArea, isCircuit } from '../shared/geometry.ts'
 import type { Device, Floor, Route } from '../shared/design.ts'
 
 function Desk({ x, y, rotate = 0 }: { x: number; y: number; rotate?: number }) {
@@ -187,21 +188,47 @@ export function SymbolMark({ kind }: { kind: Device['kind'] }) {
     </g>
   )
 }
-export const colors = { NAC: '#08857f', SLC: '#3265d8', Room: '#a36012' }
+export const colors = {
+  NAC: '#08857f',
+  SLC: '#3265d8',
+  Room: '#a36012',
+  Wall: '#334155',
+  Door: '#0f766e',
+  Boundary: '#7656b4',
+  Corridor: '#0869ab',
+  Stair: '#865310',
+  Obstacle: '#b91c1c',
+  'Restricted path': '#cb3856',
+}
 export function Line({ route, active = false }: { route: Route; active?: boolean }) {
   const coords = route.points.map((p) => p.x + ',' + p.y).join(' ')
-  const room = route.kind === 'Room'
+  const room = isArea(route.kind)
   return (
     <g stroke={colors[route.kind]} fill="none" strokeLinejoin="round">
       <polyline points={coords} strokeWidth={15} stroke="transparent" pointerEvents="stroke" />
       {room ? (
-        <polygon points={coords} fill="#f8ad2120" strokeWidth={active ? 4 : 2} />
+        <polygon points={coords} fill={colors[route.kind] + '20'} strokeWidth={active ? 4 : 2} />
       ) : (
         <polyline
           points={coords}
           strokeWidth={active ? 4 : 2.4}
-          strokeDasharray={route.kind === 'NAC' ? '10 5' : 'none'}
+          strokeDasharray={['NAC', 'Restricted path'].includes(route.kind) ? '10 5' : 'none'}
         />
+      )}
+      {!isCircuit(route) && route.label && (
+        <text
+          pointerEvents="none"
+          x={route.points[0].x + 5}
+          y={Math.max(14, route.points[0].y - 6)}
+          fontSize="12"
+          fontWeight="650"
+          fill={colors[route.kind]}
+          stroke="white"
+          strokeWidth="3"
+          paintOrder="stroke"
+        >
+          {route.label}
+        </text>
       )}
       {active &&
         route.points.map((p, i) => (

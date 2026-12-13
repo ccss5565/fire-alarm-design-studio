@@ -5,7 +5,7 @@ using System.IO;
 using System.Windows.Forms;
 using System.Reflection;
 [assembly: AssemblyTitle("Fire Alarm Design Studio · Development")]
-[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
 internal sealed class Studio : Form {
   const string Address = "http://127.0.0.1:4317";
   readonly Process service = new Process();
