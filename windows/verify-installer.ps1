@@ -31,7 +31,10 @@ function Test-StudioShortcut([string]$folder, [string]$expected) {
   $link = Join-Path $folder 'Fire Alarm Design Studio.lnk'
   if(!(Test-Path -LiteralPath $link)){throw "Missing shortcut at $link"}
   $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
-  $icon = ($shortcut.IconLocation -replace ',\s*0 $env:RUNNER_TEMP 'StudioFixture'
+  $icon = ($shortcut.IconLocation -replace ',\s*0$','').Trim('"')
+  if($shortcut.TargetPath -ne $expected -or $icon -ne $expected){throw "Unexpected shortcut target or icon at $link, got $($shortcut.TargetPath) and $icon"}
+}
+$target = Join-Path $env:RUNNER_TEMP 'StudioFixture'
 $profile = Join-Path $env:RUNNER_TEMP 'StudioData'
 $legacy = Join-Path $env:RUNNER_TEMP 'LegacyStudioData'
 $mode = @('/CURRENTUSER',"/DIR=`"$target`"")
@@ -75,44 +78,5 @@ foreach($scope in @('/CURRENTUSER','/ALLUSERS')){
   foreach($folder in @($menuFolder,$deskFolder)){
     if(Test-Path -LiteralPath (Join-Path $folder 'Fire Alarm Design Studio.lnk')){throw "Shortcut left after $scope uninstall."}
   }
-}
-Write-Output "Verified both install scopes, four shortcut choices, populated 0.1.0 upgrade, reinstall and silent uninstall for $hash",'').Trim('"')
-  if($shortcut.TargetPath -ne $expected -or $icon -ne $expected){throw "Unexpected shortcut target or icon at $link, got $($shortcut.TargetPath) and $icon"}
-}
-$target = Join-Path $env:RUNNER_TEMP 'StudioFixture'
-$profile = Join-Path $env:RUNNER_TEMP 'StudioData'
-$legacy = Join-Path $env:RUNNER_TEMP 'LegacyStudioData'
-$mode = @('/CURRENTUSER',"/DIR=`"$target`"")
-Invoke-FixtureSetup $baseline $mode
-node tests/package.mjs "$target" "$legacy" clean
-if($LASTEXITCODE -ne 0){throw 'Baseline check failed'}
-$env:STUDIO_LEGACY = Join-Path $legacy 'studio.sqlite'
-$menu = [Environment]::GetFolderPath('Programs')
-$desk = [Environment]::GetFolderPath('DesktopDirectory')
-$uninstaller = Join-Path $target 'unins000.exe'
-foreach($choice in @('startmenu,desktopicon','desktopicon','startmenu','!desktopicon,!startmenu')){
-  Invoke-FixtureSetup $installer ($mode + @("/TASKS=`"$choice`""))
-  $hasMenu = Test-Path -LiteralPath (Join-Path $menu 'Fire Alarm Design Studio.lnk')
-  $hasDesktop = Test-Path -LiteralPath (Join-Path $desk 'Fire Alarm Design Studio.lnk')
-  if($hasMenu -ne ($choice -match '(^|,)startmenu') -or $hasDesktop -ne ($choice -match '(^|,)desktopicon')){throw "Wrong shortcuts for $choice. Menu=$hasMenu Desktop=$hasDesktop"}
-  if($choice -eq 'startmenu,desktopicon'){
-    node tests/package.mjs "$target" "$profile" upgrade
-    if ($LASTEXITCODE -ne 0) { throw 'Upgrade lost data' }
-    if(!(Test-Path (Join-Path $env:RUNNER_TEMP 'Backups\before-0.1.1.sqlite'))){throw 'Missing backup'}
-    $env:STUDIO_LEGACY=''
-  }
-}
-node tests/package.mjs "$target" "$profile" reinstall
-if ($LASTEXITCODE -ne 0) { throw 'Reinstallation failed' }
-Invoke-FixtureSetup $uninstaller @()
-if((Test-Path (Join-Path $target 'Studio.exe')) -or !(Test-Path (Join-Path $profile 'studio.sqlite'))){throw 'Uninstall verification failed'}
-foreach($scope in @('/CURRENTUSER','/ALLUSERS')){
-  $baseDir = if($scope -eq '/ALLUSERS'){$env:ProgramFiles}else{Join-Path $env:LOCALAPPDATA 'Programs'}
-  $path = Join-Path $baseDir 'Fire Alarm Design Studio'
-  Invoke-FixtureSetup $installer @($scope)
-  if(!(Test-Path (Join-Path $path 'Studio.exe'))){ throw "Default path not found at $path" }
-  node tests/package.mjs "$path" (Join-Path $env:RUNNER_TEMP ($scope.Substring(1)+'-data')) clean
-  if($LASTEXITCODE -ne 0){throw "Clean $scope installation failed"}
-  Invoke-FixtureSetup (Join-Path $path 'unins000.exe') @()
 }
 Write-Output "Verified both install scopes, four shortcut choices, populated 0.1.0 upgrade, reinstall and silent uninstall for $hash"
