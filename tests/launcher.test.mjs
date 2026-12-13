@@ -24,3 +24,23 @@ test('launcher setup code supports selection, button copy and secure clearing', 
   ], { stdio: 'inherit' })
   assert.doesNotThrow(() => execFileSync(executable, [], { stdio: 'inherit', timeout: 20000 }))
 })
+
+test('launcher delayed exit, canceled close and restart keep accurate state', (t) => {
+  const dir = mkdtempSync(join(process.env.TEMP || tmpdir(), 'studio-shutdown-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const executable = join(dir, 'ShutdownTest.exe')
+  const compiler = join(process.env.WINDIR, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
+  execFileSync(compiler, [
+    '/nologo',
+    '/target:exe',
+    '/platform:x64',
+    '/optimize+',
+    '/out:' + executable,
+    '/codepage:65001',
+    '/main:TestShutdown',
+    resolve('windows/Profile.cs'),
+    resolve('windows/Studio.cs'),
+    resolve('windows/TestShutdown.cs'),
+  ], { stdio: 'inherit' })
+  assert.doesNotThrow(() => execFileSync(executable, [], { stdio: 'inherit', timeout: 30000 }))
+})
