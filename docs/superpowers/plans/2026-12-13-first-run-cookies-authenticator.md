@@ -456,7 +456,10 @@ test('blocked cookies create no account and interrupted enrollment resumes', asy
     await page.route('**/api/v1/**', async (route) => {
       const response = await route.fetch()
       const headers = { ...response.headers() }
-      if (blocked) delete headers['set-cookie']
+      if (blocked) {
+        delete headers['set-cookie']
+        await page.context().clearCookies()
+      }
       await route.fulfill({ response, headers })
     })
     await page.goto(app.url)
@@ -599,7 +602,7 @@ Keep the existing final session-cookie confirmation after factor completion.
 Run:
 
 ```bash
-npm run check && npx playwright test tests/enrollment.spec.ts tests/accounts.spec.ts
+npm run check && npm run build && npx playwright test tests/enrollment.spec.ts tests/accounts.spec.ts
 ```
 
 Expected: PASS. Blocked cookies show the gate without creating an account, retry enables setup, refresh resumes through sign-in, and existing account administration passes.

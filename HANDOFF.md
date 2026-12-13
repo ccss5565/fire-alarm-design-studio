@@ -12,7 +12,9 @@ Inline Task 1 passed its red/green cycle: server cookie probe and 412 identity-m
 
 Inline Task 2 passed its red/green cycle: canonical 20-byte Base32 secrets and otpauth URIs are implemented, independent enrollment and challenge-limit tests pass, and existing fixtures use independent codes. TypeScript plus ten focused tests pass. Browser continuation and QR rendering are not implemented yet.
 
-Next - Use the executing-plans workflow inline for Task 3 cookie continuation and resume guidance, then Tasks 4–5. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
+Inline Task 3 passed: cookie continuation, exact-origin guidance, Check again and interrupted-enrollment sign-in guidance are implemented. The isolated browser test proves no account creation while blocked and successful resume after refresh; TypeScript and both focused Chromium scenarios pass. Rebuild dist before focused Playwright runs. The fixture must clear route.fetch cookie storage while simulating blocked cookies.
+
+Next - Use the executing-plans workflow inline for Task 4 local QR enrollment, then Task 5 full verification and packaging. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
 
 ## NEXT-07 setup-code clipboard issue
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { UserRound, LogOut, ShieldCheck } from 'lucide-react'
 import { Backups } from './History.tsx'
 import { Modal, download, api } from './ui.tsx'
@@ -14,7 +14,7 @@ export type Account = {
 type Person = Account & { disabled: boolean; projects: string[] }
 type Ticket = { ticket: string; secret: string }
 type Kit = { owner: string; rescue: string; codes: string[] }
-type Session = { setup: boolean; user: Account | null }
+type Session = { setup: boolean; user: Account | null; cookies: boolean }
 
 async function accountRequest(path: string, body?: unknown) {
   const response = await fetch(
@@ -35,8 +35,10 @@ async function accountRequest(path: string, body?: unknown) {
   })
   if (!response.ok)
     throw Error(
-      response.status === 428
-        ? 'Sign out and sign back in to manage accounts.'
+      response.status === 412
+        ? 'Allow cookies for this local Studio workspace, then check again.'
+        : response.status === 428
+          ? 'Sign out and sign back in to manage accounts.'
         : path === 'factor'
           ? 'That code did not work. Try a new code or restart sign-in.'
           : path === 'recover'
@@ -110,16 +112,32 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
   const [session, set] = useState<Session>()
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
+  const [retry, refresh] = useState(0)
+  const [checking, setChecking] = useState(false)
+  const checkingRef = useRef(false)
   useEffect(() => {
     let active = true
     async function check() {
+      if (checkingRef.current) return
+      checkingRef.current = true
+      setChecking(true)
       try {
-        const value: Session = await accountRequest('session')
+        let value: Session = await accountRequest('session')
+        if (!value.cookies) value = await accountRequest('session')
         if (active) showKit((old) => (old?.owner === value.user?.id ? old : undefined))
         if (active)
-          set((old) => (old?.user?.id === value.user?.id && old?.setup === value.setup ? old : value))
+          set((old) =>
+            old?.user?.id === value.user?.id &&
+            old?.setup === value.setup &&
+            old?.cookies === value.cookies
+              ? old
+              : value,
+          )
       } catch (e) {
         if (active) fail((e as Error).message)
+      } finally {
+        checkingRef.current = false
+        if (active) setChecking(false)
       }
     }
     void check()
@@ -129,11 +147,12 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
     window.addEventListener('focus', check)
     return () => {
       active = false
+      checkingRef.current = false
       window.clearInterval(timer)
       channel.close()
       window.removeEventListener('focus', check)
     }
-  }, [])
+  }, [retry])
   if (kit && session?.user?.id === kit.owner)
     return (
       <main className="signin">
@@ -174,6 +193,43 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
       </main>
     )
   if (session?.user) return children(session.user)
+  if (session && !session.cookies)
+    return (
+      <main className="signin">
+        <section>
+          <div className="accountBrand">
+            <img src="/mark.svg" width="34" height="34" alt="" />
+            Fire Alarm Design Studio
+          </div>
+          <h1>Allow cookies to continue</h1>
+          <p>
+            Studio uses a local cookie to keep this workspace signed in. Allow cookies for this site
+            in your browser settings:
+          </p>
+          <code className="kit">{location.origin}</code>
+          <p>Then check again. You do not need to reinstall Studio or erase the workspace.</p>
+          {error && (
+            <div role="alert" className="error">
+              {error}
+            </div>
+          )}
+          <button
+            className="primary wide"
+            disabled={checking}
+            onClick={() => {
+              fail('')
+              refresh((value) => value + 1)
+            }}
+          >
+            {checking ? 'Checking…' : 'Check again'}
+          </button>
+          <footer>
+            <ShieldCheck />
+            {location.protocol === 'https:' ? 'Office development' : 'Local development'} · Test data only
+          </footer>
+        </section>
+      </main>
+    )
   const setup = session?.setup
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -280,7 +336,7 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
                 <p>
                   {setup
                     ? 'Use the one-time code shown in the Studio launcher or local terminal. This account manages all workspace projects.'
-                    : 'Use your Studio account for this local workspace.'}
+                    : 'Use your Studio account for this local workspace. If administrator setup was interrupted, sign in with the username and password you created to continue authenticator enrollment.'}
                 </p>
                 {setup && (
                   <label>

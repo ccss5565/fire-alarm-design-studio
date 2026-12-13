@@ -16,7 +16,9 @@ Inline Task 1 is implemented after a verified red/green cycle. Session now retur
 
 Inline Task 2 is implemented after the expected missing-export red test. New enrollment secrets are canonical 20-byte Base32 values with standard otpauth URIs. Independent Base32 decoding and HMAC codes verify current, previous and next steps; outside-window, expired and exhausted challenges fail. TypeScript and ten focused tests pass. Existing factors, sessions and recovery behavior remain unchanged.
 
-Next - Execute inline Task 3 for blocked-cookie continuation and interrupted-enrollment guidance, then Task 4 local QR rendering. Implement NEXT-07 and NEXT-10 separately. Preserve draft PRs 1 and 2 and all M2 approval limits.
+Inline Task 3 is implemented. Blocked cookies now show an exact-origin continuation gate with Check again and no credential form; HTTP 412 is distinct from credential errors. Sign-in explains interrupted-enrollment resume. The browser scenario proves no account is created while blocked, retry enables setup, and refresh resumes enrollment. TypeScript and both focused Chromium scenarios pass after correcting cookie-jar simulation and rebuilding dist.
+
+Next - Execute inline Task 4 for pinned local QR rendering and manual fallback, then Task 5 full verification and packaging. Implement NEXT-07 and NEXT-10 separately. Preserve draft PRs 1 and 2 and all M2 approval limits.
 
 ## M2 plan evidence, geometry and revisions
 
