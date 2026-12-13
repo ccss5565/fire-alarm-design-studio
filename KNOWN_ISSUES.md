@@ -14,6 +14,8 @@ The 0.1.1 patch addresses these items incrementally. See CHANGELOG.md for verifi
 
 ### 0.1.1 verification record
 
+0.1.1 setup repair on 6d0934e. Withdraw build 183a863 after an interactive installation reached Saving uninstall information and raised an UninstallSilent expression error. File integrity checks passed but silent setup had hidden the defect. Do not run that earlier installer. A launcher version alone cannot confirm successful setup. Check the corrected interactive flow separately.
+
 - **NEXT-01–03** — Both hosted jobs on 06f65d8 passed an upgrade from the original populated installer, both install scopes, shortcut combinations, reinstall and silent removal. All 16 retention combinations passed on isolated profiles. The interactive elevation flow, removable media, visible prompts and custom installations still need hands-on checks.
 - **NEXT-04** — Icons are embedded in setup and the launcher and assigned to shortcuts. Check the shell, taskbar, pinned items and installed PWA at different display scales.
 - **NEXT-05** — PDF text, local OCR, ratio confirmation, editable door width and detail-specific calibration are implemented. Graphic scales and dimensions provide manual references only. Unlabelled graphics, title block layout and OCR accuracy on field plans need further work.

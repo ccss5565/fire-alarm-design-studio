@@ -12,15 +12,15 @@ Application 0.1.1 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [e95da7e](https://github.com/ccss5565/fire-alarm-design-studio/commit/e95da7ee8a6c31e389e217f763070505734a0a07). Newer work needs separate verification.
+Last confirmed remote checkpoint [6d0934e](https://github.com/ccss5565/fire-alarm-design-studio/commit/6d0934e3607f771f5df6316bf20fb5997c8e7ca1). Newer work needs separate verification.
 
-M1 local type check, 22 Node tests, build and 16 retention cases passed. Port 46218 occupied. Hosted browser tests pending. The earlier verified installer is recorded in evidence/installer-retry.md.
+23 local Node checks pass. Earlier build 183a863 withdrawn for an interactive setup error. Windows retries pending. See evidence/setup-repair.md.
 
 High and critical issue counts unknown. No completed security assessment or scan recorded.
 
 ## Work queue
 
-**Current** - Verify M1 exclusive editor and read-only viewer (FAS-022, FAS-226). See evidence/leases.md.
+**Current** - Verify setup repair, two-window editing and reload on Windows. Replace withdrawn 183a863 with a separately named, hash-checked artifact after both jobs pass.
 
 **Next** - Identity, server boundaries and restoration. Keep NEXT-01 through NEXT-06 visual and engineering validation open in KNOWN_ISSUES.md.
 

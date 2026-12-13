@@ -2,6 +2,8 @@
 
 ## 0.1.1 · In development · December 12, 2026
 
+- **Setup repair** - 0.1.1 setup repair on 6d0934e. Withdraw build 183a863 after an interactive installation reached Saving uninstall information and raised an UninstallSilent expression error. File integrity checks passed but silent setup had hidden the defect. Do not run that earlier installer. Moved retention to the interactive uninstall event. Check installer logs for script errors and test an in-place Program Files repair. The regression failed on the original script and passes locally. Hosted checks pending.
+- **M1 correction** - Kept the sheet mounted while acquiring editing access and switched page exit to a release beacon after two browser failures on 6d0934e.
 - M1 FAS-022 and FAS-226 on e95da7e. Added one local editor per project, read-only viewing, renewal, expiry, retry and backup after interrupted access. The verified 183a863 installer predates this change. 22 Node tests and all 16 retention cases passed locally. Windows browser and installer checks pending.
 - Verified the downloaded 0.1.1 ZIP against GitHub, then matched the installer SHA-256 to both the sidecar and Windows job log. No local installation. See [build evidence](evidence/installer-retry.md).
 - Restored UTF-8 punctuation after the remote status comparison failed on b29f0d1. Local status check passed.

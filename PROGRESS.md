@@ -1,5 +1,7 @@
 # Milestones
 
+0.1.1 setup repair on 6d0934e. Withdraw build 183a863 after an interactive installation reached Saving uninstall information and raised an UninstallSilent expression error. File integrity checks passed but silent setup had hidden the defect. Do not run that earlier installer. See evidence/setup-repair.md.
+
 M1 FAS-022 and FAS-226 on e95da7e. Added one local editor per project, read-only viewing, renewal, expiry, retry and backup after interrupted access. The verified 183a863 installer predates this change. See [lease checks](evidence/leases.md) for the file list, scope and remaining checks.
 
 - Windows 0.1.1 at 183a863b55751343406e670f2aee1ddb81736e13 passed push 49059637166 and PR 49059640306. Push passed 21 Node tests, nine browser scenarios, both scopes, four shortcut choices, populated upgrade, reinstall and uninstall. Local Edge launch failed and Chrome timed out. See evidence/installer-retry.md. Verified the downloaded 0.1.1 ZIP against GitHub, then matched the installer SHA-256 to both the sidecar and Windows job log. No local installation. See [build evidence](evidence/installer-retry.md). Base cde4245. Compared all seven working files with the remote using normalized line endings. Updated CHANGELOG, HANDOFF, PROGRESS, TASKS, STATUS and evidence. An isolated offline npm ci succeeded but its copy lacked Git metadata. The workspace passed type checking, 21 Node tests and build. Browser startup hit port 46218 already in use. No migration.

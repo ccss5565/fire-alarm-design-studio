@@ -92,6 +92,20 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         return send(200, value)
       }
       if (req.method === 'GET' && raw === '/api/v1/projects') return send(200, list.all())
+      // Unloading documents use a same-origin beacon since a page can disappear
+      // before its regular fetch completes. Accept only the one editor UUID.
+      const releasing = /^\/api\/v1\/projects\/([a-f0-9-]{36})\/lease\/release$/.exec(raw)
+      if (releasing) {
+        if (req.method !== 'POST' || req.headers.origin !== url) return send(403)
+        let value = ''
+        for await (const chunk of req) {
+          value += chunk.toString('utf8')
+          if (value.length > 36) return send(413)
+        }
+        const holder = editorHash(value)
+        if (!holder) return send(400)
+        return send(leases.update('DELETE', releasing[1], holder, 0))
+      }
       const lock = /^\/api\/v1\/projects\/([a-f0-9-]{36})\/lease$/.exec(raw)
       if (lock) {
         if (req.headers.origin !== url) return send(403)

@@ -1,6 +1,8 @@
-# Windows 0.1.1 verification
+# Windows 0.1.1 verification — withdrawn build
 
-Windows 0.1.1 at 183a863b55751343406e670f2aee1ddb81736e13 passed push 49059637166 and PR 49059640306. Push passed 21 Node tests, nine browser scenarios, both scopes, four shortcut choices, populated upgrade, reinstall and uninstall. Local Edge launch failed and Chrome timed out. 
+0.1.1 setup repair on 6d0934e. Withdraw build 183a863 after an interactive installation reached Saving uninstall information and raised an UninstallSilent expression error. File integrity checks passed but silent setup had hidden the defect. Do not run that earlier installer.
+
+Windows 0.1.1 at 183a863b55751343406e670f2aee1ddb81736e13 passed push 49059637166 and PR 49059640306. Push passed 21 Node tests, nine browser scenarios, both scopes, four shortcut choices, populated upgrade, reinstall and uninstall. Local Edge launch failed and Chrome timed out.
 
 Push artifact 16653226577 expires December 19 at 10:06 PM Eastern. ZIP SHA-256 from GitHub e6dc0dbbe5f1e3324d5ccf858fce0a81032ab6a34bc7679b24c3ce4036f29f64
 Studio-0.1.1-unsigned-dev-x64.exe SHA-256 from job 150907904223 is 5036EA410FAFCFB5ACC923ED00AD471B4C451B451489C10C7DAEA6E2B552FC0D

@@ -73,4 +73,15 @@ test('one writer per project across two local services, including expiry and sta
   assert.equal((await save(viewer, view, 2)).status, 200)
   assert.equal((await lease(viewer, view, 'DELETE')).status, 200)
   assert.equal((await lease(owner, own, 'POST', 3)).status, 200)
+  const leave = (value, origin = owner.url) =>
+    fetch(url(owner) + '/lease/release', {
+      method: 'POST',
+      headers: { origin },
+      body: value,
+    })
+  assert.equal((await leave(own, viewer.url)).status, 403)
+  assert.equal((await leave('x'.repeat(37))).status, 413)
+  assert.equal((await leave(view)).status, 423)
+  assert.equal((await leave(own)).status, 200)
+  assert.equal((await lease(viewer, view, 'POST', 3)).status, 200)
 })

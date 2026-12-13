@@ -57,7 +57,8 @@ export function useEditorLease(id: string, initialRevision: number) {
     }
     function hide() {
       stop('lost')
-      release()
+      if (held && navigator.sendBeacon(url + '/release', editor)) held = false
+      else release()
     }
     function checkExpiry() {
       if (held && deadline.current && Date.now() >= deadline.current) stop('lost')

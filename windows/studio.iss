@@ -46,9 +46,23 @@ Type: files; Name: "{autodesktop}\Fire Alarm Design Studio.lnk"; Check: not Wiza
 [Icons]
 Name: "{autoprograms}\Fire Alarm Design Studio"; Filename: "{app}\Studio.exe"; IconFilename: "{app}\Studio.exe"; Tasks: startmenu
 Name: "{autodesktop}\Fire Alarm Design Studio"; Filename: "{app}\Studio.exe"; IconFilename: "{app}\Studio.exe"; Tasks: desktopicon
-[UninstallRun]
-Filename: "{app}\Studio.exe"; Parameters: "--retention"; RunOnceId: "ProfileRetention"; Flags: waituntilterminated skipifdoesntexist; Check: not UninstallSilent
 [Code]
+// Setup evaluates declarative Check expressions when caching uninstall entries.
+// The retention decision must run only inside the uninstaller, before file deletion.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Launcher: String;
+  ExitCode: Integer;
+begin
+  if CurUninstallStep <> usUninstall then Exit;
+  if UninstallSilent then Exit;
+  Launcher := ExpandConstant('{app}\Studio.exe');
+  if not FileExists(Launcher) then Exit;
+  if not Exec(Launcher, '--retention', ExpandConstant('{app}'), SW_SHOWNORMAL,
+              ewWaitUntilTerminated, ExitCode) then
+    Log('Could not open retention options. Preserving profile data.');
+end;
+
 function DestinationError: String;
 var
   ParentDir, Probe: String;

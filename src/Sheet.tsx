@@ -42,7 +42,13 @@ export function Sheet({
     | { start: Point; at: Point; offset: typeof view; pan: boolean; id?: string; vertex?: number }
     | undefined
   >(undefined)
-  const floor = temp || f
+  const floor = readOnly ? f : temp || f
+  useEffect(() => {
+    if (!readOnly) return
+    dragging.current = undefined
+    preview(undefined)
+    setCursor(undefined)
+  }, [readOnly])
   useEffect(() => {
     const el = area.current!
     const resize = new ResizeObserver(([{ contentRect: r }]) =>
@@ -124,6 +130,10 @@ export function Sheet({
   function up(e: PointerEvent) {
     const d = dragging.current
     if (!d || !e.isPrimary) return
+    if (readOnly) {
+      dragging.current = undefined
+      return
+    }
     if (temp) change(temp)
     else if (tool !== 'Select' && !d.pan) place(where(e))
     dragging.current = undefined

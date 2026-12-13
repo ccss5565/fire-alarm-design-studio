@@ -25,6 +25,11 @@ function Invoke-FixtureSetup([string]$program, [string[]]$options) {
   Write-Output "Testing $program $options"
   $params = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=`"$logFile`"") + $options
   $result = Start-Process -FilePath $program -ArgumentList $params -WindowStyle Hidden -Wait -PassThru
+  if (!(Test-Path -LiteralPath $logFile)) { throw 'Missing install or uninstall log.' }
+  if (Select-String -LiteralPath $logFile -Pattern 'Internal error:|Expression error|Runtime error \(at|Cannot call "UninstallSilent"|Exception message:' -Quiet) {
+    Get-Content -LiteralPath $logFile -Tail 50
+    throw 'Installer reported a script error, even if its exit code was zero.'
+  }
   if ($result.ExitCode -ne 0) { if(Test-Path -LiteralPath $logFile){ Get-Content -LiteralPath $logFile -Tail 45 }; throw "Installer $program failed with $($result.ExitCode)" }
 }
 function Test-StudioShortcut([string]$folder, [string]$expected) {
@@ -68,6 +73,11 @@ foreach($scope in @('/CURRENTUSER','/ALLUSERS')){
   $path = Join-Path $baseDir 'Fire Alarm Design Studio'
   Invoke-FixtureSetup $installer @($scope)
   if(!(Test-Path (Join-Path $path 'Studio.exe'))){ throw "Default path not found at $path" }
+  if ($scope -eq '/ALLUSERS') {
+    # Repair the existing Program Files build in place, with its uninstall data present.
+    Invoke-FixtureSetup $installer @($scope, "/DIR=`"$path`"")
+    if ((Get-FileHash (Join-Path $path 'Studio.exe')).Hash -ne (Get-FileHash (Join-Path $bundle 'Studio.exe')).Hash) { throw 'Repair did not restore the launcher.' }
+  }
   $menuFolder = if($scope -eq '/ALLUSERS'){[Environment]::GetFolderPath('CommonPrograms')}else{$menu}
   $deskFolder = if($scope -eq '/ALLUSERS'){[Environment]::GetFolderPath('CommonDesktopDirectory')}else{$desk}
   Test-StudioShortcut $menuFolder (Join-Path $path 'Studio.exe')

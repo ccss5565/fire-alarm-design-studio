@@ -1,6 +1,6 @@
 # Build order and dependencies
 
-**Current** - Verify M1 exclusive editor and read-only viewer (FAS-022, FAS-226). See evidence/leases.md.
+**Current** - Verify setup repair, two-window editing and reload on Windows. Replace withdrawn 183a863 with a separately named, hash-checked artifact after both jobs pass.
 
 **Next** - Identity, server boundaries and restoration. Keep NEXT-01 through NEXT-06 visual and engineering validation open in KNOWN_ISSUES.md.
 

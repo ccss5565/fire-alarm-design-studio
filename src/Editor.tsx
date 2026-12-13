@@ -555,7 +555,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           ) : (
             <Sheet
               background={plan.url}
-              key={f.id + (readOnly ? '-view' : '-edit')}
+              key={f.id}
               readOnly={readOnly}
               floor={f}
               tool={tool}
