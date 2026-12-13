@@ -70,3 +70,31 @@
     padding: 4px;
   }
 }
+
+.kit,
+.event {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 13px;
+  padding: 12px;
+  background: #f0f4f9;
+  border-radius: 8px;
+  margin: 8px 0;
+  user-select: text;
+}
+.signin section {
+  min-width: 0;
+  max-height: 92dvh;
+  overflow: auto;
+}
+.signin details,
+.signin .wide {
+  margin: 12px 0;
+}
+.signin summary,
+.event summary {
+  cursor: pointer;
+}
+.signin p {
+  line-height: 1.45;
+}

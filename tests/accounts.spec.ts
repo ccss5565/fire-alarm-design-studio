@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { enter } from './signedIn.ts'
+import { enter, confirmFactor } from './signedIn.ts'
 
 test('admin adds a viewer who can open a project but cannot edit it', async ({ page }) => {
   await enter(page)
@@ -18,6 +18,9 @@ test('admin adds a viewer who can open a project but cannot edit it', async ({ p
   await page.getByLabel('Confirm password').fill(password)
   await button('Create account').click()
   await expect(page.getByText(name, { exact: true })).toBeVisible()
+  await button('Manage ' + name).click()
+  await page.getByLabel('Account test').check()
+  await button('Save access').click()
   await button('Sign out').click()
   await expect(button('Sign in')).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
@@ -26,6 +29,7 @@ test('admin adds a viewer who can open a project but cannot edit it', async ({ p
   await page.getByLabel('Username').fill(name)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await button('Sign in').click()
+  await confirmFactor(page, true)
   await expect(page.getByText(/Read-only account/)).toBeVisible()
   await expect(button('New project')).toHaveCount(0)
   await button('My account').click()

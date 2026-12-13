@@ -10,14 +10,14 @@ import { makeProject, uid } from '../shared/design.ts'
 test('one writer per project across two local services, including expiry and stale clients', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'studio-lease-'))
   const path = join(dir, 'projects.sqlite')
-  let now = 1000
+  let now = Date.now()
   const a = await start(0, path, () => now)
   const b = await start(0, path, () => now)
   t.after(async () => {
     await Promise.all([a.close(), b.close()])
     rmSync(dir, { recursive: true, force: true })
   })
-  const fetch = await signedIn(a,b)
+  const fetch = await signedIn(a, b)
   const p = makeProject('Synthetic lease')
   const other = makeProject('Independent')
   const first = uid(),

@@ -1,3 +1,7 @@
+import { otp } from '../server/factors.ts'
+test('RFC 6238 SHA-1 last six digits', () => {
+  assert.equal(otp('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 1), '287082')
+})
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { start } from '../server/api.ts'
@@ -21,7 +25,17 @@ test('first admin, local roles, logout, expiry and lockout are enforced on the s
     assert.equal((await call(path)).status, 401)
   assert.equal((await call('setup', '', { ...credentials, code: uid() })).status, 403)
   assert.equal((await call('setup', '', { ...credentials, password: 'short' })).status, 400)
-  const first = await call('setup', '', credentials)
+  async function enroll(r) {
+    assert.equal(r.status, 202)
+    assert.equal(r.headers.get('set-cookie'), null)
+    const { ticket, secret } = await r.json()
+    const factor = otp(secret, Math.floor(now / 30000))
+    const result = await call('factor', '', { ticket, factor })
+    assert.equal(result.status, 200)
+    assert.equal((await call('factor', '', { ticket, factor })).status, 401)
+    return result
+  }
+  const first = await enroll(await call('setup', '', credentials))
   assert.equal(first.status, 200)
   const header = first.headers.get('set-cookie')
   for (const attr of ['HttpOnly', 'Secure', 'SameSite=Strict']) assert.ok(header.includes(attr))
@@ -35,8 +49,34 @@ test('first admin, local roles, logout, expiry and lockout are enforced on the s
   assert.equal((await call('accounts', admin, { ...add, username: 'observer' })).status, 409)
   const list = await (await call('accounts', admin)).json()
   assert.equal(list.length, 2)
-  assert.deepEqual(Object.keys(list[0]).sort(), ['create', 'edit', 'id', 'role', 'username'])
-  const login = await call('login', '', viewer)
+  assert.deepEqual(Object.keys(list[0]).sort(), [
+    'create',
+    'disabled',
+    'edit',
+    'id',
+    'projects',
+    'role',
+    'username',
+  ])
+  const before = await enroll(await call('login', '', viewer))
+  const prior = before.headers.get('set-cookie').split(';')[0]
+  const { kit } = await before.json()
+  assert.deepEqual(await (await call('projects', prior)).json(), [])
+  for (const suffix of ['', '/1', '/history'])
+    assert.equal((await call(path + suffix, prior)).status, 404)
+  const grant = {
+    id: list.find((r) => r.username === viewer.username).id,
+    edit: false,
+    create: false,
+    disabled: false,
+    role: 'User',
+    projects: [p.id],
+  }
+  assert.equal((await call('access', prior, grant)).status, 403)
+  assert.equal((await call('access', admin, grant)).status, 200)
+  assert.equal((await call(path, prior)).status, 401)
+  const { ticket } = await (await call('login', '', viewer)).json()
+  const login = await call('factor', '', { ticket, factor: kit.codes[0] })
   assert.equal(login.status, 200)
   const reader = login.headers.get('set-cookie').split(';')[0]
   assert.equal((await call('accounts', reader)).status, 403)
@@ -70,5 +110,20 @@ test('first admin, local roles, logout, expiry and lockout are enforced on the s
     assert.equal((await call('login', '', { ...viewer, password: uid() })).status, 401)
   assert.equal((await call('login', '', viewer)).status, 429)
   now += 61 * 1000
-  assert.equal((await call('login', '', viewer)).status, 200)
+  const challenge = await (await call('login', '', viewer)).json()
+  assert.equal(
+    (await call('factor', '', { ticket: challenge.ticket, factor: kit.codes[0] })).status,
+    401,
+  )
+  const recover = {
+    username: viewer.username,
+    rescue: kit.rescue,
+    proof: viewer.password,
+    password: uid(),
+  }
+  assert.equal((await call('recover', '', { ...recover, proof: uid() })).status, 401)
+  assert.equal((await call('recover', '', recover)).status, 200)
+  assert.equal((await call('recover', '', recover)).status, 401)
+  assert.equal((await call('login', '', viewer)).status, 401)
+  await enroll(await call('login', '', { username: viewer.username, password: recover.password }))
 })

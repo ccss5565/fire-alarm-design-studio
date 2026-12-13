@@ -1,6 +1,6 @@
 # Release blockers
 
-The development branch after c6c2944 adds local sign-in. No MFA, account recovery or permission changes after creation yet. All accounts can read and export all local projects. No per-project access list or office deployment. Sign-out or expiration can interrupt unsaved work. Use disposable accounts and synthetic data only.
+0.2.0 adds authenticator enrollment, recovery, account administration and project grants. Verify interactive enrollment and recovery on a separate profile. Use only synthetic data. No independently reviewed security or production approval.
 
 - GitHub HTTP 403 for both protection and rulesets on the private plan. Local hooks cannot prevent other clients from pushing. Require actual server enforcement before relying on review gates.
 - No verified engineering rules, catalog, professional review, validated automation or permission to use the product for installations.

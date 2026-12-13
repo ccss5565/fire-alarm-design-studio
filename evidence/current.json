@@ -1,6 +1,6 @@
 {
-  "checkpoint": "4b34d829b8f76c4d1688afd3f793da6723e28ef8",
-  "tests": "Build 4b34d82 passed Windows push 49063013723 and PR 49063017603. The push verified 24 Node tests, 12 browser scenarios, 16 retention combinations, both installation scopes, four shortcut choices, a populated 0.1.0 upgrade, reinstall and silent removal. The installed 0.1.1 entry page and offline manifest still select c6c2944. No account update installed on the owner PC. The first administrator, local sign-in, viewer restrictions and project creation and editing grants are implemented for synthetic projects. FAS-022, FAS-226 and FAS-254 remain in progress.",
+  "checkpoint": "f3d836a2222f8ed22ec1b8c5ffa0ab74f16b576a",
+  "tests": "M1 access controls and recovery. Startup matched all 50 working files against f3d836a. Offline npm ci --ignore-scripts installed 53 packages in a separate copy. The git metadata test failed there. Workspace verify passed all 24 original Node checks and built. Local Edge failed to launch in all scenarios, then the runner stalled and was stopped. New TypeScript and 25 Node checks passed. Hosted verification pending. Existing identity stores get an integrity-checked database pair before adding tables.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
@@ -25,8 +25,8 @@
     ],
     "22": [
       "In progress",
-      "Local accounts, grants and leases",
-      "evidence/accounts.md"
+      "server/accounts.ts, factors.ts, api.ts and src/Accounts.tsx",
+      "tests/accounts.test.mjs, accounts.spec.ts and evidence/m1.md"
     ],
     "23": [
       "In progress",
@@ -180,8 +180,8 @@
     ],
     "226": [
       "In progress",
-      "Local editing leases and revision checks",
-      "evidence/leases.md"
+      "server/accounts.ts, factors.ts, api.ts and src/Accounts.tsx",
+      "tests/accounts.test.mjs, accounts.spec.ts and evidence/m1.md"
     ],
     "227": [
       "In progress",
@@ -205,13 +205,18 @@
     ],
     "254": [
       "In progress",
-      "Local sign-in and permission checks",
-      "evidence/accounts.md"
+      "server/accounts.ts, factors.ts, api.ts and src/Accounts.tsx",
+      "tests/accounts.test.mjs, accounts.spec.ts and evidence/m1.md"
     ],
     "257": [
       "In progress",
       "See TASKS.md and docs",
       "evidence/0.1.0.md"
+    ],
+    "258": [
+      "In progress",
+      "server/accounts.ts, factors.ts, api.ts and src/Accounts.tsx",
+      "tests/accounts.test.mjs, accounts.spec.ts and evidence/m1.md"
     ],
     "263": [
       "In progress",

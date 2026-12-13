@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** - Implement and test protected account recovery and access changes after the verified 4b34d82 checkpoint. See evidence/accounts.md.
+**Current** - Verify the identity build and finish revision recovery, history and backups.
 
-**Next** - MFA, project isolation, audit and restore testing. Retain prior Windows and engineering gates.
+**Next** - Complete the private server adapter and deployment tests. Check protection and recovery evidence.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

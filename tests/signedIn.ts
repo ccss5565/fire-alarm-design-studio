@@ -1,4 +1,21 @@
 import { test as base, expect, type Page } from '@playwright/test'
+import { otp } from '../server/factors.ts'
+let codes: string[] = []
+export async function confirmFactor(page: Page, enroll: boolean, owner = false) {
+  const input = page.getByLabel('Verification code')
+  await expect(input).toBeVisible()
+  const factor = enroll
+    ? otp(await page.locator('code.kit').innerText(), Math.floor(Date.now() / 30000))
+    : codes.shift()!
+  await input.fill(factor)
+  await page.getByRole('button', { name: 'Verify', exact: true }).click()
+  if (enroll) {
+    const kit = page.locator('pre.kit')
+    await kit.waitFor({ state: 'attached' })
+    if (owner) codes = (await kit.textContent())!.trim().split('\n').slice(1)
+    await page.getByRole('button', { name: 'I saved my kit' }).click()
+  }
+}
 export { expect, type Page }
 export async function enter(page: Page) {
   await page.goto('/')
@@ -11,6 +28,7 @@ export async function enter(page: Page) {
   await page
     .getByRole('button', { name: setup ? 'Create administrator' : 'Sign in', exact: true })
     .click()
+  await confirmFactor(page, setup, true)
   await expect(page.getByRole('button', { name: 'New project' })).toBeEnabled()
 }
 export const test = base.extend({

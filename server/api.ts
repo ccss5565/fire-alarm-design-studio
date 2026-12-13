@@ -69,7 +69,10 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
       const raw = req.url?.split('?')[0] ?? ''
       if ('http://' + req.headers.host !== url || (req.headers.origin && req.headers.origin !== url))
         return send(403)
-      const authPath = /^\/api\/v1\/(session|login|logout|accounts|setup)$/.exec(raw)
+      const authPath =
+        /^\/api\/v1\/(session|login|logout|accounts|setup|factor|recover|activity|access|revoke)$/.exec(
+          raw,
+        )
       if (authPath) return await auth.handle(authPath[1], req, res, url, send)
       const actor = auth.current(req, !raw.endsWith('/lease'))
       if (raw.startsWith('/api/') && !actor) return send(401)
@@ -107,7 +110,19 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           )
         return send(200, value)
       }
-      if (req.method === 'GET' && raw === '/api/v1/projects') return send(200, list.all())
+      if (req.method === 'GET' && raw === '/api/v1/projects')
+        return send(
+          200,
+          list.all().filter((row) => actor && auth.visible(actor, String(row.id))),
+        )
+      const resource = /^\/api\/v1\/projects\/([a-f0-9-]{36})/.exec(raw)
+      if (
+        resource &&
+        actor &&
+        !auth.visible(actor, resource[1]) &&
+        (req.method !== 'PUT' || raw.endsWith('/lease') || latest.get(resource[1]))
+      )
+        return send(404)
       if (raw.endsWith('/lease') || raw.endsWith('/lease/release')) {
         if (!actor?.edit) return send(403)
       }
@@ -125,7 +140,9 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         if (!auth.current(req)) return send(401)
         const holder = scoped(value)
         if (!holder) return send(400)
-        return send(leases.update('DELETE', releasing[1], holder, 0))
+        const status = leases.update('DELETE', releasing[1], holder, 0)
+        if (status === 200) auth.audit(actor!.id, 'Editor released', releasing[1])
+        return send(status)
       }
       const lock = /^\/api\/v1\/projects\/([a-f0-9-]{36})\/lease$/.exec(raw)
       if (lock) {
@@ -139,6 +156,8 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           Number(req.headers['x-studio-revision']),
           scoped(req.headers['x-studio-previous']),
         )
+        if (status === 200 && req.method !== 'PUT')
+          auth.audit(actor!.id, req.method === 'POST' ? 'Editor acquired' : 'Editor released', lock[1])
         return send(status, status === 200 ? { ttl: leases.ttl } : {})
       }
       const match = /^\/api\/v1\/projects\/([a-f0-9-]{36})(?:\/(\d+))?$/.exec(raw)
@@ -179,6 +198,10 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         const updated = new Date().toISOString()
         db.exec('BEGIN IMMEDIATE')
         try {
+          if (auth.current(req)?.id !== actor.id || (revision > 0 && !auth.visible(actor, id))) {
+            db.exec('ROLLBACK')
+            return send(403)
+          }
           if (revision > 0 && !leases.canWrite(id, scoped(req.headers['x-studio-editor']))) {
             db.exec('ROLLBACK')
             return send(423)
@@ -200,6 +223,14 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             sources: project.sources.map(({ id, name, type }) => ({ id, name, type })),
           }
           insert.run(id, revision + 1, updated, JSON.stringify(compact))
+          if (!revision && actor.role !== 'Admin')
+            db.prepare('INSERT INTO identity.sharing VALUES(?,?)').run(id, actor.id)
+          auth.audit(
+            actor.id,
+            'Revision saved',
+            id,
+            JSON.stringify({ before: revision, after: revision + 1 }),
+          )
           db.exec('COMMIT')
         } catch (err) {
           db.exec('ROLLBACK')

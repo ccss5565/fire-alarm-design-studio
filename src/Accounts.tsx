@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from 'react'
 import { UserRound, LogOut, ShieldCheck } from 'lucide-react'
-import { Modal } from './ui.tsx'
+import { Modal, download, api } from './ui.tsx'
 import './accounts.css'
 
 export type Account = {
@@ -10,6 +10,9 @@ export type Account = {
   create: boolean
   edit: boolean
 }
+type Person = Account & { disabled: boolean; projects: string[] }
+type Ticket = { ticket: string; secret: string }
+type Kit = { rescue: string; codes: string[] }
 type Session = { setup: boolean; user: Account | null }
 
 async function accountRequest(path: string, body?: unknown) {
@@ -27,15 +30,21 @@ async function accountRequest(path: string, body?: unknown) {
   })
   if (!response.ok)
     throw Error(
-      response.status === 429
-        ? 'Too many attempts. Wait one minute and try again.'
-        : response.status === 409
-          ? 'This account already exists. Check the username.'
-          : path === 'setup'
-            ? 'Check your setup code in the Studio window and try again.'
-            : path === 'login'
-              ? 'Check your username and password.'
-              : 'Account operation failed. Check your access and try again.',
+      response.status === 428
+        ? 'Sign out and sign back in to manage accounts.'
+        : path === 'factor'
+          ? 'That code did not work. Try a new code or restart sign-in.'
+          : path === 'recover'
+            ? 'Recovery failed. Check the key, proof and new password.'
+            : response.status === 429
+              ? 'Too many attempts. Wait one minute and try again.'
+              : response.status === 409
+                ? 'This account already exists. Check the username.'
+                : path === 'setup'
+                  ? 'Check your setup code in the Studio window and try again.'
+                  : path === 'login'
+                    ? 'Check your username and password.'
+                    : 'Account operation failed. Check your access and try again.',
     )
   return response.json()
 }
@@ -89,6 +98,10 @@ function notify() {
   channel.close()
 }
 export function Gate({ children }: { children: (user: Account) => ReactNode }) {
+  const [ticket, challenge] = useState<Ticket>()
+  const [kit, showKit] = useState<Kit>()
+  const [reset, recover] = useState(false)
+  const [message, notice] = useState('')
   const [session, set] = useState<Session>()
   const [error, fail] = useState('')
   const [busy, wait] = useState(false)
@@ -115,6 +128,45 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
       window.removeEventListener('focus', check)
     }
   }, [])
+  if (kit && session?.user)
+    return (
+      <main className="signin">
+        <section>
+          <h1>Save your recovery kit</h1>
+          <p>
+            Keep the recovery key separate from your password and authenticator. You need the key and
+            either your password or a fresh authenticator code to recover access.
+          </p>
+          <p>
+            Your kit also includes 24 single-use sign-in codes. Store it offline. It will only appear
+            once.
+          </p>
+          <button
+            className="box wide"
+            onClick={() =>
+              download(
+                'Studio-recovery.txt',
+                ['Studio recovery key', kit.rescue, 'Single-use codes', ...kit.codes].join('\n'),
+                'text/plain',
+              )
+            }
+          >
+            Download recovery kit
+          </button>
+          <details>
+            <summary>View recovery kit</summary>
+            <pre className="kit">
+              {kit.rescue}
+              {'\n'}
+              {kit.codes.join('\n')}
+            </pre>
+          </details>
+          <button className="primary wide" onClick={() => showKit(undefined)}>
+            I saved my kit
+          </button>
+        </section>
+      </main>
+    )
   if (session?.user) return children(session.user)
   const setup = session?.setup
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -124,10 +176,31 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
     wait(true)
     fail('')
     try {
-      const result = await accountRequest(setup ? 'setup' : 'login', {
-        ...credentials(data),
-        ...(setup ? { code: data.get('code') } : {}),
+      notice('')
+      if (reset) {
+        await accountRequest('recover', {
+          ...credentials(data),
+          rescue: data.get('rescue'),
+          proof: data.get('proof'),
+        })
+        recover(false)
+        notice('Sign in with your new password to set up a new authenticator.')
+        return
+      }
+      if (!ticket) {
+        const next = await accountRequest(setup ? 'setup' : 'login', {
+          ...credentials(data),
+          ...(setup ? { code: data.get('code') } : {}),
+        })
+        challenge(next)
+        return
+      }
+      const result = await accountRequest('factor', {
+        ticket: ticket.ticket,
+        factor: data.get('factor'),
       })
+      challenge(undefined)
+      showKit(result.kit)
       const confirmed: Session = await accountRequest('session')
       if (!confirmed.user || confirmed.user.id !== result.user.id)
         throw Error('Sign-in requires session cookies. Allow cookies for this local workspace.')
@@ -146,29 +219,107 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
           <img src="/mark.svg" width="34" height="34" alt="" />
           Fire Alarm Design Studio
         </div>
-        <h1>{!session ? 'Local workspace' : setup ? 'Create administrator' : 'Sign in'}</h1>
+        <h1>
+          {ticket
+            ? ticket.secret
+              ? 'Set up authenticator'
+              : 'Verify sign-in'
+            : reset
+              ? 'Recover account'
+              : !session
+                ? 'Local workspace'
+                : setup
+                  ? 'Create administrator'
+                  : 'Sign in'}
+        </h1>
         {session && (
-          <form onSubmit={submit}>
-            <p>
-              {setup
-                ? 'Use the one-time code shown in the Studio launcher or local terminal. This account manages the projects on this PC.'
-                : 'Use your Studio account for this local workspace.'}
-            </p>
-            {setup && (
-              <label>
-                Setup code
-                <input required autoComplete="off" name="code" maxLength={64} />
-              </label>
+          <form key={ticket ? 'factor' : reset ? 'reset' : 'password'} onSubmit={submit}>
+            {message && <p role="status">{message}</p>}
+            {ticket ? (
+              <>
+                {ticket.secret ? (
+                  <>
+                    <p>
+                      Add a time-based account in your authenticator app. Enter this setup key, then
+                      enter the six-digit code below.
+                    </p>
+                    <code className="kit">{ticket.secret}</code>
+                  </>
+                ) : (
+                  <p>Enter a six-digit authenticator code or one unused backup code.</p>
+                )}
+                <label>
+                  Verification code
+                  <input name="factor" required autoComplete="one-time-code" autoFocus maxLength={24} />
+                </label>
+              </>
+            ) : reset ? (
+              <>
+                <p>
+                  Choose a new password below. Recovery signs out all sessions and replaces your
+                  authenticator.
+                </p>
+                <Credentials creating />
+                <label>
+                  Recovery key
+                  <input name="rescue" type="password" required maxLength={64} />
+                </label>
+                <label>
+                  Current password or fresh authenticator code
+                  <input name="proof" type="password" required maxLength={128} />
+                </label>
+              </>
+            ) : (
+              <>
+                <p>
+                  {setup
+                    ? 'Use the one-time code shown in the Studio launcher or local terminal. This account manages the projects on this PC.'
+                    : 'Use your Studio account for this local workspace.'}
+                </p>
+                {setup && (
+                  <label>
+                    Setup code
+                    <input required autoComplete="off" name="code" maxLength={64} />
+                  </label>
+                )}
+                <Credentials creating={!!setup} />
+              </>
             )}
-            <Credentials creating={!!setup} />
             {error && (
               <div role="alert" className="error">
                 {error}
               </div>
             )}
             <button className="primary" disabled={busy}>
-              {busy ? 'Please wait…' : setup ? 'Create administrator' : 'Sign in'}
+              {busy
+                ? 'Please wait...'
+                : ticket
+                  ? 'Verify'
+                  : reset
+                    ? 'Reset password'
+                    : setup
+                      ? 'Create administrator'
+                      : 'Sign in'}
             </button>
+            {(!setup || ticket) && (
+              <button
+                type="button"
+                className="box"
+                disabled={busy}
+                onClick={() => {
+                  fail('')
+                  notice('')
+                  if (ticket) {
+                    challenge(undefined)
+                    void accountRequest('session')
+                      .then(set)
+                      .catch(() => location.reload())
+                  } else recover(!reset)
+                }}
+              >
+                {ticket || reset ? 'Back to sign in' : 'Recover account'}
+              </button>
+            )}
           </form>
         )}
         {!session &&
@@ -193,7 +344,36 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
 export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }) {
   const [open, show] = useState(false)
   const [adding, add] = useState(false)
-  const [people, list] = useState<Account[]>([])
+  const [people, list] = useState<Person[]>([])
+  const [person, manage] = useState<Person>()
+  const [projects, options] = useState<{ id: string; name: string }[]>([])
+  const [activity, inspect] = useState<{
+    sessions: { id: string; username: string; expires: number }[]
+    events: { at: number; username: string; event: string; subject: string; detail: string }[]
+  }>()
+  async function security() {
+    try {
+      inspect(await accountRequest('activity'))
+    } catch (e) {
+      fail((e as Error).message)
+    }
+  }
+  async function access(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!person) return
+    wait(true)
+    fail('')
+    try {
+      const { username, ...payload } = person
+      await accountRequest('access', payload)
+      manage(undefined)
+      await load()
+    } catch (e) {
+      fail((e as Error).message)
+    } finally {
+      wait(false)
+    }
+  }
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
   const [edit, allowEdit] = useState(false)
@@ -202,6 +382,8 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
   function close() {
     if (!busy) {
       show(false)
+      manage(undefined)
+      inspect(undefined)
       add(false)
       fail('')
     }
@@ -211,6 +393,7 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
     if (user.role === 'Admin')
       try {
         list(await accountRequest('accounts'))
+        options(await api())
       } catch (e) {
         fail((e as Error).message)
       }
@@ -240,7 +423,7 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
         edit,
         create,
       })
-      list((old) => [...old, account])
+      list((old) => [...old, { ...account, projects: [], disabled: false }])
       add(false)
     } catch (e) {
       fail((e as Error).message)
@@ -254,8 +437,120 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
         <UserRound />
       </button>
       {open && (
-        <Modal title={adding ? 'Add account' : 'My account'} close={close}>
-          {adding ? (
+        <Modal
+          title={
+            activity
+              ? 'Security activity'
+              : person
+                ? 'Manage ' + person.username
+                : adding
+                  ? 'Add account'
+                  : 'My account'
+          }
+          close={close}
+        >
+          {activity ? (
+            <>
+              <button className="box" onClick={() => inspect(undefined)}>
+                Back
+              </button>
+              <h3>Sessions</h3>
+              {activity.sessions.map((s) => (
+                <div className="accountRow" key={s.id}>
+                  <span>
+                    {s.username} expires {new Date(s.expires).toLocaleTimeString()}
+                  </span>
+                  <button
+                    className="box"
+                    onClick={async () => {
+                      try {
+                        await accountRequest('revoke', { id: s.id })
+                        notify()
+                        await security()
+                      } catch (e) {
+                        fail((e as Error).message)
+                      }
+                    }}
+                  >
+                    Revoke
+                  </button>
+                </div>
+              ))}
+              <h3>Recent activity</h3>
+              {activity.events.map((row, i) => (
+                <div className="event" key={i}>
+                  <strong>{row.event}</strong> {row.username}
+                  <br />
+                  <small>
+                    {new Date(row.at).toLocaleString()} {row.subject}
+                  </small>
+                  {row.detail && (
+                    <details>
+                      <summary>Changes</summary>
+                      <pre className="kit">{JSON.stringify(JSON.parse(row.detail), null, 2)}</pre>
+                    </details>
+                  )}
+                </div>
+              ))}
+            </>
+          ) : person ? (
+            <form onSubmit={access}>
+              <label>
+                Role
+                <select
+                  value={person.role}
+                  onChange={(e) => manage({ ...person, role: e.target.value as Person['role'] })}
+                >
+                  <option>User</option>
+                  <option>Manager</option>
+                </select>
+              </label>
+              {(['create', 'edit', 'disabled'] as const).map((k) => (
+                <label key={k} className="layer">
+                  <input
+                    type="checkbox"
+                    checked={person[k]}
+                    onChange={(e) => manage({ ...person, [k]: e.target.checked })}
+                  />
+                  {
+                    {
+                      create: 'Create projects',
+                      edit: 'Edit shared projects',
+                      disabled: 'Disable account',
+                    }[k]
+                  }
+                </label>
+              ))}
+              <h3>Shared projects</h3>
+              <p>
+                Selected projects can be viewed and exported. Saving signs this account out of all
+                sessions.
+              </p>
+              {projects.map((p) => (
+                <label key={p.id} className="layer">
+                  <input
+                    type="checkbox"
+                    checked={person.projects.includes(p.id)}
+                    onChange={(e) =>
+                      manage({
+                        ...person,
+                        projects: e.target.checked
+                          ? [...person.projects, p.id]
+                          : person.projects.filter((id) => id !== p.id),
+                      })
+                    }
+                  />
+                  {p.name}
+                </label>
+              ))}
+              <button className="primary" disabled={busy}>
+                Save access
+              </button>
+              <button type="button" className="box" onClick={() => manage(undefined)}>
+                Cancel
+              </button>
+            </form>
+          ) : adding ? (
             <form onSubmit={createUser}>
               <Credentials creating />
               <label>
@@ -273,7 +568,10 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
                   <option>Manager</option>
                 </select>
               </label>
-              <p>All accounts can read and export every project in this local workspace.</p>
+              <p>
+                Use Manage after creation to share specific projects. Each person will need an
+                authenticator app.
+              </p>
               <label className="layer">
                 <input type="checkbox" checked={edit} onChange={(e) => allowEdit(e.target.checked)} />
                 Edit projects
@@ -303,8 +601,17 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
                     {people.map((person) => (
                       <div className="accountRow" key={person.id}>
                         <strong>{person.username}</strong>
+                        {person.role !== 'Admin' && (
+                          <button
+                            className="box"
+                            aria-label={'Manage ' + person.username}
+                            onClick={() => manage(person)}
+                          >
+                            Manage
+                          </button>
+                        )}
                         <small>
-                          {person.role} · {person.edit ? 'Edit' : 'View'}
+                          {person.disabled ? 'Disabled' : person.role} · {person.edit ? 'Edit' : 'View'}
                           {person.create ? ' + create' : ''}
                         </small>
                       </div>
@@ -320,6 +627,9 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
                     }}
                   >
                     Add account
+                  </button>
+                  <button className="box wide" onClick={security}>
+                    Security activity
                   </button>
                 </>
               )}

@@ -1,6 +1,6 @@
 # Fire Alarm Design Studio
 
-Private pre-production development · v0.1.1
+Private pre-production development · v0.2.0
 
 [Development dashboard](STATUS.md) · [Scope](MASTER_PROMPT.md) · [Test evidence](TESTING.md) · [Handoff](HANDOFF.md)
 
@@ -18,9 +18,9 @@ Use Microsoft Edge on Windows. Run `npm run build` and `npm start`, then open [t
 
 ### Local sign-in (development branch after c6c2944)
 
-On the first start of this build, create the administrator with the setup code on the Studio launcher or the interactive npm start terminal. Use a unique test password of 15–128 characters. The old repair installer has no account screen. Existing local projects remain available to the first administrator. There is no password reset yet. Use a disposable profile and synthetic drafts only.
+On the first start of this build, create the administrator with the setup code on the Studio launcher or the interactive npm start terminal. Use a unique test password of 15–128 characters. The old repair installer has no account screen. Existing local projects remain available to the first administrator. Enter the setup key in a time-based authenticator app and verify a code. Store the recovery kit offline. Recover account requires the recovery key plus the current password or a fresh authenticator code, then enrollment again. Use a disposable profile and synthetic drafts only.
 
-Open My account to add people. Managers default to create and edit. Users default to view. The administrator can choose each grant separately at creation. All signed-in accounts can read and export the entire local workspace. Save and close projects in all tabs before signing out. Sessions expire after 30 minutes without project activity or after eight hours. Do not rely on retaining unsaved edits at sign-out or expiry.
+Open My account to add people. Managers default to create and edit. Users default to view. Use Manage to change roles, disable an account or select shared projects. All changes invalidate that account's sessions. The administrator can read all projects. Others can view and export only their own or shared projects. Security activity lists sessions and recent changes. Sign in again after 15 minutes to make administrative changes. Save and close projects in all tabs before signing out. Sessions expire after 30 minutes without project activity or after eight hours. Do not rely on retaining unsaved edits at sign-out or expiry.
 
 Open Meridian Commons or Oakwood Clinic to edit a synthetic copy. Place a symbol, switch to Select to drag it and click it to edit or lock. Use Calibrate to confirm a scale or measure between two points in inches. Trace rooms and routes, then Finish. Advanced displays labels and both route types. The review list always retains unresolved engineering findings.
 

@@ -1,28 +1,28 @@
 # Development status
 
-Application 0.1.1 · specification 0.1.0 · **Pre-production, release blocked**
+Application 0.2.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 4 of 223 source requirements verified (1.8%). Scope includes compound requirements. This count does not measure effort or approval.
 
-- Not started — 171
-- In progress — 47
+- Not started — 170
+- In progress — 48
 - Awaiting verification — 0
 - Verified — 4
 - Blocked — 1
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [4b34d82](https://github.com/ccss5565/fire-alarm-design-studio/commit/4b34d829b8f76c4d1688afd3f793da6723e28ef8). Newer work needs separate verification.
+Last confirmed remote checkpoint [f3d836a](https://github.com/ccss5565/fire-alarm-design-studio/commit/f3d836a2222f8ed22ec1b8c5ffa0ab74f16b576a). Newer work needs separate verification.
 
-Build 4b34d82 passed Windows push 49063013723 and PR 49063017603. The push verified 24 Node tests, 12 browser scenarios, 16 retention combinations, both installation scopes, four shortcut choices, a populated 0.1.0 upgrade, reinstall and silent removal. The installed 0.1.1 entry page and offline manifest still select c6c2944. No account update installed on the owner PC. The first administrator, local sign-in, viewer restrictions and project creation and editing grants are implemented for synthetic projects. FAS-022, FAS-226 and FAS-254 remain in progress.
+M1 access controls and recovery. Startup matched all 50 working files against f3d836a. Offline npm ci --ignore-scripts installed 53 packages in a separate copy. The git metadata test failed there. Workspace verify passed all 24 original Node checks and built. Local Edge failed to launch in all scenarios, then the runner stalled and was stopped. New TypeScript and 25 Node checks passed. Hosted verification pending. Existing identity stores get an integrity-checked database pair before adding tables.
 
 High and critical issue counts unknown. No completed security assessment or scan recorded.
 
 ## Work queue
 
-**Current** - Implement and test protected account recovery and access changes after the verified 4b34d82 checkpoint. See evidence/accounts.md.
+**Current** - Verify the identity build and finish revision recovery, history and backups.
 
-**Next** - MFA, project isolation, audit and restore testing. Retain prior Windows and engineering gates.
+**Next** - Complete the private server adapter and deployment tests. Check protection and recovery evidence.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

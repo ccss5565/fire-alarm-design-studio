@@ -16,7 +16,7 @@ export default defineConfig({
     channel: process.env.STUDIO_BROWSER || 'msedge',
     baseURL: url,
     viewport: { width: 1440, height: 900 },
-    trace: 'retain-on-failure',
+    trace: 'off',
   },
   webServer: {
     command: 'node server/start.ts',

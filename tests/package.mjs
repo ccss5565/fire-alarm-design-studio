@@ -35,7 +35,16 @@ async function run(action) {
     assert.equal((await fetch(api)).status, 401)
     if (expected === 'reinstall')
       assert.equal((await (await fetch(url + '/api/v1/session')).json()).setup, false)
-    await action(api, await signedIn({ url, setupCode }))
+    await action(
+      api,
+      await signedIn({
+        url,
+        setupCode,
+        testKit: ['upgrade', 'reinstall'].includes(expected)
+          ? join(profile, 'disposable-test-kit.tmp')
+          : undefined,
+      }),
+    )
   } finally {
     child.stdin.end()
     const [code] = await stopped

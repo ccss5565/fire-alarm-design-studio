@@ -1,5 +1,11 @@
 # Milestones
 
+Base f3d836a2222f8ed22ec1b8c5ffa0ab74f16b576a. M1 access controls and recovery. Startup matched all 50 working files against f3d836a. Offline npm ci --ignore-scripts installed 53 packages in a separate copy. The git metadata test failed there. Workspace verify passed all 24 original Node checks and built. Local Edge failed to launch in all scenarios, then the runner stalled and was stopped. New TypeScript and 25 Node checks passed. Hosted verification pending. Existing identity stores get an integrity-checked database pair before adding tables.
+
+Files at this checkpoint include CHANGELOG.md, HANDOFF.md, PROGRESS.md, TASKS.md, STATUS.md, evidence/current.json, REQUIREMENTS.md, evidence/m1.md, server/accounts.ts, server/api.ts, server/factors.ts, src/Accounts.tsx, src/accounts.css, tests/accounts.spec.ts, tests/accounts.test.mjs, tests/local-user.mjs, tests/leases.test.mjs, tests/package.mjs, tests/signedIn.ts, playwright.config.ts, windows/Studio.cs, windows/START.txt, package.json, package-lock.json, README.md, SECURITY.md, DATABASE.md, API.md, KNOWN_ISSUES.md. Project schema 1 and specification 0.1.0 unchanged. No release, engineering approval or installation on the owner PC.
+
+Next - Verify the identity build and finish revision recovery, history and backups. Complete the private server adapter and deployment tests. Check protection and recovery evidence.
+
 M1 local accounts on 3f6adb4 (FAS-022, 226, 254). Added first-administrator enrollment, Argon2id sign-in, per-account preferences, Manager and User grants, service checks for creation, edits and leases, logout and expiration. Local 24 Node tests, build, packaged restart and 16 retention cases passed. Edge launch failed locally. Build 4b34d82 passed Windows push 49063013723 and PR 49063017603. The push verified 24 Node tests, 12 browser scenarios, 16 retention combinations, both installation scopes, four shortcut choices, a populated 0.1.0 upgrade, reinstall and silent removal. The installed 0.1.1 entry page and offline manifest still select c6c2944. No account update installed on the owner PC. See evidence/accounts.md for changes and limits. No project schema migration.
 
 Owner confirmation on bf83e6f. Updated the changelog, handoff, progress, tasks, known issues, status and evidence. All 23 Node tests passed. No code, version or migration changes.
