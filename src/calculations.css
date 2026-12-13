@@ -1,0 +1,275 @@
+dialog:has(.calc) {
+  width: min(940px, 96vw);
+  max-height: 96dvh;
+  overflow: hidden;
+}
+dialog:has(.calc) > section {
+  height: min(810px, 94dvh);
+  display: flex;
+  flex-direction: column;
+  padding: 19px 24px 0;
+}
+dialog:has(.calc) header {
+  margin: 0;
+}
+.calc {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  font-variant-numeric: tabular-nums;
+}
+.calcMeta,
+.calcMeta button,
+.calcReadout small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.calcMeta {
+  justify-content: space-between;
+  margin: 0 0 11px;
+  color: #5a687d;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.calcMeta button {
+  font-size: 12px;
+  color: #885314;
+  background: #fff5de;
+  padding: 6px 9px;
+}
+.calcReadout {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+  border: 1px solid var(--line);
+  background: #f5f7fa;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.calcReadout > div {
+  padding: 14px 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.calcReadout > div:first-child {
+  background: #22334b;
+  color: white;
+}
+.calcReadout > div:first-child small {
+  color: #e0ebfb;
+}
+.calcReadout small {
+  font-weight: 520;
+  color: #586980;
+  min-height: 18px;
+}
+.calcReadout strong {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  margin-top: 5px;
+  display: block;
+}
+.calc nav {
+  gap: 16px;
+  margin: 10px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+.calc nav button {
+  padding: 11px 4px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #56657a;
+}
+.calc nav button[aria-pressed='true'] {
+  border-bottom-color: var(--red);
+  color: #bc1d29;
+}
+.calcBody {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 12px;
+  padding: 0 12px 16px 2px;
+  overflow-wrap: anywhere;
+}
+.calc h3 {
+  margin: 18px 0 6px;
+}
+.calc p {
+  font-size: 13px;
+  margin: 6px 0 9px;
+  color: #53627a;
+}
+.calcFields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px 15px;
+  margin: 14px 0;
+  align-items: end;
+}
+.calcFields .full {
+  grid-column: 1/-1;
+}
+.calcFields label {
+  margin-top: 0;
+  font-size: 12px;
+}
+.calcFields input,
+.calcFields select {
+  padding: 8px 9px;
+  font-size: 13px;
+}
+.calcFields input:invalid {
+  border: 2px solid var(--red);
+  background: #fff3f4;
+}
+.calcMath,
+.calcItem {
+  background: #f4f7fa;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+  padding: 11px 14px;
+  margin-top: 12px;
+}
+.calcItem {
+  border: 1px solid var(--line);
+  background: white;
+  padding: 16px;
+}
+.calcLimit {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(5, 1fr);
+  border-top: 1px solid var(--line);
+  align-items: center;
+  padding: 9px 0;
+  gap: 5px;
+  font-size: 13px;
+}
+.calcLimit span {
+  text-align: right;
+}
+.calcLimit span small {
+  display: block;
+  margin-bottom: 5px;
+}
+.calc .negative {
+  color: #b11723;
+}
+.calcIssue {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 2.3fr auto;
+  text-align: left;
+  border-radius: 0;
+  padding: 13px 8px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.5;
+}
+.calcIssue span {
+  font-weight: 430;
+}
+.calc footer {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  gap: 10px;
+  justify-content: space-between;
+}
+.calc footer button {
+  flex: none;
+}
+@media (max-width: 1040px) {
+  .toolbar .save {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .toolbar button[title='Layers'] span,
+  .toolbar button[title='Calibrate'] span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  dialog:has(.calc) > section {
+    padding: 12px 14px 0;
+  }
+  .calcReadout,
+  .calcFields {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .calcReadout {
+    gap: 0;
+  }
+  .calcReadout > div {
+    padding: 8px 11px;
+  }
+  .calcReadout strong {
+    font-size: 17px;
+  }
+  .calcReadout small,
+  .calc footer small,
+  .calcLimit span small {
+    font-size: 10px;
+  }
+  .calcMeta {
+    gap: 4px;
+    margin: 5px 0 9px;
+  }
+  .calcMeta button {
+    font-size: 11px;
+  }
+  .calc nav {
+    gap: 3px;
+    justify-content: space-between;
+  }
+  .calc nav button {
+    font-size: 11px;
+    padding: 7px 2px;
+  }
+  .calcBody {
+    padding-right: 3px;
+  }
+  .calcItem {
+    padding: 9px;
+  }
+  .calcLimit {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    font-size: 11px;
+  }
+  .calcLimit strong {
+    grid-column: 1/-1;
+  }
+  .calcLimit span {
+    text-align: left;
+  }
+  .calcIssue {
+    grid-template-columns: 1fr auto;
+  }
+  .calcIssue span {
+    grid-row: 2;
+  }
+  .calc footer button {
+    padding: 8px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 550px) {
+  dialog:has(.calc) {
+    overflow: auto;
+  }
+  dialog:has(.calc) > section {
+    height: auto;
+  }
+  .calcBody {
+    overflow: visible;
+  }
+  .calcReadout > div {
+    padding: 5px;
+  }
+}
