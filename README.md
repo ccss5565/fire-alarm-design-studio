@@ -24,7 +24,7 @@ Open My account to add people. Managers default to create and edit. Users defaul
 
 Open Meridian Commons or Oakwood Clinic to edit a synthetic copy. Place a symbol, switch to Select to drag it and click it to edit or lock. Use Calibrate to confirm a scale or measure between two points in inches. Trace rooms and routes, then Finish. Advanced displays labels and both route types. The review list always retains unresolved engineering findings.
 
-Export the visible floor as SVG or a whole-project .fads backup. Open backup restores into a new project. These files are unencrypted. Never enter confidential information. Local data stays in .data unless STUDIO_DATA is set.
+Export the visible floor as SVG, print the current vector sheet with an unverified-draft footer, or save a whole-project .fads backup. Open backup restores into a new project. Backup files are unencrypted. Never enter confidential information. Local data stays in .data unless STUDIO_DATA is set.
 
 ## Calculations
 
@@ -32,9 +32,13 @@ Select **Calculations** in the drawing toolbar in either mode. Enter base loads,
 
 ## Import plans
 
-Select Import plan on the Floors panel. PNG and JPEG images, PDFs up to 25 pages, and simple ASCII DXF files are accepted up to 8 MiB each. Keep projects below 23 MiB including encoded files. Import fills an empty floor or appends new floors. PDF pages become separate floors. Original bytes remain in the project. The canvas and SVG use raster previews up to 2600 pixels on the long edge. DXF previews show straight LINE and supported polyline geometry only. No blocks, annotations, curved paths or coordinate registration. Verify dimensions independently. Use only trusted synthetic test files.
+Select Import plan on the Floors panel. PNG and JPEG images, PDFs up to 25 pages, and simple ASCII DXF files are accepted up to 8 MiB each. Keep projects below 23 MiB including encoded files. The first import fills an empty floor or appends new floors. PDF pages become separate floors. Original bytes remain in the project. The canvas and SVG use raster previews up to 5200 pixels on the long edge, within the pixel budget. DXF previews show straight LINE and supported polyline geometry only. No blocks, annotations, curved paths or coordinate registration. Verify dimensions independently. Use only trusted synthetic test files.
 
-Review the suggested scale on each page, including any resizing. Scans use local English text recognition. Skip if unsure. For a two-point reference, enter decimal or fractional inches. Verify the actual door opening before using the editable 38.28-inch suggestion. Use **Mark a separate detail** for areas with independent scales. Routes crossing a boundary need separate review.
+When a project already has a plan, choose **Compare Drawings**, **Add Without Comparing**, or **Cancel Upload** before anything is saved. Compare floors with adjustable X/Y alignment, inspect raster-difference clouds and review affected device or route suggestions. Applying the comparison does not move devices, change routes or alter calibration. Accepting or dismissing a suggestion records review state only. Comparison records and both original files persist. Pixel differences require visual inspection and do not identify the architectural cause.
+
+Use **Identify architecture** to review local PDF-text, bundled-OCR or supported DXF-layer suggestions. Edit labels and kinds, then confirm or dismiss each suggestion. Confirmed supported DXF layer geometry can be added to the floor. Recognition supplies no scale or engineering conclusion.
+
+Review the suggested scale on each page, including any resizing. Scans use local English text recognition with no external recognition requests. Skip if unsure. For a two-point reference, enter decimal or fractional inches. Verify the actual door opening before using the editable 38.28-inch suggestion. Use **Mark a separate detail** for areas with independent scales. Routes crossing a boundary need separate review.
 
 ## Windows development build
 

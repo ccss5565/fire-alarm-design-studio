@@ -21,6 +21,8 @@ test('import and reopen original-backed PNG, multipage PDF and DXF with no impli
   const pdf = await source.pdf({ width: '6in', height: '4in' })
   await source.close()
   await choose('Plans.pdf', pdf)
+  await expect(page.getByRole('heading', { name: 'Revised plan upload' })).toBeVisible()
+  await page.getByRole('button', { name: 'Add Without Comparing' }).click()
   await expect(page.getByText('1:48', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Skip for now' }).click()
   await expect(page.getByRole('button', { name: 'Plans · 2', exact: true })).toBeVisible()
@@ -32,6 +34,7 @@ test('import and reopen original-backed PNG, multipage PDF and DXF with no impli
     '0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n10\n20\n20\n11\n110\n21\n120\n0\nENDSEC\n0\nEOF\n',
   )
   await choose('Annex.dxf', dxf)
+  await page.getByRole('button', { name: 'Add Without Comparing' }).click()
   await expect(page.getByText(/DXF preview/)).toBeVisible()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await page.reload()

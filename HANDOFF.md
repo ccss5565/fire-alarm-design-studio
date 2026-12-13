@@ -1,15 +1,15 @@
 # Resume 0.3.0 on dev/0.3.0-incomplete
 
-## M2 floor geometry
+## M2 development completion
 
-FAS-098 and 337. Created dev/0.3.0-incomplete at 8b0116f. Owner requires a separate branch for every version including patches. Updated AGENTS.md, RELEASE.md, .github/workflows/verify.yml, scripts/check-recovery.mjs and tests/recovery.test.mjs. Preserve earlier branches and PR 1.
+December 13, 2026. Resume on private dev/0.3.0-incomplete at source checkpoint a9e746a24b0f94fd1e0a2d06eff90a66912db935 or the later verified documentation checkpoint recorded in Git. Application 0.3.0, specification 0.1.0, schema 1. No SQLite migration, installation, merge or release.
 
-December 13, 2026. Base 8b0116f74693ea261996bd5427f3c344da5a62b8. Application 0.3.0, specification 0.1.0, schema 1. No migration, deployment or release.
+M2 development now covers import fidelity within documented limits, offline reviewable architectural identification, calibrated multi-floor tracing, revised-plan comparison with retained originals and unchanged design geometry, and current-sheet SVG/print output. FAS-034, 035, 036, 037 and 114 are Awaiting verification. Identification is evidence-assisted; DXF entities are bounded; raster differences need visual review; no automatic engineering change or approval is implied.
 
-FAS-036 and 114. Tracing and floor edits passed local verification with 36 Node and 15 Chromium cases. Fixed a shared detail corner and a layer dialog that closed on toggle. Hosted checks pending.
+Use the isolated checkout C:\Coding Projects\OnGuardBOS\fire-alarm-design-studio. Do not edit or overwrite the divergent OneDrive checkout. Use the workspace-local Node 24.19.0 and PowerShell 7.5.4 runtime described in evidence/m2.md; the default embedded Node lacks Argon2 support. Run npm ci --ignore-scripts and npm run verify before further changes.
 
-Changed CHANGELOG.md, DATABASE.md, ENGINEERING.md, HANDOFF.md, PROGRESS.md, README.md, REQUIREMENTS.md, STATUS.md, TASKS.md, TESTING.md, evidence/current.json, evidence/m2.md, package-lock.json, package.json, shared/design.ts, shared/electrical.ts, shared/geometry.ts, src/Calculations.tsx, src/Editor.tsx, src/Plan.tsx, src/Sheet.tsx, src/style.css, tests/geometry.spec.ts, tests/geometry.test.mjs, windows/START.txt, windows/Studio.cs.
+Full local verification passed TypeScript, 44 Node tests, production build and 20 Chromium scenarios with zero failures or skips after clean dependency installation. See evidence/m2.md for the corrected import scenario and actual results.
 
-Next - Finish FAS-034 and 035 import fidelity and offline identification, then FAS-037 revised-plan comparison. Private draft PR 1 stays open. Keep the separate office test pending. Release and qualified review remain open.
+Next - Inspect hosted Windows checks and obtain independent review. Preserve earlier private draft PR 1 and use the separate 0.3.0 draft PR; do not merge until review passes. The separate office workstation test and professional engineering approval remain pending. See evidence/m2.md and the implementation plan at docs/superpowers/plans/2026-12-13-milestone-2-plan-revisions.md.
 
 See [M2 verification](evidence/m2.md). Follow AGENTS.md and ADR 005. Keep installed 0.1.1 and the existing profile untouched. The shared OneDrive checkout has read-only Git metadata at 26923ac. Compare normalized source blobs against the actual GitHub development head before editing. Use the isolated matching checkout if available. Direct GitHub shell DNS failed. Use the private connector with an expected parent and verify the returned tree and head. See evidence/recovery.md for previous recovery drills.

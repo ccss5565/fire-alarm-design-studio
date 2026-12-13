@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - M2 floor geometry. FAS-036 and 114. Tracing and floor edits passed local verification with 36 Node and 15 Chromium cases. Fixed a shared detail corner and a layer dialog that closed on toggle. Hosted checks pending.
+**Current** - M2 development implemented through a9e746a: import and offline identification, calibrated floor geometry, revised-plan comparison and unverified-draft printing. Full local verification passed TypeScript, 44 Node tests, build and 20 Chromium scenarios with zero failures or skips. FAS-034 through 037 and 114 remain Awaiting verification.
 
-**Next** - Finish FAS-034 and 035 import fidelity and offline identification, then FAS-037 revised-plan comparison.
+**Next** - Inspect hosted Windows checks and obtain independent review. Record hosted and independent evidence before changing any requirement to Verified.
 
-**Blockers** - Private draft PR 1 stays open. Keep the separate office test pending. Release and qualified review remain open.
+**Blockers** - Private draft PR 1 stays open and unmerged. Bounded DXF support, evidence-assisted identification and raster differences require explicit review. Keep the separate office test, professional engineering approval and release pending.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).

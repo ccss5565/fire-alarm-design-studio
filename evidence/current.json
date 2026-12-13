@@ -1,6 +1,6 @@
 {
-  "checkpoint": "8b0116f74693ea261996bd5427f3c344da5a62b8",
-  "tests": "FAS-036 and 114. Tracing and floor edits passed local verification with 36 Node and 15 Chromium cases. Fixed a shared detail corner and a layer dialog that closed on toggle. Hosted checks pending.",
+  "checkpoint": "a9e746a24b0f94fd1e0a2d06eff90a66912db935",
+  "tests": "M2 local verification passed TypeScript, 44 Node tests, production build and 20 Chromium scenarios with zero failures or skips. Clean npm ci installed 53 packages with zero reported vulnerabilities. Hosted Windows checks and independent review remain pending. Project schema remains 1 with no migration, installation, merge, release or professional engineering approval.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -64,19 +64,24 @@
       "tests/workspace.spec.ts"
     ],
     "34": [
-      "In progress",
-      "src/Calibration.tsx, src/importPlan.ts and shared/scales.ts",
-      "tests/scales.test.mjs and tests/import.spec.ts"
+      "Awaiting verification",
+      "src/importPlan.ts, dxf.worker.ts, Calibration.tsx, Editor.tsx and Sheet.tsx",
+      "tests/import.spec.ts, tests/scales.test.mjs and evidence/m2.md. Bounded DXF support and real-plan fidelity remain under review."
     ],
     "35": [
-      "In progress",
-      "src/Calibration.tsx, src/importPlan.ts and shared/scales.ts",
-      "tests/scales.test.mjs and tests/import.spec.ts"
+      "Awaiting verification",
+      "shared/architecture.ts, src/Identification.tsx, importPlan.ts and dxf.worker.ts",
+      "tests/architecture.test.mjs and tests/import.spec.ts. Evidence-assisted offline suggestions require user review; no scale or engineering conclusion."
     ],
     "36": [
       "Awaiting verification",
       "shared/geometry.ts, src/Editor.tsx, Sheet.tsx and Plan.tsx",
       "tests/geometry.test.mjs, tests/geometry.spec.ts and evidence/m2.md"
+    ],
+    "37": [
+      "Awaiting verification",
+      "shared/revisions.ts, src/comparePlans.ts, ComparePlans.tsx, Editor.tsx and Sheet.tsx",
+      "tests/revisions.test.mjs, tests/revisions.spec.ts and evidence/m2.md. Raster differences require visual review; no automatic engineering edits."
     ],
     "42": [
       "In progress",
@@ -124,9 +129,9 @@
       "ADR 005, evidence/m1-review.md and evidence/recovery.md. Office release acceptance remains open."
     ],
     "114": [
-      "In progress",
-      "src/importPlan.ts, Calibration.tsx, Editor.tsx and shared/geometry.ts",
-      "tests/import.spec.ts and tests/geometry.spec.ts"
+      "Awaiting verification",
+      "M2 import, identification, calibration, geometry, revisions and print implementation",
+      "tests/import.spec.ts, geometry.spec.ts, revisions.spec.ts, workspace.spec.ts and evidence/m2.md. Hosted and independent review pending."
     ],
     "192": [
       "In progress",

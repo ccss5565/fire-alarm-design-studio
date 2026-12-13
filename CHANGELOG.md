@@ -8,6 +8,8 @@
 - Added high-resolution plan rendering, coordinate-backed PDF architectural evidence, local OCR identification, editable review states and user-confirmed DXF layer geometry. Calibration and identification share bundled offline OCR. Five import browser scenarios pass with no external recognition requests or implied scale.
 - Added optional revised-plan comparison before import, later manual comparison, alignment offsets, local raster difference clouds and affected device/route suggestions. Accepting or dismissing a suggestion never changes device coordinates or calibration. Original source bytes and a comparison changelog persist. Cancel and close both discard a pending revised upload. Four revision Node checks and two browser scenarios pass.
 - Added Print drawing to the export dialog. Print output contains only the current vector sheet and an UNVERIFIED DRAFT / NOT FOR CONSTRUCTION footer, without editing or navigation controls. The focused Chromium scenario passes.
+- Updated M2 architecture, data-contract, engineering-limit, testing, requirement and continuity records. FAS-034 through 037 and 114 remain Awaiting verification pending hosted Windows checks and independent review. Schema remains 1 with no migration, installation, merge or release claim.
+- Clean local M2 verification passed TypeScript, 44 Node tests, production build and 20 Chromium scenarios with zero failures or skips. The first full run identified an outdated import scenario; subsequent PDF and DXF uploads now explicitly select Add Without Comparing before the existing assertions. Clean npm ci installed 53 packages with zero reported vulnerabilities. Hosted and independent review remain open.
 
 ## 0.2.0 - In development - December 12, 2026
 

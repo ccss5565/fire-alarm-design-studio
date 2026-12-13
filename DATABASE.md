@@ -27,3 +27,5 @@ Private interrupted edits use identity.drafts. A newer successful save clears th
 ## M2 drawing records
 
 0.3.0 reads existing schema 1 projects. Floor routes retain point arrays in the drawing coordinate system. The kind distinguishes SLC and NAC from non-electrical geometry. Optional ceilingFt is a positive user entry in feet and note stores the manual basis. Omission means unknown. Older clients may reject the added fields or kinds. Preserve originals and use a separate pre-upgrade backup for rollback. No SQLite change.
+
+Architectural candidates are optional floor records with kind, label, source text, confidence, provenance and suggested, confirmed or dismissed status. Coordinates and supported geometry points are optional. Revision changes are optional floor records for clouds and affected-item suggestions. Project comparison records identify base and revised floors and sources, alignment, counts and summary. Device and route affected text is review metadata. These fields do not alter schema 1, source bytes, drawing coordinates or calibration. Existing originals remain in the originals store and in whole-project backups.

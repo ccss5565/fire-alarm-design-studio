@@ -19,3 +19,9 @@ All input changes recalculate from the current draft. Apply stores the inputs in
 ## Plan measurements
 
 Only a user scale supplies real units. Areas use the absolute shoelace sum divided by two times the square of feet per drawing unit. Suppress area on crossed, degenerate, mixed-scale or enclosing-detail outlines. Perimeter includes the closing edge. Manual ceiling heights do not establish coverage. Only SLC and NAC paths enter electrical worksheets. The 20 by 10 ft rectangle is synthetic, with 60 ft perimeter and 200 square feet.
+
+## M2 architectural evidence and revisions
+
+PDF text, OCR and DXF layer names provide reviewable suggestions only. Confidence is an interface cue, not measured recognition accuracy. Confirm or edit the kind and label before relying on a candidate; no identification supplies scale, code compliance, occupancy classification or authoritative geometry. DXF rendering remains bounded to supported line and polyline entities. Verify all dimensions and architectural conditions against the original drawing.
+
+Plan comparison locates changed pixels in bounded, aligned previews. A revision cloud does not establish what architectural element changed. Nearby devices and crossing routes receive review suggestions, never automatic moves, rewiring, recalculation or approval. Visually inspect every cloud and affected item. Accepting or dismissing a suggestion records review state only. Original plans and existing design coordinates remain intact. SVG and print output stay marked UNVERIFIED DRAFT and require independent qualified review before any operational use.
