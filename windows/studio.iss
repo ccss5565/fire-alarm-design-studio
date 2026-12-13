@@ -46,6 +46,8 @@ Type: files; Name: "{autodesktop}\Fire Alarm Design Studio.lnk"; Check: not Wiza
 [Icons]
 Name: "{autoprograms}\Fire Alarm Design Studio"; Filename: "{app}\Studio.exe"; IconFilename: "{app}\Studio.exe"; Tasks: startmenu
 Name: "{autodesktop}\Fire Alarm Design Studio"; Filename: "{app}\Studio.exe"; IconFilename: "{app}\Studio.exe"; Tasks: desktopicon
+[Run]
+Filename: "{app}\Studio.exe"; Description: "{cm:LaunchProgram,Fire Alarm Design Studio}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 [Code]
 // Setup evaluates declarative Check expressions when caching uninstall entries.
 // The retention decision must run only inside the uninstaller, before file deletion.

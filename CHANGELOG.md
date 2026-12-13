@@ -2,6 +2,8 @@
 
 ## 0.3.1 - In development - December 13, 2026
 
+- NEXT-10 installer option: added the standard finish-page **Launch Fire Alarm Design Studio** checkbox, checked by default. Clearing it opts out; silent installs suppress automatic launch. The source regression failed for the missing Run section before implementation, then passed with the single post-install entry.
+
 - NEXT-10 launcher correction: named close and service-exit transitions now clear the waiting state and disable **Open workspace** after delayed exit. Canceled confirmation preserves the running workspace, repeated close attempts do not close service input again, and graceful shutdown retains the five-second production wait without forced termination. The synthetic harness covers delayed exit, canceled close, ordinary close, unexpected exit and fresh restart state.
 
 - NEXT-10 red regression checkpoint: added a separate native shutdown harness that drives the original delayed FormClosing/Exited path using only a synthetic child process. It also defines canceled-close, graceful-close, unexpected-exit and fresh-instance checks for the named transitions. The harness does not open a browser or access a real profile. The production correction is not implemented yet.
