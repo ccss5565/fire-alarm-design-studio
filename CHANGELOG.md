@@ -6,6 +6,7 @@
 - Started M2 from the verified 0.2.0 baseline. Added editable architectural layers, calibrated areas and floor controls. No SQLite migration.
 - Added schema-1-compatible architectural evidence, revision-cloud and comparison records. Offline text and DXF layer identification retain confidence and provenance. Revision review can mark affected devices and wiring without changing geometry or calibration. Seven focused Node checks pass.
 - Added high-resolution plan rendering, coordinate-backed PDF architectural evidence, local OCR identification, editable review states and user-confirmed DXF layer geometry. Calibration and identification share bundled offline OCR. Five import browser scenarios pass with no external recognition requests or implied scale.
+- Added optional revised-plan comparison before import, later manual comparison, alignment offsets, local raster difference clouds and affected device/route suggestions. Accepting or dismissing a suggestion never changes device coordinates or calibration. Original source bytes and a comparison changelog persist. Cancel and close both discard a pending revised upload. Four revision Node checks and two browser scenarios pass.
 
 ## 0.2.0 - In development - December 12, 2026
 

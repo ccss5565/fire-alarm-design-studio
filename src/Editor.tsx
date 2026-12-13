@@ -5,11 +5,14 @@ import { Calculations } from './Calculations.tsx'
 import { calculate } from '../shared/electrical.ts'
 import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
 import { Identification } from './Identification.tsx'
+import { ComparePlans } from './ComparePlans.tsx'
+import { reviewRevision, type PlanComparison } from '../shared/revisions.ts'
 import { importPlan, usePlan } from './importPlan.ts'
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import {
   Calculator,
   FileUp,
+  GitCompare,
   MousePointer2,
   Hand,
   Undo2,
@@ -43,6 +46,7 @@ import {
   type Point,
   type Device,
   type Route,
+  type Source,
   findings,
   lengthFeet,
   symbols,
@@ -142,32 +146,71 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const [importing, wait] = useState(false)
   const [failure, fail] = useState(false)
+  const [pendingImport, setPendingImport] = useState<{ source: Source; floors: Floor[] }>()
+  const [compareIds, setCompareIds] = useState({ base: '', revised: '' })
+  function commitImport(
+    incoming: { source: Source; floors: Floor[] },
+    marked?: Floor,
+    comparison?: PlanComparison,
+  ) {
+    const empty =
+      !f.source &&
+      f.base === 'blank' &&
+      !f.devices.length &&
+      !f.routes.length &&
+      !f.scale &&
+      !f.details?.length &&
+      !f.candidates?.length &&
+      !f.changes?.length
+    let retained = empty ? p.floors.filter((floor) => floor.id !== f.id) : p.floors
+    if (marked) retained = retained.map((floor) => (floor.id === marked.id ? marked : floor))
+    const next = {
+      ...p,
+      sources: [...p.sources, incoming.source],
+      floors: [...retained, ...incoming.floors],
+      ...(comparison ? { comparisons: [...(p.comparisons || []), comparison] } : {}),
+    }
+    if (new Blob([JSON.stringify(next)]).size > 23 * 1024 * 1024 || !edit(next)) {
+      fail(true)
+      return false
+    }
+    setPendingImport(undefined)
+    switchFloor(marked?.id || incoming.floors[0].id)
+    return true
+  }
+  function openCompare() {
+    const base = f.source ? f : p.floors.find((floor) => floor.source)
+    const revised = p.floors.find((floor) => floor.source && floor.id !== base?.id)
+    if (!base || !revised) return
+    choose()
+    setCompareIds({ base: base.id, revised: revised.id })
+    show('compare')
+  }
+  function reviewChange(floorId: string, changeId: string, status: 'accepted' | 'dismissed') {
+    const floor = p.floors.find((item) => item.id === floorId)
+    if (!floor) return
+    const reviewed = reviewRevision(floor, changeId, status)
+    edit({ ...p, floors: p.floors.map((item) => (item.id === floorId ? reviewed : item)) })
+  }
   async function addPlan(file: File) {
     choose()
     fail(false)
     wait(true)
     try {
-      const { source, floors } = await importPlan(file)
-      const empty =
-        !f.source &&
-        f.base === 'blank' &&
-        !f.devices.length &&
-        !f.routes.length &&
-        !f.scale &&
-        !f.details?.length
-      const next = {
-        ...p,
-        sources: [...p.sources, source],
-        floors: empty ? p.floors.flatMap((v) => (v === f ? floors : [v])) : [...p.floors, ...floors],
-      }
-      if (new Blob([JSON.stringify(next)]).size > 23 * 1024 * 1024 || !edit(next))
-        throw Error('Import failed')
-      switchFloor(floors[0].id)
+      const imported = await importPlan(file)
+      if (p.sources.length) {
+        setPendingImport(imported)
+        show('revisedUpload')
+      } else if (!commitImport(imported)) throw Error('Import failed')
     } catch {
       fail(true)
     } finally {
       wait(false)
     }
+  }
+  function cancelRevisedUpload() {
+    setPendingImport(undefined)
+    choose()
   }
   const onSmall = () => {
     if (innerWidth <= 780) toggle(false)
@@ -406,6 +449,15 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
         >
           <ScanLine />
           <span>Identify</span>
+        </button>
+        <button
+          title="Compare drawings"
+          aria-label="Compare drawings"
+          disabled={readOnly || p.floors.filter((floor) => floor.source).length < 2}
+          onClick={openCompare}
+        >
+          <GitCompare />
+          <span>Compare</span>
         </button>
         <button title="Layers" aria-label="Layers" onClick={() => show('layers')}>
           <LayerIcon />
@@ -694,6 +746,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
                   <X />
                 </button>
               </header>
+              {item.affected && <p className="notice">{item.affected}</p>}
               <label>
                 Label
                 <input
@@ -907,6 +960,55 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
             Visible drawing (SVG)
           </button>
         </Modal>
+      )}
+      {modal === 'revisedUpload' && pendingImport && (
+        <Modal title="Revised plan upload" close={cancelRevisedUpload}>
+          <p>
+            {pendingImport.source.name} can be compared with an existing floor or added separately.
+            Cancel keeps the project unchanged and retains no uploaded bytes.
+          </p>
+          <button
+            className="primary wide"
+            onClick={() => {
+              setCompareIds({ base: f.id, revised: pendingImport.floors[0].id })
+              show('compare')
+            }}
+          >
+            <GitCompare />
+            Compare Drawings
+          </button>
+          <button className="box wide" onClick={() => commitImport(pendingImport)}>
+            Add Without Comparing
+          </button>
+          <button className="wide" onClick={cancelRevisedUpload}>
+            Cancel Upload
+          </button>
+        </Modal>
+      )}
+      {modal === 'compare' && (
+        <ComparePlans
+          project={p}
+          floors={pendingImport ? [...p.floors, ...pendingImport.floors] : p.floors}
+          sources={pendingImport ? [...p.sources, pendingImport.source] : p.sources}
+          initialBase={compareIds.base}
+          initialRevised={compareIds.revised}
+          close={() => (pendingImport ? show('revisedUpload') : choose())}
+          apply={(marked, comparison) => {
+            if (pendingImport) {
+              commitImport(pendingImport, marked, comparison)
+              return
+            }
+            if (
+              edit({
+                ...p,
+                floors: p.floors.map((floor) => (floor.id === marked.id ? marked : floor)),
+                comparisons: [...(p.comparisons || []), comparison],
+              })
+            )
+              switchFloor(marked.id)
+          }}
+          review={reviewChange}
+        />
       )}
       {modal === 'identify' && (
         <Identification

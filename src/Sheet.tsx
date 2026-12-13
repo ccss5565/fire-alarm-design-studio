@@ -165,6 +165,7 @@ export function Sheet({
   const device = (d: Device) => (
     <g data-testid="device" data-id={d.id} key={d.id} transform={`translate(${d.at.x} ${d.at.y})`}>
       <rect x={-16} y={-16} width={32} height={32} fill="transparent" />
+      {d.affected && <circle r="20" fill="none" stroke="#d62432" strokeWidth="3" strokeDasharray="4 3" />}
       {selected === d.id && (
         <rect
           x="-23"
@@ -253,6 +254,28 @@ export function Sheet({
             </text>
           </g>
         ))}
+        {floor.changes
+          ?.filter((change) => change.status === 'pending' && change.box)
+          .map((change) => {
+            const box = change.box!
+            return (
+              <g data-testid="revision-cloud" pointerEvents="none" key={change.id}>
+                <rect
+                  x={Math.min(box.a.x, box.b.x)}
+                  y={Math.min(box.a.y, box.b.y)}
+                  width={Math.abs(box.a.x - box.b.x)}
+                  height={Math.abs(box.a.y - box.b.y)}
+                  stroke="#d62432"
+                  strokeWidth="3"
+                  strokeDasharray="8 4"
+                  fill="#d6243210"
+                />
+                <text x={box.a.x + 4} y={Math.max(14, box.a.y - 5)} fontSize="12" fill="#b91c1c">
+                  {change.label}
+                </text>
+              </g>
+            )
+          })}
         {floor.candidates
           ?.filter((candidate) => candidate.at && candidate.status !== 'dismissed')
           .map((candidate) => (

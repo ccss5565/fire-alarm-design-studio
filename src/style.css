@@ -1047,3 +1047,62 @@ dialog:has(.candidates) {
   gap: 8px;
   margin-top: 9px;
 }
+
+
+dialog:has(.compare) {
+  width: min(720px, 94%);
+}
+.compare {
+  max-height: 76vh;
+  overflow: auto;
+}
+.compare > label,
+.alignment label {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.compare select,
+.compare input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #ccd5df;
+  border-radius: 6px;
+  background: white;
+}
+.alignment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.comparisonResult,
+.revisionReview,
+.revisionLog {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 14px;
+}
+.comparisonResult h3,
+.revisionReview h3,
+.revisionLog h3 {
+  margin-bottom: 10px;
+}
+.revisionChange {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 8px 0;
+}
+.revisionChange strong,
+.revisionChange small {
+  display: block;
+}
+.revisionChange .row {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+.revisionLog p {
+  margin-top: 9px;
+  font-size: 12px;
+}
