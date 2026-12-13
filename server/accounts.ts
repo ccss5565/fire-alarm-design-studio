@@ -110,11 +110,19 @@ export function accounts(db: DatabaseSync, path: string, clock: () => number, in
   const failures = new Map<string, { until: number; count: number }>()
   let pending = 0
   const cookieName = (req: IncomingMessage) => 'studio_' + req.socket.localPort
-  const cookie = (req: IncomingMessage) =>
+  const probeName = (req: IncomingMessage) => 'studio_probe_' + req.socket.localPort
+  const cookieValue = (req: IncomingMessage, name: string) =>
     req.headers.cookie
       ?.split(/; */)
-      .find((s) => s.startsWith(cookieName(req) + '='))
-      ?.slice(cookieName(req).length + 1) || ''
+      .find((s) => s.startsWith(name + '='))
+      ?.slice(name.length + 1) || ''
+  const cookie = (req: IncomingMessage) => cookieValue(req, cookieName(req))
+  const probed = (req: IncomingMessage) => cookieValue(req, probeName(req)) === '1'
+  const setProbe = (res: ServerResponse) =>
+    res.setHeader(
+      'Set-Cookie',
+      probeName(res.req) + '=1; Path=/api/v1/; HttpOnly; Secure; SameSite=Strict',
+    )
   function current(req: IncomingMessage, touch = false) {
     const token = cookie(req)
     const s = sessions.get(token)
@@ -156,8 +164,10 @@ export function accounts(db: DatabaseSync, path: string, clock: () => number, in
     send: (status: number, body?: unknown) => void,
   ) {
     const user = current(req)
-    if (route === 'session' && req.method === 'GET')
-      return send(200, { setup: empty(), user: user ?? null })
+    if (route === 'session' && req.method === 'GET') {
+      setProbe(res)
+      return send(200, { setup: empty(), user: user ?? null, cookies: probed(req) })
+    }
     if (['accounts', 'access', 'activity', 'revoke'].includes(route)) {
       if (!user) return send(401)
       if (user.role !== 'Admin') return send(403)
@@ -205,6 +215,7 @@ export function accounts(db: DatabaseSync, path: string, clock: () => number, in
       setCookie(res, '')
       return send(200)
     }
+    if (['setup', 'login', 'factor'].includes(route) && !probed(req)) return send(412)
     if (route === 'setup' && !empty()) return send(409)
     let bytes = 0
     const chunks: Buffer[] = []

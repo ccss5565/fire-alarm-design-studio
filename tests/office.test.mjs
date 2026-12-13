@@ -50,7 +50,14 @@ test('private HTTPS serves the same authenticated project and conflict contract'
   t.after(() => app.close())
   assert.match(app.url, /^https:/)
   const ca = readFileSync(office.certFile)
-  let cookie = ''
+  const jar = new Map()
+  const cookieHeader = () => [...jar.values()].join('; ')
+  function saveCookies(values) {
+    for (const value of values || []) {
+      const pair = value.split(';')[0]
+      jar.set(pair.split('=')[0], pair)
+    }
+  }
   function call(path, body, method = body ? 'POST' : 'GET', extra = {}) {
     return new Promise((ok, fail) => {
       const r = request(
@@ -58,13 +65,18 @@ test('private HTTPS serves the same authenticated project and conflict contract'
         {
           method,
           ca,
-          headers: { cookie, origin: app.url, 'content-type': 'application/json', ...extra },
+          headers: {
+            cookie: cookieHeader(),
+            origin: app.url,
+            'content-type': 'application/json',
+            ...extra,
+          },
         },
         (res) => {
           let data = ''
           res.on('data', (b) => (data += b))
           res.on('end', () => {
-            if (res.headers['set-cookie']) cookie = res.headers['set-cookie'][0].split(';')[0]
+            saveCookies(res.headers['set-cookie'])
             ok({ status: res.statusCode, data: JSON.parse(data) })
           })
         },
@@ -74,6 +86,8 @@ test('private HTTPS serves the same authenticated project and conflict contract'
     })
   }
   assert.equal((await call('projects')).status, 401)
+  await call('session')
+  await call('session')
   const { data } = await call('setup', {
     username: 'Owner',
     password: randomUUID(),

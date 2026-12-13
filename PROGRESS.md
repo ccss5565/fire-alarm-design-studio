@@ -12,7 +12,9 @@ The design documentation checkpoint passed npm run status and full local verific
 
 The owner reviewed and approved the written spec. Its test-first implementation plan is now at docs/superpowers/plans/2026-12-13-first-run-cookies-authenticator.md, with five tasks for the cookie probe, independent authenticator compatibility, resumable UI, local QR enrollment and final Windows/interactive verification. Self-review found and corrected a fixture import, nondeterministic wrong-code value and local bundle-versus-installer wording; QR license packaging is included.
 
-Next - Execute the approved plan inline unless the owner explicitly authorizes subagents. Implement and test NEXT-07 and NEXT-10 as separately tracked tasks in the 0.3.1 batch. Preserve draft PRs 1 and 2 and all M2 approval limits.
+Inline Task 1 is implemented after a verified red/green cycle. Session now returns a cookie-probe result and issues a non-secret port-specific probe; setup, login and factor return 412 before identity mutation without it. Existing authentication sessions remain valid without the probe. TypeScript and seven focused tests pass. The first green run exposed an incorrect new write assertion that required an editor lease; it was corrected to a protected read to isolate cookie behavior.
+
+Next - Execute inline Task 2 for canonical secrets, enrollment URIs and independent authenticator verification. Then complete browser continuation and local QR tasks. Implement NEXT-07 and NEXT-10 separately. Preserve draft PRs 1 and 2 and all M2 approval limits.
 
 ## M2 plan evidence, geometry and revisions
 

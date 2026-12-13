@@ -8,7 +8,9 @@ Observed evidence: blocked cookies led to sign-in without a recovery kit; both G
 
 The owner approved the written spec. The completed implementation plan is docs/superpowers/plans/2026-12-13-first-run-cookies-authenticator.md. It uses five test-first tasks and independent TOTP fixtures, with local QR rendering and explicit Google/Microsoft acceptance gates.
 
-Next - Use the executing-plans workflow inline unless the owner explicitly authorizes subagents. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
+Inline Task 1 passed its red/green cycle: server cookie probe and 412 identity-mutation guard are implemented, fixtures retain both cookies, and TypeScript plus seven focused tests pass. No browser UI or authenticator-format change is included yet.
+
+Next - Use the executing-plans workflow inline for Task 2 canonical secrets and independent authenticator tests, then Tasks 3–5. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
 
 ## NEXT-07 setup-code clipboard issue
 

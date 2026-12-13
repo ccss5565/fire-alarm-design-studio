@@ -12,12 +12,57 @@ test('first admin, local roles, logout, expiry and lockout are enforced on the s
   const app = await start(0, ':memory:', () => now)
   t.after(() => app.close())
   const base = app.url + '/api/v1/'
+  let probe = ''
   const call = (path, cookie = '', data, method = data ? 'POST' : 'GET', extra = {}) =>
     fetch(base + path, {
       method,
-      headers: { origin: app.url, 'content-type': 'application/json', cookie, ...extra },
+      headers: {
+        origin: app.url,
+        'content-type': 'application/json',
+        cookie: [probe, cookie].filter(Boolean).join('; '),
+        ...extra,
+      },
       body: data && JSON.stringify(data),
     })
+  const firstSession = await call('session')
+  assert.equal((await firstSession.json()).cookies, false)
+  const probeHeader = firstSession.headers.get('set-cookie')
+  assert.match(probeHeader, /^studio_probe_\d+=1;/)
+  for (const attr of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/api/v1/'])
+    assert.ok(probeHeader.includes(attr))
+  probe = probeHeader.split(';')[0]
+  assert.equal((await (await call('session')).json()).cookies, true)
+  assert.equal(
+    (
+      await call(
+        'setup',
+        '',
+        { username: 'Owner', password: uid(), code: app.setupCode },
+        'POST',
+        { cookie: '' },
+      )
+    ).status,
+    412,
+  )
+  assert.equal(
+    (
+      await call('login', '', { username: 'Owner', password: uid() }, 'POST', { cookie: '' })
+    ).status,
+    412,
+  )
+  assert.equal(
+    (
+      await call(
+        'factor',
+        '',
+        { ticket: uid() + uid(), factor: '123456' },
+        'POST',
+        { cookie: '' },
+      )
+    ).status,
+    412,
+  )
+  assert.equal((await (await call('session', '', undefined, 'GET', { cookie: '' })).json()).setup, true)
   const account = { username: 'Owner', password: uid() }
   const viewer = { username: 'Observer', password: uid() }
   const credentials = { ...account, code: app.setupCode }
@@ -44,6 +89,7 @@ test('first admin, local roles, logout, expiry and lockout are enforced on the s
   const p = makeProject('Private draft')
   const path = 'projects/' + p.id
   assert.equal((await call(path, admin, { revision: 0, project: p }, 'PUT')).status, 200)
+  assert.equal((await call(path, admin, undefined, 'GET', { cookie: admin })).status, 200)
   const add = { ...viewer, role: 'User', create: false, edit: false }
   assert.equal((await call('accounts', admin, add)).status, 201)
   assert.equal((await call('accounts', admin, { ...add, username: 'observer' })).status, 409)
