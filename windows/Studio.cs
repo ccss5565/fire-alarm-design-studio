@@ -10,7 +10,11 @@ internal sealed class Studio : Form {
   const string Address = "http://127.0.0.1:4317";
   readonly Process service = new Process();
   readonly Button open = new Button();
+  readonly Button stop = new Button();
   readonly Label status = new Label();
+  readonly Panel setup = new Panel();
+  readonly TextBox setupCode = new TextBox();
+  readonly Button copySetup = new Button();
   bool stopping;
   bool started;
   Studio(){
@@ -32,9 +36,23 @@ internal sealed class Studio : Form {
     open.ForeColor=Color.White;
     open.FlatStyle=FlatStyle.Flat;
     open.Click+=(s,e)=>Browse();
-    var stop = new Button { Left=290,Top=133,Width=148,Height=40,Text="Stop and close" };
+    stop.SetBounds(290,133,148,40);
+    stop.Text="Stop and close";
     stop.Click+=(s,e)=>Close();
-    Controls.AddRange(new Control[]{title,status,open,stop});
+    setup.SetBounds(24,125,420,85);
+    setup.Visible=false;
+    var setupLabel = new Label { Left=0,Top=0,Width=410,Height=22,Text="First administrator setup code" };
+    setupCode.SetBounds(0,25,270,28);
+    setupCode.Name="setupCode";
+    setupCode.ReadOnly=true;
+    setupCode.ShortcutsEnabled=true;
+    setupCode.AccessibleName="One-time setup code";
+    copySetup.SetBounds(290,25,130,35);
+    copySetup.Name="copySetupCode";
+    copySetup.Text="Copy setup code";
+    copySetup.Click+=(s,e)=>CopySetupCode();
+    setup.Controls.AddRange(new Control[]{setupLabel,setupCode,copySetup});
+    Controls.AddRange(new Control[]{title,status,setup,open,stop});
     Shown+=(s,e)=>StartService();
     FormClosing+=(s,e)=>{
       if(!started || service.HasExited)return;
@@ -45,6 +63,32 @@ internal sealed class Studio : Form {
       service.StandardInput.Close();
       if(!service.WaitForExit(5000)){e.Cancel=true;status.Text="Waiting for local storage to finish. Please try closing again.";}
     };
+  }
+  void ShowSetupCode(string code) {
+    setupCode.Text=code;
+    setup.Visible=true;
+    status.Text="First administrator setup required.\r\nCopy the code below, then paste it into Studio.";
+    open.Top=220;
+    stop.Top=220;
+    ClientSize=new Size(470,290);
+  }
+  void HideSetupCode() {
+    setupCode.Clear();
+    setup.Visible=false;
+    open.Top=133;
+    stop.Top=133;
+    ClientSize=new Size(470,200);
+  }
+  void CopySetupCode() {
+    try {
+      if(setupCode.Text.Length==0) return;
+      Clipboard.SetText(setupCode.Text);
+      status.Text="Setup code copied. Paste it into the Setup code field in Studio.";
+    } catch {
+      status.Text="Copy failed. Select the setup code and press Ctrl+C.";
+      setupCode.Focus();
+      setupCode.SelectAll();
+    }
   }
   void Browse(){
     try { Process.Start(new ProcessStartInfo(Address){UseShellExecute=true}); }
@@ -66,6 +110,7 @@ internal sealed class Studio : Form {
       service.EnableRaisingEvents=true;
       service.SynchronizingObject=this;
       service.Exited+=(s,e)=>{
+        HideSetupCode();
         if(stopping)return;
         open.Enabled=false;
         status.Text="The service stopped. Close any other running Studio instance and check local storage before retrying.";
@@ -73,10 +118,9 @@ internal sealed class Studio : Form {
       service.OutputDataReceived+=(s,e)=>{
         if(e.Data==null || !e.Data.EndsWith(Address) || stopping || IsDisposed)return;
         BeginInvoke(new Action(()=>{
+          HideSetupCode();
           status.Text="Development build · Synthetic data only\r\nKeep this window open while working in your browser.";
-          if(e.Data.StartsWith("Administrator setup required ")){
-            status.Text="First administrator setup code: "+code+"\r\nEnter this code in Studio. Keep this window open.";
-          }
+          if(e.Data.StartsWith("Administrator setup required ")) ShowSetupCode(code);
           open.Enabled=true;
           Browse();
         }));
