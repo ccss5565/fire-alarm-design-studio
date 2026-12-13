@@ -16,13 +16,13 @@ The original 183a863 installer uses stale revision rejection only. The subsequen
 
 ### NEXT-07 · One-time setup code cannot be copied
 
-**Status — Implemented; awaiting interactive verification.**
+**Status — Verified; owner interactive acceptance passed December 13, 2026.**
 
 **Observed** — The Windows launcher presents the first-administrator setup code in a non-selectable label. The user must manually transcribe the one-time code into the browser. No copy control is provided. Browser paste behavior has not yet been independently tested.
 
 **Expected behavior** — Present the code in a selectable, read-only field with an accessible **Copy setup code** action and clear confirmation after copying. Support mouse selection, Ctrl+C and Ctrl+V, and keyboard-only use. Allow the user to paste the complete code into the **Setup code** field without altering its characters. Keep the existing one-time setup and incorrect-code rejection behavior. Do not log the code, expose it after administrator enrollment, or store it in browser autofill data.
 
-**Acceptance checks** — Verify selection, button and keyboard copying, paste into a fresh first-run setup, and successful enrollment with the pasted code on Windows. Test an incorrect pasted code and confirm setup still rejects it. Check clipboard confirmation without displaying the code elsewhere. Preserve the running local service and existing profiles. The synthetic STA harness, all 48 Node tests and 21 Chromium scenarios pass. Fresh hosted push run 49171008207 and PR run 49171012804 each passed all 48 Node tests, 21 Edge scenarios and 16 retention combinations plus packaging and installer verification. Interactive Windows mouse/keyboard copying, browser paste, successful and incorrect codes, confirmation and post-enrollment clearing remain pending.
+**Acceptance checks** — Verify selection, button and keyboard copying, paste into a fresh first-run setup, and successful enrollment with the pasted code on Windows. Test an incorrect pasted code and confirm setup still rejects it. Check clipboard confirmation without displaying the code elsewhere. Preserve the running local service and existing profiles. The synthetic STA harness, all 48 Node tests and 21 Chromium scenarios pass. Fresh hosted push run 49171008207 and PR run 49171012804 each passed all 48 Node tests, 21 Edge scenarios and 16 retention combinations plus packaging and installer verification. On December 13, 2026 the owner confirmed the complete interactive Windows clipboard checklist was good. No codes, clipboard captures, credentials, screenshots or account databases were retained.
 
 ### NEXT-08 · Blocked cookies can interrupt first-run setup after account creation
 

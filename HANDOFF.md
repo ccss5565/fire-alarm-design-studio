@@ -22,7 +22,7 @@ Private checkpoint b4aa303217227fc6b3221e840c13a0af7bd6a9cc matched the remote b
 
 Owner interactive acceptance on December 13, 2026 passed interrupted-workspace resume, Google Authenticator QR enrollment and later sign-in, Microsoft Authenticator QR enrollment and later sign-in, manual enrollment, blocked-cookie setup/retry, and recovery-kit delivery. NEXT-08 and NEXT-09 are Verified. Only pass/fail results were recorded; no secrets or recovery material were retained.
 
-Next - Complete NEXT-07 hosted and interactive Windows clipboard acceptance, then implement NEXT-10 accurate launcher shutdown state for delayed exit, canceled close and normal restart. Keep the fixes separately traceable in 0.3.1. Preserve all existing installations and draft PRs 1, 2 and 4 unmerged. No merge or release.
+Next - NEXT-07, NEXT-08 and NEXT-09 are Verified. Implement NEXT-10 accurate launcher shutdown state for delayed exit, canceled close and normal restart. Keep the fix separately traceable in 0.3.1. Preserve all existing installations and draft PRs 1, 2 and 4 unmerged. No merge or release.
 
 ## NEXT-07 setup-code clipboard issue
 
@@ -34,7 +34,9 @@ Private checkpoint 501496f16a801cbdfc3e6a74f2707d974fa3c7ed matched the remote b
 
 Fresh push run 49171008207 and PR run 49171012804 on 13b63dd each passed all 48 Node tests, 21 Edge scenarios and 16 retention combinations with zero failures or skips, plus packaged and disposable installer verification. The two scenarios that failed in the preceding PR run passed. Automated hosted acceptance is complete.
 
-Next - Obtain interactive Windows acceptance for mouse selection/Ctrl+C, button copying with keyboard-only navigation, Ctrl+V into Setup code, successful enrollment, incorrect-code rejection, non-secret confirmation and post-enrollment clearing using the verified 501496f installer. Record pass/fail text only and no actual codes or clipboard captures. Then implement NEXT-10 accurate launcher shutdown state separately. Preserve all existing installations and draft PRs 1, 2 and 4 unmerged. No merge or release.
+Owner acceptance on December 13, 2026 confirmed the complete NEXT-07 Windows clipboard checklist was good. NEXT-07 is Verified. Only the overall result was recorded; no codes, clipboard captures, credentials, screenshots or account databases were retained.
+
+Next - Diagnose and design NEXT-10 accurate launcher shutdown state for delayed exit, canceled close and normal restart, then use focused regression coverage, full verification and interactive Windows acceptance. Preserve all existing installations and draft PRs 1, 2 and 4 unmerged. No merge or release.
 
 See the M2 evidence below for the verified parent. The independent M2 review, professional engineering approval and separate office workstation test remain open.
 
