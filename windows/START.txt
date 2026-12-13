@@ -1,0 +1,18 @@
+Fire Alarm Design Studio 0.2.0
+Unsigned pre-production Windows x64 development build
+For synthetic data only. No engineering approval or submission use.
+
+Open Studio.exe. Your default browser opens the local workspace.
+Keep the service window open while editing. Wait for Saved, then use Stop and close.
+If a second copy is open, stop it before restarting. Use modern Edge or Chrome.
+
+Each Windows profile has its own data folder in %LOCALAPPDATA%\Fire Alarm Design Studio\Data.
+Export .fads backups before experimenting. Reopen a backup to create a separate copy.
+First start: enter the code shown in the Studio service window to create the local administrator.
+Use a unique test password of 15 to 128 characters. Enroll a time-based authenticator and save your recovery kit offline.
+Use My account to add users, share specific projects and revoke access.
+No encryption at rest, verified rules or automatic updates. No shared or production data.
+Choose Just me for a per-user installation or All users for Program Files.
+If elevation is unavailable, relaunch setup and choose Just me.
+Interactive removal asks what to keep. Silent removal preserves profile data.
+The original development database is retained separately on upgrade.

@@ -1,0 +1,132 @@
+.signin {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 22px 14px;
+  background: radial-gradient(ellipse at top, #fff, #eaf0f6);
+}
+.signin section {
+  width: min(400px, 100%);
+  padding: clamp(20px, 5vw, 34px);
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 45px #1528470d;
+}
+.accountBrand,
+.accountRow,
+.signin footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.accountBrand {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  margin-bottom: 30px;
+}
+.signin h1 {
+  font-size: 25px;
+  margin-bottom: 12px;
+}
+.signin form {
+  display: grid;
+  gap: 15px;
+}
+.signin input {
+  margin-top: 6px;
+  min-height: 42px;
+}
+.signin .primary {
+  min-height: 42px;
+}
+.signin footer {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  margin-top: 24px;
+  font-size: 12px;
+}
+.accountList {
+  max-height: 32dvh;
+  overflow: auto;
+}
+.accountRow {
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.accountRow strong {
+  overflow-wrap: anywhere;
+}
+.accountRow small {
+  flex: none;
+}
+@media (max-width: 500px) {
+  .top .crumb {
+    max-width: 22vw;
+  }
+  .top button[aria-label='My account'] {
+    padding: 4px;
+  }
+}
+
+.kit,
+.event {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 13px;
+  padding: 12px;
+  background: #f0f4f9;
+  border-radius: 8px;
+  margin: 8px 0;
+  user-select: text;
+}
+.signin section {
+  min-width: 0;
+  max-height: 92dvh;
+  overflow: auto;
+}
+.signin details,
+.signin .wide {
+  margin: 12px 0;
+}
+.signin summary,
+.event summary {
+  cursor: pointer;
+}
+.signin p {
+  line-height: 1.45;
+}
+
+.revision {
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+  overflow-wrap: anywhere;
+}
+.revision div {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.revision small {
+  color: #566479;
+}
+.backupWarning {
+  color: #fff;
+  background: #b32b2b;
+  padding: 1px 7px;
+  border-radius: 12px;
+}
+code.kit {
+  display: block;
+}
+@media (max-width: 480px) {
+  .toolbar {
+    overflow-x: auto;
+  }
+  .toolbar button {
+    flex-shrink: 0;
+  }
+}

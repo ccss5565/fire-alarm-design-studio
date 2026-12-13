@@ -1,2 +1,53 @@
-# fire-alarm-design-studio
-Fire Alarm Design Studio 
+# Fire Alarm Design Studio
+
+Private pre-production development · v0.2.0
+
+[Development dashboard](STATUS.md) · [Scope](MASTER_PROMPT.md) · [Test evidence](TESTING.md) · [Handoff](HANDOFF.md)
+
+Install Node 24.19.0 and run `npm ci --ignore-scripts` and `npm run verify`. Use `git config --local core.hooksPath .githooks` to guard against accidental pushes to main. Open a pull request for review. On GitHub Free, check Windows verification and independent review manually before merging. See [ADR 005](DECISIONS.md).
+
+Use synthetic data only. The software has no verified engineering or approval capability.
+
+[0.2.0 development verification](evidence/m1-review.md) - [Tested Windows baseline](evidence/0.1.0.md) · [Remaining blockers](KNOWN_ISSUES.md)
+
+![Synthetic project open in the local editor](evidence/editor.png)
+
+## Run locally
+
+Use Microsoft Edge on Windows. Run `npm run build` and `npm start`, then open [the local studio](http://127.0.0.1:4317/). Stop with Ctrl+C. The service binds only to this computer. After a build the runtime needs no external network. A cached browser alone cannot read or save projects.
+
+### Local sign-in (development branch after c6c2944)
+
+On the first start of this build, create the administrator with the setup code on the Studio launcher or the interactive npm start terminal. Use a unique test password of 15–128 characters. The old repair installer has no account screen. Existing local projects remain available to the first administrator. Enter the setup key in a time-based authenticator app and verify a code. Store the recovery kit offline. Recover account requires the recovery key plus the current password or a fresh authenticator code, then enrollment again. Use a disposable profile and synthetic drafts only.
+
+Open My account to add people. Managers default to create and edit. Users default to view. Use Manage to change roles, disable an account or select shared projects. All changes invalidate that account's sessions. The administrator can read all projects. Others can view and export only their own or shared projects. Security activity lists sessions and recent changes. Sign in again after 15 minutes to make administrative changes. Save and close projects in all tabs before signing out. Sessions expire after 30 minutes without project activity or after eight hours. Do not rely on retaining unsaved edits at sign-out or expiry.
+
+Open Meridian Commons or Oakwood Clinic to edit a synthetic copy. Place a symbol, switch to Select to drag it and click it to edit or lock. Use Calibrate to confirm a scale or measure between two points in inches. Trace rooms and routes, then Finish. Advanced displays labels and both route types. The review list always retains unresolved engineering findings.
+
+Export the visible floor as SVG or a whole-project .fads backup. Open backup restores into a new project. These files are unencrypted. Never enter confidential information. Local data stays in .data unless STUDIO_DATA is set.
+
+## Calculations
+
+Select **Calculations** in the drawing toolbar in either mode. Enter base loads, durations and ratings under **Battery & supply**. Under **Devices**, enter each symbol's separate currents and assign its routes. Use **Circuits** for lengths, wire properties and limits. **Issues** links to missing inputs and overloads. **Apply changes** saves the inputs with your project. Advanced mode shows the arithmetic. See [engineering limits](ENGINEERING.md).
+
+## Import plans
+
+Select Import plan on the Floors panel. PNG and JPEG images, PDFs up to 25 pages, and simple ASCII DXF files are accepted up to 8 MiB each. Keep projects below 23 MiB including encoded files. Import fills an empty floor or appends new floors. PDF pages become separate floors. Original bytes remain in the project. The canvas and SVG use raster previews up to 2600 pixels on the long edge. DXF previews show straight LINE and supported polyline geometry only. No blocks, annotations, curved paths or coordinate registration. Verify dimensions independently. Use only trusted synthetic test files.
+
+Review the suggested scale on each page, including any resizing. Scans use local English text recognition. Skip if unsure. For a two-point reference, enter decimal or fractional inches. Verify the actual door opening before using the editable 38.28-inch suggestion. Use **Mark a separate detail** for areas with independent scales. Routes crossing a boundary need separate review.
+
+## Windows development build
+
+Run `npm run package:windows` on Windows x64 with Node 24.19.0 and .NET Framework 4.x. The script compiles the desktop launcher, bundles the service, runtime, notices and client, and tests package startup and persistence. The output path is printed and saved to artifacts/package-path.txt. Run Studio.exe from the complete folder. Keep its window open while working in the browser. The profile store is separate from the source checkout. Use Export and Open backup to transfer drafts.
+
+GitHub Actions builds an unsigned installer with Just me and All users options in a disposable Windows job. It is for internal evaluation only. See RELEASE.md for remaining gates.
+
+## Restore a project
+
+Use Revision history in the drawing toolbar to inspect the last 100 saved versions. Download copy saves a separate .fads file. Restore creates a new edit without deleting the previous revisions. Wait for Saved before leaving.
+
+An administrator can open My account > Project backups, choose a schedule and run Back up now. The default is every 24 hours while the service runs, retaining seven verified archives. A red mark on My account indicates a problem. Open Location and recovery and keep an offline copy of the recovery key file separately. Read DATABASE.md for recovery instructions. Protect the key and original data folder with restricted OS access and disk encryption.
+
+## Deployment and interrupted edits
+
+Use [the office deployment guide](OFFICE.md) for the optional private HTTPS mode. The Windows launcher always uses its own local workspace. If an edit reaches the service before autosave finishes, reopening with the same account offers Recover edit, Download edit or Discard edit. A newer saved revision prevents applying the interrupted edit directly. Work that never reached the service may be lost. Wait for Saved.

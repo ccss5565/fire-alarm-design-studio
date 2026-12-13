@@ -1,0 +1,316 @@
+{
+  "checkpoint": "1e41fd21e3d3c823bf731928302263f5ecf50acb",
+  "tests": "Milestone promotion on 1e41fd21e3d3c823bf731928302263f5ecf50acb, December 13, 2026. FAS-098, 311 and 325. Merge each completed milestone into main and retain all previous version branches. M1 candidate is PR 3. M2 remains separate on dev/0.3.0-incomplete. Local 0.2.0 checks passed 34 Node and 14 Chromium tests. See [version history](evidence/version-branches.md).",
+  "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
+  "progress": {
+    "10": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "11": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "18": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
+    "21": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "22": [
+      "Awaiting verification",
+      "Server identity, editor leases and audit with linked before and after revisions",
+      "tests/accounts.test.mjs, tests/interrupt.test.mjs and evidence/m1-review.md"
+    ],
+    "23": [
+      "In progress",
+      "Project archives, retention, restore and history",
+      "tests/archives.test.mjs and history.spec.ts. External destinations unverified."
+    ],
+    "26": [
+      "Verified",
+      "src/main.tsx",
+      "tests/workspace.spec.ts and evidence/0.1.0.md"
+    ],
+    "27": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "28": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "29": [
+      "In progress",
+      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
+    ],
+    "30": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "31": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "34": [
+      "In progress",
+      "src/Calibration.tsx, src/importPlan.ts and shared/scales.ts",
+      "tests/scales.test.mjs and tests/import.spec.ts"
+    ],
+    "35": [
+      "In progress",
+      "src/Calibration.tsx, src/importPlan.ts and shared/scales.ts",
+      "tests/scales.test.mjs and tests/import.spec.ts"
+    ],
+    "36": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "42": [
+      "In progress",
+      "shared/design.ts and server",
+      "tests/projects.test.mjs"
+    ],
+    "57": [
+      "In progress",
+      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
+    ],
+    "70": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "96": [
+      "Verified",
+      "Private repository and branch",
+      "evidence/0.1.0.md"
+    ],
+    "97": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "98": [
+      "In progress",
+      "Private GitHub Free, separate development branch per version and manual PR review",
+      "ADRs 005 and 006, evidence/version-branches.md and PR 3"
+    ],
+    "99": [
+      "In progress",
+      "AGENTS.md, RELEASE.md, CHANGELOG.md, .github/workflows",
+      "tests/repository.test.mjs"
+    ],
+    "102": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "113": [
+      "Verified",
+      "M1 development foundation with owner-approved manual review procedure",
+      "ADR 005, evidence/m1-review.md and evidence/recovery.md. Office release acceptance remains open."
+    ],
+    "114": [
+      "In progress",
+      "src/Calibration.tsx, src/importPlan.ts and shared/scales.ts",
+      "tests/scales.test.mjs and tests/import.spec.ts"
+    ],
+    "192": [
+      "In progress",
+      "Root records",
+      "See HANDOFF.md"
+    ],
+    "193": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "196": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "198": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "203": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "204": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "207": [
+      "Verified",
+      "src/sample.ts",
+      "tests/workspace.spec.ts"
+    ],
+    "209": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "223": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "224": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
+    "225": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
+    "226": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
+    "227": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "228": [
+      "In progress",
+      "src/Editor.tsx, main.tsx, Sheet.tsx",
+      "tests/workspace.spec.ts"
+    ],
+    "230": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
+    "238": [
+      "In progress",
+      "windows, server/profile.ts and scripts/package.mjs",
+      "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
+    ],
+    "242": [
+      "In progress",
+      "windows, server/profile.ts and scripts/package.mjs",
+      "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
+    ],
+    "253": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
+    "254": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
+    "255": [
+      "In progress",
+      "server/archives.ts and DATABASE.md",
+      "tests/archives.test.mjs"
+    ],
+    "257": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "258": [
+      "In progress",
+      "server/accounts.ts, factors.ts, api.ts and src/Accounts.tsx",
+      "tests/accounts.test.mjs, accounts.spec.ts and evidence/m1.md"
+    ],
+    "263": [
+      "In progress",
+      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
+    ],
+    "310": [
+      "Verified",
+      "package.json and MASTER_PROMPT.md",
+      "evidence/0.1.0.md"
+    ],
+    "311": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "313": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "319": [
+      "In progress",
+      "Continuity records",
+      "See AGENTS.md"
+    ],
+    "322": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "325": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "328": [
+      "In progress",
+      "See TASKS.md and docs",
+      "evidence/0.1.0.md"
+    ],
+    "334": [
+      "In progress",
+      "scripts/status.mjs and scripts/results.mjs",
+      "tests/repository.test.mjs and evidence/recovery.md"
+    ],
+    "337": [
+      "In progress",
+      "Hosted clone and offline reconciliation, fresh maintainer review",
+      "evidence/recovery.md. Direct workstation clone still unavailable."
+    ]
+  },
+  "runs": [
+    {
+      "commit": "27b596d9361092f61c82e98b4ef5c6b8e34fedf7",
+      "completed": "2026-12-13T15:55:04Z",
+      "job": 49130349650,
+      "suites": "PR (33 Node, 14 Edge, 16 retention)",
+      "total": 63,
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "27b596d9361092f61c82e98b4ef5c6b8e34fedf7",
+      "completed": "2026-12-13T15:55:37Z",
+      "job": 49130343951,
+      "suites": "Push (33 Node, 14 Edge, 16 retention)",
+      "total": 63,
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    }
+  ]
+}

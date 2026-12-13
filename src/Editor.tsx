@@ -1,0 +1,858 @@
+import { History } from './History.tsx'
+import { History as ClockHistory } from 'lucide-react'
+import { Calculations } from './Calculations.tsx'
+import { calculate } from '../shared/electrical.ts'
+import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
+import { importPlan, usePlan } from './importPlan.ts'
+import { useRef, useState, useEffect, type ReactNode } from 'react'
+import {
+  Calculator,
+  FileUp,
+  MousePointer2,
+  Hand,
+  Undo2,
+  Redo2,
+  Ruler,
+  Download,
+  TriangleAlert,
+  Layers as LayerIcon,
+  Plus,
+  PanelLeft,
+  Check,
+  CloudCheck,
+  X,
+  Trash2,
+  LockKeyhole,
+  LockKeyholeOpen,
+  RotateCw,
+  Waypoints,
+  BoxSelect,
+  ChevronRight,
+  FileDown,
+  FileJson,
+  ScanLine,
+  SquareStack,
+  Info,
+  Map as MapIcon,
+} from 'lucide-react'
+import {
+  type Floor,
+  type Snapshot,
+  type Point,
+  type Device,
+  type Route,
+  findings,
+  lengthFeet,
+  symbols,
+  newFloor,
+  uid,
+  distance,
+} from '../shared/design.ts'
+import { useProject } from './useProject.ts'
+import { SymbolMark } from './Plan.tsx'
+import { Sheet, type Layers, type Tool } from './Sheet.tsx'
+import { Modal, download } from './ui.tsx'
+
+type Props = {
+  snapshot: Snapshot
+  advanced: boolean
+  dirty: (value: boolean) => void
+  door: string
+  setDoor: (value: string) => void
+}
+const initialLayers = { plan: true, devices: true, routes: true }
+const isRoute = (item: Device | Route): item is Route => 'points' in item
+export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
+  const store = useProject(snapshot, dirty)
+  const { project: p, edit, rev, readOnly, access } = store
+  const [floorId, go] = useState(p.floors[0].id)
+  const f = p.floors.find((item) => item.id === floorId) || p.floors[0]
+  const [tool, setTool] = useState<Tool>('Select')
+  const [selected, pick] = useState('')
+  const [points, mark] = useState<Point[]>([])
+  const [modal, show] = useState('')
+  const [drawer, toggle] = useState(innerWidth > 780)
+  useEffect(() => {
+    const q = matchMedia('(max-width:780px)')
+    const reset = () => toggle(!q.matches)
+    q.addEventListener('change', reset)
+    return () => q.removeEventListener('change', reset)
+  }, [])
+  const [layers, setLayers] = useState<Layers>(initialLayers)
+  const [value, input] = useState('')
+  const [zone, focusZone] = useState(-1)
+  const [reference, setRef] = useState<Reference>('dimension')
+  const prompted = useRef(new Set<string>())
+  function pickScale(i = -1) {
+    choose()
+    focusZone(i)
+    show('pickScale')
+  }
+  function applyScale(scale: Floor['scale']) {
+    if (zone < 0) change({ ...f, scale })
+    else change({ ...f, details: f.details?.map((d, i) => (i === zone ? { ...d, scale } : d)) })
+    choose()
+  }
+  useEffect(() => {
+    if (
+      !readOnly &&
+      f.source &&
+      !f.scale &&
+      p.sources.find((s) => s.id === f.source)?.type === 'pdf' &&
+      !prompted.current.has(f.id)
+    ) {
+      prompted.current.add(f.id)
+      pickScale()
+    }
+  }, [f.id, readOnly])
+  useEffect(() => {
+    if (readOnly && access !== 'checking') {
+      setTool('Select')
+      mark([])
+      pick('')
+      show((open) => (['scale', 'pickScale', 'floor'].includes(open) ? '' : open))
+    }
+  }, [readOnly, access])
+  const item: Device | Route | undefined = [...f.devices, ...f.routes].find((i) => i.id === selected)
+  const electrical = calculate(p)
+  const issues = [
+    ...findings(p),
+    {
+      code: 'calculations',
+      title: 'Electrical estimates',
+      status: electrical.state,
+      detail:
+        electrical.issues.length +
+        ' worksheet issues · ' +
+        electrical.issues.filter((i) => i.exceeded).length +
+        ' limits exceeded. Open Calculations for details.',
+    },
+  ]
+  const source = p.sources.find((s) => s.id === f.source)
+  const plan = usePlan(source, f.page)
+  const file = useRef<HTMLInputElement>(null)
+  const [importing, wait] = useState(false)
+  const [failure, fail] = useState(false)
+  async function addPlan(file: File) {
+    choose()
+    fail(false)
+    wait(true)
+    try {
+      const { source, floors } = await importPlan(file)
+      const empty = !f.source && f.base === 'blank' && !f.devices.length && !f.routes.length && !f.scale
+      const next = {
+        ...p,
+        sources: [...p.sources, source],
+        floors: empty ? p.floors.flatMap((v) => (v === f ? floors : [v])) : [...p.floors, ...floors],
+      }
+      if (new Blob([JSON.stringify(next)]).size > 23 * 1024 * 1024 || !edit(next))
+        throw Error('Import failed')
+      switchFloor(floors[0].id)
+    } catch {
+      fail(true)
+    } finally {
+      wait(false)
+    }
+  }
+  const onSmall = () => {
+    if (innerWidth <= 780) toggle(false)
+  }
+  const painting = tool === 'SLC' || tool === 'NAC' || tool === 'Room'
+  function choose(t: Tool = 'Select') {
+    setTool(t)
+    mark([])
+    pick('')
+    show('')
+    onSmall()
+    if (t in symbols) setLayers({ ...layers, devices: true })
+    if (t === 'SLC' || t === 'NAC' || t === 'Room') setLayers({ ...layers, routes: true })
+  }
+  function switchFloor(id: string) {
+    go(id)
+    choose()
+    setLayers(initialLayers)
+  }
+  function change(floor: Floor) {
+    edit({ ...p, floors: p.floors.map((v) => (v.id === floor.id ? floor : v)) })
+  }
+  function patch(next: Device | Route) {
+    if (isRoute(next)) change({ ...f, routes: f.routes.map((i) => (i.id === next.id ? next : i)) })
+    else change({ ...f, devices: f.devices.map((i) => (i.id === next.id ? next : i)) })
+  }
+  function remove() {
+    if (readOnly || !item || item.locked) return
+    change({
+      ...f,
+      routes: f.routes.filter((i) => i !== item),
+      devices: f.devices.filter((i) => i !== item),
+    })
+    pick('')
+  }
+  function place(at: Point) {
+    if (readOnly) return
+    if (tool in symbols) {
+      const kind = tool as Device['kind']
+      let n = 1
+      while (f.devices.some((d) => d.label === kind + '-' + String(n).padStart(2, '0'))) n++
+      const device = {
+        id: uid(),
+        kind,
+        at,
+        angle: 0,
+        label: kind + '-' + String(n).padStart(2, '0'),
+        locked: false,
+      }
+      change({ ...f, devices: [...f.devices, device] })
+    } else if (tool === 'Scale' || tool === 'Detail' || painting) {
+      if (points.length && distance(at, points.at(-1)!) < 1) return
+      mark([...points, at])
+      if (tool === 'Detail' && points.length) {
+        const a = points[0],
+          b = at
+        if (Math.abs(a.x - b.x) <= 1 || Math.abs(a.y - b.y) <= 1) {
+          mark([a])
+          return
+        }
+        const details = [...(f.details || []), { a, b, scale: null }]
+        if (details.length > 30) {
+          choose()
+          return
+        }
+        change({ ...f, details })
+        pickScale(details.length - 1)
+      }
+      if (tool === 'Scale' && points.length) {
+        input('')
+        show('scale')
+      }
+    }
+  }
+  const canFinish = points.length >= (tool === 'Room' ? 3 : 2)
+  function finish() {
+    if (!painting || !canFinish) return
+    const route = {
+      id: uid(),
+      points,
+      kind: tool,
+      label: tool + '-' + (f.routes.length + 1),
+      locked: false,
+    }
+    change({ ...f, routes: [...f.routes, route] })
+    choose()
+    pick(route.id)
+  }
+  function undo() {
+    if (points.length) mark(points.slice(0, -1))
+    else {
+      choose()
+      store.undo()
+    }
+  }
+  function redo() {
+    choose()
+    store.redo()
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        document.querySelector('dialog[open]') ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement
+      )
+        return
+      if (e.key === 'Escape') choose()
+      if (readOnly) return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) redo()
+        else undo()
+      }
+      if (e.key === 'Delete') remove()
+      if (e.key === 'Enter') finish()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  function clickTool(t: Tool, name: string, icon: ReactNode, label = false) {
+    return (
+      <button
+        disabled={readOnly && t !== 'Select' && t !== 'Pan'}
+        aria-label={name}
+        key={t}
+        className={tool === t ? 'active' : ''}
+        title={name}
+        onClick={() => choose(tool === t ? 'Select' : t)}
+      >
+        {icon}
+        {label && <span>{name}</span>}
+      </button>
+    )
+  }
+  const length =
+    item && isRoute(item)
+      ? lengthFeet(f, item.kind === 'Room' ? [...item.points, item.points[0]] : item.points)
+      : null
+  function exportSvg() {
+    const svg = document.querySelector<SVGSVGElement>('.sheet')!.cloneNode(true) as SVGSVGElement
+    svg.removeAttribute('style')
+    svg.setAttribute('width', String(f.width))
+    svg.setAttribute('height', String(f.height + 40))
+    svg.setAttribute('viewBox', `0 0 ${f.width} ${f.height + 40}`)
+    const footer = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    footer.setAttribute('x', '12')
+    footer.setAttribute('y', String(f.height + 26))
+    footer.setAttribute('font-size', String(Math.min(14, f.width / 65)))
+    footer.textContent =
+      'UNVERIFIED DRAFT  •  ' +
+      (source?.type === 'dxf' ? 'DXF LINE PREVIEW  •  ' : '') +
+      (store.saving ? 'Unsaved' : 'Revision ' + rev) +
+      '  •  ' +
+      f.name +
+      '  •  ' +
+      p.name
+    svg.appendChild(footer)
+    download(f.name + '.svg', new XMLSerializer().serializeToString(svg), 'image/svg+xml')
+    show('')
+  }
+  const instruction =
+    tool === 'Detail'
+      ? 'Select opposite corners of the detail'
+      : tool === 'Scale' && reference === 'door'
+        ? points.length
+          ? 'Select the other side of the opening'
+          : 'Select one side of the exterior door'
+        : tool === 'Scale'
+          ? points.length
+            ? 'Select the other end of the known distance'
+            : 'Select the start of a known distance'
+          : painting
+            ? tool === 'Room'
+              ? 'Mark room corners'
+              : 'Mark each bend in the route'
+            : tool === 'Pan'
+              ? 'Drag to pan'
+              : 'Click to place a ' + (symbols[tool as Device['kind']] || '').toLowerCase()
+  return (
+    <main className="studio">
+      <nav className="toolbar">
+        <button aria-label="Toggle tools" title="Toggle tools" onClick={() => toggle(!drawer)}>
+          <PanelLeft />
+        </button>
+        <i />
+        {clickTool('Select', 'Select', <MousePointer2 />)}
+        {clickTool('Pan', 'Pan', <Hand />)}
+        <i />
+        <button
+          title="Undo"
+          aria-label="Undo"
+          disabled={readOnly || (!store.canUndo && !points.length)}
+          onClick={undo}
+        >
+          <Undo2 />
+        </button>
+        <button title="Redo" aria-label="Redo" disabled={!store.canRedo} onClick={redo}>
+          <Redo2 />
+        </button>
+        <i />
+        <button
+          disabled={readOnly}
+          aria-label="Calibrate"
+          title="Calibrate"
+          className={tool === 'Scale' ? 'active' : ''}
+          onClick={() => pickScale()}
+        >
+          <Ruler />
+          <span>Calibrate</span>
+        </button>
+        <button title="Layers" aria-label="Layers" onClick={() => show('layers')}>
+          <LayerIcon />
+          <span>Layers</span>
+        </button>
+        <button
+          title="Calculations"
+          aria-label="Calculations"
+          onClick={() => {
+            choose()
+            show('calculations')
+          }}
+        >
+          <Calculator />
+          <span>Calculations</span>
+        </button>
+        <div className="spacer" />
+        {!readOnly && (
+          <small className="save">
+            <CloudCheck />
+            {store.error ? 'Unsaved' : store.saving ? 'Saving…' : 'Saved'}
+          </small>
+        )}
+        <i />
+        <button
+          className="review"
+          aria-label="Review issues"
+          title="Review issues"
+          onClick={() => show('review')}
+        >
+          <TriangleAlert />
+          <span>Review</span>
+          <b>{issues.length}</b>
+        </button>
+        <button title="Revision history" aria-label="Revision history" onClick={() => show('history')}>
+          <ClockHistory />
+        </button>
+        <button
+          className="primary"
+          title="Export"
+          aria-label="Export"
+          onClick={() => {
+            choose()
+            show('export')
+          }}
+        >
+          <Download />
+          <span>Export</span>
+        </button>
+      </nav>
+      {store.pending && access === 'editing' && (
+        <div className="accessNotice" role="status">
+          <span>
+            Interrupted edit from {new Date(store.pending.updated).toLocaleString()}.{' '}
+            {store.pending.revision !== rev &&
+              'A newer revision exists. Download this edit as a separate copy.'}
+          </span>
+          {store.pending.revision === rev && (
+            <button className="box" onClick={() => void store.resolveDraft(true)}>
+              Recover edit
+            </button>
+          )}
+          <button
+            className="box"
+            onClick={() => download('Interrupted.fads', JSON.stringify(store.pending!.project))}
+          >
+            Download edit
+          </button>
+          <button
+            className="box"
+            onClick={() => {
+              if (confirm('Discard the interrupted edit? Saved revisions will remain.'))
+                void store.resolveDraft(false)
+            }}
+          >
+            Discard edit
+          </button>
+        </div>
+      )}
+      {readOnly && access !== 'editing' && (
+        <div className="accessNotice" role="status">
+          <LockKeyhole />
+          <span>
+            {access === 'checking' ? (
+              'Checking editing access…'
+            ) : (
+              <>
+                <strong>Read-only · Rev {rev}</strong>{' '}
+                {access === 'viewer'
+                  ? 'Your account has view access.'
+                  : access === 'occupied'
+                    ? 'Another window is editing this project.'
+                    : access === 'stale'
+                      ? 'A newer revision is available.'
+                      : 'Editing access interrupted.'}
+                {store.saving && ' Unsaved changes are in this window. Export a backup before leaving.'}
+              </>
+            )}
+          </span>
+          {access !== 'checking' &&
+            access !== 'viewer' &&
+            (store.saving && access === 'stale' ? (
+              <button className="box" onClick={() => show('export')}>
+                Export backup
+              </button>
+            ) : (
+              <button className="box" onClick={store.retryEditing}>
+                {store.saving ? 'Retry editing' : 'Reload & try editing'}
+              </button>
+            ))}
+        </div>
+      )}
+      {failure && (
+        <div className="error">
+          Unable to import. Use PNG, JPEG, simple ASCII DXF or PDF up to 25 pages, 8 MiB per file and 23
+          MiB per project.<button onClick={() => fail(false)}>Dismiss</button>
+        </div>
+      )}
+      {importing && (
+        <Modal title="Reading plan…" close={() => {}}>
+          <p>Checking file format and page dimensions.</p>
+        </Modal>
+      )}
+      {!readOnly && store.error && (
+        <div role="alert" className="error">
+          {store.error}
+          <button onClick={store.retry}>Retry save</button>
+        </div>
+      )}
+      <div className="work">
+        {drawer && (
+          <aside className="palette">
+            <section>
+              <header>
+                <h4>Floors</h4>
+                <button
+                  disabled={readOnly}
+                  title="Add floor"
+                  aria-label="Add floor"
+                  onClick={() => {
+                    input('Floor ' + (p.floors.length + 1))
+                    show('floor')
+                  }}
+                >
+                  <Plus />
+                </button>
+              </header>
+              <div className="floors">
+                {p.floors.map((v) => (
+                  <button
+                    key={v.id}
+                    className={v === f ? 'current' : ''}
+                    onClick={() => switchFloor(v.id)}
+                  >
+                    <SquareStack />
+                    {v.name}
+                    {v === f && <ChevronRight />}
+                  </button>
+                ))}
+              </div>
+              <input
+                disabled={readOnly}
+                type="file"
+                ref={file}
+                hidden
+                accept=".png,.jpg,.jpeg,.pdf,.dxf"
+                onChange={(e) => {
+                  const chosen = e.target.files?.[0]
+                  e.target.value = ''
+                  if (chosen) void addPlan(chosen)
+                }}
+              />
+              <button
+                disabled={readOnly}
+                aria-label="Import plan"
+                title="PNG, JPEG, PDF or simple DXF · 8 MiB max · Adds floors to preserve existing work"
+                onClick={() => file.current?.click()}
+              >
+                <FileUp />
+                Import plan
+              </button>
+            </section>
+            <section>
+              <header>
+                <h4>Devices</h4>
+                <small>{f.devices.length}</small>
+              </header>
+              {(Object.keys(symbols) as Device['kind'][]).map((k) =>
+                clickTool(
+                  k,
+                  symbols[k],
+                  <svg viewBox="-21 -21 42 42" className="glyph">
+                    <SymbolMark kind={k} />
+                  </svg>,
+                  true,
+                ),
+              )}
+            </section>
+            <section>
+              <header>
+                <h4>Drawing</h4>
+              </header>
+              {clickTool('SLC', advanced ? 'SLC route' : 'Draw route', <Waypoints />, true)}
+              {advanced && clickTool('NAC', 'NAC route', <Waypoints />, true)}
+              {clickTool('Room', 'Trace room', <BoxSelect />, true)}
+            </section>
+            <div className="spacer" />
+            <section className="legend">
+              <h4>Route legend</h4>
+              <div>
+                <em />
+                SLC
+                <em />
+                NAC
+              </div>
+            </section>
+          </aside>
+        )}
+        <div className="canvas">
+          {source?.type === 'dxf' && <span className="dxf">DXF preview · Straight lines only</span>}
+          {plan.pending || plan.error ? (
+            <div className="load">
+              {plan.error
+                ? 'Plan unavailable. Open another floor or restore a backup.'
+                : 'Rendering plan…'}
+            </div>
+          ) : (
+            <Sheet
+              background={plan.url}
+              key={f.id}
+              readOnly={readOnly}
+              floor={f}
+              tool={tool}
+              selected={selected}
+              points={points}
+              layers={layers}
+              advanced={advanced}
+              pick={pick}
+              place={place}
+              change={change}
+            />
+          )}
+          {tool !== 'Select' && (
+            <div className="toast">
+              {instruction}
+              {painting && (
+                <button className="primary" disabled={!canFinish} onClick={finish}>
+                  Finish
+                </button>
+              )}
+              <button aria-label="Cancel tool" onClick={() => choose()}>
+                <X />
+              </button>
+            </div>
+          )}
+          {item && (
+            <section className="inspector" key={item.id}>
+              <header>
+                <h3>
+                  {isRoute(item)
+                    ? item.kind === 'Room'
+                      ? 'Room'
+                      : item.kind + ' route'
+                    : symbols[item.kind]}
+                </h3>
+                <button aria-label="Close" onClick={() => pick('')}>
+                  <X />
+                </button>
+              </header>
+              <label>
+                Label
+                <input
+                  defaultValue={item.label}
+                  disabled={readOnly || item.locked}
+                  maxLength={50}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur()
+                  }}
+                  onBlur={(e) => {
+                    const label = e.target.value.trim()
+                    if (label && label !== item.label) patch({ ...item, label })
+                    else e.target.value = item.label
+                  }}
+                />
+              </label>
+              {isRoute(item) ? (
+                <>
+                  <p>
+                    {item.kind === 'Room' ? 'Perimeter' : 'Plan length'}{' '}
+                    <b>{length === null ? 'Scale needed' : length.toFixed(1) + ' ft'}</b>
+                  </p>
+                  {!readOnly && <small>Drag a vertex to adjust. Plan geometry only.</small>}
+                </>
+              ) : (
+                <p>Manual symbol · Unverified</p>
+              )}
+              <div className="row">
+                <button
+                  disabled={readOnly}
+                  className="box"
+                  onClick={() => patch({ ...item, locked: !item.locked })}
+                >
+                  {item.locked ? <LockKeyhole /> : <LockKeyholeOpen />}
+                  {item.locked ? 'Unlock' : 'Lock'}
+                </button>
+                {!isRoute(item) && (
+                  <button
+                    title="Rotate 90°"
+                    disabled={readOnly || item.locked}
+                    onClick={() => patch({ ...item, angle: (item.angle + 90) % 360 })}
+                  >
+                    <RotateCw />
+                  </button>
+                )}
+                <button
+                  aria-label="Delete"
+                  title="Delete"
+                  disabled={readOnly || item.locked}
+                  onClick={remove}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+      <footer className="status">
+        <span>
+          <MapIcon />
+          {f.name}
+        </span>
+        <span>{f.devices.length} devices</span>
+        <span>{f.routes.filter((r) => r.kind !== 'Room').length} routes</span>
+        <span>
+          <ScanLine />
+          {f.scale && f.scale.confirmed !== false ? 'User scale' : 'Scale unset'}
+        </span>
+        <div className="spacer" />
+        <span>Rev {rev}</span>
+        <span>
+          <Info />
+          Unverified draft
+        </span>
+      </footer>
+      {modal === 'calculations' && (
+        <Calculations
+          project={p}
+          rev={rev}
+          saving={store.saving}
+          readOnly={readOnly}
+          advanced={advanced}
+          close={() => show('')}
+          apply={edit}
+        />
+      )}
+      {modal === 'review' && (
+        <Modal title="Review issues" close={() => show('')}>
+          <p className="notice">
+            <TriangleAlert />
+            Submission blocked · {issues.length} unresolved
+          </p>
+          {issues.map((i, n) => (
+            <div className="issue" key={n}>
+              <strong>{i.title}</strong>
+              <p>{i.detail}</p>
+              <small>{i.status}</small>
+              {i.code === 'calculations' && (
+                <button className="box wide" onClick={() => show('calculations')}>
+                  Open Calculations
+                </button>
+              )}
+            </div>
+          ))}
+        </Modal>
+      )}
+      {modal === 'layers' && (
+        <Modal title="Drawing layers" close={() => show('')}>
+          {(Object.keys(layers) as (keyof Layers)[]).map((k) => (
+            <label className="layer" key={k}>
+              <input
+                type="checkbox"
+                checked={layers[k]}
+                onChange={() => {
+                  choose()
+                  setLayers({ ...layers, [k]: !layers[k] })
+                }}
+              />
+              {k === 'plan' ? 'Floor plan' : k === 'devices' ? 'Device symbols' : 'Routes and rooms'}
+            </label>
+          ))}
+        </Modal>
+      )}
+      {modal === 'history' && (
+        <History
+          id={p.id}
+          rev={rev}
+          locked={readOnly || store.saving}
+          close={() => show('')}
+          restore={(project) => {
+            if (!store.saving && edit(project)) {
+              switchFloor(project.floors[0].id)
+              show('')
+            }
+          }}
+        />
+      )}
+      {modal === 'export' && (
+        <Modal title="Export draft" close={() => show('')}>
+          <p>
+            Drafts are unverified and unsuitable for submission. Backups include original files. Keep
+            them private.
+          </p>
+          <button
+            className="box wide"
+            onClick={() => {
+              download(p.name + '.fads', JSON.stringify(p))
+              show('')
+            }}
+          >
+            <FileJson />
+            Project backup
+          </button>
+          <button className="box wide" disabled={!!plan.pending || !!plan.error} onClick={exportSvg}>
+            <FileDown />
+            Visible drawing (SVG)
+          </button>
+        </Modal>
+      )}
+      {modal === 'pickScale' && (
+        <PickScale
+          key={zone}
+          zone={zone}
+          floor={f}
+          background={plan.url}
+          scanned={source?.type === 'pdf'}
+          close={() => choose()}
+          detail={focusZone}
+          remove={() => {
+            change({ ...f, details: f.details?.filter((_, i) => i !== zone) })
+            choose()
+          }}
+          create={() => choose('Detail')}
+          measure={(mode) => {
+            setRef(mode)
+            choose('Scale')
+          }}
+          apply={applyScale}
+        />
+      )}
+      {modal === 'scale' && (
+        <EnterDistance
+          door={door}
+          mode={reference}
+          points={points}
+          details={f.details}
+          box={zone >= 0 ? f.details?.[zone] : undefined}
+          close={() => choose()}
+          apply={(scale, text) => {
+            applyScale(scale)
+            if (reference === 'door') setDoor(text)
+          }}
+        />
+      )}
+      {modal === 'floor' && (
+        <Modal title="Add floor" close={() => choose()}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              const next = newFloor(value.trim())
+              if (edit({ ...p, floors: [...p.floors, next] })) switchFloor(next.id)
+            }}
+          >
+            <label>
+              Floor name
+              <input
+                required
+                autoFocus
+                maxLength={100}
+                value={value}
+                onChange={(e) => input(e.target.value)}
+              />
+            </label>
+            <button className="primary" disabled={!value.trim()}>
+              <Check />
+              Add floor
+            </button>
+          </form>
+        </Modal>
+      )}
+    </main>
+  )
+}
