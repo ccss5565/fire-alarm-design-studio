@@ -2,7 +2,7 @@
 
 **Current** - M1 development complete on dev/0.2.0-incomplete. Create a separate branch for every new application version. GitHub Free with manual review is the owner-approved workflow (ADR 005). Keep the repository private.
 
-**Next** - Continue Milestone 2 only on dev/0.3.0-incomplete. Preserve this 0.2.0 branch and draft PR 1. Check the latest matching remote tip before resuming. Keep the separate workstation test pending for release.
+**Next** - Confirm the M1 merge via PR 3. Continue M2 on its own 0.3.0 branch. Reconcile with main before its review. Keep the separate office workstation test pending for release.
 
 **Blockers** — No M2 dependency on a paid plan. The second workstation remains pending for release. See [recovery evidence](evidence/recovery.md). Separate qualified engineering, licensing, security and owner reviews remain open.
 

@@ -15,3 +15,7 @@ Owner decision, December 13, 2026. Supersedes the enforcement dependency in ADR 
 Use an incomplete development branch and a pull request. Before merging, verify the current Windows job and record independent review on the PR. Keep the local main push guard. This process relies on contributors following the procedure. GitHub does not block a direct push or an unreviewed merge. The original specification remains intact for traceability. No test, review, engineering or release approval is implied.
 
 M1 development can close on the verified foundation. The owner separately asked to keep the office workstation test pending. It remains part of release acceptance under FAS-225 and FAS-230. No deployment or installation authorized.
+
+## ADR 006. Version branches and completed milestones
+
+Owner decision, December 13, 2026. Start a new development branch for every new application version including patches. Retain the private repository and review process in ADR 005. When a milestone is complete, merge its version branch into main through its own pull request. Check the current source, resolve any conflicts with main, record independent review and verify Windows on the exact candidate. Use a merge commit, retain the version branch and all prior versions, and confirm the merged SHA and tree. Keep incomplete work off main. A milestone merge is development history only. It does not publish a release, install software or grant engineering approval.

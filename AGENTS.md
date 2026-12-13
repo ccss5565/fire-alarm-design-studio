@@ -25,3 +25,7 @@ After cloning the development branch, compare with independently obtained GitHub
 ## Owner decision on GitHub Free
 
 Apply ADR 005 in DECISIONS.md. Keep the repository private. Use the draft PR, Windows checks and manual review before merge. GitHub Pro and server-enforced protection are not development prerequisites. Keep the separate office test pending until the owner makes a test environment available.
+
+## Completed milestones
+
+When a milestone is complete, merge its version branch into main through its own pull request. Check the current source, resolve any conflicts with main, record independent review and verify Windows on the exact candidate. Use a merge commit, retain the version branch and all prior versions, and confirm the merged SHA and tree. Keep incomplete work off main. A milestone merge is development history only. It does not publish a release, install software or grant engineering approval.

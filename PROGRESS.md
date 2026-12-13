@@ -1,5 +1,11 @@
 # Milestones
 
+Milestone promotion on 1e41fd21e3d3c823bf731928302263f5ecf50acb, December 13, 2026. FAS-098, 311 and 325. Merge each completed milestone into main and retain all previous version branches. M1 candidate is PR 3. M2 remains separate on dev/0.3.0-incomplete. Local 0.2.0 checks passed 34 Node and 14 Chromium tests. See [version history](evidence/version-branches.md).
+
+Changed AGENTS.md, RELEASE.md, DECISIONS.md, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md, evidence/version-branches.md, evidence/current.json, STATUS.md, REQUIREMENTS.md. Application 0.2.0, spec 0.1.0, project schema 1. No migration, installation or release.
+
+Next - Confirm the M1 merge via PR 3. Continue M2 on its own 0.3.0 branch. Reconcile with main before its review. Keep the separate office workstation test pending for release.
+
 Version branches on 8b0116f74693ea261996bd5427f3c344da5a62b8, December 13, 2026. FAS-097, 098, 311, 328 and 337. Milestone 1 now has dev/0.2.0-incomplete. Use a separate branch for every version, including patches. The hosted clone follows the push ref and verifies the application version. The matching fixture and patch mismatch test passed locally. See [version evidence](evidence/version-branches.md).
 
 Changed .github/workflows/verify.yml, AGENTS.md, RELEASE.md, scripts/check-recovery.mjs, tests/recovery.test.mjs, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md, evidence/version-branches.md, evidence/current.json, STATUS.md, REQUIREMENTS.md. Application 0.2.0, spec 0.1.0, project schema 1. No migration, installation or release.

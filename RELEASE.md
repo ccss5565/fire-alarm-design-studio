@@ -13,3 +13,7 @@ For an owner-requested Known Issues run, increment only PATCH once per batch. Ke
 ## Version branches
 
 For every new application version, including each patch, create a distinct private dev/<version>-incomplete branch at the verified prior checkpoint before committing changes. Never reuse a prior version branch, retarget its draft PR or push this version there. Verify package.json, the local branch, remote parent and final SHA. Keep a separate draft PR per version.
+
+## Completed milestones
+
+When a milestone is complete, merge its version branch into main through its own pull request. Check the current source, resolve any conflicts with main, record independent review and verify Windows on the exact candidate. Use a merge commit, retain the version branch and all prior versions, and confirm the merged SHA and tree. Keep incomplete work off main. A milestone merge is development history only. It does not publish a release, install software or grant engineering approval.

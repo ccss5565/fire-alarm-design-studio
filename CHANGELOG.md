@@ -2,6 +2,8 @@
 
 ## 0.2.0 - In development - December 12, 2026
 
+- Milestone promotion on 1e41fd21e3d3c823bf731928302263f5ecf50acb, December 13, 2026. FAS-098, 311 and 325. Merge each completed milestone into main and retain all previous version branches. M1 candidate is PR 3. M2 remains separate on dev/0.3.0-incomplete. Local 0.2.0 checks passed 34 Node and 14 Chromium tests. See [version history](evidence/version-branches.md).
+
 - Version branches on 8b0116f74693ea261996bd5427f3c344da5a62b8, December 13, 2026. FAS-097, 098, 311, 328 and 337. Milestone 1 now has dev/0.2.0-incomplete. Use a separate branch for every version, including patches. The hosted clone follows the push ref and verifies the application version. The matching fixture and patch mismatch test passed locally. See [version evidence](evidence/version-branches.md).
 
 - M1 development complete on 27b596d9361092f61c82e98b4ef5c6b8e34fedf7, December 13, 2026. FAS-098, 113, 328, 334 and 337. A clean hosted clone and both Windows jobs passed, each with 33 Node, 14 Edge and 16 retention tests plus installer verification. Same application code as 464656c. Owner decision ADR 005 removes the paid branch protection dependency. Keep the repository private, use pull requests, run Windows verification and review before merging. Office workstation test pending by owner direction. See [recovery evidence](evidence/recovery.md).
