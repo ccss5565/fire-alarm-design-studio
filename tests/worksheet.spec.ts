@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './signedIn.ts'
 test('one battery worksheet survives reload, both modes, new loads and undo', async ({ page }) => {
   await page.goto('/')
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click()

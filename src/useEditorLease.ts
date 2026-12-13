@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { uid } from '../shared/design.ts'
 
-type Access = 'checking' | 'editing' | 'occupied' | 'lost' | 'stale'
+type Access = 'checking' | 'editing' | 'occupied' | 'viewer' | 'lost' | 'stale'
 
 export function useEditorLease(id: string, initialRevision: number) {
   const [access, setAccess] = useState<Access>('checking')
@@ -58,7 +58,15 @@ export function useEditorLease(id: string, initialRevision: number) {
           return
         }
         if (!r.ok) {
-          stop(r.status === 409 ? 'stale' : r.status === 423 && !held ? 'occupied' : 'lost')
+          stop(
+            r.status === 403
+              ? 'viewer'
+              : r.status === 409
+                ? 'stale'
+                : r.status === 423 && !held
+                  ? 'occupied'
+                  : 'lost',
+          )
           return
         }
         const { ttl } = await r.json()

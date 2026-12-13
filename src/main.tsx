@@ -27,12 +27,13 @@ import {
 import { Preview } from './Plan.tsx'
 import { sample } from './sample.ts'
 import { api, Modal, save } from './ui.tsx'
+import { Gate, AccountButton, type Account } from './Accounts.tsx'
 import { Editor } from './Editor.tsx'
 
 const examples = [sample(), sample(true)]
-function App() {
+function App({ user }: { user: Account }) {
   const [prefs, setPrefs] = useState({
-    advanced: localStorage.getItem('studio-mode') === 'advanced',
+    advanced: user.role === 'Admin' && localStorage.getItem('studio-mode') === 'advanced',
     door: '38.28',
   })
   const { advanced } = prefs
@@ -46,7 +47,7 @@ function App() {
         keepalive: true,
       })
       if (!response.ok) throw Error()
-      localStorage.removeItem('studio-mode')
+      if (user.role === 'Admin') localStorage.removeItem('studio-mode')
     } catch {
       alert('Could not save preferences. Your changes apply to this window only.')
     }
@@ -88,13 +89,13 @@ function App() {
       .then((r) => r.json())
       .then((data) => {
         if (typeof data.advanced === 'boolean') setPrefs(data)
-        else if (localStorage.getItem('studio-mode')) void updatePrefs(prefs)
+        else if (user.role === 'Admin' && localStorage.getItem('studio-mode')) void updatePrefs(prefs)
       })
       .catch(() => {})
       .finally(() => void load(location.hash.slice(1)))
   }, [])
   async function create(p: Project) {
-    if (busy) return
+    if (busy || !user.create) return
     setBusy(true)
     setError('')
     try {
@@ -149,6 +150,7 @@ function App() {
             </button>
           ))}
         </div>
+        <AccountButton user={user} dirty={dirty} />
         <button title="Help & about" aria-label="Help" onClick={() => setDialog('help')}>
           <CircleHelp />
         </button>
@@ -167,44 +169,50 @@ function App() {
           <div className="title">
             <div>
               <h1>Projects</h1>
-              <p>Open a local project or start a new design.</p>
+              <p>
+                {user.create
+                  ? 'Open a local project or start a new design.'
+                  : 'Open a saved project in this workspace.'}
+              </p>
             </div>
-            <div className="actions">
-              <input
-                ref={file}
-                hidden
-                type="file"
-                accept=".fads"
-                onChange={async (e) => {
-                  const f = e.target.files?.[0]
-                  e.target.value = ''
-                  if (!f) return
-                  try {
-                    if (f.size > 24 * 1024 * 1024) throw Error()
-                    const data = projectSchema.parse(JSON.parse(await f.text()))
-                    await create({ ...data, name: data.name.slice(0, 90) + ' (copy)' })
-                  } catch {
-                    setError('Choose a valid .fads backup up to 24 MiB.')
-                  }
-                }}
-              />
-              <button className="box" disabled={busy} onClick={() => file.current?.click()}>
-                <FolderOpen />
-                Open backup
-              </button>
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => {
-                  setDraft(makeProject(''))
-                  setDialog('new')
-                  setError('')
-                }}
-              >
-                <Plus />
-                New project
-              </button>
-            </div>
+            {user.create && (
+              <div className="actions">
+                <input
+                  ref={file}
+                  hidden
+                  type="file"
+                  accept=".fads"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    if (!f) return
+                    try {
+                      if (f.size > 24 * 1024 * 1024) throw Error()
+                      const data = projectSchema.parse(JSON.parse(await f.text()))
+                      await create({ ...data, name: data.name.slice(0, 90) + ' (copy)' })
+                    } catch {
+                      setError('Choose a valid .fads backup up to 24 MiB.')
+                    }
+                  }}
+                />
+                <button className="box" disabled={busy} onClick={() => file.current?.click()}>
+                  <FolderOpen />
+                  Open backup
+                </button>
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => {
+                    setDraft(makeProject(''))
+                    setDialog('new')
+                    setError('')
+                  }}
+                >
+                  <Plus />
+                  New project
+                </button>
+              </div>
+            )}
           </div>
           {error && dialog !== 'new' && (
             <div className="error">
@@ -245,35 +253,43 @@ function App() {
               </div>
             </section>
           )}
-          <section>
-            <div className="row">
-              <h2>Sample projects</h2>
-              <span className="hint">Opens an editable copy</span>
-            </div>
-            <div className="examples">
-              {examples.map((p) => (
-                <button className="example" key={p.id} disabled={busy} onClick={() => create(p)}>
-                  <div className="thumb">
-                    <div>
-                      <Preview floor={p.floors[0]} />
+          {user.create ? (
+            <section>
+              <div className="row">
+                <h2>Sample projects</h2>
+                <span className="hint">Opens an editable copy</span>
+              </div>
+              <div className="examples">
+                {examples.map((p) => (
+                  <button className="example" key={p.id} disabled={busy} onClick={() => create(p)}>
+                    <div className="thumb">
+                      <div>
+                        <Preview floor={p.floors[0]} />
+                      </div>
+                      <span>
+                        <Files /> Sample
+                      </span>
                     </div>
-                    <span>
-                      <Files /> Sample
-                    </span>
-                  </div>
-                  <div className="caption">
-                    <div>
-                      <h3>{p.name}</h3>
-                      <p>
-                        {p.work} · {p.occupancy}
-                      </p>
+                    <div className="caption">
+                      <div>
+                        <h3>{p.name}</h3>
+                        <p>
+                          {p.work} · {p.occupancy}
+                        </p>
+                      </div>
+                      <ArrowUpRight />
                     </div>
-                    <ArrowUpRight />
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : (
+            <p className="notice">
+              {user.edit
+                ? 'Open a saved project to edit.'
+                : 'Read-only account. Open a saved project to view or export it.'}
+            </p>
+          )}
           <footer>
             <span>
               <HardDrive />
@@ -372,6 +388,8 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <Gate>{(user) => <App key={user.id} user={user} />}</Gate>,
+)
 if ('serviceWorker' in navigator)
   navigator.serviceWorker.register('/sw.js').catch(() => console.warn('Offline assets unavailable'))

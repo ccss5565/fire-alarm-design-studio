@@ -1,6 +1,6 @@
 {
-  "checkpoint": "bf83e6faf3b2a69f2c5f8e17a96359d88077ea81",
-  "tests": "Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. The owner confirmed the interactive repair worked on December 12, 2026. Recent project access and interactive uninstall retention remain unconfirmed.",
+  "checkpoint": "3f6adb49ec202ba8157576f9b625edccfce959d2",
+  "tests": "M1 local accounts on 3f6adb4 (FAS-022, 226, 254). Added first-administrator enrollment, Argon2id sign-in, per-account preferences, Manager and User grants, service checks for creation, edits and leases, logout and expiration. Local 24 Node tests, build, packaged restart and 16 retention cases passed. Edge launch failed locally. Hosted checks pending.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
@@ -25,8 +25,8 @@
     ],
     "22": [
       "In progress",
-      "Local editing leases and revision checks",
-      "evidence/leases.md"
+      "Local accounts, grants and leases",
+      "evidence/accounts.md"
     ],
     "23": [
       "In progress",
@@ -202,6 +202,11 @@
       "In progress",
       "windows, server/profile.ts and scripts/package.mjs",
       "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
+    ],
+    "254": [
+      "In progress",
+      "Local sign-in and permission checks",
+      "evidence/accounts.md"
     ],
     "257": [
       "In progress",

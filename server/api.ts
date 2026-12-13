@@ -1,3 +1,4 @@
+import { accounts } from './accounts.ts'
 import { editorHash, editorLeases } from './leases.ts'
 import { settings, preferences } from './profile.ts'
 import { createServer } from 'node:http'
@@ -23,7 +24,7 @@ const types: Record<string, string> = {
   '.json': 'application/json',
 }
 const limit = 24 * 1024 * 1024
-export async function start(port: number, path: string, clock = Date.now) {
+export async function start(port: number, path: string, clock = Date.now, setupCode?: string) {
   const db = new DatabaseSync(path)
   const version = db.prepare('PRAGMA user_version').get()?.user_version
   if (version !== 0 && version !== 1) {
@@ -48,6 +49,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   const insert = db.prepare('INSERT INTO projects VALUES(?,?,?,?)')
   const addFile = db.prepare('INSERT INTO originals VALUES(?,?,?)')
   const leases = editorLeases(db, path, clock)
+  const auth = accounts(db, path, clock, setupCode)
   const prefs = settings(path)
   let url = ''
   const server = createServer(async (req, res) => {
@@ -67,8 +69,16 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
       const raw = req.url?.split('?')[0] ?? ''
       if ('http://' + req.headers.host !== url || (req.headers.origin && req.headers.origin !== url))
         return send(403)
-      if (raw === '/api/v1/preferences') {
-        if (req.method === 'GET') return send(200, prefs.get() ?? {})
+      const authPath = /^\/api\/v1\/(session|login|logout|accounts|setup)$/.exec(raw)
+      if (authPath) return await auth.handle(authPath[1], req, res, url, send)
+      const actor = auth.current(req, !raw.endsWith('/lease'))
+      if (raw.startsWith('/api/') && !actor) return send(401)
+      if (raw === '/api/v1/preferences' && actor) {
+        if (req.method === 'GET') {
+          if (actor.role === 'Admin') return send(200, prefs.get() ?? {})
+          const saved = db.prepare('SELECT preferences FROM identity.users WHERE id=?').get(actor.id)
+          return send(200, JSON.parse(String(saved?.preferences ?? '{}')))
+        }
         if (
           req.method !== 'PUT' ||
           req.headers.origin !== url ||
@@ -88,10 +98,20 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         } catch {
           return send(400)
         }
-        prefs.put(value)
+        if (auth.current(req)?.id !== actor.id) return send(401)
+        if (actor.role === 'Admin') prefs.put(value)
+        else
+          db.prepare('UPDATE identity.users SET preferences=? WHERE id=?').run(
+            JSON.stringify(value),
+            actor.id,
+          )
         return send(200, value)
       }
       if (req.method === 'GET' && raw === '/api/v1/projects') return send(200, list.all())
+      if (raw.endsWith('/lease') || raw.endsWith('/lease/release')) {
+        if (!actor?.edit) return send(403)
+      }
+      const scoped = (key: unknown) => editorHash(key, actor?.id)
       // Unloading documents use a same-origin beacon since a page can disappear
       // before its regular fetch completes. Accept only the one editor UUID.
       const releasing = /^\/api\/v1\/projects\/([a-f0-9-]{36})\/lease\/release$/.exec(raw)
@@ -102,21 +122,22 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           value += chunk.toString('utf8')
           if (value.length > 36) return send(413)
         }
-        const holder = editorHash(value)
+        if (!auth.current(req)) return send(401)
+        const holder = scoped(value)
         if (!holder) return send(400)
         return send(leases.update('DELETE', releasing[1], holder, 0))
       }
       const lock = /^\/api\/v1\/projects\/([a-f0-9-]{36})\/lease$/.exec(raw)
       if (lock) {
         if (req.headers.origin !== url) return send(403)
-        const holder = editorHash(req.headers['x-studio-editor'])
+        const holder = scoped(req.headers['x-studio-editor'])
         if (!holder) return send(400)
         const status = leases.update(
           req.method || '',
           lock[1],
           holder,
           Number(req.headers['x-studio-revision']),
-          editorHash(req.headers['x-studio-previous']),
+          scoped(req.headers['x-studio-previous']),
         )
         return send(status, status === 200 ? { ttl: leases.ttl } : {})
       }
@@ -153,10 +174,12 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         const parsed = command.safeParse(body)
         if (!parsed.success || parsed.data.project.id !== id) return send(400)
         const { revision, project } = parsed.data
+        if (!actor || auth.current(req)?.id !== actor.id) return send(401)
+        if (revision === 0 ? !actor.create : !actor.edit) return send(403)
         const updated = new Date().toISOString()
         db.exec('BEGIN IMMEDIATE')
         try {
-          if (revision > 0 && !leases.canWrite(id, editorHash(req.headers['x-studio-editor']))) {
+          if (revision > 0 && !leases.canWrite(id, scoped(req.headers['x-studio-editor']))) {
             db.exec('ROLLBACK')
             return send(423)
           }
@@ -202,6 +225,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   url = 'http://127.0.0.1:' + address.port
   return {
     url,
+    setupCode: auth.setupCode,
     close: async () => {
       server.close()
       await once(server, 'close')

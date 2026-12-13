@@ -2,9 +2,9 @@
 
 - At 9b399db the sheet fix passed, but runs 49061423117 and 49061426629 still blocked editing on reload. Added atomic rotation of a retired editor ID in server/api.ts, server/leases.ts and src/useEditorLease.ts. API.md and both lease tests cover missing or delayed unload delivery. Local 23 tests pass. Hosted checks pending. No migration.
 
-**Current** - Build c6c2944 passed automated repair and lease checks. Owner confirmed interactive repair. Keep recent project access and interactive uninstall retention open. Preserve visual and engineering validation.
+**Current** - Verify M1 local account enrollment, grants and upgrade. See evidence/accounts.md.
 
-**Next** - Identity, server boundaries and restoration. Keep NEXT-01 through NEXT-06 visual and engineering validation open in KNOWN_ISSUES.md.
+**Next** - Protected recovery, MFA, access changes, project isolation, audit and restore testing. Retain prior Windows and engineering gates.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

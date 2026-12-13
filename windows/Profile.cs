@@ -6,7 +6,7 @@ using System.Drawing;
 internal static class Profile {
   internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Fire Alarm Design Studio");
   internal static readonly string Legacy = Root + " Dev";
-  static readonly string[] labels={"User settings and preferences","Saved projects and drawings (both development versions)","Downloaded catalogs and references","Studio backups"};
+  static readonly string[] labels={"User settings and preferences","Saved projects, accounts and drawings (both versions)","Downloaded catalogs and references","Studio backups"};
   internal static void Ask(){
     using(var form=new Form()){
       form.Text="Fire Alarm Design Studio · Uninstall";
@@ -57,7 +57,7 @@ internal static class Profile {
   internal static void Clean(string root,string legacy,bool[] keep){
     if(keep.Length!=4)throw new ArgumentException("Choose each data category.");
     if(!keep[0])Known(root,"Data","preferences.json","preferences.json.tmp");
-    if(!keep[1])foreach(var location in new[]{root,legacy})Known(location,"Data","studio.sqlite","studio.sqlite-wal","studio.sqlite-shm","studio.sqlite-journal","studio.sqlite.leases.sqlite","studio.sqlite.leases.sqlite-journal","studio.sqlite.leases.sqlite-shm","studio.sqlite.leases.sqlite-wal","studio.restore","studio.restore-wal","studio.restore-shm");
+    if(!keep[1])foreach(var location in new[]{root,legacy})Known(location,"Data","studio.sqlite","studio.sqlite-wal","studio.sqlite-shm","studio.sqlite-journal","studio.sqlite.accounts.sqlite","studio.sqlite.accounts.sqlite-journal","studio.sqlite.accounts.sqlite-wal","studio.sqlite.accounts.sqlite-shm","studio.sqlite.leases.sqlite","studio.sqlite.leases.sqlite-journal","studio.sqlite.leases.sqlite-shm","studio.sqlite.leases.sqlite-wal","studio.restore","studio.restore-wal","studio.restore-shm");
     if(!keep[2])Known(root,"References","catalog.sqlite","catalog.sqlite-wal","catalog.sqlite-shm","resources.json");
     if(!keep[3])Known(root,"Backups","before-0.1.1.sqlite","before-0.1.1.pending","before-0.1.1.pending-shm","before-0.1.1.pending-wal");
     foreach(var location in new[]{root,legacy})if(Directory.Exists(location)&&(File.GetAttributes(location)&FileAttributes.ReparsePoint)==0&&Directory.GetFileSystemEntries(location).Length==0)Directory.Delete(location,false);

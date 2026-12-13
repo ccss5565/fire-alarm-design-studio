@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './signedIn.ts'
 const btn = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const draw = (page: Page, x: number, y: number) =>
   page.getByTestId('sheet').click({ position: { x, y } })

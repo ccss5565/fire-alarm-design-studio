@@ -417,16 +417,19 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
             ) : (
               <>
                 <strong>Read-only · Rev {rev}</strong>{' '}
-                {access === 'occupied'
-                  ? 'Another window is editing this project.'
-                  : access === 'stale'
-                    ? 'A newer revision is available.'
-                    : 'Editing access interrupted.'}
+                {access === 'viewer'
+                  ? 'Your account has view access.'
+                  : access === 'occupied'
+                    ? 'Another window is editing this project.'
+                    : access === 'stale'
+                      ? 'A newer revision is available.'
+                      : 'Editing access interrupted.'}
                 {store.saving && ' Unsaved changes are in this window. Export a backup before leaving.'}
               </>
             )}
           </span>
           {access !== 'checking' &&
+            access !== 'viewer' &&
             (store.saving && access === 'stale' ? (
               <button className="box" onClick={() => show('export')}>
                 Export backup

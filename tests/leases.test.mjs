@@ -1,3 +1,4 @@
+import { signedIn } from './local-user.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -16,6 +17,7 @@ test('one writer per project across two local services, including expiry and sta
     await Promise.all([a.close(), b.close()])
     rmSync(dir, { recursive: true, force: true })
   })
+  const fetch = await signedIn(a,b)
   const p = makeProject('Synthetic lease')
   const other = makeProject('Independent')
   const first = uid(),

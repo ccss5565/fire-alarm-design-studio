@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './signedIn.ts'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 async function create(page: Page) {

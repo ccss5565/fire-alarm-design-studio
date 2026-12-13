@@ -1,3 +1,4 @@
+import { signedIn } from './local-user.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -59,6 +60,7 @@ test('saved revisions survive a restart, a stale save cannot overwrite them', as
     await api.close()
     rmSync(dir, { recursive: true, force: true })
   })
+  let fetch = await signedIn(api)
   const p = makeProject('Original')
   const editor = crypto.randomUUID()
   const send = (revision, project = p) =>
@@ -78,6 +80,7 @@ test('saved revisions survive a restart, a stale save cannot overwrite them', as
   assert.equal((await send(2, { ...p, schema: 12 })).status, 400)
   await api.close()
   api = await start(0, join(dir, 'projects.sqlite'))
+  fetch = await signedIn(api)
   const read = async (path) => {
     const res = await fetch(api.url + '/api/v1/projects' + path)
     assert.equal(res.headers.get('cache-control'), 'no-store')
@@ -91,6 +94,7 @@ test('local writes require the running app origin and valid JSON', async (t) => 
   const api = await start(0, ':memory:')
   t.after(() => api.close())
   const p = makeProject('Test')
+  const fetch = await signedIn(api)
   const put = (origin, body) =>
     fetch(api.url + '/api/v1/projects/' + p.id, {
       method: 'PUT',

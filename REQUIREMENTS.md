@@ -16,7 +16,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-019 | [Evaluate React/TypeScript for the shared interface, .NET for the engineering engine a…](MASTER_PROMPT.md#L19) | 1. | Not started | See TASKS.md | Pending |
 | FAS-020 | [Modular boundaries: shared web/PWA UI; deployment adapters; backend API; project/vers…](MASTER_PROMPT.md#L20) | 1. | Not started | See TASKS.md | Pending |
 | FAS-021 | [Use versioned schemas, migrations, dependency injection, auditable interfaces, struct…](MASTER_PROMPT.md#L21) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
-| FAS-022 | [Usernames/passwords independent of Windows login; secure password hashing, role-based…](MASTER_PROMPT.md#L22) | 1. | In progress | Local editing leases and revision checks | evidence/leases.md |
+| FAS-022 | [Usernames/passwords independent of Windows login; secure password hashing, role-based…](MASTER_PROMPT.md#L22) | 1. | In progress | Local accounts, grants and leases | evidence/accounts.md |
 | FAS-023 | [Autosave, manual backup, configurable scheduled backups, local/network/optional cloud…](MASTER_PROMPT.md#L23) | 1. | In progress | shared/design.ts and server | tests/projects.test.mjs |
 | FAS-026 | [Start screen: New Project, Open Project, Recent Projects; minimal clutter.](MASTER_PROMPT.md#L26) | 2. | Verified | src/main.tsx | tests/workspace.spec.ts and evidence/0.1.0.md |
 | FAS-027 | [New Project wizard: address/jurisdiction, new vs existing installation, occupancy/bui…](MASTER_PROMPT.md#L27) | 2. | In progress | src/Editor.tsx, main.tsx, Sheet.tsx | tests/workspace.spec.ts |
@@ -180,7 +180,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-248 | [Acceptance tests must exercise the actual installer and updater on clean and populate…](MASTER_PROMPT.md#L248) | 26. | Not started | See TASKS.md | Pending |
 | FAS-252 | [Treat customer architectural drawings, fire alarm designs, system configurations, cre…](MASTER_PROMPT.md#L252) | 27. | Not started | See TASKS.md | Pending |
 | FAS-253 | [Require authenticated HTTPS for remote access, valid certificate verification and sec…](MASTER_PROMPT.md#L253) | 27. | Not started | See TASKS.md | Pending |
-| FAS-254 | [Support MFA in the first release, enforce it for privileged and internet-facing accou…](MASTER_PROMPT.md#L254) | 27. | Not started | See TASKS.md | Pending |
+| FAS-254 | [Support MFA in the first release, enforce it for privileged and internet-facing accou…](MASTER_PROMPT.md#L254) | 27. | In progress | Local sign-in and permission checks | evidence/accounts.md |
 | FAS-255 | [Protect databases and backups with appropriate encryption at rest, restricted service…](MASTER_PROMPT.md#L255) | 27. | Not started | See TASKS.md | Pending |
 | FAS-256 | [Validate file uploads by type, size and content; isolate document parsing and renderi…](MASTER_PROMPT.md#L256) | 27. | Not started | See TASKS.md | Pending |
 | FAS-257 | [Automate security checks in GitHub Actions for significant changes and every candidat…](MASTER_PROMPT.md#L257) | 27. | In progress | See TASKS.md and docs | evidence/0.1.0.md |

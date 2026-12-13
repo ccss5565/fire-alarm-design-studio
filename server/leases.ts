@@ -6,8 +6,12 @@ const ttl = 90_000
 const key = z.uuidv4()
 
 // The editor ID identifies a single open document, not a person or a permission.
-export function editorHash(value: unknown) {
-  return key.safeParse(value).success ? createHash('sha256').update(String(value)).digest('hex') : null
+export function editorHash(value: unknown, account?: string) {
+  return key.safeParse(value).success
+    ? createHash('sha256')
+        .update(account + ':' + String(value))
+        .digest('hex')
+    : null
 }
 
 export function editorLeases(db: DatabaseSync, path: string, clock: () => number) {

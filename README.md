@@ -16,6 +16,12 @@ Use synthetic data only. The software has no verified engineering or approval ca
 
 Use Microsoft Edge on Windows. Run `npm run build` and `npm start`, then open [the local studio](http://127.0.0.1:4317/). Stop with Ctrl+C. The service binds only to this computer. After a build the runtime needs no external network. A cached browser alone cannot read or save projects.
 
+### Local sign-in (development branch after c6c2944)
+
+On the first start of this build, create the administrator with the setup code on the Studio launcher or the interactive npm start terminal. Use a unique test password of 15–128 characters. The old repair installer has no account screen. Existing local projects remain available to the first administrator. There is no password reset yet. Use a disposable profile and synthetic drafts only.
+
+Open My account to add people. Managers default to create and edit. Users default to view. The administrator can choose each grant separately at creation. All signed-in accounts can read and export the entire local workspace. Save and close projects in all tabs before signing out. Sessions expire after 30 minutes without project activity or after eight hours. Do not rely on retaining unsaved edits at sign-out or expiry.
+
 Open Meridian Commons or Oakwood Clinic to edit a synthetic copy. Place a symbol, switch to Select to drag it and click it to edit or lock. Use Calibrate to confirm a scale or measure between two points in inches. Trace rooms and routes, then Finish. Advanced displays labels and both route types. The review list always retains unresolved engineering findings.
 
 Export the visible floor as SVG or a whole-project .fads backup. Open backup restores into a new project. These files are unencrypted. Never enter confidential information. Local data stays in .data unless STUDIO_DATA is set.

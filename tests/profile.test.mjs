@@ -1,3 +1,4 @@
+import { signedIn } from './local-user.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs'
@@ -15,6 +16,7 @@ test('legacy migration recovers actual snapshots and never replaces an existing 
   const project = makeProject('Legacy sample')
   const old = await start(0, legacy)
   try {
+    const fetch = await signedIn(old)
     const r = await fetch(old.url + '/api/v1/projects/' + project.id, {
       method: 'PUT',
       headers: { origin: old.url, 'content-type': 'application/json' },
@@ -60,6 +62,7 @@ test('per-profile settings survive a restart independently of project data', asy
   const db = join(tmp(), 'studio.sqlite')
   let app = await start(0, db)
   t.after(() => app.close())
+  let fetch = await signedIn(app)
   const r = await fetch(app.url + '/api/v1/preferences', {
     method: 'PUT',
     headers: { origin: app.url, 'content-type': 'application/json' },
@@ -68,6 +71,7 @@ test('per-profile settings survive a restart independently of project data', asy
   assert.equal(r.status, 200)
   await app.close()
   app = await start(0, db)
+  fetch = await signedIn(app)
   assert.deepEqual(await (await fetch(app.url + '/api/v1/preferences')).json(), {
     advanced: true,
     door: '36 1/2',

@@ -4,25 +4,25 @@ Application 0.1.1 · specification 0.1.0 · **Pre-production, release blocked**
 
 4 of 223 source requirements verified (1.8%). Scope includes compound requirements. This count does not measure effort or approval.
 
-- Not started — 172
-- In progress — 46
+- Not started — 171
+- In progress — 47
 - Awaiting verification — 0
 - Verified — 4
 - Blocked — 1
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [bf83e6f](https://github.com/ccss5565/fire-alarm-design-studio/commit/bf83e6faf3b2a69f2c5f8e17a96359d88077ea81). Newer work needs separate verification.
+Last confirmed remote checkpoint [3f6adb4](https://github.com/ccss5565/fire-alarm-design-studio/commit/3f6adb49ec202ba8157576f9b625edccfce959d2). Newer work needs separate verification.
 
-Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. The owner confirmed the interactive repair worked on December 12, 2026. Recent project access and interactive uninstall retention remain unconfirmed.
+M1 local accounts on 3f6adb4 (FAS-022, 226, 254). Added first-administrator enrollment, Argon2id sign-in, per-account preferences, Manager and User grants, service checks for creation, edits and leases, logout and expiration. Local 24 Node tests, build, packaged restart and 16 retention cases passed. Edge launch failed locally. Hosted checks pending.
 
 High and critical issue counts unknown. No completed security assessment or scan recorded.
 
 ## Work queue
 
-**Current** - Build c6c2944 passed automated repair and lease checks. Owner confirmed interactive repair. Keep recent project access and interactive uninstall retention open. Preserve visual and engineering validation.
+**Current** - Verify M1 local account enrollment, grants and upgrade. See evidence/accounts.md.
 
-**Next** - Identity, server boundaries and restoration. Keep NEXT-01 through NEXT-06 visual and engineering validation open in KNOWN_ISSUES.md.
+**Next** - Protected recovery, MFA, access changes, project isolation, audit and restore testing. Retain prior Windows and engineering gates.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

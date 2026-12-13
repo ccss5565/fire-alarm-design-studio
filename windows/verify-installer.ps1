@@ -43,8 +43,9 @@ $target = Join-Path $env:RUNNER_TEMP 'StudioFixture'
 $profile = Join-Path $env:RUNNER_TEMP 'StudioData'
 $legacy = Join-Path $env:RUNNER_TEMP 'LegacyStudioData'
 $mode = @('/CURRENTUSER',"/DIR=`"$target`"")
+$env:STUDIO_FIXTURE_PASSWORD = [guid]::NewGuid().ToString()
 Invoke-FixtureSetup $baseline $mode
-node tests/package.mjs "$target" "$legacy" clean
+node tests/package.mjs "$target" "$legacy" baseline
 if($LASTEXITCODE -ne 0){throw 'Baseline check failed'}
 $env:STUDIO_LEGACY = Join-Path $legacy 'studio.sqlite'
 $menu = [Environment]::GetFolderPath('Programs')

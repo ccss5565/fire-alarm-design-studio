@@ -60,6 +60,8 @@ internal sealed class Studio : Form {
       info.EnvironmentVariables["STUDIO_DATA"]=Path.Combine(Profile.Root,"Data");
       info.EnvironmentVariables["STUDIO_LEGACY"]=Path.Combine(Profile.Legacy,"Data","studio.sqlite");
       info.EnvironmentVariables["PORT"]="4317";
+      var code=Guid.NewGuid().ToString("N").Substring(0,12);
+      info.EnvironmentVariables["STUDIO_SETUP_CODE"]=code;
       service.StartInfo=info;
       service.EnableRaisingEvents=true;
       service.SynchronizingObject=this;
@@ -72,6 +74,9 @@ internal sealed class Studio : Form {
         if(e.Data==null || !e.Data.EndsWith(Address) || stopping || IsDisposed)return;
         BeginInvoke(new Action(()=>{
           status.Text="Development build · Synthetic data only\r\nKeep this window open while working in your browser.";
+          if(e.Data.StartsWith("Administrator setup required ")){
+            status.Text="First administrator setup code: "+code+"\r\nEnter this code in Studio. Keep this window open.";
+          }
           open.Enabled=true;
           Browse();
         }));

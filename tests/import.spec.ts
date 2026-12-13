@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './signedIn.ts'
 import { readFile } from 'node:fs/promises'
 test('import and reopen original-backed PNG, multipage PDF and DXF with no implied scale', async ({
   page,
