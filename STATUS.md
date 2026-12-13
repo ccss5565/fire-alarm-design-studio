@@ -12,14 +12,13 @@ Application 0.2.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [e8e2a7a](https://github.com/ccss5565/fire-alarm-design-studio/commit/e8e2a7aa82e54a3bd04d262f05eae65202a49ecc). Newer work needs separate verification.
+Last confirmed remote checkpoint [464656c](https://github.com/ccss5565/fire-alarm-design-studio/commit/464656c452b59cf384ab6eb926f5292a706865bf). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| [Run 49128893670](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49128893670) | a951032 (Earlier or different build) | 2026-12-13 15:41:56 | PR (32 Node, 14 Edge, 16 retention) | 62 | 0 | 0 | 0 |
-| [Run 49128885600](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49128885600) | a951032 (Earlier or different build) | 2026-12-13 15:42:24 | Push (32 Node, 14 Edge, 16 retention) | 62 | 0 | 0 | 0 |
+| [Run 49129451169](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49129451169) | 464656c (Recorded checkpoint) | 2026-12-13 15:50:28 | PR (33 Node, 14 Edge, 16 retention) | 63 | 0 | 0 | 0 |
 
-The a951032 private push cloned 121 files and matched tree edce9544d0e40e87d3066a28fd272523b8b9b3e8. Both Windows runs passed npm ci, verification, packaging and installer checks. The PR tested its merge checkout. Test counts exclude build and installation steps. No separate workstation or field approval.
+The PR retry verified source 464656c. Its original runner shut down during installation. Push 49129446914 verified the private clone, tests and retention but reported a cancelled installer step. GitHub still listed the job as running and declined a retry. The table covers only the completed PR retry. A new checkpoint will verify the same application code.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
@@ -27,8 +26,8 @@ High and critical issue counts unknown. Scan date unavailable. No completed secu
 
 **Current** - M1 remains open for GitHub enforcement on private main and confirmation of the review rule. Do not change plan, visibility or ownership without explicit owner authorization.
 
-**Next** - Check hosted Windows results for the dashboard changes. Verify the HTTPS office client on a separate authorized workstation with synthetic data. Preserve draft PR 1, the installed c6c2944 repair and all M1 gates.
+**Next** - Check the fresh push and PR jobs for this documentation checkpoint. Recheck GitHub enforcement of independent review and the Windows verification check on private main when available. Keep the second-workstation office test pending at the owner's request. Preserve draft PR 1 and installed c6c2944. M2 still depends on M1.
 
-**Blockers** — The current private GitHub plan does not enforce main protection. See [M1 evidence](evidence/m1-review.md). Separate qualified engineering, licensing, security and owner reviews remain open.
+**Blockers** — The current private GitHub plan does not enforce main protection. See [recovery evidence](evidence/recovery.md). Separate qualified engineering, licensing, security and owner reviews remain open.
 
 [Evidence history](evidence/) · [Requirement matrix](REQUIREMENTS.md) · [Open risks](KNOWN_ISSUES.md) · [CI](../../actions)

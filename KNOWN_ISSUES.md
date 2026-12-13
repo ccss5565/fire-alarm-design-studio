@@ -1,6 +1,6 @@
 # Release blockers
 
-- [Recovery evidence](evidence/recovery.md). GitHub reports main as unprotected even with a Windows check listed. Local Chromium passed after isolating the test service. Local Edge launch remains unresolved.
+- [Recovery evidence](evidence/recovery.md). GitHub reports main as unprotected. The latest branch read returned no required checks. The owner asked to keep separate office testing pending. Local Chromium passed after isolating the test service. Local Edge launch remains unresolved.
 
 0.2.0 adds authenticator enrollment, recovery, account administration and project grants. Verify interactive enrollment and recovery on a separate profile. Use only synthetic data. No independently reviewed security or production approval.
 

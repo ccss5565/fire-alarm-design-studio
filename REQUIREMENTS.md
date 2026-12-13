@@ -70,7 +70,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-093 | [Test adapters with mocked responses and authorized live smoke tests. Test invalid cre…](MASTER_PROMPT.md#L93) | 10A. | Not started | See TASKS.md | Pending |
 | FAS-096 | [Use Git and a private GitHub repository controlled by the independent project owner. …](MASTER_PROMPT.md#L96) | 10B. | Verified | Private repository and branch | evidence/0.1.0.md |
 | FAS-097 | [Use semantic application versioning MAJOR.MINOR.PATCH, beginning at 0.1.0; keep appli…](MASTER_PROMPT.md#L97) | 10B. | In progress | See TASKS.md and docs | evidence/0.1.0.md |
-| FAS-098 | [Protect main with required CI checks and review before merging; use feature branches …](MASTER_PROMPT.md#L98) | 10B. | Blocked | Draft PR 1 and local pre-push hook | GitHub private main enforcement unavailable. See evidence/m1-review.md |
+| FAS-098 | [Protect main with required CI checks and review before merging; use feature branches …](MASTER_PROMPT.md#L98) | 10B. | Blocked | Draft PR 1 and local pre-push hook | GitHub reports main unprotected. See evidence/recovery.md |
 | FAS-099 | [Maintain CHANGELOG.md, release notes, architecture decision records, migration histor…](MASTER_PROMPT.md#L99) | 10B. | In progress | AGENTS.md, RELEASE.md, CHANGELOG.md, .github/workflows | tests/repository.test.mjs |
 | FAS-100 | [Provide configurable automatic update checks and a manual Check for Updates action. R…](MASTER_PROMPT.md#L100) | 10B. | Not started | See TASKS.md | Pending |
 | FAS-101 | [Back up project data before migrations; test upgrade and recovery paths. Support roll…](MASTER_PROMPT.md#L101) | 10B. | Not started | See TASKS.md | Pending |
@@ -81,7 +81,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-108 | [Cross-check critical calculations independently and have qualified fire alarm profess…](MASTER_PROMPT.md#L108) | 11. | Not started | See TASKS.md | Pending |
 | FAS-109 | [Security: least privilege, encrypted sensitive data where appropriate, secure local c…](MASTER_PROMPT.md#L109) | 11. | Not started | See TASKS.md | Pending |
 | FAS-110 | [Performance: responsive pan/zoom on large PDFs, cancellable background analysis, clea…](MASTER_PROMPT.md#L110) | 11. | Not started | See TASKS.md | Pending |
-| FAS-113 | [Create private GitHub repository (or local Git pending authorization), branch protect…](MASTER_PROMPT.md#L113) | 12. | Blocked | Private repo, CI, shared UI, Windows, office HTTPS and SQLite | Verified e56de7d. Main protection pending. See evidence/m1-review.md |
+| FAS-113 | [Create private GitHub repository (or local Git pending authorization), branch protect…](MASTER_PROMPT.md#L113) | 12. | Blocked | Private repo, CI, shared UI, Windows, office HTTPS and SQLite | Verified 464656c on Windows. Private main protection blocked. See evidence/recovery.md |
 | FAS-114 | [Implement real PDF/DXF/image import, calibration, multi-floor geometry and editable d…](MASTER_PROMPT.md#L114) | 12. | In progress | src/Calibration.tsx, src/importPlan.ts and shared/scales.ts | tests/scales.test.mjs and tests/import.spec.ts |
 | FAS-115 | [Implement catalog/provenance, deterministic electrical engine, rules infrastructure, …](MASTER_PROMPT.md#L115) | 12. | Not started | See TASKS.md | Pending |
 | FAS-116 | [Implement device placement, AI-assisted routing, manual editing/locking, automatic re…](MASTER_PROMPT.md#L116) | 12. | Not started | See TASKS.md | Pending |
@@ -226,4 +226,4 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-328 | [At every new session, read AGENTS.md, MASTER_PROMPT.md, REQUIREMENTS.md, PROGRESS.md,…](MASTER_PROMPT.md#L328) | 37.4 | In progress | See TASKS.md and docs | evidence/0.1.0.md |
 | FAS-331 | [Break work into bounded milestones; load relevant source and supporting documentation…](MASTER_PROMPT.md#L331) | 37.5 | Not started | See TASKS.md | Pending |
 | FAS-334 | [Maintain an automatically generated, repository-visible development status dashboard …](MASTER_PROMPT.md#L334) | 37.6 | In progress | scripts/status.mjs and scripts/results.mjs | tests/repository.test.mjs and evidence/recovery.md |
-| FAS-337 | [Demonstrate a fresh agent/session with no prior conversation recovering the project f…](MASTER_PROMPT.md#L337) | 37.7 | In progress | Connected clone, independent task review and isolated Git tests | evidence/recovery.md. Direct workstation clone remains untested. |
+| FAS-337 | [Demonstrate a fresh agent/session with no prior conversation recovering the project f…](MASTER_PROMPT.md#L337) | 37.7 | In progress | Hosted clone and offline reconciliation, fresh maintainer review | evidence/recovery.md. Direct workstation clone still unavailable. |

@@ -28,3 +28,17 @@ The a951032 private push cloned 121 files and matched tree edce9544d0e40e87d3066
 - [Push (32 Node, 14 Edge, 16 retention)](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49128885600), 2026-12-13T15:42:24Z. 62 passed, zero failures, skips or cases not run.
 
 FAS-334. The dashboard now validates positive inventory totals, individual counts, run IDs, complete source IDs and UTC finish times. It distinguishes missing evidence and other builds. npm run verify passed locally with 33 Node tests and 14 Chromium scenarios. No engineering or release decision.
+
+## Disconnected recovery and open gates
+
+A second synthetic exercise used two disposable repositories. The local shell rejected the bare-repository transport with an MSYS permission error. Git bundles allowed a separate failed fetch, followed by a successful fetch after the missing bundle became available. Both branches had advanced by one commit from 7942370. Merging 3317a56 with the retained local 5d243f9 preserved both changes. Both were ancestors of 82e22e5b5efe40893df8baf8954597e1fdb12f84. The other repository fast-forwarded to that exact result and reopened both files. These IDs belong only to the disposable exercise. Real development checkpoints used ordinary non-force updates against the previous remote SHA.
+
+At 15:44 UTC GitHub still reported protected=false on main. The later response showed enforcement off and an empty required check list. The earlier Windows check entry was not proof of enforcement. The integration cannot confirm an independent review rule. No repository administration changes were made. The owner asked to leave the separate office test pending. The direct workstation clone remains blocked by local DNS. The hosted clone succeeded. Neither the installed owner build nor project data changed.
+
+## 464656c on hosted Windows
+
+The PR retry verified source 464656c. Its original runner shut down during installation. Push 49129446914 verified the private clone, tests and retention but reported a cancelled installer step. GitHub still listed the job as running and declined a retry. The table covers only the completed PR retry. A new checkpoint will verify the same application code.
+
+- [PR (33 Node, 14 Edge, 16 retention)](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49129451169), 2026-12-13T15:50:28Z. 63 passed, zero failures, skips or cases not run.
+
+[Interrupted push](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49129446914). The hosted push matched GitHub tree 860d22dd36b31d6bf068101459f5ab80dcb9fcf4. Separately verified 122 source blobs. Local npm run verify passed with Chromium. Previous dashboard checkpoint ID e8e2a7a was stale. The ID now matches the tested 464656c source.

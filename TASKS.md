@@ -2,9 +2,9 @@
 
 **Current** - M1 remains open for GitHub enforcement on private main and confirmation of the review rule. Do not change plan, visibility or ownership without explicit owner authorization.
 
-**Next** - Check hosted Windows results for the dashboard changes. Verify the HTTPS office client on a separate authorized workstation with synthetic data. Preserve draft PR 1, the installed c6c2944 repair and all M1 gates.
+**Next** - Check the fresh push and PR jobs for this documentation checkpoint. Recheck GitHub enforcement of independent review and the Windows verification check on private main when available. Keep the second-workstation office test pending at the owner's request. Preserve draft PR 1 and installed c6c2944. M2 still depends on M1.
 
-**Blockers** — The current private GitHub plan does not enforce main protection. See [M1 evidence](evidence/m1-review.md). Separate qualified engineering, licensing, security and owner reviews remain open.
+**Blockers** — The current private GitHub plan does not enforce main protection. See [recovery evidence](evidence/recovery.md). Separate qualified engineering, licensing, security and owner reviews remain open.
 
 1. M1 needs Node 24, a Windows CI runner and checks on each PR. Verify recovery before any migration.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).
