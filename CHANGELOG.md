@@ -2,6 +2,8 @@
 
 ## 0.3.1 - In development - December 13, 2026
 
+- NEXT-10 local implementation verification: clean npm ci installed 83 packages with zero reported vulnerabilities. TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios passed with zero failures or skips. The Windows development bundle at artifacts/Studio-xSCHdk passed packaged startup, static assets, orderly shutdown and persisted-project checks; Studio.exe SHA-256 is 9de59a7f62d3e0cca507461a54d17d4f9d58afcfb9043049a7dbf1288241b047. NEXT-10 is Implemented; awaiting interactive verification, not Verified. Hosted Windows checks, hash-verified installer delivery and hands-on installer/shutdown acceptance remain pending. No owner-PC installation occurred.
+
 - NEXT-10 installer option: added the standard finish-page **Launch Fire Alarm Design Studio** checkbox, checked by default. Clearing it opts out; silent installs suppress automatic launch. The source regression failed for the missing Run section before implementation, then passed with the single post-install entry.
 
 - NEXT-10 launcher correction: named close and service-exit transitions now clear the waiting state and disable **Open workspace** after delayed exit. Canceled confirmation preserves the running workspace, repeated close attempts do not close service input again, and graceful shutdown retains the five-second production wait without forced termination. The synthetic harness covers delayed exit, canceled close, ordinary close, unexpected exit and fresh restart state.

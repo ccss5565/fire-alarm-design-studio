@@ -46,7 +46,7 @@ The original 183a863 installer uses stale revision rejection only. The subsequen
 
 ### NEXT-10 · Launcher retains a stale shutdown message after service exit
 
-**Status — Design approved; implementation pending.**
+**Status — Implemented; awaiting interactive verification.**
 
 **Observed** — The launcher showed **Waiting for local storage to finish. Please try closing again.** while the browser reported the local service unavailable. Read-only inspection found no listener on port 4317; the remaining Node process belonged to another application. The launcher could then be closed normally after its service had exited.
 
@@ -54,7 +54,7 @@ The original 183a863 installer uses stale revision rejection only. The subsequen
 
 **Installer addition** — The finish page must offer **Launch Fire Alarm Design Studio**, checked by default. Selected launch starts Studio after interactive setup; clearing the checkbox does not. Silent test installations do not auto-launch.
 
-**Acceptance checks** — Simulate delayed exit followed by service termination, cancel a close, and verify accurate status and enabled controls in each path. Confirm normal shutdown, restart and profile persistence on Windows. Verify the installer checkbox default, selected launch and cleared opt-out interactively. The approved specification is docs/superpowers/specs/2026-12-13-launcher-shutdown-installer-launch-design.md. No fix or installer change is claimed yet.
+**Acceptance checks** — The synthetic original-event reproduction failed for the stale waiting message before implementation. Both launcher tests now pass, covering delayed exit, canceled confirmation, graceful close, unexpected exit and fresh-instance state; both installer-source tests and TypeScript also pass. The launcher now reports **The local service stopped. You can close this window.** after a stop-requested delayed exit and disables **Open workspace**. The finish-page launch checkbox is checked by default and silent installations suppress launch. Clean local verification passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. The development bundle passed packaged startup, orderly shutdown and persisted-project checks. Hosted verification plus interactive delayed close, canceled close, normal restart, project persistence, installer default, selected launch and cleared opt-out checks remain required. The approved specification is docs/superpowers/specs/2026-12-13-launcher-shutdown-installer-launch-design.md.
 
 ## 0.1.0 testing feedback · December 12, 2026
 

@@ -1,12 +1,14 @@
 # Resume 0.3.1 on dev/0.3.1-incomplete
 
-## NEXT-10 launcher shutdown and installer launch design
+## NEXT-10 launcher shutdown and installer launch implementation
 
-December 13, 2026. The owner approved the minimal launcher event-state correction and requested a finish-page **Launch Fire Alarm Design Studio** checkbox, checked by default. The approved specification is docs/superpowers/specs/2026-12-13-launcher-shutdown-installer-launch-design.md. Root cause is the Exited handler's early return when stopping is true after a timed-out close. Preserve graceful storage flushing, correct the exit-state update, and use nowait, postinstall, skipifsilent and runasoriginaluser without unchecked for the installer entry. No behavior fix or installer change has occurred.
+December 13, 2026. The owner-approved plan is docs/superpowers/plans/2026-12-13-launcher-shutdown-installer-launch.md. Red checkpoint 8fe3690 reproduced the original delayed-event defect with Service exit left the stale waiting message. Checkpoint ecdb553 extracts named CloseService and ServiceStopped transitions: delayed exit now clears the waiting state, disables Open workspace and reports that the local service stopped. Canceled confirmation preserves the workspace; repeated closes do not close service input again; production retains graceful five-second waiting without forced termination. Both launcher tests and TypeScript pass.
 
-The owner approved the written specification. The test-first implementation plan is docs/superpowers/plans/2026-12-13-launcher-shutdown-installer-launch.md.
+Checkpoint 698250a adds one Inno Setup post-install entry for **Launch Fire Alarm Design Studio**, checked by default, using nowait, postinstall, skipifsilent and runasoriginaluser without unchecked. The installer regression failed for the missing Run section before implementation; both setup tests and TypeScript now pass.
 
-Next - Execute the plan inline: first run the original-event stale-state reproduction red, then implement named close/exit transitions, add the default-on installer launch entry through its own red/green regression, and complete full/hosted/interactive verification. Application 0.3.1, specification 0.1.0 and schema 1 remain unchanged. Preserve all profiles and draft PRs 1, 2 and 4 unmerged.
+Clean local verification passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Clean npm ci installed 83 packages with zero reported vulnerabilities. The unsigned development bundle artifacts/Studio-xSCHdk passed packaged startup, static assets, orderly shutdown and persisted-project checks; Studio.exe SHA-256 is 9de59a7f62d3e0cca507461a54d17d4f9d58afcfb9043049a7dbf1288241b047. No owner-PC installation occurred.
+
+Next - Commit and push the verified documentation checkpoint privately, inspect both hosted Windows logs, and download and hash-verify the selected unsigned installer. Then obtain owner Pass/Fail results for the checkbox default, selected launch, cleared opt-out, delayed close, canceled close and ordinary restart with project persistence. NEXT-10 is Implemented; awaiting interactive verification, not Verified. Application 0.3.1, specification 0.1.0 and schema 1 remain unchanged. Preserve all profiles and draft PRs 1, 2 and 4 unmerged.
 
 ## NEXT-08/09 first-run cookie and authenticator design
 

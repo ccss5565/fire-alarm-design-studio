@@ -44,7 +44,7 @@ Review the suggested scale on each page, including any resizing. Scans use local
 
 Run `npm run package:windows` on Windows x64 with Node 24.19.0 and .NET Framework 4.x. The script compiles the desktop launcher, bundles the service, runtime, notices and client, and tests package startup and persistence. The output path is printed and saved to artifacts/package-path.txt. Run Studio.exe from the complete folder. Keep its window open while working in the browser. The profile store is separate from the source checkout. Use Export and Open backup to transfer drafts.
 
-GitHub Actions builds an unsigned installer with Just me and All users options in a disposable Windows job. It is for internal evaluation only. See RELEASE.md for remaining gates.
+GitHub Actions builds an unsigned installer with Just me and All users options in a disposable Windows job. At the end of interactive setup, **Launch Fire Alarm Design Studio** is checked by default; clear it to finish without opening Studio. Silent installations do not launch Studio automatically. The installer is for internal evaluation only. See RELEASE.md for remaining gates.
 
 ## Restore a project
 
