@@ -1,10 +1,10 @@
-# Resume 0.2.0 on dev/0.1.0-incomplete
+# Resume 0.2.0 on dev/0.2.0-incomplete
 
-M1 development complete on 27b596d9361092f61c82e98b4ef5c6b8e34fedf7, December 13, 2026. FAS-098, 113, 328, 334 and 337. A clean hosted clone and both Windows jobs passed, each with 33 Node, 14 Edge and 16 retention tests plus installer verification. Same application code as 464656c. Owner decision ADR 005 removes the paid branch protection dependency. Keep the repository private, use pull requests, run Windows verification and review before merging. Office workstation test pending by owner direction. See [recovery evidence](evidence/recovery.md).
+Version branches on 8b0116f74693ea261996bd5427f3c344da5a62b8, December 13, 2026. FAS-097, 098, 311, 328 and 337. Milestone 1 now has dev/0.2.0-incomplete. Use a separate branch for every version, including patches. The hosted clone follows the push ref and verifies the application version. The matching fixture and patch mismatch test passed locally. See [version evidence](evidence/version-branches.md).
 
-Changed CHANGELOG.md, HANDOFF.md, PROGRESS.md, STATUS.md, TASKS.md, evidence/current.json, evidence/recovery.md, DECISIONS.md, KNOWN_ISSUES.md, REQUIREMENTS.md, RELEASE.md, AGENTS.md, README.md. Application 0.2.0, spec 0.1.0, project schema 1. No migration, installation or release.
+Changed .github/workflows/verify.yml, AGENTS.md, RELEASE.md, scripts/check-recovery.mjs, tests/recovery.test.mjs, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md, evidence/version-branches.md, evidence/current.json, STATUS.md, REQUIREMENTS.md. Application 0.2.0, spec 0.1.0, project schema 1. No migration, installation or release.
 
-Next - M2 is unblocked. Start with manual room and wall tracing on calibrated plans, per-floor editing and save/reopen tests (FAS-034 through 036 and 114). Keep the separate workstation test pending for release acceptance under FAS-225 and 230. Preserve draft PR 1 and the installed 0.1.1 repair.
+Next - Continue Milestone 2 only on dev/0.3.0-incomplete. Preserve this 0.2.0 branch and draft PR 1. Check the latest matching remote tip before resuming. Keep the separate workstation test pending for release.
 
 Keep PR 1 in draft. Git metadata here is read-only at 26923ac. Compare normalized files to the actual remote head before reconciliation. Online GitHub access works through the connector. Never reset the checkout. The installed repair c6c2944 is still 0.1.1. Keep it in place. See evidence/m1.md for the 0.2.0 checkpoints and evidence/accounts.md for earlier results. Check KNOWN_ISSUES.md for outstanding gates. Apply ADR 005. No GitHub plan change or branch protection setup needed. Independent security, professional and owner acceptance remain open.
 

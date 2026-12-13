@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -8,7 +9,10 @@ export function checkRecovery(cwd, commit, tree) {
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
   const changes = git('status', '--short', '--untracked-files=all')
   if (changes) throw Error('Unrecorded changes. Inspect git status before relying on the handoff.')
-  const branch = 'dev/0.1.0-incomplete'
+  const { version } = JSON.parse(readFileSync(resolve(cwd, 'package.json'), 'utf8'))
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version))
+    throw Error('Invalid application version')
+  const branch = 'dev/' + version + '-incomplete'
   if (git('branch', '--show-current') !== branch) throw Error('Unexpected recovery branch')
   if (
     git('rev-parse', 'HEAD') !== commit ||

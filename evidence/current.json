@@ -1,6 +1,6 @@
 {
-  "checkpoint": "27b596d9361092f61c82e98b4ef5c6b8e34fedf7",
-  "tests": "Windows verified the private 122-file recovery clone and the draft PR on 27b596d. Both jobs passed the installation checks in addition to the counted tests. The earlier interrupted installer run is documented separately. Local Chromium passed. Local Edge startup and direct shell cloning remain unavailable.",
+  "checkpoint": "8b0116f74693ea261996bd5427f3c344da5a62b8",
+  "tests": "Version branches on 8b0116f74693ea261996bd5427f3c344da5a62b8, December 13, 2026. FAS-097, 098, 311, 328 and 337. Milestone 1 now has dev/0.2.0-incomplete. Use a separate branch for every version, including patches. The hosted clone follows the push ref and verifies the application version. The matching fixture and patch mismatch test passed locally. See [version evidence](evidence/version-branches.md). The older Windows counts below describe the prior M1 build only.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -105,8 +105,8 @@
     ],
     "98": [
       "In progress",
-      "Private GitHub Free, draft PR and local hook. Manual review before merge",
-      "ADR 005 supersedes paid enforcement. No merge or review claimed."
+      "Private GitHub Free, separate development branch per version and manual PR review",
+      "ADR 005 and evidence/version-branches.md. No merge or review claimed."
     ],
     "99": [
       "In progress",

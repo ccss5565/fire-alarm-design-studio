@@ -9,3 +9,7 @@ Windows development pipeline uses windows/studio.iss, a bundled Node runtime, lo
 Always keep the changelog current for every development task, not only Known Issues batches.
 
 For an owner-requested Known Issues run, increment only PATCH once per batch. Keep that version throughout fixes, CI retries and documentation checkpoints. Keep the application, launcher, setup, package metadata and changelog aligned. Maintain CHANGELOG.md as work proceeds, in the same commit as each meaningful change. Separate verified changes from work still pending. Keep the specification and database version independent.
+
+## Version branches
+
+For every new application version, including each patch, create a distinct private dev/<version>-incomplete branch at the verified prior checkpoint before committing changes. Never reuse a prior version branch, retarget its draft PR or push this version there. Verify package.json, the local branch, remote parent and final SHA. Keep a separate draft PR per version.

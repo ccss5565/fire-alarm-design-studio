@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** - M1 development complete. GitHub Free with manual review is the owner-approved workflow (ADR 005). Keep the repository private.
+**Current** - M1 development complete on dev/0.2.0-incomplete. Create a separate branch for every new application version. GitHub Free with manual review is the owner-approved workflow (ADR 005). Keep the repository private.
 
-**Next** - M2 is unblocked. Start with manual room and wall tracing on calibrated plans, per-floor editing and save/reopen tests (FAS-034 through 036 and 114). Keep the separate workstation test pending for release acceptance under FAS-225 and 230. Preserve draft PR 1 and the installed 0.1.1 repair.
+**Next** - Continue Milestone 2 only on dev/0.3.0-incomplete. Preserve this 0.2.0 branch and draft PR 1. Check the latest matching remote tip before resuming. Keep the separate workstation test pending for release.
 
 **Blockers** — No M2 dependency on a paid plan. The second workstation remains pending for release. See [recovery evidence](evidence/recovery.md). Separate qualified engineering, licensing, security and owner reviews remain open.
 

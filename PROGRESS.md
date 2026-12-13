@@ -1,5 +1,11 @@
 # Milestones
 
+Version branches on 8b0116f74693ea261996bd5427f3c344da5a62b8, December 13, 2026. FAS-097, 098, 311, 328 and 337. Milestone 1 now has dev/0.2.0-incomplete. Use a separate branch for every version, including patches. The hosted clone follows the push ref and verifies the application version. The matching fixture and patch mismatch test passed locally. See [version evidence](evidence/version-branches.md).
+
+Changed .github/workflows/verify.yml, AGENTS.md, RELEASE.md, scripts/check-recovery.mjs, tests/recovery.test.mjs, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md, evidence/version-branches.md, evidence/current.json, STATUS.md, REQUIREMENTS.md. Application 0.2.0, spec 0.1.0, project schema 1. No migration, installation or release.
+
+Next - Continue Milestone 2 only on dev/0.3.0-incomplete. Preserve this 0.2.0 branch and draft PR 1. Check the latest matching remote tip before resuming. Keep the separate workstation test pending for release.
+
 M1 development complete on 27b596d9361092f61c82e98b4ef5c6b8e34fedf7, December 13, 2026. FAS-098, 113, 328, 334 and 337. A clean hosted clone and both Windows jobs passed, each with 33 Node, 14 Edge and 16 retention tests plus installer verification. Same application code as 464656c. Owner decision ADR 005 removes the paid branch protection dependency. Keep the repository private, use pull requests, run Windows verification and review before merging. Office workstation test pending by owner direction. See [recovery evidence](evidence/recovery.md).
 
 Changed CHANGELOG.md, HANDOFF.md, PROGRESS.md, STATUS.md, TASKS.md, evidence/current.json, evidence/recovery.md, DECISIONS.md, KNOWN_ISSUES.md, REQUIREMENTS.md, RELEASE.md, AGENTS.md, README.md. Application 0.2.0, spec 0.1.0, project schema 1. No migration, installation or release.
