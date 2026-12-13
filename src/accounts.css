@@ -122,6 +122,22 @@
 code.kit {
   display: block;
 }
+.enrollmentQr {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.enrollmentQr svg {
+  display: block;
+  width: min(264px, 100%);
+  height: auto;
+}
+.manualEnrollment summary {
+  cursor: pointer;
+}
 @media (max-width: 480px) {
   .toolbar {
     overflow-x: auto;

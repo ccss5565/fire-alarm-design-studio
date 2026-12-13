@@ -7,6 +7,7 @@ export async function confirmFactor(page: Page, enroll: boolean, owner = false) 
   let codes: string[] = enroll ? [] : JSON.parse(readFileSync(scratch, 'utf8'))
   const input = page.getByLabel('Verification code')
   await expect(input).toBeVisible()
+  if (enroll) await page.getByText('Can’t scan the QR code?', { exact: true }).click()
   const factor = enroll
     ? independentOtp(await page.locator('code.kit').innerText(), Math.floor(Date.now() / 30000))
     : codes.shift()!

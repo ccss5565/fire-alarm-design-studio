@@ -19,6 +19,10 @@ test('blocked cookies create no account and interrupted enrollment resumes', asy
       await route.fulfill({ response, headers })
     })
     await page.goto(app.url)
+    const origins: string[] = []
+    page.on('request', (request) => {
+      if (/^https?:/.test(request.url())) origins.push(new URL(request.url()).origin)
+    })
     await expect(page.getByRole('heading', { name: 'Allow cookies to continue' })).toBeVisible()
     await expect(page.getByText(app.url, { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create administrator' })).toHaveCount(0)
@@ -43,6 +47,17 @@ test('blocked cookies create no account and interrupted enrollment resumes', asy
     const loginResponse = page.waitForResponse((response) => response.url().endsWith('/login'))
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     const challenge = await (await loginResponse).json()
+    expect(challenge.secret).toMatch(/^[A-Z2-7]{32}$/)
+    expect(challenge.uri).toContain('otpauth://totp/')
+    await expect(
+      page.getByRole('img', { name: 'Authenticator enrollment QR code' }),
+    ).toBeVisible()
+    const manual = page.locator('code.kit')
+    await expect(manual).toBeHidden()
+    await page.getByText('Can’t scan the QR code?', { exact: true }).click()
+    await expect(manual).toBeVisible()
+    await expect(manual).toHaveText(challenge.secret)
+    await expect(page.getByRole('button', { name: 'Verify', exact: true })).toBeVisible()
     await page
       .getByLabel('Verification code')
       .fill(independentOtp(challenge.secret, Math.floor(Date.now() / 30000)))
@@ -50,6 +65,7 @@ test('blocked cookies create no account and interrupted enrollment resumes', asy
     await expect(page.getByRole('heading', { name: 'Save your recovery kit' })).toBeVisible()
     await page.getByRole('button', { name: 'I saved my kit' }).click()
     await expect(page.getByRole('button', { name: 'New project' })).toBeVisible()
+    expect([...new Set(origins)]).toEqual([app.url])
   } finally {
     await app.close()
   }

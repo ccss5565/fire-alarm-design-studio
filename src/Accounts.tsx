@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { UserRound, LogOut, ShieldCheck } from 'lucide-react'
 import { Backups } from './History.tsx'
+import { EnrollmentQr } from './EnrollmentQr.tsx'
 import { Modal, download, api } from './ui.tsx'
 import './accounts.css'
 
@@ -12,7 +13,7 @@ export type Account = {
   edit: boolean
 }
 type Person = Account & { disabled: boolean; projects: string[] }
-type Ticket = { ticket: string; secret: string }
+type Ticket = { ticket: string; secret: string; uri?: string }
 type Kit = { owner: string; rescue: string; codes: string[] }
 type Session = { setup: boolean; user: Account | null; cookies: boolean }
 
@@ -301,11 +302,13 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
               <>
                 {ticket.secret ? (
                   <>
-                    <p>
-                      Add a time-based account in your authenticator app. Enter this setup key, then
-                      enter the six-digit code below.
-                    </p>
-                    <code className="kit">{ticket.secret}</code>
+                    <p>Scan with your authenticator app, then enter its six-digit code below.</p>
+                    {ticket.uri && <EnrollmentQr uri={ticket.uri} />}
+                    <details className="manualEnrollment">
+                      <summary>Can’t scan the QR code?</summary>
+                      <p>Enter this setup key manually in your authenticator app.</p>
+                      <code className="kit">{ticket.secret}</code>
+                    </details>
                   </>
                 ) : (
                   <p>Enter a six-digit authenticator code or one unused backup code.</p>

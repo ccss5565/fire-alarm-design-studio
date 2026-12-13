@@ -18,7 +18,9 @@ Inline Task 2 is implemented after the expected missing-export red test. New enr
 
 Inline Task 3 is implemented. Blocked cookies now show an exact-origin continuation gate with Check again and no credential form; HTTP 412 is distinct from credential errors. Sign-in explains interrupted-enrollment resume. The browser scenario proves no account is created while blocked, retry enables setup, and refresh resumes enrollment. TypeScript and both focused Chromium scenarios pass after correcting cookie-jar simulation and rebuilding dist.
 
-Next - Execute inline Task 4 for pinned local QR rendering and manual fallback, then Task 5 full verification and packaging. Implement NEXT-07 and NEXT-10 separately. Preserve draft PRs 1 and 2 and all M2 approval limits.
+Inline Task 4 is implemented after the QR assertion failed before implementation. Pinned qrcode 1.5.4 renders local SVG enrollment codes, with a matching collapsed manual key and no external HTTP requests. The shared fixture now opens that disclosure before reading the key. All 47 Node tests, TypeScript, production build and both focused Chromium scenarios pass. npm reported zero vulnerabilities; one existing tesseract install-script approval warning remains unchanged. Real phone scans have not yet been performed.
+
+Next - Execute inline Task 5 for contracts, issue status, clean full verification, Windows bundle and private checkpoint. Implement NEXT-07 and NEXT-10 separately. Preserve draft PRs 1 and 2 and all M2 approval limits.
 
 ## M2 plan evidence, geometry and revisions
 

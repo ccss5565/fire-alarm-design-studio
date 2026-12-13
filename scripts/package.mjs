@@ -27,6 +27,7 @@ for (const name of [
   'scheduler',
   '@fontsource-variable/inter',
   'lucide-react',
+  'qrcode',
   'zod',
   'decimal.js',
   'dxf-parser',

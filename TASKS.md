@@ -2,7 +2,7 @@
 
 **Current** - 0.3.1 NEXT-07 through NEXT-10 are logged on dev/0.3.1-incomplete. The owner approved the NEXT-08/09 design and reviewed written spec. The implementation plan is docs/superpowers/plans/2026-12-13-first-run-cookies-authenticator.md. No behavior fix is claimed by the issue/design/planning checkpoints.
 
-**Next** - Inline Tasks 1–3 are complete: cookie preflight, canonical independent enrollment and resumable cookie UI pass TypeScript and focused Node/Chromium tests. Execute Task 4 local QR enrollment and Task 5 full Windows/interactive acceptance. Separately implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state. Use one 0.3.1 draft PR and keep each issue's verification distinct.
+**Next** - Inline Tasks 1–4 are complete: cookie preflight, canonical independent enrollment, resumable UI and local QR enrollment pass 47 Node tests, TypeScript, production build and focused Chromium scenarios. Execute Task 5 full clean verification, Windows bundle, hosted installer and interactive acceptance. Separately implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state. Use one 0.3.1 draft PR and keep each issue's verification distinct.
 
 **Blockers** - No owner-PC installation, merge or release. Preserve the interrupted synthetic profile and all existing profiles. Preserve draft PRs 1 and 2. M2 independent review, professional engineering approval and the separate office test remain open.
 

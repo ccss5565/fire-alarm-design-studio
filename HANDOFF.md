@@ -14,7 +14,9 @@ Inline Task 2 passed its red/green cycle: canonical 20-byte Base32 secrets and o
 
 Inline Task 3 passed: cookie continuation, exact-origin guidance, Check again and interrupted-enrollment sign-in guidance are implemented. The isolated browser test proves no account creation while blocked and successful resume after refresh; TypeScript and both focused Chromium scenarios pass. Rebuild dist before focused Playwright runs. The fixture must clear route.fetch cookie storage while simulating blocked cookies.
 
-Next - Use the executing-plans workflow inline for Task 4 local QR enrollment, then Task 5 full verification and packaging. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
+Inline Task 4 passed: local SVG QR enrollment and collapsed manual fallback are implemented with pinned qrcode 1.5.4 and package license. All 47 Node tests, TypeScript, production build and both focused Chromium scenarios pass; npm reported zero vulnerabilities. The shared signedIn fixture opens the manual disclosure before reading the secret. No real phone scan or interactive interoperability claim yet.
+
+Next - Use the executing-plans workflow inline for Task 5 documentation, clean full verification, Windows bundle and private checkpoint. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
 
 ## NEXT-07 setup-code clipboard issue
 

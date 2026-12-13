@@ -626,6 +626,7 @@ git commit -m "fix: resume first run after cookie interruptions"
 - Modify: `src/Accounts.tsx:1-16,244-260`
 - Modify: `src/accounts.css`
 - Test: `tests/enrollment.spec.ts`
+- Modify: `tests/signedIn.ts`
 
 **Interfaces:**
 - Consumes: `Ticket.uri?: string` from Task 2.
@@ -729,6 +730,15 @@ Import `EnrollmentQr` in `Accounts.tsx`, add `uri?: string` to `Ticket`, and rep
   <p>Enter this setup key manually in your authenticator app.</p>
   <code className="kit">{ticket.secret}</code>
 </details>
+```
+
+In `tests/signedIn.ts`, open the disclosure before deriving an enrollment code so existing scenarios read the visible manual key:
+
+```ts
+if (enroll) await page.getByText('Can’t scan the QR code?', { exact: true }).click()
+const factor = enroll
+  ? independentOtp(await page.locator('code.kit').innerText(), Math.floor(Date.now() / 30000))
+  : codes.shift()!
 ```
 
 Add focused CSS:
