@@ -1,6 +1,6 @@
 {
-  "checkpoint": "a9e746a24b0f94fd1e0a2d06eff90a66912db935",
-  "tests": "M2 local verification passed TypeScript, 44 Node tests, production build and 20 Chromium scenarios with zero failures or skips. Clean npm ci installed 53 packages with zero reported vulnerabilities. Hosted Windows checks and independent review remain pending. Project schema remains 1 with no migration, installation, merge, release or professional engineering approval.",
+  "checkpoint": "c8b052e1660d81217ad76481b81b11af87000508",
+  "tests": "M2 local verification passed TypeScript, 44 Node tests, production build and 20 Chromium scenarios with zero failures or skips. Hosted push 49147490838 and PR 49147495324 each passed 44 Node, 20 Edge and 16 retention cases plus packaged and installer verification, with zero failures or skips. Independent and professional engineering review remain pending. Schema remains 1 with no migration, owner-PC installation, merge or release.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -131,7 +131,7 @@
     "114": [
       "Awaiting verification",
       "M2 import, identification, calibration, geometry, revisions and print implementation",
-      "tests/import.spec.ts, geometry.spec.ts, revisions.spec.ts, workspace.spec.ts and evidence/m2.md. Hosted and independent review pending."
+      "tests/import.spec.ts, geometry.spec.ts, revisions.spec.ts, workspace.spec.ts and evidence/m2.md. Hosted Windows checks passed; independent review pending."
     ],
     "192": [
       "In progress",
@@ -296,23 +296,23 @@
   },
   "runs": [
     {
-      "commit": "27b596d9361092f61c82e98b4ef5c6b8e34fedf7",
-      "completed": "2026-12-13T15:55:04Z",
-      "job": 49130349650,
-      "suites": "PR (33 Node, 14 Edge, 16 retention)",
-      "total": 63,
-      "passed": 63,
+      "commit": "c8b052e1660d81217ad76481b81b11af87000508",
+      "completed": "2026-12-13T18:36:59Z",
+      "job": 49147495324,
+      "suites": "PR (44 Node, 20 Edge, 16 retention)",
+      "total": 80,
+      "passed": 80,
       "failed": 0,
       "skipped": 0,
       "notRun": 0
     },
     {
-      "commit": "27b596d9361092f61c82e98b4ef5c6b8e34fedf7",
-      "completed": "2026-12-13T15:55:37Z",
-      "job": 49130343951,
-      "suites": "Push (33 Node, 14 Edge, 16 retention)",
-      "total": 63,
-      "passed": 63,
+      "commit": "c8b052e1660d81217ad76481b81b11af87000508",
+      "completed": "2026-12-13T18:36:38Z",
+      "job": 49147490838,
+      "suites": "Push (44 Node, 20 Edge, 16 retention)",
+      "total": 80,
+      "passed": 80,
       "failed": 0,
       "skipped": 0,
       "notRun": 0

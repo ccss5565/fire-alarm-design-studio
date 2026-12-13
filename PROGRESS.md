@@ -2,13 +2,15 @@
 
 ## M2 plan evidence, geometry and revisions
 
-December 13, 2026. M2 development is implemented on private dev/0.3.0-incomplete through source checkpoint a9e746a24b0f94fd1e0a2d06eff90a66912db935. Application 0.3.0, specification 0.1.0, project schema 1. No SQLite migration, installation, deployment, merge or release.
+December 13, 2026. M2 development is implemented on private dev/0.3.0-incomplete through source checkpoint a9e746a24b0f94fd1e0a2d06eff90a66912db935 and verified documentation checkpoint c8b052e1660d81217ad76481b81b11af87000508. Application 0.3.0, specification 0.1.0, project schema 1. No SQLite migration, owner-PC installation, deployment, merge or release.
 
 FAS-034 through 037 and 114 are Awaiting verification, not Verified. The completed development scope includes high-resolution PDF/DXF/image rendering, retained original bytes, coordinate-backed PDF and offline OCR evidence, editable architectural identification, user-confirmed supported DXF geometry, calibrated manual tracing and floor edits, revised-upload choices, aligned local raster comparison, persistent revision clouds and affected-item review, and current-sheet SVG/print output with an unverified-draft marking. Comparisons never automatically move devices, rewire routes or change calibration.
 
 Pushed checkpoints: 1313225 architecture/revision records; f921804 offline identification; 78fbefb revised-plan comparison; a9e746a current-sheet printing. Clean npm ci installed 53 packages with zero reported vulnerabilities. Full local verification passed TypeScript, 44 Node tests, production build and 20 Chromium scenarios with zero failures or skips. The first full run exposed an outdated import scenario; it now explicitly selects Add Without Comparing before subsequent PDF and DXF imports, and the corrected complete suite passes.
 
-Next - Inspect hosted Windows checks and obtain independent review. Preserve bounded DXF support, evidence-assisted identification and pixel-difference limitations. Preserve earlier draft PR 1 and use a separate 0.3.0 draft PR. Keep the separate office test and qualified engineering approval pending.
+Hosted push run 49147490838 and PR run 49147495324 each passed 44 Node tests, 20 Edge scenarios and all 16 retention combinations with zero failures or skips. Both also passed packaged startup/persistence and disposable installer verification covering both scopes, four shortcut choices, populated 0.1.0 upgrade, reinstall and silent uninstall. Draft PR 2 remains unmerged.
+
+Next - Obtain independent review. Preserve bounded DXF support, evidence-assisted identification and pixel-difference limitations. Preserve earlier draft PR 1 and separate 0.3.0 draft PR 2. Keep the separate office test and qualified engineering approval pending.
 
 
 M1 development complete on 27b596d9361092f61c82e98b4ef5c6b8e34fedf7, December 13, 2026. FAS-098, 113, 328, 334 and 337. A clean hosted clone and both Windows jobs passed, each with 33 Node, 14 Edge and 16 retention tests plus installer verification. Same application code as 464656c. Owner decision ADR 005 removes the paid branch protection dependency. Keep the repository private, use pull requests, run Windows verification and review before merging. Office workstation test pending by owner direction. See [recovery evidence](evidence/recovery.md).

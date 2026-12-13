@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - M2 development implemented through a9e746a: import and offline identification, calibrated floor geometry, revised-plan comparison and unverified-draft printing. Full local verification passed TypeScript, 44 Node tests, build and 20 Chromium scenarios with zero failures or skips. FAS-034 through 037 and 114 remain Awaiting verification.
+**Current** - M2 development implemented and hosted-verified at c8b052e. Local verification passed TypeScript, 44 Node tests, build and 20 Chromium scenarios. Hosted push 49147490838 and PR 49147495324 each passed 44 Node, 20 Edge and 16 retention cases plus packaged/installer checks, with zero failures or skips. FAS-034 through 037 and 114 remain Awaiting verification.
 
-**Next** - Inspect hosted Windows checks and obtain independent review. Record hosted and independent evidence before changing any requirement to Verified.
+**Next** - Obtain independent review and record its evidence before changing any requirement to Verified or merging draft PR 2.
 
-**Blockers** - Private draft PR 1 stays open and unmerged. Bounded DXF support, evidence-assisted identification and raster differences require explicit review. Keep the separate office test, professional engineering approval and release pending.
+**Blockers** - Private draft PRs 1 and 2 stay open and unmerged. Bounded DXF support, evidence-assisted identification and raster differences require explicit review. Keep the separate office test, professional engineering approval and release pending.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).
