@@ -6,9 +6,9 @@
 
 **NEXT-10** - Implemented; awaiting interactive verification. The synthetic original-event reproduction failed for the stale waiting message before the launcher correction. Both launcher tests, both installer tests and TypeScript now pass. The installer offers a default-on finish-page launch checkbox and suppresses launch during silent setup.
 
-**Next** - Push the verified NEXT-10 checkpoint, inspect hosted push/PR logs and deliver the hash-verified unsigned installer. Clean local verification passed TypeScript, 50 Node tests, production build and 21 Chromium scenarios; the development bundle passed startup, orderly shutdown and persistence. Then obtain owner Pass/Fail results for the installer checkbox default, selected launch, cleared opt-out, delayed close, canceled close and normal restart with project persistence. Use existing draft PR 4 and keep it unmerged.
+**Next** - Obtain owner Pass/Fail results for the NEXT-10 installer checkbox default, selected launch, cleared opt-out, delayed close, canceled close and normal restart with project persistence. Local and hosted automated checks passed 50 Node tests, 21 browser scenarios and 16 retention combinations per hosted run. Use the hash-verified unsigned installer from push run 49176949406 with synthetic/disposable profiles only. Keep existing draft PR 4 unmerged.
 
-**Blockers** - No merge or release. Preserve the restored synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. NEXT-10 hosted verification and interactive acceptance remain pending. M2 independent review, professional engineering approval and the separate office test remain open.
+**Blockers** - No merge or release. Preserve the restored synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. NEXT-10 interactive acceptance remains pending. M2 independent review, professional engineering approval and the separate office test remain open.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).
