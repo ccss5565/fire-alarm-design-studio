@@ -1,6 +1,6 @@
 {
-  "checkpoint": "464656c452b59cf384ab6eb926f5292a706865bf",
-  "tests": "The PR retry verified source 464656c. Its original runner shut down during installation. Push 49129446914 verified the private clone, tests and retention but reported a cancelled installer step. GitHub still listed the job as running and declined a retry. The table covers only the completed PR retry. A new checkpoint will verify the same application code.",
+  "checkpoint": "27b596d9361092f61c82e98b4ef5c6b8e34fedf7",
+  "tests": "Windows verified the private 122-file recovery clone and the draft PR on 27b596d. Both jobs passed the installation checks in addition to the counted tests. The earlier interrupted installer run is documented separately. Local Chromium passed. Local Edge startup and direct shell cloning remain unavailable.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -104,9 +104,9 @@
       "evidence/0.1.0.md"
     ],
     "98": [
-      "Blocked",
-      "Draft PR 1 and local pre-push hook",
-      "GitHub reports main unprotected. See evidence/recovery.md"
+      "In progress",
+      "Private GitHub Free, draft PR and local hook. Manual review before merge",
+      "ADR 005 supersedes paid enforcement. No merge or review claimed."
     ],
     "99": [
       "In progress",
@@ -119,9 +119,9 @@
       "evidence/0.1.0.md"
     ],
     "113": [
-      "Blocked",
-      "Private repo, CI, shared UI, Windows, office HTTPS and SQLite",
-      "Verified 464656c on Windows. Private main protection blocked. See evidence/recovery.md"
+      "Verified",
+      "M1 development foundation with owner-approved manual review procedure",
+      "ADR 005, evidence/m1-review.md and evidence/recovery.md. Office release acceptance remains open."
     ],
     "114": [
       "In progress",
@@ -291,10 +291,21 @@
   },
   "runs": [
     {
-      "commit": "464656c452b59cf384ab6eb926f5292a706865bf",
-      "completed": "2026-12-13T15:50:28Z",
-      "job": 49129451169,
+      "commit": "27b596d9361092f61c82e98b4ef5c6b8e34fedf7",
+      "completed": "2026-12-13T15:55:04Z",
+      "job": 49130349650,
       "suites": "PR (33 Node, 14 Edge, 16 retention)",
+      "total": 63,
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "27b596d9361092f61c82e98b4ef5c6b8e34fedf7",
+      "completed": "2026-12-13T15:55:37Z",
+      "job": 49130343951,
+      "suites": "Push (33 Node, 14 Edge, 16 retention)",
       "total": 63,
       "passed": 63,
       "failed": 0,

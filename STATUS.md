@@ -2,32 +2,33 @@
 
 Application 0.2.0 · specification 0.1.0 · **Pre-production, release blocked**
 
-4 of 223 source requirements verified (1.8%). Scope includes compound requirements. This count does not measure effort or approval.
+5 of 223 source requirements verified (2.2%). Scope includes compound requirements. This count does not measure effort or approval.
 
 - Not started — 166
-- In progress — 50
+- In progress — 51
 - Awaiting verification — 1
-- Verified — 4
-- Blocked — 2
+- Verified — 5
+- Blocked — 0
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [464656c](https://github.com/ccss5565/fire-alarm-design-studio/commit/464656c452b59cf384ab6eb926f5292a706865bf). Newer work needs separate verification.
+Last confirmed remote checkpoint [27b596d](https://github.com/ccss5565/fire-alarm-design-studio/commit/27b596d9361092f61c82e98b4ef5c6b8e34fedf7). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| [Run 49129451169](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49129451169) | 464656c (Recorded checkpoint) | 2026-12-13 15:50:28 | PR (33 Node, 14 Edge, 16 retention) | 63 | 0 | 0 | 0 |
+| [Run 49130349650](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49130349650) | 27b596d (Recorded checkpoint) | 2026-12-13 15:55:04 | PR (33 Node, 14 Edge, 16 retention) | 63 | 0 | 0 | 0 |
+| [Run 49130343951](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49130343951) | 27b596d (Recorded checkpoint) | 2026-12-13 15:55:37 | Push (33 Node, 14 Edge, 16 retention) | 63 | 0 | 0 | 0 |
 
-The PR retry verified source 464656c. Its original runner shut down during installation. Push 49129446914 verified the private clone, tests and retention but reported a cancelled installer step. GitHub still listed the job as running and declined a retry. The table covers only the completed PR retry. A new checkpoint will verify the same application code.
+Windows verified the private 122-file recovery clone and the draft PR on 27b596d. Both jobs passed the installation checks in addition to the counted tests. The earlier interrupted installer run is documented separately. Local Chromium passed. Local Edge startup and direct shell cloning remain unavailable.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
 ## Work queue
 
-**Current** - M1 remains open for GitHub enforcement on private main and confirmation of the review rule. Do not change plan, visibility or ownership without explicit owner authorization.
+**Current** - M1 development complete. GitHub Free with manual review is the owner-approved workflow (ADR 005). Keep the repository private.
 
-**Next** - Check the fresh push and PR jobs for this documentation checkpoint. Recheck GitHub enforcement of independent review and the Windows verification check on private main when available. Keep the second-workstation office test pending at the owner's request. Preserve draft PR 1 and installed c6c2944. M2 still depends on M1.
+**Next** - M2 is unblocked. Start with manual room and wall tracing on calibrated plans, per-floor editing and save/reopen tests (FAS-034 through 036 and 114). Keep the separate workstation test pending for release acceptance under FAS-225 and 230. Preserve draft PR 1 and the installed 0.1.1 repair.
 
-**Blockers** — The current private GitHub plan does not enforce main protection. See [recovery evidence](evidence/recovery.md). Separate qualified engineering, licensing, security and owner reviews remain open.
+**Blockers** — No M2 dependency on a paid plan. The second workstation remains pending for release. See [recovery evidence](evidence/recovery.md). Separate qualified engineering, licensing, security and owner reviews remain open.
 
 [Evidence history](evidence/) · [Requirement matrix](REQUIREMENTS.md) · [Open risks](KNOWN_ISSUES.md) · [CI](../../actions)

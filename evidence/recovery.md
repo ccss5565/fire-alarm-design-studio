@@ -42,3 +42,14 @@ The PR retry verified source 464656c. Its original runner shut down during insta
 - [PR (33 Node, 14 Edge, 16 retention)](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49129451169), 2026-12-13T15:50:28Z. 63 passed, zero failures, skips or cases not run.
 
 [Interrupted push](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49129446914). The hosted push matched GitHub tree 860d22dd36b31d6bf068101459f5ab80dcb9fcf4. Separately verified 122 source blobs. Local npm run verify passed with Chromium. Previous dashboard checkpoint ID e8e2a7a was stale. The ID now matches the tested 464656c source.
+
+## 27b596d on hosted Windows
+
+Windows verified the private 122-file recovery clone and the draft PR on 27b596d. Both jobs passed the installation checks in addition to the counted tests. The earlier interrupted installer run is documented separately. Local Chromium passed. Local Edge startup and direct shell cloning remain unavailable.
+
+- [PR (33 Node, 14 Edge, 16 retention)](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49130349650), 2026-12-13T15:55:04Z. 63 passed, zero failures, skips or cases not run.
+- [Push (33 Node, 14 Edge, 16 retention)](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49130343951), 2026-12-13T15:55:37Z. 63 passed, zero failures, skips or cases not run.
+
+## M1 development closeout
+
+December 13, 2026. After the Windows verification at 27b596d, the owner declined a paid plan and removed the dependency on server-enforced protection. The private main branch already reported enforcement off with no required checks. No GitHub settings, visibility, billing, application binaries or schema changed. ADR 005 documents manual checks and review. The second-workstation test remains pending for release. M2 can proceed. The closeout changes documentation and generated evidence only. The Windows counts above apply to 27b596d.

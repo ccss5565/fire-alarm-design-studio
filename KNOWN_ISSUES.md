@@ -4,8 +4,7 @@
 
 0.2.0 adds authenticator enrollment, recovery, account administration and project grants. Verify interactive enrollment and recovery on a separate profile. Use only synthetic data. No independently reviewed security or production approval.
 
-- [M1 evidence and remaining gates](evidence/m1-review.md). The private repository settings confirmed lack of rule enforcement. A pending confirmation does not establish protection.
-- GitHub HTTP 403 for both protection and rulesets on the private plan. Local hooks cannot prevent other clients from pushing. Require actual server enforcement before relying on review gates.
+- [ADR 005](DECISIONS.md) supersedes the GitHub plan blocker in the [earlier review](evidence/m1-review.md). Check Windows results and independent review manually before merging. A local hook cannot enforce this across clients.
 - No verified engineering rules, catalog, professional review, validated automation or permission to use the product for installations.
 - Office HTTPS passed the local integration fixture. A second private workstation, an independent security assessment, signed installation and owner approval are still outstanding. All open requirements in REQUIREMENTS.md remain in scope.
 

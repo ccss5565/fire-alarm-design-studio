@@ -70,7 +70,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-093 | [Test adapters with mocked responses and authorized live smoke tests. Test invalid cre…](MASTER_PROMPT.md#L93) | 10A. | Not started | See TASKS.md | Pending |
 | FAS-096 | [Use Git and a private GitHub repository controlled by the independent project owner. …](MASTER_PROMPT.md#L96) | 10B. | Verified | Private repository and branch | evidence/0.1.0.md |
 | FAS-097 | [Use semantic application versioning MAJOR.MINOR.PATCH, beginning at 0.1.0; keep appli…](MASTER_PROMPT.md#L97) | 10B. | In progress | See TASKS.md and docs | evidence/0.1.0.md |
-| FAS-098 | [Protect main with required CI checks and review before merging; use feature branches …](MASTER_PROMPT.md#L98) | 10B. | Blocked | Draft PR 1 and local pre-push hook | GitHub reports main unprotected. See evidence/recovery.md |
+| FAS-098 | [Protect main with required CI checks and review before merging; use feature branches …](MASTER_PROMPT.md#L98) | 10B. | In progress | Private GitHub Free, draft PR and local hook. Manual review before merge | ADR 005 supersedes paid enforcement. No merge or review claimed. |
 | FAS-099 | [Maintain CHANGELOG.md, release notes, architecture decision records, migration histor…](MASTER_PROMPT.md#L99) | 10B. | In progress | AGENTS.md, RELEASE.md, CHANGELOG.md, .github/workflows | tests/repository.test.mjs |
 | FAS-100 | [Provide configurable automatic update checks and a manual Check for Updates action. R…](MASTER_PROMPT.md#L100) | 10B. | Not started | See TASKS.md | Pending |
 | FAS-101 | [Back up project data before migrations; test upgrade and recovery paths. Support roll…](MASTER_PROMPT.md#L101) | 10B. | Not started | See TASKS.md | Pending |
@@ -81,7 +81,7 @@ Generated with npm run status. Each ID follows the immutable 0.1.0 source line. 
 | FAS-108 | [Cross-check critical calculations independently and have qualified fire alarm profess…](MASTER_PROMPT.md#L108) | 11. | Not started | See TASKS.md | Pending |
 | FAS-109 | [Security: least privilege, encrypted sensitive data where appropriate, secure local c…](MASTER_PROMPT.md#L109) | 11. | Not started | See TASKS.md | Pending |
 | FAS-110 | [Performance: responsive pan/zoom on large PDFs, cancellable background analysis, clea…](MASTER_PROMPT.md#L110) | 11. | Not started | See TASKS.md | Pending |
-| FAS-113 | [Create private GitHub repository (or local Git pending authorization), branch protect…](MASTER_PROMPT.md#L113) | 12. | Blocked | Private repo, CI, shared UI, Windows, office HTTPS and SQLite | Verified 464656c on Windows. Private main protection blocked. See evidence/recovery.md |
+| FAS-113 | [Create private GitHub repository (or local Git pending authorization), branch protect…](MASTER_PROMPT.md#L113) | 12. | Verified | M1 development foundation with owner-approved manual review procedure | ADR 005, evidence/m1-review.md and evidence/recovery.md. Office release acceptance remains open. |
 | FAS-114 | [Implement real PDF/DXF/image import, calibration, multi-floor geometry and editable d…](MASTER_PROMPT.md#L114) | 12. | In progress | src/Calibration.tsx, src/importPlan.ts and shared/scales.ts | tests/scales.test.mjs and tests/import.spec.ts |
 | FAS-115 | [Implement catalog/provenance, deterministic electrical engine, rules infrastructure, …](MASTER_PROMPT.md#L115) | 12. | Not started | See TASKS.md | Pending |
 | FAS-116 | [Implement device placement, AI-assisted routing, manual editing/locking, automatic re…](MASTER_PROMPT.md#L116) | 12. | Not started | See TASKS.md | Pending |

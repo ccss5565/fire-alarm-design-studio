@@ -2,6 +2,8 @@
 
 ## 0.2.0 - In development - December 12, 2026
 
+- M1 development complete on 27b596d9361092f61c82e98b4ef5c6b8e34fedf7, December 13, 2026. FAS-098, 113, 328, 334 and 337. A clean hosted clone and both Windows jobs passed, each with 33 Node, 14 Edge and 16 retention tests plus installer verification. Same application code as 464656c. Owner decision ADR 005 removes the paid branch protection dependency. Keep the repository private, use pull requests, run Windows verification and review before merging. Office workstation test pending by owner direction. See [recovery evidence](evidence/recovery.md).
+
 - M1 verification on 464656c452b59cf384ab6eb926f5292a706865bf, December 13, 2026. FAS-098, 113, 328, 334 and 337. The Windows PR retry passed 33 Node tests, 14 Edge scenarios and all 16 retention cases plus installer checks. Push installation was interrupted. Verified a fresh hosted clone and recovered divergent synthetic commits. The previous dashboard used an older checkpoint ID, now aligned with the tested source. Private main protection remains blocked. Separate office testing is pending by owner direction. See [recovery evidence](evidence/recovery.md).
 
 - M1 on a951032afa15e5290b4543796f4f5f43a098c2f9. FAS-334 and 337. The private Windows recovery clone matched the commit and tree. Added per-run test outcomes and UTC finish times to the generated dashboard. Missing results and different builds are labelled. See [recovery evidence](evidence/recovery.md). Both a951032 Windows runs passed 32 Node, 14 Edge and 16 retention cases plus installation. Local dashboard verification passed type checks, 33 Node tests, build and 14 Chromium scenarios at 15:40:23 UTC. Hosted dashboard verification pending.

@@ -19,3 +19,7 @@ For an owner-requested Known Issues run, increment only PATCH once per batch. Ke
 Clone dev/0.1.0-incomplete into a fresh directory when connected. Verify the remote head by commit and compare the file tree. Inspect git status --short including untracked files before relying on the dashboard. Rehearse a missing checkpoint and a disconnected fetch separately in disposable repositories. For disconnected work, retain the local commit, check ancestry after reconnection and reconcile before a normal non-force push. Have a fresh maintainer independently identify the next task. See evidence/recovery.md for the latest exercise and evidence/m1-review.md for the earlier baseline.
 
 After cloning the development branch, compare with independently obtained GitHub IDs using `node scripts/check-recovery.mjs COMMIT_SHA TREE_SHA`. This checks local state only. Confirm remote freshness separately. See evidence/recovery.md and TESTING.md.
+
+## Owner decision on GitHub Free
+
+Apply ADR 005 in DECISIONS.md. Keep the repository private. Use the draft PR, Windows checks and manual review before merge. GitHub Pro and server-enforced protection are not development prerequisites. Keep the separate office test pending until the owner makes a test environment available.

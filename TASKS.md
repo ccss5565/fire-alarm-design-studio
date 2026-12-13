@@ -1,12 +1,12 @@
 # Build order and dependencies
 
-**Current** - M1 remains open for GitHub enforcement on private main and confirmation of the review rule. Do not change plan, visibility or ownership without explicit owner authorization.
+**Current** - M1 development complete. GitHub Free with manual review is the owner-approved workflow (ADR 005). Keep the repository private.
 
-**Next** - Check the fresh push and PR jobs for this documentation checkpoint. Recheck GitHub enforcement of independent review and the Windows verification check on private main when available. Keep the second-workstation office test pending at the owner's request. Preserve draft PR 1 and installed c6c2944. M2 still depends on M1.
+**Next** - M2 is unblocked. Start with manual room and wall tracing on calibrated plans, per-floor editing and save/reopen tests (FAS-034 through 036 and 114). Keep the separate workstation test pending for release acceptance under FAS-225 and 230. Preserve draft PR 1 and the installed 0.1.1 repair.
 
-**Blockers** — The current private GitHub plan does not enforce main protection. See [recovery evidence](evidence/recovery.md). Separate qualified engineering, licensing, security and owner reviews remain open.
+**Blockers** — No M2 dependency on a paid plan. The second workstation remains pending for release. See [recovery evidence](evidence/recovery.md). Separate qualified engineering, licensing, security and owner reviews remain open.
 
-1. M1 needs Node 24, a Windows CI runner and checks on each PR. Verify recovery before any migration.
+1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).
 3. M3 needs M2 and authoritative inputs. Catalog provenance, rule states, independent electrical reference values and policy margins (FAS-040–051, 115, 135–157, 263–266, 276–279).
 4. M4 needs M3. Offline generation, manual editing, locked routes, optimization, explainability, proposals and simulation (FAS-054–060, 116, 125–133, 159–174, 286–287).
