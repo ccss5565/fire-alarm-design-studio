@@ -1,7 +1,8 @@
+import { resultsTable } from './results.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 const read = (name) => readFileSync(name, 'utf8').replaceAll('\r\n', '\n')
 const app = JSON.parse(read('package.json')).version
-const { checkpoint, tests, security, progress } = JSON.parse(read('evidence/current.json'))
+const { checkpoint, tests, runs, security, progress } = JSON.parse(read('evidence/current.json'))
 const tasks = read('TASKS.md')
   .split('\n')
   .filter((line) => line.startsWith('**'))
@@ -81,6 +82,8 @@ const outputs = {
       '](https://github.com/ccss5565/fire-alarm-design-studio/commit/' +
       checkpoint +
       '). Newer work needs separate verification.',
+    '',
+    resultsTable(checkpoint, runs),
     '',
     tests,
     '',

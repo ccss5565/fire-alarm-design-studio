@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { resultsTable } from '../scripts/results.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -36,4 +37,30 @@ test('the active changelog entry matches the package, lockfile, launcher and ins
   assert.equal(read('CHANGELOG.md').match(/^## (\d+\.\d+\.\d+)\b/m)?.[1], v)
   assert.ok(read('windows/Studio.cs').includes('AssemblyVersion("' + v + '.0")'))
   assert.ok(read('windows/START.txt').startsWith('Fire Alarm Design Studio ' + v))
+})
+
+test('the dashboard separates missing, incomplete and older results from the recorded checkpoint', () => {
+  const commit = '1'.repeat(40)
+  const run = {
+    commit,
+    job: 1,
+    completed: '2026-12-13T13:25:17Z',
+    suites: 'Fixture',
+    total: 10,
+    passed: 4,
+    failed: 3,
+    skipped: 2,
+    notRun: 1,
+  }
+  assert.match(resultsTable(commit, []), /Verification pending/)
+  assert.match(resultsTable(commit, [run]), /Recorded checkpoint/)
+  assert.ok(resultsTable(commit, [run]).endsWith('| 4 | 3 | 2 | 1 |'))
+  assert.match(resultsTable('2'.repeat(40), [run]), /Earlier or different build/)
+  for (const override of [
+    { passed: 5 },
+    { skipped: undefined },
+    { completed: '2026-02-31T00:00:00Z' },
+    { job: null },
+  ])
+    assert.throws(() => resultsTable(commit, [{ ...run, ...override }]))
 })

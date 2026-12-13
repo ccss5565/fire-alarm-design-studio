@@ -19,3 +19,12 @@ FAS-328 and 337. Check a fresh branch against independently obtained commit and 
 The test server now starts on an OS-assigned loopback port and closes in Playwright teardown. The OCR assertion compares the actual origin. Local Chromium 149.0.7827.55 passed all 14 browser tests including the scan, and both disposable Git tests passed. Pending combined hosted verification. No separate office workstation, independent security review, operational approval or release.
 
 At 15:37:22 UTC npm run verify passed type checking, 32 Node tests, production bundle generation and 14 Chromium scenarios with 0 failures, 0 skipped and 0 not run in those suites. The Edge and installer jobs require separate hosted evidence.
+
+## a951032 on hosted Windows
+
+The a951032 private push cloned 121 files and matched tree edce9544d0e40e87d3066a28fd272523b8b9b3e8. Both Windows runs passed npm ci, verification, packaging and installer checks. The PR tested its merge checkout. Test counts exclude build and installation steps. No separate workstation or field approval.
+
+- [PR (32 Node, 14 Edge, 16 retention)](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49128893670), 2026-12-13T15:41:56Z. 62 passed, zero failures, skips or cases not run.
+- [Push (32 Node, 14 Edge, 16 retention)](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49128885600), 2026-12-13T15:42:24Z. 62 passed, zero failures, skips or cases not run.
+
+FAS-334. The dashboard now validates positive inventory totals, individual counts, run IDs, complete source IDs and UTC finish times. It distinguishes missing evidence and other builds. npm run verify passed locally with 33 Node tests and 14 Chromium scenarios. No engineering or release decision.

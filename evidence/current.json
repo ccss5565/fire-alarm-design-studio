@@ -1,7 +1,7 @@
 {
   "checkpoint": "e8e2a7aa82e54a3bd04d262f05eae65202a49ecc",
-  "tests": "M1 recovery on e8e2a7aa82e54a3bd04d262f05eae65202a49ecc, December 13, 2026. FAS-098, 113, 328 and 337. A fresh maintainer confirmed the same M1 priorities. Recovered all 117 files and the original Git tree. Added separate interrupted and offline tests, a commit and tree check, and an isolated browser service. Local Chromium passed all 14 cases after fixing the OCR origin check. Hosted clone and Windows checks pending. See [recovery evidence](evidence/recovery.md).",
-  "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
+  "tests": "The a951032 private push cloned 121 files and matched tree edce9544d0e40e87d3066a28fd272523b8b9b3e8. Both Windows runs passed npm ci, verification, packaging and installer checks. The PR tested its merge checkout. Test counts exclude build and installation steps. No separate workstation or field approval.",
+  "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
       "In progress",
@@ -280,13 +280,37 @@
     ],
     "334": [
       "In progress",
-      "scripts/status.mjs",
-      "tests/repository.test.mjs"
+      "scripts/status.mjs and scripts/results.mjs",
+      "tests/repository.test.mjs and evidence/recovery.md"
     ],
     "337": [
       "In progress",
-      "Recovery clone, interrupted and disconnected work, independent handoff",
-      "evidence/recovery.md and tests/recovery.test.mjs"
+      "Connected clone, independent task review and isolated Git tests",
+      "evidence/recovery.md. Direct workstation clone remains untested."
     ]
-  }
+  },
+  "runs": [
+    {
+      "commit": "a951032afa15e5290b4543796f4f5f43a098c2f9",
+      "completed": "2026-12-13T15:41:56Z",
+      "job": 49128893670,
+      "suites": "PR (32 Node, 14 Edge, 16 retention)",
+      "total": 62,
+      "passed": 62,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "a951032afa15e5290b4543796f4f5f43a098c2f9",
+      "completed": "2026-12-13T15:42:24Z",
+      "job": 49128885600,
+      "suites": "Push (32 Node, 14 Edge, 16 retention)",
+      "total": 62,
+      "passed": 62,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    }
+  ]
 }
