@@ -1,6 +1,6 @@
 {
-  "checkpoint": "6d0934e3607f771f5df6316bf20fb5997c8e7ca1",
-  "tests": "23 local Node checks pass. Earlier build 183a863 withdrawn for an interactive setup error. Windows retries pending. See evidence/setup-repair.md.",
+  "checkpoint": "9b399db11eb16aa86bad687d518782079f8e84fc",
+  "tests": "At 9b399db the sheet fix passed, but runs 49061423117 and 49061426629 still blocked editing on reload. Added atomic rotation of a retired editor ID in server/api.ts, server/leases.ts and src/useEditorLease.ts. API.md and both lease tests cover missing or delayed unload delivery. Local 23 tests pass. Hosted checks pending. No migration.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [

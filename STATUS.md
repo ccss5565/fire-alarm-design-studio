@@ -12,9 +12,9 @@ Application 0.1.1 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [6d0934e](https://github.com/ccss5565/fire-alarm-design-studio/commit/6d0934e3607f771f5df6316bf20fb5997c8e7ca1). Newer work needs separate verification.
+Last confirmed remote checkpoint [9b399db](https://github.com/ccss5565/fire-alarm-design-studio/commit/9b399db11eb16aa86bad687d518782079f8e84fc). Newer work needs separate verification.
 
-23 local Node checks pass. Earlier build 183a863 withdrawn for an interactive setup error. Windows retries pending. See evidence/setup-repair.md.
+At 9b399db the sheet fix passed, but runs 49061423117 and 49061426629 still blocked editing on reload. Added atomic rotation of a retired editor ID in server/api.ts, server/leases.ts and src/useEditorLease.ts. API.md and both lease tests cover missing or delayed unload delivery. Local 23 tests pass. Hosted checks pending. No migration.
 
 High and critical issue counts unknown. No completed security assessment or scan recorded.
 

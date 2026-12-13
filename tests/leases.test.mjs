@@ -84,4 +84,20 @@ test('one writer per project across two local services, including expiry and sta
   assert.equal((await leave(view)).status, 423)
   assert.equal((await leave(own)).status, 200)
   assert.equal((await lease(viewer, view, 'POST', 3)).status, 200)
+  const next = uid()
+  const rotate = (previous) =>
+    fetch(url(viewer) + '/lease', {
+      method: 'POST',
+      headers: {
+        origin: viewer.url,
+        'x-studio-editor': next,
+        'x-studio-previous': previous,
+        'x-studio-revision': '3',
+      },
+    })
+  assert.equal((await rotate(own)).status, 423)
+  assert.equal((await rotate(view)).status, 200)
+  assert.equal((await leave(view)).status, 423)
+  assert.equal((await save(viewer, view, 3)).status, 423)
+  assert.equal((await save(viewer, next, 3)).status, 200)
 })

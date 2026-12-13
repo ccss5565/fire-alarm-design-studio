@@ -13,6 +13,17 @@ export function useEditorLease(id: string, initialRevision: number) {
 
   useEffect(() => {
     const url = '/api/v1/projects/' + id + '/lease'
+    // Transfer only a retired document's lease on reload. A live document
+    // never places its ID in storage that a second tab could copy.
+    const key = 'studio-retired-' + id
+    let previous: string | null = null
+    try {
+      const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
+      if (navigation?.type === 'reload') previous = sessionStorage.getItem(key)
+      sessionStorage.removeItem(key)
+    } catch {
+      /* Storage is optional. Expiry still works. */
+    }
     const headers = { 'x-studio-editor': editor, 'x-studio-revision': String(attempt.revision) }
     let timer: number
     let stopped = false
@@ -33,7 +44,12 @@ export function useEditorLease(id: string, initialRevision: number) {
       if (stopped) return
       const started = Date.now()
       try {
-        const r = await fetch(url, { method, headers, signal: AbortSignal.timeout(8000) })
+        const r = await fetch(url, {
+          method,
+          headers:
+            previous && method === 'POST' ? { ...headers, 'x-studio-previous': previous } : headers,
+          signal: AbortSignal.timeout(8000),
+        })
         if (r.ok && method === 'POST') held = true
         if (stopped) return release()
         // A page reload can race the old page's keepalive release.
@@ -57,6 +73,13 @@ export function useEditorLease(id: string, initialRevision: number) {
     }
     function hide() {
       stop('lost')
+      if (held) {
+        try {
+          sessionStorage.setItem(key, editor)
+        } catch {
+          /* Release remains best effort. */
+        }
+      }
       if (held && navigator.sendBeacon(url + '/release', editor)) held = false
       else release()
     }

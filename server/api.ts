@@ -116,6 +116,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           lock[1],
           holder,
           Number(req.headers['x-studio-revision']),
+          editorHash(req.headers['x-studio-previous']),
         )
         return send(status, status === 200 ? { ttl: leases.ttl } : {})
       }

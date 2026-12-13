@@ -22,7 +22,7 @@ export function editorLeases(db: DatabaseSync, path: string, clock: () => number
   const claim = db.prepare(`INSERT INTO coordination.leases(project,holder,acquired,expires)
     SELECT ?,?,?,? WHERE (SELECT MAX(revision) FROM projects WHERE id=?)=?
     ON CONFLICT(project) DO UPDATE SET holder=excluded.holder,acquired=excluded.acquired,expires=excluded.expires
-    WHERE expires<=excluded.acquired OR holder=excluded.holder`)
+    WHERE expires<=excluded.acquired OR holder=excluded.holder OR holder=?`)
   const current = db.prepare('SELECT MAX(revision) AS rev FROM projects WHERE id=?')
   const owned = ' WHERE project=? AND holder=? AND expires>?'
   const renew = db.prepare('UPDATE coordination.leases SET expires=?' + owned)
@@ -33,13 +33,19 @@ export function editorLeases(db: DatabaseSync, path: string, clock: () => number
     canWrite(id: string, holder: string | null) {
       return !!holder && !!valid.get(id, holder, clock())
     },
-    update(method: string, id: string, holder: string, revision: number) {
+    update(
+      method: string,
+      id: string,
+      holder: string,
+      revision: number,
+      previous: string | null = null,
+    ) {
       const now = clock()
       if (method === 'DELETE') return release.run(id, holder, now).changes ? 200 : 423
       if (method === 'PUT') return renew.run(now + ttl, id, holder, now).changes ? 200 : 423
       if (method !== 'POST') return 405
       if (!Number.isSafeInteger(revision) || revision < 1) return 400
-      if (claim.run(id, holder, now, now + ttl, id, revision).changes) return 200
+      if (claim.run(id, holder, now, now + ttl, id, revision, previous).changes) return 200
       const rev = current.get(id)?.rev
       if (rev == null) return 404
       return rev === revision ? 423 : 409

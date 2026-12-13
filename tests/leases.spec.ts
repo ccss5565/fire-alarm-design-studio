@@ -55,7 +55,13 @@ test('a second window inspects a pinned revision and can edit the latest after r
   await draw(reader, 450)
   await expect(device).toHaveCount(3)
   await expect(reader.locator('.save')).toHaveText('Saved')
+  // Simulate an unload beacon lost in transit. Reload must still replace
+  // this document's own lease, never a different editor's.
+  await reader.evaluate(() => {
+    navigator.sendBeacon = () => true
+  })
   await reader.reload()
+  await expect(reader.locator('.accessNotice')).toHaveCount(0)
   await expect(button(reader, 'Smoke detector')).toBeEnabled()
   await expect(device).toHaveCount(3)
 })
