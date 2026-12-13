@@ -6,7 +6,9 @@ December 13, 2026. Owner approved a design for server-enforced cookie preflight,
 
 Observed evidence: blocked cookies led to sign-in without a recovery kit; both Google and Microsoft Authenticator codes were rejected; the launcher displayed a stale shutdown message while no service listened on port 4317. An independent Python TOTP calculation matched Studio for one sampled noncanonical secret, so canonical encoding is a required correction and leading compatibility hypothesis, not proof of the only cause. Test challenge expiry, attempts and time windows too. Never retain owner secrets or recovery material in evidence.
 
-Next - Have the owner review the written spec, invoke the planning workflow, then implement with failing independent tests first. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
+The owner approved the written spec. The completed implementation plan is docs/superpowers/plans/2026-12-13-first-run-cookies-authenticator.md. It uses five test-first tasks and independent TOTP fixtures, with local QR rendering and explicit Google/Microsoft acceptance gates.
+
+Next - Use the executing-plans workflow inline unless the owner explicitly authorizes subagents. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
 
 ## NEXT-07 setup-code clipboard issue
 

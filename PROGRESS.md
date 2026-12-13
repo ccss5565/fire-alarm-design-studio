@@ -10,7 +10,9 @@ NEXT-08, NEXT-09 and NEXT-10 are now logged from the same owner test. Cookie rej
 
 The design documentation checkpoint passed npm run status and full local verification: TypeScript, 44 Node tests, production build and 20 Chromium scenarios, with zero failures or skips. These results verify the existing application and documentation consistency, not the pending first-run fixes.
 
-Next - Obtain owner review of the written NEXT-08/09 design, then create its implementation plan. Implement and test NEXT-07 and NEXT-10 as separately tracked tasks in the 0.3.1 batch. Preserve draft PRs 1 and 2 and all M2 approval limits.
+The owner reviewed and approved the written spec. Its test-first implementation plan is now at docs/superpowers/plans/2026-12-13-first-run-cookies-authenticator.md, with five tasks for the cookie probe, independent authenticator compatibility, resumable UI, local QR enrollment and final Windows/interactive verification. Self-review found and corrected a fixture import, nondeterministic wrong-code value and local bundle-versus-installer wording; QR license packaging is included.
+
+Next - Execute the approved plan inline unless the owner explicitly authorizes subagents. Implement and test NEXT-07 and NEXT-10 as separately tracked tasks in the 0.3.1 batch. Preserve draft PRs 1 and 2 and all M2 approval limits.
 
 ## M2 plan evidence, geometry and revisions
 

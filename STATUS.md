@@ -25,9 +25,9 @@ High and critical issue counts unknown. Scan date unavailable. No completed secu
 
 ## Work queue
 
-**Current** - 0.3.1 NEXT-07 through NEXT-10 are logged on dev/0.3.1-incomplete. The owner approved the NEXT-08/09 cookie and authenticator design, now written at docs/superpowers/specs/2026-12-13-first-run-cookies-authenticator-design.md. No behavior fix is claimed by the issue/design checkpoints.
+**Current** - 0.3.1 NEXT-07 through NEXT-10 are logged on dev/0.3.1-incomplete. The owner approved the NEXT-08/09 design and reviewed written spec. The implementation plan is docs/superpowers/plans/2026-12-13-first-run-cookies-authenticator.md. No behavior fix is claimed by the issue/design/planning checkpoints.
 
-**Next** - Obtain owner review of the written spec and create its implementation plan. Add a server-enforced cookie probe, resumable-enrollment guidance, canonical 20-byte Base32 secrets and local QR enrollment with independent Google/Microsoft acceptance checks. Separately implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state. Use one 0.3.1 draft PR and keep each issue's verification distinct.
+**Next** - Execute the plan inline unless the owner explicitly authorizes subagents: server-enforced cookie probe, independent canonical-secret verification, resumable UI, local QR enrollment and full Windows/interactive acceptance. Separately implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state. Use one 0.3.1 draft PR and keep each issue's verification distinct.
 
 **Blockers** - No owner-PC installation, merge or release. Preserve the interrupted synthetic profile and all existing profiles. Preserve draft PRs 1 and 2. M2 independent review, professional engineering approval and the separate office test remain open.
 
