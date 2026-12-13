@@ -1,5 +1,7 @@
 import { shapes, circuits, isArea } from './geometry.ts'
 import { activeScale, hintSchema, insideBox } from './scales.ts'
+import { architectureCandidateSchema } from './architecture.ts'
+import { planComparisonSchema, revisionChangeSchema } from './revisions.ts'
 import { z } from 'zod'
 
 const id = z.uuid()
@@ -47,6 +49,7 @@ const device = z.strictObject({
   at: point,
   kind: z.enum(Object.keys(symbols) as (keyof typeof symbols)[]),
   angle: z.number().int().min(0).max(359),
+  affected: z.string().max(400).optional(),
 })
 const route = z.strictObject({
   circuit: z
@@ -68,6 +71,7 @@ const route = z.strictObject({
   ceilingFt: positive,
   note: reference,
   points: z.array(point).min(2).max(500),
+  affected: z.string().max(400).optional(),
 })
 const scale = z
   .strictObject({
@@ -91,6 +95,8 @@ const floorSchema = z
     scale: scale.nullable(),
     scan: z.boolean().optional(),
     hints: z.array(hintSchema).max(20).optional(),
+    candidates: z.array(architectureCandidateSchema).max(500).optional(),
+    changes: z.array(revisionChangeSchema).max(500).optional(),
     paperWidth: z.number().positive().max(100000).optional(),
     details: z
       .array(z.strictObject({ a: point, b: point, scale: scale.nullable() }))
@@ -111,6 +117,8 @@ const floorSchema = z
           (!d.scale || (insideBox(d.scale.a, d) && insideBox(d.scale.b, d))),
       ) &&
       unique([...f.devices, ...f.routes]) &&
+      unique(f.candidates || []) &&
+      unique(f.changes || []) &&
       f.devices.every((d) => inside(d.at)) &&
       f.routes.every((r) => r.points.every(inside) && (!isArea(r.kind) || r.points.length >= 3)) &&
       (!f.scale || (inside(f.scale.a) && inside(f.scale.b))) &&
@@ -149,11 +157,13 @@ export const projectSchema = z
     work: z.enum(['New construction', 'Existing system']),
     sources: z.array(source).max(40),
     floors: z.array(floorSchema).min(1).max(100),
+    comparisons: z.array(planComparisonSchema).max(100).optional(),
   })
   .refine(
     (p) =>
       unique(p.sources) &&
       unique(p.floors) &&
+      unique(p.comparisons || []) &&
       unique(p.floors.flatMap((f) => [...f.devices, ...f.routes])) &&
       p.floors.every((f) => !f.source || p.sources.some((s) => s.id === f.source)),
   )
