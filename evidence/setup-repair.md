@@ -2,7 +2,7 @@
 
 ## Verified repair
 
-Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. Interactive setup and removal still need confirmation.
+Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. The owner confirmed the interactive repair worked on December 12, 2026. Recent project access and interactive uninstall retention remain unconfirmed.
 
 - Source c6c29444cb0fa60a52e5360fb80c8d94c3087270 via [push](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49061704280) and [PR](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49061707917).
 - Push artifact 16653309245, 35,988,744 bytes. GitHub ZIP SHA-256 37834d352f854922d3ae7c0d96ca11931992efef61a17f511182d7fe6d534cde matched before extraction.

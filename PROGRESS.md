@@ -1,6 +1,8 @@
 # Milestones
 
-Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. Interactive setup and removal still need confirmation. See evidence/setup-repair.md. Documentation checkpoint on c6c2944 updates CHANGELOG, HANDOFF, PROGRESS, TASKS, STATUS, KNOWN_ISSUES and evidence. No project migration or release.
+Owner confirmation on bf83e6f. Updated the changelog, handoff, progress, tasks, known issues, status and evidence. All 23 Node tests passed. No code, version or migration changes.
+
+Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. The owner confirmed the interactive repair worked on December 12, 2026. Recent project access and interactive uninstall retention remain unconfirmed. See evidence/setup-repair.md. Documentation checkpoint on c6c2944 updates CHANGELOG, HANDOFF, PROGRESS, TASKS, STATUS, KNOWN_ISSUES and evidence. No project migration or release.
 
 - At 9b399db the sheet fix passed, but runs 49061423117 and 49061426629 still blocked editing on reload. Added atomic rotation of a retired editor ID in server/api.ts, server/leases.ts and src/useEditorLease.ts. API.md and both lease tests cover missing or delayed unload delivery. Local 23 tests pass. Hosted checks pending. No migration.
 

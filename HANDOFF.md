@@ -1,6 +1,6 @@
 # Resume 0.1.1 on dev/0.1.0-incomplete
 
-Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. Interactive setup and removal still need confirmation.
+Build c6c2944 passed Windows push 49061704280 and PR 49061707917. All 23 Node tests, 11 browser scenarios and 16 retention combinations passed, including editor handover and reload. Silent setup passed both scopes, populated upgrade, shortcut checks, Program Files reinstall and removal. Local ZIP, EXE and checksum file matched. The owner confirmed the interactive repair worked on December 12, 2026. Recent project access and interactive uninstall retention remain unconfirmed.
 
 Use only artifacts/Windows-0.1.1/repair-c6c2944/Studio-0.1.1-Repair-c6c2944-x64.exe. The earlier build 183a863 failed during interactive setup. Do not uninstall first. The original installation was in Program Files. Confirm Help shows build c6c2944 and recent drafts are accessible. Do not install on the owner PC without approval. See evidence/setup-repair.md and evidence/leases.md.
 
