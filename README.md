@@ -8,7 +8,7 @@ Install Node 24.19.0 and run `npm ci --ignore-scripts` and `npm run verify`. Use
 
 Use synthetic data only. The software has no verified engineering or approval capability.
 
-[Tested Windows baseline](evidence/0.1.0.md) · [Remaining blockers](KNOWN_ISSUES.md)
+[0.2.0 development verification](evidence/m1-review.md) - [Tested Windows baseline](evidence/0.1.0.md) · [Remaining blockers](KNOWN_ISSUES.md)
 
 ![Synthetic project open in the local editor](evidence/editor.png)
 

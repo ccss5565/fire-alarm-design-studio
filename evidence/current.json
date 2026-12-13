@@ -1,6 +1,6 @@
 {
-  "checkpoint": "99939e20772469114a18310e88f4213a42d76929",
-  "tests": "M1 private HTTPS office adapter, service-side interrupted edits and lease cleanup. Both 99939e2 runs 49114069246 and 49114072936 passed with 27 Node tests, 13 Edge scenarios and 16 retention cases. After a local output directory permission failure, isolated each run. New build passed type checks, 30 Node tests and packaged restart. Local Edge still fails to launch. Hosted combined checks pending. No live office deployment.",
+  "checkpoint": "e56de7d34fca2c481e9eb58b904036615fc273b4",
+  "tests": "0.2.0 M1 verification on e56de7d, December 13, 2026. Windows push 49114699455 and PR 49114703231 each passed 30 Node, 14 Edge and 16 retention tests with no failures or skips. Verified the Windows ZIP and installer hashes, account upgrade and isolated rollback. A fresh maintainer confirmed the next task. Direct clone and local Edge remain unavailable. Private main protection is blocked. See [M1 review](evidence/m1-review.md).",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
@@ -24,14 +24,14 @@
       "tests/projects.test.mjs"
     ],
     "22": [
-      "In progress",
-      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
-      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+      "Awaiting verification",
+      "Server identity, editor leases and audit with linked before and after revisions",
+      "tests/accounts.test.mjs, tests/interrupt.test.mjs and evidence/m1-review.md"
     ],
     "23": [
       "In progress",
-      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
-      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+      "Project archives, retention, restore and history",
+      "tests/archives.test.mjs and history.spec.ts. External destinations unverified."
     ],
     "26": [
       "Verified",
@@ -105,8 +105,8 @@
     ],
     "98": [
       "Blocked",
-      "PR workflow and local hook",
-      "GitHub 403 on private protection and rulesets"
+      "Draft PR 1 and local pre-push hook",
+      "GitHub private main enforcement unavailable. See evidence/m1-review.md"
     ],
     "99": [
       "In progress",
@@ -119,9 +119,9 @@
       "evidence/0.1.0.md"
     ],
     "113": [
-      "In progress",
-      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
-      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+      "Blocked",
+      "Private repo, CI, shared UI, Windows, office HTTPS and SQLite",
+      "Verified e56de7d. Main protection pending. See evidence/m1-review.md"
     ],
     "114": [
       "In progress",
@@ -285,8 +285,8 @@
     ],
     "337": [
       "In progress",
-      "See TASKS.md and docs",
-      "evidence/0.1.0.md"
+      "Fresh maintainer, interrupted and disconnected checks",
+      "evidence/m1-review.md. Connected clone remains open."
     ]
   }
 }

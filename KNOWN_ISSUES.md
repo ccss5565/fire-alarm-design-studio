@@ -2,13 +2,14 @@
 
 0.2.0 adds authenticator enrollment, recovery, account administration and project grants. Verify interactive enrollment and recovery on a separate profile. Use only synthetic data. No independently reviewed security or production approval.
 
+- [M1 evidence and remaining gates](evidence/m1-review.md). The private repository settings confirmed lack of rule enforcement. A pending confirmation does not establish protection.
 - GitHub HTTP 403 for both protection and rulesets on the private plan. Local hooks cannot prevent other clients from pushing. Require actual server enforcement before relying on review gates.
 - No verified engineering rules, catalog, professional review, validated automation or permission to use the product for installations.
-- No authenticated office server, security assessment, signed installation or release approval. All open requirements in REQUIREMENTS.md remain in scope.
+- Office HTTPS passed the local integration fixture. A second private workstation, an independent security assessment, signed installation and owner approval are still outstanding. All open requirements in REQUIREMENTS.md remain in scope.
 
 Plan import is bounded and partial. No revision alignment or architectural recognition. DXF omits unsupported entities. PDF rendering is rasterized. Automatic placement, circuit connectivity, verified engineering and professional drawing sets remain open.
 
-The original 183a863 installer uses stale revision rejection only. The subsequent M1 source adds a local editor lease. A viewer sees a fixed revision until reloading. Build 4b34d82 ties editor access to a signed-in account. Durable lock history is still open. The installed c6c2944 predates sign-in. Use only synthetic projects. The 0.1.1 installer passed a populated 0.1.0 upgrade on hosted Windows. An offline machine test and independent validation remain outstanding.
+The original 183a863 installer uses stale revision rejection only. The subsequent M1 source adds a local editor lease. A viewer sees a fixed revision until reloading. Build 4b34d82 ties editor access to a signed-in account. Build e56de7d records editor acquisition, release and expiry cleanup. Independent audit-integrity review is open. The installed c6c2944 predates sign-in. Use only synthetic projects. The 0.1.1 installer passed a populated 0.1.0 upgrade on hosted Windows. An offline machine test and independent validation remain outstanding.
 
 ## 0.1.0 testing feedback · December 12, 2026
 

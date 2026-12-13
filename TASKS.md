@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - Verify office and interruption checks on hosted Windows. Confirm private main branch protection and fresh maintainer recovery.
+**Current** - M1 remains open for GitHub enforcement on private main and confirmation of the review rule. Do not change plan, visibility or ownership without explicit owner authorization.
 
-**Next** - Keep acceptance items open until evidenced. Do not install or merge.
+**Next** - Use a clean connected clone for the next handoff and verify the office client on a separate authorized workstation. Retain the existing installation and draft PR. M2 follows the M1 gate.
 
-**Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
+**Blockers** — The current private GitHub plan does not enforce main protection. See [M1 evidence](evidence/m1-review.md). Separate qualified engineering, licensing, security and owner reviews remain open.
 
 1. M1 needs Node 24, a Windows CI runner and checks on each PR. Verify recovery before any migration.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).

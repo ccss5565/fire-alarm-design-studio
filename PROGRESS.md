@@ -1,5 +1,11 @@
 # Milestones
 
+Base e56de7d34fca2c481e9eb58b904036615fc273b4. 0.2.0 M1 verification on e56de7d, December 13, 2026. Windows push 49114699455 and PR 49114703231 each passed 30 Node, 14 Edge and 16 retention tests with no failures or skips. Verified the Windows ZIP and installer hashes, account upgrade and isolated rollback. A fresh maintainer confirmed the next task. Direct clone and local Edge remain unavailable. Private main protection is blocked. See [M1 review](evidence/m1-review.md).
+
+Files for this checkpoint include CHANGELOG.md, PROGRESS.md, TASKS.md, HANDOFF.md, evidence/m1.md, evidence/current.json, STATUS.md, REQUIREMENTS.md, AGENTS.md, KNOWN_ISSUES.md, API.md, README.md, evidence/m1-review.md. Project schema 1 and specification 0.1.0 unchanged. No release, engineering approval or installation on the owner PC.
+
+Next - M1 remains open for GitHub enforcement on private main and confirmation of the review rule. Do not change plan, visibility or ownership without explicit owner authorization. Use a clean connected clone for the next handoff and verify the office client on a separate authorized workstation. Retain the existing installation and draft PR. M2 follows the M1 gate.
+
 Base 99939e20772469114a18310e88f4213a42d76929. M1 private HTTPS office adapter, service-side interrupted edits and lease cleanup. Both 99939e2 runs 49114069246 and 49114072936 passed with 27 Node tests, 13 Edge scenarios and 16 retention cases. After a local output directory permission failure, isolated each run. New build passed type checks, 30 Node tests and packaged restart. Local Edge still fails to launch. Hosted combined checks pending. No live office deployment.
 
 Files for this checkpoint include CHANGELOG.md, PROGRESS.md, TASKS.md, HANDOFF.md, evidence/m1.md, evidence/current.json, STATUS.md, REQUIREMENTS.md, server/office.ts, server/api.ts, server/start.ts, server/accounts.ts, shared/design.ts, src/Accounts.tsx, src/main.tsx, src/useProject.ts, src/Editor.tsx, tests/history.spec.ts, tests/interrupt.test.mjs, tests/office.test.mjs, playwright.config.ts, package.json, README.md, ARCHITECTURE.md, API.md, DATABASE.md, OFFICE.md, DECISIONS.md, SECURITY.md, TESTING.md, RELEASE.md. Project schema 1 and specification 0.1.0 unchanged. No release, engineering approval or installation on the owner PC.

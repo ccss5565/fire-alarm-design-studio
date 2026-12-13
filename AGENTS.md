@@ -13,3 +13,7 @@ For all development work, update CHANGELOG.md at each meaningful checkpoint, inc
 ## Known Issues versioning
 
 For an owner-requested Known Issues run, increment only PATCH once per batch. Keep that version throughout fixes, CI retries and documentation checkpoints. Keep the application, launcher, setup, package metadata and changelog aligned. Maintain CHANGELOG.md as work proceeds, in the same commit as each meaningful change. Separate verified changes from work still pending. Keep the specification and database version independent.
+
+## Recovery verification
+
+Clone dev/0.1.0-incomplete into a fresh directory when connected. Verify the remote head by commit and compare the file tree. Inspect git status --short including untracked files before relying on the dashboard. Rehearse a missing checkpoint and a disconnected fetch separately in disposable repositories. For disconnected work, retain the local commit, check ancestry after reconnection and reconcile before a normal non-force push. Have a fresh maintainer independently identify the next task. See evidence/m1-review.md for limits of the latest exercise.
