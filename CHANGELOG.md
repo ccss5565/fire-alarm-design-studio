@@ -5,6 +5,7 @@
 - FAS-098 and 337. Created dev/0.3.0-incomplete at 8b0116f. Owner requires a separate branch for every version including patches. Updated AGENTS.md, RELEASE.md, .github/workflows/verify.yml, scripts/check-recovery.mjs and tests/recovery.test.mjs. Preserve earlier branches and PR 1.
 - Started M2 from the verified 0.2.0 baseline. Added editable architectural layers, calibrated areas and floor controls. No SQLite migration.
 - Added schema-1-compatible architectural evidence, revision-cloud and comparison records. Offline text and DXF layer identification retain confidence and provenance. Revision review can mark affected devices and wiring without changing geometry or calibration. Seven focused Node checks pass.
+- Added high-resolution plan rendering, coordinate-backed PDF architectural evidence, local OCR identification, editable review states and user-confirmed DXF layer geometry. Calibration and identification share bundled offline OCR. Five import browser scenarios pass with no external recognition requests or implied scale.
 
 ## 0.2.0 - In development - December 12, 2026
 

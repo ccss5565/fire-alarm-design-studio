@@ -1014,3 +1014,36 @@ button.active:hover:not(:disabled) {
   display: block;
   margin-top: 12px;
 }
+
+
+dialog:has(.candidates) {
+  width: min(680px, 94%);
+}
+.candidates {
+  max-height: 52vh;
+  overflow: auto;
+  margin-top: 14px;
+}
+.candidate {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
+  margin: 8px 0;
+  background: #fafbfc;
+}
+.candidate header {
+  margin: 0 0 8px;
+}
+.candidate input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #ccd5df;
+  border-radius: 6px;
+  background: white;
+  margin-bottom: 7px;
+}
+.candidate .row {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: 9px;
+}

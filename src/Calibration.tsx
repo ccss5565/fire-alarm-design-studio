@@ -3,6 +3,7 @@ import { Ruler, DoorOpen, ScanText, BoxSelect, Check } from 'lucide-react'
 import { inches, scaleHints, crosses, insideBox, type Hint } from '../shared/scales.ts'
 import type { Floor, Point } from '../shared/design.ts'
 import { Modal } from './ui.tsx'
+import { recognizeText } from './importPlan.ts'
 
 export type Reference = 'door' | 'dimension'
 type Props = {
@@ -37,40 +38,18 @@ export function PickScale({
   useEffect(() => {
     if (!scanned || !background || (!force && !f.scan)) return
     let alive = true
-    let release: (() => void) | undefined
     update('scanning')
-    void (async () => {
-      try {
-        const { createWorker, OEM } = await import('tesseract.js')
-        const path = location.origin + '/assets/'
-        const worker = await createWorker('eng', OEM.LSTM_ONLY, {
-          langPath: path.slice(0, -1),
-          workerPath: path + 'ocr-worker.js',
-          corePath: path + 'ocr-core.js',
-          workerBlobURL: false,
-          cacheMethod: 'none',
-          errorHandler: () => {
-            if (alive) update('failed')
-          },
-        })
-        release = () => void worker.terminate()
+    void recognizeText(background)
+      .then((text) => {
         if (!alive) return
-        const { data } = await worker.recognize(background)
-        if (alive) {
-          setExtra(scaleHints(data.text.split('\n'), 'OCR'))
-          update('done')
-        }
-      } catch {
+        setExtra(scaleHints(text.split('\n'), 'OCR'))
+        update('done')
+      })
+      .catch(() => {
         if (alive) update('failed')
-      } finally {
-        release?.()
-        release = undefined
-      }
-    })()
+      })
     return () => {
       alive = false
-      release?.()
-      release = undefined
     }
   }, [force, scanned, background, f.scan])
   const hints = [...(f.hints || []), ...extra]

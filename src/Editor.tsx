@@ -4,6 +4,7 @@ import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
 import { calculate } from '../shared/electrical.ts'
 import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
+import { Identification } from './Identification.tsx'
 import { importPlan, usePlan } from './importPlan.ts'
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import {
@@ -393,6 +394,18 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
         >
           <Ruler />
           <span>Calibrate</span>
+        </button>
+        <button
+          title="Identify architecture"
+          aria-label="Identify"
+          disabled={!f.source}
+          onClick={() => {
+            choose()
+            show('identify')
+          }}
+        >
+          <ScanLine />
+          <span>Identify</span>
         </button>
         <button title="Layers" aria-label="Layers" onClick={() => show('layers')}>
           <LayerIcon />
@@ -894,6 +907,16 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
             Visible drawing (SVG)
           </button>
         </Modal>
+      )}
+      {modal === 'identify' && (
+        <Identification
+          floor={f}
+          source={source}
+          background={plan.url}
+          readOnly={readOnly}
+          close={() => choose()}
+          apply={change}
+        />
       )}
       {modal === 'pickScale' && (
         <PickScale

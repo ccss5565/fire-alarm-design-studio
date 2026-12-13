@@ -253,6 +253,21 @@ export function Sheet({
             </text>
           </g>
         ))}
+        {floor.candidates
+          ?.filter((candidate) => candidate.at && candidate.status !== 'dismissed')
+          .map((candidate) => (
+            <g
+              data-testid="architectural-candidate"
+              pointerEvents="none"
+              key={candidate.id}
+              transform={`translate(${candidate.at!.x} ${candidate.at!.y})`}
+            >
+              <circle r="5" fill={candidate.status === 'confirmed' ? '#227975' : '#bd650e'} />
+              <text x="9" y="4" fontSize="11" fill={candidate.status === 'confirmed' ? '#227975' : '#8a4d08'}>
+                {candidate.kind} · {candidate.status === 'confirmed' ? 'Reviewed' : 'Suggested'}
+              </text>
+            </g>
+          ))}
         {floor.routes
           .filter((r) => layers[layerFor(r.kind)])
           .sort((a, b) => Number(layerFor(a.kind) !== 'rooms') - Number(layerFor(b.kind) !== 'rooms'))
