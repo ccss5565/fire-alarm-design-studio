@@ -29,7 +29,7 @@ High and critical issue counts unknown. Scan date unavailable. No completed secu
 
 **NEXT-07** - Verified on December 13, 2026. The owner confirmed the Windows clipboard checklist after native, local and hosted automated checks passed. No codes, clipboard captures, credentials, screenshots or account databases were retained.
 
-**Next** - NEXT-10 design and the owner-requested default-on installer launch checkbox are approved at docs/superpowers/specs/2026-12-13-launcher-shutdown-installer-launch-design.md. Review the written specification, then create and execute a test-first implementation plan for delayed exit, canceled close, normal restart and installer launch behavior, followed by full verification and interactive Windows acceptance. Use the existing 0.3.1 draft PR 4 and keep this issue's verification distinct.
+**Next** - Execute the owner-reviewed NEXT-10 plan at docs/superpowers/plans/2026-12-13-launcher-shutdown-installer-launch.md inline. Reproduce the stale original event path red, correct named close/exit transitions, add the default-on installer launch entry through red/green coverage, then complete full/hosted/interactive verification. Use the existing 0.3.1 draft PR 4 and keep this issue's verification distinct.
 
 **Blockers** - No merge or release. Preserve the restored synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. NEXT-10 implementation/interactive acceptance remains pending. M2 independent review, professional engineering approval and the separate office test remain open.
 
