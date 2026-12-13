@@ -12,7 +12,7 @@ Hosted push run 49176949406 and PR run 49176954948 on 5063b45966b369ffa4cec9de0e
 
 Owner acceptance on December 13, 2026 confirmed that all NEXT-10 checks passed: checkbox default, selected launch, cleared opt-out, delayed close with stopped status and disabled Open workspace, canceled close, and ordinary restart with project persistence. NEXT-10 is now Verified; NEXT-07, NEXT-08 and NEXT-09 remain Verified. Only the overall Pass result was recorded; no secrets or account data were retained.
 
-Next - Preserve the verified 0.3.1 evidence and draft PR 4 unmerged. Independent review and the remaining release gates are separate; no merge or release is authorized by this acceptance. Application 0.3.1, specification 0.1.0 and schema 1 remain unchanged. Preserve all profiles and draft PRs 1, 2 and 4 unmerged.
+Next - Give evidence/0.3.1-review.md to the independent reviewer. It fixes the incremental 0.3.1 review base and tested source, lists security/storage/UI contracts and reproduction steps, and leaves findings and decision Pending. Preserve verified 0.3.1 evidence and draft PR 4 unmerged. Independent review and the remaining release gates are separate; no merge or release is authorized by owner acceptance or completion of the checklist alone. Application 0.3.1, specification 0.1.0 and schema 1 remain unchanged. Preserve all profiles and draft PRs 1, 2 and 4 unmerged.
 
 ## NEXT-08/09 first-run cookie and authenticator design
 

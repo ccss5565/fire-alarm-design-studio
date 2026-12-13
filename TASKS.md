@@ -6,7 +6,7 @@
 
 **NEXT-10** - Verified on December 13, 2026. The owner reported that the installer checkbox default, selected launch, cleared opt-out, delayed close, canceled close, and normal restart with project persistence all passed. Local and hosted automated checks also passed.
 
-**Next** - Preserve the verified 0.3.1 evidence and draft PR 4 unmerged. Continue only with independent review and the remaining release gates as separately authorized; owner acceptance is not merge or release approval.
+**Next** - Independent reviewer to complete evidence/0.3.1-review.md against the recorded 0.3.1 scope, source, tests and artifact hashes. Reviewer findings and decision remain Pending. Preserve draft PR 4 unmerged; owner acceptance or completion of the checklist alone is not merge or release approval.
 
 **Blockers** - No merge or release. Preserve the restored synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. M2 independent review, professional engineering approval and the separate office test remain open.
 
