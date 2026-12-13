@@ -47,3 +47,7 @@ GitHub Actions builds an unsigned installer with Just me and All users options i
 Use Revision history in the drawing toolbar to inspect the last 100 saved versions. Download copy saves a separate .fads file. Restore creates a new edit without deleting the previous revisions. Wait for Saved before leaving.
 
 An administrator can open My account > Project backups, choose a schedule and run Back up now. The default is every 24 hours while the service runs, retaining seven verified archives. A red mark on My account indicates a problem. Open Location and recovery and keep an offline copy of the recovery key file separately. Read DATABASE.md for recovery instructions. Protect the key and original data folder with restricted OS access and disk encryption.
+
+## Deployment and interrupted edits
+
+Use [the office deployment guide](OFFICE.md) for the optional private HTTPS mode. The Windows launcher always uses its own local workspace. If an edit reaches the service before autosave finishes, reopening with the same account offers Recover edit, Download edit or Discard edit. A newer saved revision prevents applying the interrupted edit directly. Work that never reached the service may be lost. Wait for Saved.

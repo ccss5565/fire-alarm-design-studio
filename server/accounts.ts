@@ -402,5 +402,13 @@ export function accounts(db: DatabaseSync, path: string, clock: () => number, in
       pending--
     }
   }
-  return { setupCode, current, handle, visible, audit: f.audit, atomic }
+  function sessionId(req: IncomingMessage) {
+    return sessions.get(cookie(req))?.id
+  }
+  function close() {
+    const drop = db.prepare('DELETE FROM identity.online WHERE id=?')
+    for (const s of sessions.values()) drop.run(s.id)
+    sessions.clear()
+  }
+  return { setupCode, current, handle, visible, audit: f.audit, atomic, sessionId, close }
 }

@@ -19,3 +19,5 @@ When opening a sample or a recent project, wait for editor content before readin
 Migrating browser mode to the local profile exposed an Advanced mode hit-test gap. The browser regression now targets the actual symbol and waits for preference persistence before reload.
 
 Simple and Advanced mode persist across browser contexts in the same local profile. The drawing test explicitly selects Simple for the Draw route command.
+
+Office and recovery checks need PowerShell 7 for a disposable test certificate. Run node --test tests/office.test.mjs tests/interrupt.test.mjs tests/archives.test.mjs. The browser history tests verify a new revision after restore, a backup run, and signing back in to recover a staged edit. The runner uses a unique temporary output directory on each run.

@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** - Verify recovery in Windows and implement the private HTTPS office adapter.
+**Current** - Verify office and interruption checks on hosted Windows. Confirm private main branch protection and fresh maintainer recovery.
 
-**Next** - Check interruption recovery, branch protection and outstanding foundation acceptance.
+**Next** - Keep acceptance items open until evidenced. Do not install or merge.
 
 **Blockers** — GitHub denied server protection. Separate qualified engineering, licensing, security and owner reviews remain open.
 

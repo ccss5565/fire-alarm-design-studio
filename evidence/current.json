@@ -1,6 +1,6 @@
 {
-  "checkpoint": "67688b2dc2af8b1d4475b6d1c0b631a1b825941f",
-  "tests": "M1 project history, restore as new edits, encrypted backups, retention and failure reporting. At 67688b2 Windows push 49064115595 passed. PR check 49064120728 lost an import while the project list was busy, then two replacement-worker tests lacked disposable sign-in codes. Gate import until ready and persist synthetic codes only in the test folder. Offline clean install passed. The isolated build hit EISDIR on its temporary path, while the workspace built successfully. Local type check and 27 Node tests passed including corrupt archives and recovery into a separate profile. Hosted rerun pending.",
+  "checkpoint": "99939e20772469114a18310e88f4213a42d76929",
+  "tests": "M1 private HTTPS office adapter, service-side interrupted edits and lease cleanup. Both 99939e2 runs 49114069246 and 49114072936 passed with 27 Node tests, 13 Edge scenarios and 16 retention cases. After a local output directory permission failure, isolated each run. New build passed type checks, 30 Node tests and packaged restart. Local Edge still fails to launch. Hosted combined checks pending. No live office deployment.",
   "security": "High and critical issue counts unknown. No completed security assessment or scan recorded.",
   "progress": {
     "10": [
@@ -15,8 +15,8 @@
     ],
     "18": [
       "In progress",
-      "windows, server/profile.ts and scripts/package.mjs",
-      "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
     ],
     "21": [
       "In progress",
@@ -25,13 +25,13 @@
     ],
     "22": [
       "In progress",
-      "server/accounts.ts, factors.ts, api.ts and src/Accounts.tsx",
-      "tests/accounts.test.mjs, accounts.spec.ts and evidence/m1.md"
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
     ],
     "23": [
       "In progress",
-      "server/archives.ts, scripts/restore.mjs, src/History.tsx",
-      "tests/archives.test.mjs and tests/history.spec.ts"
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
     ],
     "26": [
       "Verified",
@@ -120,8 +120,8 @@
     ],
     "113": [
       "In progress",
-      "shared/design.ts and server",
-      "tests/projects.test.mjs"
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
     ],
     "114": [
       "In progress",
@@ -175,13 +175,18 @@
     ],
     "224": [
       "In progress",
-      "windows, server/profile.ts and scripts/package.mjs",
-      "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
+    "225": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
     ],
     "226": [
       "In progress",
-      "server/accounts.ts, factors.ts, api.ts and src/Accounts.tsx",
-      "tests/accounts.test.mjs, accounts.spec.ts and evidence/m1.md"
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
     ],
     "227": [
       "In progress",
@@ -193,6 +198,11 @@
       "src/Editor.tsx, main.tsx, Sheet.tsx",
       "tests/workspace.spec.ts"
     ],
+    "230": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
     "238": [
       "In progress",
       "windows, server/profile.ts and scripts/package.mjs",
@@ -203,10 +213,15 @@
       "windows, server/profile.ts and scripts/package.mjs",
       "windows/verify-installer.ps1, windows/test-profile.ps1, tests/profile.test.mjs"
     ],
+    "253": [
+      "In progress",
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
+    ],
     "254": [
       "In progress",
-      "server/accounts.ts, factors.ts, api.ts and src/Accounts.tsx",
-      "tests/accounts.test.mjs, accounts.spec.ts and evidence/m1.md"
+      "server/api.ts, office.ts, accounts.ts, archives.ts and shared workspace",
+      "tests/office.test.mjs, interrupt.test.mjs, history.spec.ts and evidence/m1.md"
     ],
     "255": [
       "In progress",

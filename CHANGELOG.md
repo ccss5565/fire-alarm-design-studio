@@ -2,6 +2,8 @@
 
 ## 0.2.0 - In development - December 12, 2026
 
+- M1 private HTTPS office adapter, service-side interrupted edits and lease cleanup. Both 99939e2 runs 49114069246 and 49114072936 passed with 27 Node tests, 13 Edge scenarios and 16 retention cases. After a local output directory permission failure, isolated each run. New build passed type checks, 30 Node tests and packaged restart. Local Edge still fails to launch. Hosted combined checks pending. No live office deployment.
+
 - M1 project history, restore as new edits, encrypted backups, retention and failure reporting. At 67688b2 Windows push 49064115595 passed. PR check 49064120728 lost an import while the project list was busy, then two replacement-worker tests lacked disposable sign-in codes. Gate import until ready and persist synthetic codes only in the test folder. Offline clean install passed. The isolated build hit EISDIR on its temporary path, while the workspace built successfully. Local type check and 27 Node tests passed including corrupt archives and recovery into a separate profile. Hosted rerun pending.
 
 - M1 access controls and recovery. Startup matched all 50 working files against f3d836a. Offline npm ci --ignore-scripts installed 53 packages in a separate copy. The git metadata test failed there. Workspace verify passed all 24 original Node checks and built. Local Edge failed to launch in all scenarios, then the runner stalled and was stopped. New TypeScript and 25 Node checks passed. Hosted verification pending. Existing identity stores get an integrity-checked database pair before adding tables.

@@ -1,8 +1,8 @@
 # API v1
 
-Target a same-origin /api/v1/projects collection and ID-specific snapshots. A write must carry its expected revision. Return conflict on stale edits, invalid input on unknown schemas and no project contents in logs. Only the local adapter is in scope for the initial experiment. Remote service access remains disabled until identity and authorization are verified.
+Target a same-origin /api/v1/projects collection and ID-specific snapshots. A write must carry its expected revision. Return conflict on stale edits, invalid input on unknown schemas and no project contents in logs. Standalone and the explicit office HTTPS adapter share these routes. See OFFICE.md.
 
-Implemented on loopback. GET /api/v1/projects returns latest summaries. GET /api/v1/projects/{id} returns project, revision and updated. Append /{revision} for a previous snapshot. Same-origin PUT /api/v1/projects/{id} accepts application/json with project and revision (0 creates). Returns revision and updated. Stale revisions and source collisions return 409. Invalid input returns 400. Request limit 24 MiB. Schema is shared/design.ts.
+Implemented for both adapters. GET /api/v1/projects returns latest summaries. GET /api/v1/projects/{id} returns project, revision and updated. Append /{revision} for a previous snapshot. Same-origin PUT /api/v1/projects/{id} accepts application/json with project and revision (0 creates). Returns revision and updated. Stale revisions and source collisions return 409. Invalid input returns 400. Request limit 24 MiB. Schema is shared/design.ts.
 
 ## Editing an existing project
 
@@ -16,3 +16,5 @@ GET /api/v1/session returns setup and the current public user or null. POST /api
 
 Setup and login now return 202 and a short-lived ticket. POST factor with ticket and factor to establish a session. The initial response includes an enrollment secret. Factor returns a one-time recovery kit only upon enrollment. Do not log these responses. POST recover with username, new password in password, rescue key in rescue, and current password or new authenticator code in proof. Admin GET activity lists recent events and sessions. POST revoke takes the public session id. POST access takes id, role, disabled, create, edit, and projects. Grant changes invalidate sessions. Users require project membership to read current and historical content and edit permission for leases or saves. New projects are shared with their creator. Admin sees all.
 GET projects/{id}/history returns the latest 100 saved summaries and authors where available, subject to read permission. Recovery uses normal revision and lease enforcement. GET backups returns schedule and last result to Admin. POST backups accepts integer hours (0 to pause, up to 720), keep (1 to 90) and now (boolean). A positive failure timestamp indicates a failed run.
+
+PUT projects/{id}/draft accepts an existing revision and project under the active lease plus a positive X-Studio-Sequence. The latest project GET includes interrupted data only for its editor account. DELETE the draft with the lease to discard. A normal save clears it. Session termination invalidates associated locks at next acquisition.

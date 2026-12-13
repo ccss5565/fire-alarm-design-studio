@@ -413,7 +413,36 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           <span>Export</span>
         </button>
       </nav>
-      {readOnly && (
+      {store.pending && access === 'editing' && (
+        <div className="accessNotice" role="status">
+          <span>
+            Interrupted edit from {new Date(store.pending.updated).toLocaleString()}.{' '}
+            {store.pending.revision !== rev &&
+              'A newer revision exists. Download this edit as a separate copy.'}
+          </span>
+          {store.pending.revision === rev && (
+            <button className="box" onClick={() => void store.resolveDraft(true)}>
+              Recover edit
+            </button>
+          )}
+          <button
+            className="box"
+            onClick={() => download('Interrupted.fads', JSON.stringify(store.pending!.project))}
+          >
+            Download edit
+          </button>
+          <button
+            className="box"
+            onClick={() => {
+              if (confirm('Discard the interrupted edit? Saved revisions will remain.'))
+                void store.resolveDraft(false)
+            }}
+          >
+            Discard edit
+          </button>
+        </div>
+      )}
+      {readOnly && access !== 'editing' && (
         <div className="accessNotice" role="status">
           <LockKeyhole />
           <span>

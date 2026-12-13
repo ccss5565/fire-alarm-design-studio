@@ -159,7 +159,8 @@ export type Floor = z.infer<typeof floorSchema>
 export type Source = z.infer<typeof source>
 export type Device = z.infer<typeof device>
 export type Route = z.infer<typeof route>
-export type Snapshot = { revision: number; project: Project; updated: string }
+export type Draft = { revision: number; project: Project; updated: string }
+export type Snapshot = Draft & { interrupted?: Draft }
 export type Summary = Pick<Project, 'id' | 'name' | 'work' | 'address'> & {
   revision: number
   updated: string

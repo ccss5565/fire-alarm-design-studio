@@ -8,6 +8,7 @@ process.env.STUDIO_TEST_PASSWORD ??= crypto.randomUUID()
 process.env.STUDIO_TEST_FOLDER ??= mkdtempSync(join(tmpdir(), 'fads-test-'))
 const url = 'http://127.0.0.1:46218'
 export default defineConfig({
+  outputDir: join(process.env.STUDIO_TEST_FOLDER!, 'results'),
   testDir: './tests',
   testMatch: '**/*.spec.ts',
   workers: 1,

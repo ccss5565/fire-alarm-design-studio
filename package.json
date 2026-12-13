@@ -7,6 +7,8 @@
     "status": "node scripts/status.mjs",
     "verify": "npm run check && npm test && npm run build && npm run e2e",
     "start": "node server/start.ts",
+    "office": "node server/start.ts --office",
+    "restore": "node scripts/restore.mjs",
     "check": "tsc --noEmit",
     "build": "vite build && node scripts/icons.mjs && node scripts/ocr-assets.mjs && node scripts/cache.mjs",
     "e2e": "playwright test",

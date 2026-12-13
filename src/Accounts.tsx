@@ -13,7 +13,7 @@ export type Account = {
 }
 type Person = Account & { disabled: boolean; projects: string[] }
 type Ticket = { ticket: string; secret: string }
-type Kit = { rescue: string; codes: string[] }
+type Kit = { owner: string; rescue: string; codes: string[] }
 type Session = { setup: boolean; user: Account | null }
 
 async function accountRequest(path: string, body?: unknown) {
@@ -27,7 +27,11 @@ async function accountRequest(path: string, body?: unknown) {
           body: JSON.stringify(body),
         },
   ).catch(() => {
-    throw Error('Local service unavailable. Start Studio and try again.')
+    throw Error(
+      location.protocol === 'https:'
+        ? 'Office service unavailable. Reconnect to use projects.'
+        : 'Local service unavailable. Start Studio and try again.',
+    )
   })
   if (!response.ok)
     throw Error(
@@ -111,6 +115,7 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
     async function check() {
       try {
         const value: Session = await accountRequest('session')
+        if (active) showKit((old) => (old?.owner === value.user?.id ? old : undefined))
         if (active)
           set((old) => (old?.user?.id === value.user?.id && old?.setup === value.setup ? old : value))
       } catch (e) {
@@ -129,7 +134,7 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
       window.removeEventListener('focus', check)
     }
   }, [])
-  if (kit && session?.user)
+  if (kit && session?.user?.id === kit.owner)
     return (
       <main className="signin">
         <section>
@@ -201,10 +206,10 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
         factor: data.get('factor'),
       })
       challenge(undefined)
-      showKit(result.kit)
+      showKit(result.kit ? { ...result.kit, owner: result.user.id } : undefined)
       const confirmed: Session = await accountRequest('session')
       if (!confirmed.user || confirmed.user.id !== result.user.id)
-        throw Error('Sign-in requires session cookies. Allow cookies for this local workspace.')
+        throw Error('Sign-in requires session cookies. Allow cookies for this workspace.')
       set(confirmed)
       notify()
     } catch (e) {
@@ -228,7 +233,7 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
             : reset
               ? 'Recover account'
               : !session
-                ? 'Local workspace'
+                ? 'Studio workspace'
                 : setup
                   ? 'Create administrator'
                   : 'Sign in'}
@@ -274,7 +279,7 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
               <>
                 <p>
                   {setup
-                    ? 'Use the one-time code shown in the Studio launcher or local terminal. This account manages the projects on this PC.'
+                    ? 'Use the one-time code shown in the Studio launcher or local terminal. This account manages all workspace projects.'
                     : 'Use your Studio account for this local workspace.'}
                 </p>
                 {setup && (
@@ -336,7 +341,7 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
           ))}
         <footer>
           <ShieldCheck />
-          Local development · Test data only
+          {location.protocol === 'https:' ? 'Office development' : 'Local development'} · Test data only
         </footer>
       </section>
     </main>
@@ -619,7 +624,7 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
               </p>
               {user.role === 'Admin' && (
                 <>
-                  <h3>Local accounts</h3>
+                  <h3>Accounts</h3>
                   <div className="accountList">
                     {people.map((person) => (
                       <div className="accountRow" key={person.id}>

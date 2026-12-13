@@ -30,6 +30,7 @@ import { api, Modal, save } from './ui.tsx'
 import { Gate, AccountButton, type Account } from './Accounts.tsx'
 import { Editor } from './Editor.tsx'
 
+const office = location.protocol === 'https:'
 const examples = [sample(), sample(true)]
 function App({ user }: { user: Account }) {
   const [prefs, setPrefs] = useState({
@@ -78,7 +79,7 @@ function App({ user }: { user: Account }) {
       setError(
         id
           ? 'Project unavailable. Return to Projects and try again.'
-          : 'Local service unavailable. Reconnect to open or save projects.',
+          : 'Studio unavailable. Reconnect to open or save projects.',
       )
     } finally {
       setBusy(false)
@@ -112,7 +113,7 @@ function App({ user }: { user: Account }) {
     (s.name + ' ' + s.address).toLowerCase().includes(query.toLowerCase()),
   )
   function home() {
-    if (dirty && !confirm('This draft has unsaved changes. Leave and discard those changes?')) return
+    if (dirty && !confirm('This draft has unsaved changes. Leave before saving? Recent edits may be lost.')) return
     history.replaceState(null, '', location.pathname)
     setSnapshot(undefined)
     setDirty(false)
@@ -171,7 +172,7 @@ function App({ user }: { user: Account }) {
               <h1>Projects</h1>
               <p>
                 {user.create
-                  ? 'Open a local project or start a new design.'
+                  ? 'Open a project or start a new design.'
                   : 'Open a saved project in this workspace.'}
               </p>
             </div>
@@ -295,7 +296,7 @@ function App({ user }: { user: Account }) {
           <footer>
             <span>
               <HardDrive />
-              Local workspace
+              {office ? 'Office workspace' : 'Local workspace'}
             </span>
             <span>v{__VERSION__} · Pre-production · Synthetic data only</span>
           </footer>
@@ -359,7 +360,8 @@ function App({ user }: { user: Account }) {
       {dialog === 'help' && (
         <Modal title="Fire Alarm Design Studio" close={() => setDialog('')}>
           <p>
-            Version {__VERSION__} · Build {__BUILD__} · Local development
+            Version {__VERSION__} · Build {__BUILD__} ·{' '}
+            {office ? 'Office development' : 'Local development'}
           </p>
           <p className="notice">
             <TriangleAlert />
@@ -383,7 +385,7 @@ function App({ user }: { user: Account }) {
           </p>
           <p>
             Use the wheel to zoom, Space to pan, Esc to cancel and Ctrl+Z to undo. Export a project
-            backup before leaving this computer. Saved revisions live on this computer.
+            backup before leaving this computer. Saved revisions live in this workspace.
           </p>
         </Modal>
       )}

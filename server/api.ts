@@ -2,7 +2,9 @@ import { archives, backupSettings } from './archives.ts'
 import { accounts } from './accounts.ts'
 import { editorHash, editorLeases } from './leases.ts'
 import { settings, preferences } from './profile.ts'
-import { createServer } from 'node:http'
+import { createServer, type RequestListener } from 'node:http'
+import { createServer as createTLS } from 'node:https'
+import { officeOptions, privateHost, type Office } from './office.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { readFile } from 'node:fs/promises'
 import { resolve, extname } from 'node:path'
@@ -25,7 +27,16 @@ const types: Record<string, string> = {
   '.json': 'application/json',
 }
 const limit = 24 * 1024 * 1024
-export async function start(port: number, path: string, clock = Date.now, setupCode?: string) {
+export async function start(
+  port: number,
+  path: string,
+  clock = Date.now,
+  setupCode?: string,
+  office?: Office,
+) {
+  const tls = office && officeOptions(office)
+  const scheme = office ? 'https://' : 'http://'
+  const host = office?.host ?? '127.0.0.1'
   const db = new DatabaseSync(path)
   const version = db.prepare('PRAGMA user_version').get()?.user_version
   if (version !== 0 && version !== 1) {
@@ -51,11 +62,59 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   const addFile = db.prepare('INSERT INTO originals VALUES(?,?,?)')
   const leases = editorLeases(db, path, clock)
   const auth = accounts(db, path, clock, setupCode)
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS coordination.sessions(project TEXT PRIMARY KEY, holder TEXT, session TEXT)',
+  )
+  function adjustLease(
+    id: string,
+    holder: string,
+    verb: string,
+    rev: number,
+    previous: string | null,
+    session: string,
+    actor: string,
+  ) {
+    return auth.atomic(() => {
+      if (!db.prepare('SELECT 1 FROM identity.online WHERE id=? AND expires>?').get(session, clock()))
+        return 401
+      const removed = db
+        .prepare(
+          `DELETE FROM coordination.leases WHERE project=? AND (expires<=? OR EXISTS (
+      SELECT 1 FROM coordination.sessions s WHERE s.project=leases.project AND s.holder=leases.holder AND NOT EXISTS
+      (SELECT 1 FROM identity.online WHERE id=s.session AND expires>?)
+    ))`,
+        )
+        .run(id, clock(), clock())
+      if (removed.changes) auth.audit('', 'Expired editor cleared', id)
+      const status = leases.update(verb, id, holder, rev, previous)
+      if (status === 200 && verb !== 'PUT') {
+        if (verb === 'POST')
+          db.prepare('INSERT OR REPLACE INTO coordination.sessions VALUES(?,?,?)').run(
+            id,
+            holder,
+            session,
+          )
+        else db.prepare('DELETE FROM coordination.sessions WHERE project=? AND holder=?').run(id, holder)
+        auth.audit(actor, verb === 'POST' ? 'Editor acquired' : 'Editor released', id)
+      }
+      return status
+    })
+  }
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS identity.drafts(account TEXT,project TEXT,base INTEGER,updated TEXT,holder TEXT,sequence INTEGER,content TEXT,PRIMARY KEY(account,project))',
+  )
+  db.prepare('DELETE FROM identity.drafts WHERE updated<?').run(
+    new Date(clock() - 7 * 86400000).toISOString(),
+  )
+  const pending = db.prepare(
+    'SELECT base,updated,content FROM identity.drafts WHERE account=? AND project=?',
+  )
+  const clear = db.prepare('DELETE FROM identity.drafts WHERE account=? AND project=?')
   const copies =
     path === ':memory:' ? undefined : archives(db, path, clock, process.env.STUDIO_BACKUP_DIR)
   const prefs = settings(path)
   let url = ''
-  const server = createServer(async (req, res) => {
+  const handle: RequestListener = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -70,7 +129,8 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
     }
     try {
       const raw = req.url?.split('?')[0] ?? ''
-      if ('http://' + req.headers.host !== url || (req.headers.origin && req.headers.origin !== url))
+      if (office && !privateHost(req.socket.remoteAddress || '')) return send(403)
+      if (scheme + req.headers.host !== url || (req.headers.origin && req.headers.origin !== url))
         return send(403)
       const authPath =
         /^\/api\/v1\/(session|login|logout|accounts|setup|factor|recover|activity|access|revoke)$/.exec(
@@ -178,24 +238,24 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         if (!auth.current(req)) return send(401)
         const holder = scoped(value)
         if (!holder) return send(400)
-        const status = leases.update('DELETE', releasing[1], holder, 0)
-        if (status === 200) auth.audit(actor!.id, 'Editor released', releasing[1])
-        return send(status)
+        return send(
+          adjustLease(releasing[1], holder, 'DELETE', 0, null, auth.sessionId(req)!, actor!.id),
+        )
       }
       const lock = /^\/api\/v1\/projects\/([a-f0-9-]{36})\/lease$/.exec(raw)
       if (lock) {
         if (req.headers.origin !== url) return send(403)
         const holder = scoped(req.headers['x-studio-editor'])
         if (!holder) return send(400)
-        const status = leases.update(
-          req.method || '',
+        const status = adjustLease(
           lock[1],
           holder,
+          req.method || '',
           Number(req.headers['x-studio-revision']),
           scoped(req.headers['x-studio-previous']),
+          auth.sessionId(req)!,
+          actor!.id,
         )
-        if (status === 200 && req.method !== 'PUT')
-          auth.audit(actor!.id, req.method === 'POST' ? 'Editor acquired' : 'Editor released', lock[1])
         return send(status, status === 200 ? { ttl: leases.ttl } : {})
       }
       if (resource && raw.endsWith('/history') && req.method === 'GET') {
@@ -222,7 +282,21 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           rows.map((row) => ({ ...row, author: authors.get(row.revision) ?? 'Not recorded' })),
         )
       }
-      const match = /^\/api\/v1\/projects\/([a-f0-9-]{36})(?:\/(\d+))?$/.exec(raw)
+      const staging = resource && raw === '/api/v1/projects/' + resource[1] + '/draft'
+      if (staging && (!actor?.edit || req.headers.origin !== url)) return send(403)
+      if (staging && req.method === 'DELETE') {
+        const id = resource[1]
+        return send(
+          auth.atomic(() => {
+            if (!leases.canWrite(id, scoped(req.headers['x-studio-editor']))) return 423
+            clear.run(actor!.id, id)
+            auth.audit(actor!.id, 'Discarded pending edit', id)
+            return 200
+          }),
+        )
+      }
+      if (staging && req.method !== 'PUT') return send(405)
+      const match = staging ? resource : /^\/api\/v1\/projects\/([a-f0-9-]{36})(?:\/(\d+))?$/.exec(raw)
       if (match) {
         const [, id, rev] = match
         if (req.method === 'GET') {
@@ -234,7 +308,15 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             base64: original.get(id, s.id)?.data,
           }))
           const project = projectSchema.parse(stored)
-          return send(200, { revision: row.revision, updated: row.updated, project })
+          const draft = actor?.edit && !rev ? pending.get(actor.id, id) : undefined
+          const interrupted = draft
+            ? {
+                revision: draft.base,
+                updated: draft.updated,
+                project: projectSchema.parse(JSON.parse(String(draft.content))),
+              }
+            : undefined
+          return send(200, { revision: row.revision, updated: row.updated, project, interrupted })
         }
         if (req.method !== 'PUT' || rev) return send(405)
         if (req.headers.origin !== url) return send(403)
@@ -257,7 +339,8 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         const { revision, project } = parsed.data
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
-        const updated = new Date().toISOString()
+        if (staging && !revision) return send(400)
+        const updated = new Date(clock()).toISOString()
         db.exec('BEGIN IMMEDIATE')
         try {
           if (auth.current(req)?.id !== actor.id || (revision > 0 && !auth.visible(actor, id))) {
@@ -272,6 +355,28 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             db.exec('ROLLBACK')
             return send(409)
           }
+          if (staging) {
+            const seq = Number(req.headers['x-studio-sequence'])
+            if (!Number.isSafeInteger(seq) || seq < 1) {
+              db.exec('ROLLBACK')
+              return send(400)
+            }
+            db.prepare(
+              `INSERT INTO identity.drafts VALUES(?,?,?,?,?,?,?) ON CONFLICT(account,project)
+            DO UPDATE SET base=excluded.base,updated=excluded.updated,holder=excluded.holder,sequence=excluded.sequence,content=excluded.content
+            WHERE holder<>excluded.holder OR sequence<excluded.sequence`,
+            ).run(
+              actor.id,
+              id,
+              revision,
+              updated,
+              scoped(req.headers['x-studio-editor']),
+              seq,
+              JSON.stringify(project),
+            )
+            db.exec('COMMIT')
+            return send(200)
+          }
           for (const file of project.sources) {
             const existing = original.get(id, file.id)
             if (!existing) addFile.run(id, file.id, file.base64)
@@ -285,6 +390,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             sources: project.sources.map(({ id, name, type }) => ({ id, name, type })),
           }
           insert.run(id, revision + 1, updated, JSON.stringify(compact))
+          clear.run(actor.id, id)
           if (!revision && actor.role !== 'Admin')
             db.prepare('INSERT INTO identity.sharing VALUES(?,?)').run(id, actor.id)
           auth.audit(
@@ -310,12 +416,19 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
     } catch {
       send(500, { error: 'Local storage unavailable. Preserve a project copy and check the database.' })
     }
-  })
-  server.listen(port, '127.0.0.1')
-  await once(server, 'listening')
+  }
+  const server = tls ? createTLS(tls, handle) : createServer(handle)
+  try {
+    server.listen(port, host)
+    await once(server, 'listening')
+  } catch (e) {
+    await copies?.close()
+    db.close()
+    throw e
+  }
   const address = server.address()
   if (!address || typeof address === 'string') throw Error('No loopback address')
-  url = 'http://127.0.0.1:' + address.port
+  url = scheme + host + ':' + address.port
   return {
     url,
     setupCode: auth.setupCode,
@@ -323,6 +436,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
       server.close()
       await once(server, 'close')
       await copies?.close()
+      auth.close()
       db.close()
     },
   }
