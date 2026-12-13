@@ -24,19 +24,23 @@ The original 183a863 installer uses stale revision rejection only. The subsequen
 
 ### NEXT-08 · Blocked cookies can interrupt first-run setup after account creation
 
+**Status — Implemented; awaiting interactive verification.**
+
 **Observed** — Cookies were initially blocked during first administrator setup. After they were allowed, the page refreshed to Sign in and no recovery file had been downloaded. The service currently creates the administrator before confirming that the browser accepted its session cookie. An interruption before authenticator enrollment produces no recovery kit.
 
 **Expected behavior** — Verify a non-sensitive cookie round-trip before setup, login, or factor enrollment can mutate identity state. If cookies are unavailable, show **Allow cookies to continue**, identify the exact local Studio origin, and provide a keyboard-accessible **Check again** action. Do not create an administrator or factor while the probe fails. Explain that interrupted authenticator enrollment resumes by signing in with the administrator credentials already created. Keep existing session security and recovery rules.
 
-**Acceptance checks** — Simulate rejected `Set-Cookie` responses and confirm no account is created. Allow cookies, retry without restarting Studio, and complete setup. Verify interrupted enrollment resumes and all existing sign-in and recovery scenarios pass. The approved design is `docs/superpowers/specs/2026-12-13-first-run-cookies-authenticator-design.md`; no behavior fix is claimed yet.
+**Acceptance checks** — Simulate rejected `Set-Cookie` responses and confirm no account is created. Allow cookies, retry without restarting Studio, and complete setup. Verify interrupted enrollment resumes and all existing sign-in and recovery scenarios pass. The approved design is `docs/superpowers/specs/2026-12-13-first-run-cookies-authenticator-design.md`. The automated blocked-cookie, retry, interrupted-enrollment and regression checks pass; hands-on Windows cookie settings, recovery-kit delivery and complete enrollment remain pending interactive verification.
 
 ### NEXT-09 · Studio rejects Google and Microsoft Authenticator codes
+
+**Status — Implemented; awaiting interactive verification.**
 
 **Observed** — The owner entered setup keys into Google Authenticator and Microsoft Authenticator, but Studio rejected the generated six-digit codes from both. Studio currently maps 32 random bytes to 52 Base32 characters with random unused padding bits. Its RFC test uses a canonical 32-character secret, and browser enrollment derives expected codes with Studio's own TOTP implementation, so application interoperability is not independently tested.
 
 **Expected behavior** — Generate a canonical 20-byte, 32-character Base32 secret. Display a standard `otpauth://totp/` enrollment URI as a locally generated SVG QR code by default, with manual entry as fallback. Use issuer **Fire Alarm Design Studio**, SHA-1, six digits and 30 seconds. Never send the secret to an external QR service or expose it after enrollment. Preserve challenge limits, verification, recovery-kit delivery and existing enrolled factors.
 
-**Acceptance checks** — Independently decode generated secrets and calculate expected HMAC-SHA1 TOTP values without production encoding or OTP helpers. Test URI parameters, challenge expiry, attempt limits and time windows. In disposable Windows profiles, scan and enroll with both Google and Microsoft Authenticator, complete a later sign-in with each, and verify manual fallback. Do not retain secrets, QR images, codes or recovery material in evidence. No behavior fix or interoperability verification is claimed yet.
+**Acceptance checks** — Independently decode generated secrets and calculate expected HMAC-SHA1 TOTP values without production encoding or OTP helpers. Test URI parameters, challenge expiry, attempt limits and time windows. In disposable Windows profiles, scan and enroll with both Google and Microsoft Authenticator, complete a later sign-in with each, and verify manual fallback. Do not retain secrets, QR images, codes or recovery material in evidence. Independent encoding/HMAC, URI, challenge-limit, local QR, manual-key and no-external-request automated checks pass; real phone scans, later sign-in and hands-on manual fallback remain pending interactive verification.
 
 ### NEXT-10 · Launcher retains a stale shutdown message after service exit
 

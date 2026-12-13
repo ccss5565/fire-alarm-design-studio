@@ -20,7 +20,9 @@ Inline Task 3 is implemented. Blocked cookies now show an exact-origin continuat
 
 Inline Task 4 is implemented after the QR assertion failed before implementation. Pinned qrcode 1.5.4 renders local SVG enrollment codes, with a matching collapsed manual key and no external HTTP requests. The shared fixture now opens that disclosure before reading the key. All 47 Node tests, TypeScript, production build and both focused Chromium scenarios pass. npm reported zero vulnerabilities; one existing tesseract install-script approval warning remains unchanged. Real phone scans have not yet been performed.
 
-Next - Execute inline Task 5 for contracts, issue status, clean full verification, Windows bundle and private checkpoint. Implement NEXT-07 and NEXT-10 separately. Preserve draft PRs 1 and 2 and all M2 approval limits.
+Inline Task 5 local verification is complete. API, security and testing records now describe the cookie probe, HTTP 412 guard, canonical enrollment URI, independent TOTP fixture and browser interception. Clean npm ci installed 83 packages with zero reported vulnerabilities. TypeScript, 47 Node tests, production build and all 21 Chromium scenarios passed with zero failures or skips. The unsigned development bundle artifacts/Studio-KZp6dq passed packaged startup, orderly shutdown and persistence checks; Studio.exe SHA-256 is f0ba3bc3b0957f631856c7ba6a7207a42e818db4e09015993fe93db7fedf5501. NEXT-08 and NEXT-09 are Implemented; awaiting interactive verification, not Verified. No owner-PC installation or profile change occurred.
+
+Next - Commit and privately push the implementation/evidence checkpoint, confirm hosted Windows installer results, and obtain the specified disposable-profile Google Authenticator and Microsoft Authenticator acceptance checks without retaining secrets. Implement NEXT-07 setup-code copying and NEXT-10 launcher shutdown state separately in 0.3.1. Preserve draft PRs 1, 2 and 4 unmerged and all M2 approval limits.
 
 ## M2 plan evidence, geometry and revisions
 

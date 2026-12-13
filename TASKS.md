@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - 0.3.1 NEXT-07 through NEXT-10 are logged on dev/0.3.1-incomplete. The owner approved the NEXT-08/09 design and reviewed written spec. The implementation plan is docs/superpowers/plans/2026-12-13-first-run-cookies-authenticator.md. No behavior fix is claimed by the issue/design/planning checkpoints.
+**Current** - 0.3.1 NEXT-08 cookie interruption and NEXT-09 authenticator interoperability fixes are implemented on dev/0.3.1-incomplete. Clean local verification passed TypeScript, 47 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. The Windows development bundle passed packaged startup, orderly shutdown and persistence checks. Both issues are Implemented; awaiting interactive verification, not Verified.
 
-**Next** - Inline Tasks 1–4 are complete: cookie preflight, canonical independent enrollment, resumable UI and local QR enrollment pass 47 Node tests, TypeScript, production build and focused Chromium scenarios. Execute Task 5 full clean verification, Windows bundle, hosted installer and interactive acceptance. Separately implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state. Use one 0.3.1 draft PR and keep each issue's verification distinct.
+**Next** - Confirm the private checkpoint and hosted Windows installer results, then complete the approved disposable-profile Google Authenticator and Microsoft Authenticator QR enrollment, later sign-in, manual fallback, blocked-cookie and recovery-kit acceptance checks. Separately implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state. Use the existing 0.3.1 draft PR 4 and keep each issue's verification distinct.
 
-**Blockers** - No owner-PC installation, merge or release. Preserve the interrupted synthetic profile and all existing profiles. Preserve draft PRs 1 and 2. M2 independent review, professional engineering approval and the separate office test remain open.
+**Blockers** - No owner-PC installation, merge or release. Preserve the interrupted synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. Real phone scans and hands-on Windows acceptance remain pending. M2 independent review, professional engineering approval and the separate office test remain open.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).

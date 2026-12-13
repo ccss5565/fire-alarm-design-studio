@@ -16,7 +16,9 @@ Inline Task 3 passed: cookie continuation, exact-origin guidance, Check again an
 
 Inline Task 4 passed: local SVG QR enrollment and collapsed manual fallback are implemented with pinned qrcode 1.5.4 and package license. All 47 Node tests, TypeScript, production build and both focused Chromium scenarios pass; npm reported zero vulnerabilities. The shared signedIn fixture opens the manual disclosure before reading the secret. No real phone scan or interactive interoperability claim yet.
 
-Next - Use the executing-plans workflow inline for Task 5 documentation, clean full verification, Windows bundle and private checkpoint. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
+Inline Task 5 local verification passed after clean dependency installation: TypeScript, 47 Node tests, production build and all 21 Chromium scenarios, with zero failures or skips. npm installed 83 packages and reported zero vulnerabilities. The unsigned development bundle artifacts/Studio-KZp6dq passed packaged startup, orderly shutdown and persistence checks; Studio.exe SHA-256 is f0ba3bc3b0957f631856c7ba6a7207a42e818db4e09015993fe93db7fedf5501. The local bundle is not an installer and was not installed. NEXT-08 and NEXT-09 are Implemented; awaiting interactive verification, not Verified.
+
+Next - Privately push this checkpoint and confirm the actual hosted Windows run IDs, installer artifact and sidecar hash. In an isolated disposable profile, check QR enrollment and a later sign-in separately with Google Authenticator and Microsoft Authenticator, manual fallback, blocked-cookie setup with no account creation, retry and recovery-kit delivery. Retain only pass/fail text and sanitized errors, never secrets, QR images, codes, passwords, recovery kits or account databases. Keep NEXT-07 clipboard and NEXT-10 launcher shutdown work separately traceable in version 0.3.1. Preserve the interrupted synthetic profile and all existing installations. No merge or release.
 
 ## NEXT-07 setup-code clipboard issue
 
