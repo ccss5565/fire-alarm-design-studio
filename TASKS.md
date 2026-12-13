@@ -2,9 +2,11 @@
 
 **Current** - 0.3.1 NEXT-08 cookie interruption and NEXT-09 authenticator interoperability are Verified on dev/0.3.1-incomplete. Local and hosted automated checks passed, and the owner reported Pass for interrupted-workspace resume, Google and Microsoft QR enrollment and later sign-in, manual enrollment, blocked-cookie setup/retry, and recovery-kit delivery on December 13, 2026. No secrets or recovery material were retained in evidence.
 
-**Next** - Implement NEXT-07 selectable/copyable setup code and NEXT-10 accurate launcher shutdown state as the remaining separate 0.3.1 tasks. Add focused regression coverage and interactive Windows acceptance for each. Use the existing 0.3.1 draft PR 4 and keep each issue's verification distinct.
+**NEXT-07** - Selectable read-only setup-code presentation, accessible Copy setup code, non-secret confirmation and secure clearing are implemented. The native launcher regression, all 48 Node tests and 21 Chromium scenarios passed. NEXT-07 is Implemented; awaiting interactive verification, not Verified.
 
-**Blockers** - No merge or release. Preserve the restored synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. NEXT-07 and NEXT-10 implementation and interactive Windows acceptance remain pending. M2 independent review, professional engineering approval and the separate office test remain open.
+**Next** - Confirm the private checkpoint and hosted Windows installer, then obtain NEXT-07 interactive mouse/keyboard copy, browser paste, successful and incorrect setup-code, confirmation and post-enrollment clearing acceptance. Implement NEXT-10 accurate launcher shutdown state separately with focused regression coverage and interactive Windows acceptance. Use the existing 0.3.1 draft PR 4 and keep each issue's verification distinct.
+
+**Blockers** - No merge or release. Preserve the restored synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. NEXT-07 hosted/interactive acceptance and NEXT-10 implementation/interactive acceptance remain pending. M2 independent review, professional engineering approval and the separate office test remain open.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).

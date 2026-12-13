@@ -22,15 +22,15 @@ Private checkpoint b4aa303217227fc6b3221e840c13a0af7bd6a9cc matched the remote b
 
 Owner interactive acceptance on December 13, 2026 passed interrupted-workspace resume, Google Authenticator QR enrollment and later sign-in, Microsoft Authenticator QR enrollment and later sign-in, manual enrollment, blocked-cookie setup/retry, and recovery-kit delivery. NEXT-08 and NEXT-09 are Verified. Only pass/fail results were recorded; no secrets or recovery material were retained.
 
-Next - Implement NEXT-07 selectable read-only setup-code presentation with accessible Copy setup code, keyboard and button copying, paste into first-run setup, incorrect-code rejection and focused Windows regression coverage. Then implement NEXT-10 accurate launcher shutdown state for delayed exit, canceled close and normal restart. Supplement each with interactive Windows acceptance and keep the fixes separately traceable in 0.3.1. Preserve all existing installations and draft PRs 1, 2 and 4 unmerged. No merge or release.
+Next - Complete NEXT-07 hosted and interactive Windows clipboard acceptance, then implement NEXT-10 accurate launcher shutdown state for delayed exit, canceled close and normal restart. Keep the fixes separately traceable in 0.3.1. Preserve all existing installations and draft PRs 1, 2 and 4 unmerged. No merge or release.
 
 ## NEXT-07 setup-code clipboard issue
 
 December 13, 2026. Created dev/0.3.1-incomplete at verified parent ffef781e4ee58eb3cb74bd15fcfcb0f2afc6830b. Application 0.3.1, specification 0.1.0, schema 1. Preserve earlier branches and draft PRs 1 and 2. No owner-PC installation, merge or release.
 
-Owner testing found that the one-time administrator setup code is displayed in a non-selectable Windows launcher label. NEXT-07 is recorded in KNOWN_ISSUES.md with expected copy/paste behavior and acceptance checks. The current issue-log checkpoint does not implement a fix.
+NEXT-07 is implemented on f48d2e8. The launcher now provides a first-run-only selectable read-only setup-code field and accessible Copy setup code button, with non-secret confirmation, clipboard-failure fallback and clearing on ordinary startup or service exit. The synthetic STA UI harness passed after first failing for missing controls. Full local verification passed TypeScript, 48 Node tests, production build and 21 Chromium scenarios with zero failures or skips. The unsigned development bundle artifacts/Studio-friqM1 passed packaged startup/persistence; Studio.exe SHA-256 is 3899760a505b0050cb4a09cd69e06ea85bba8282c5b4cf9258c126fb70b48a60. NEXT-07 is Implemented; awaiting interactive verification, not Verified.
 
-Next - Implement a selectable read-only setup-code field and accessible Copy setup code action, verify paste into first-run setup, and add focused regression coverage. Supplement automation with an interactive Windows clipboard check. Keep the code out of logs and do not expose it after enrollment. Create and retain a separate 0.3.1 draft PR for review.
+Next - Privately push this checkpoint, confirm hosted Windows results and obtain interactive Windows acceptance for mouse selection/Ctrl+C, button copying with keyboard-only navigation, Ctrl+V into Setup code, successful enrollment, incorrect-code rejection, non-secret confirmation and post-enrollment clearing. Record pass/fail text only and no actual codes or clipboard captures. Then implement NEXT-10 accurate launcher shutdown state separately. Preserve all existing installations and draft PRs 1, 2 and 4 unmerged. No merge or release.
 
 See the M2 evidence below for the verified parent. The independent M2 review, professional engineering approval and separate office workstation test remain open.
 

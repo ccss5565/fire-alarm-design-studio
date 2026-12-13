@@ -4,6 +4,8 @@
 
 December 13, 2026. Created dev/0.3.1-incomplete at verified parent ffef781e4ee58eb3cb74bd15fcfcb0f2afc6830b. Application 0.3.1, specification 0.1.0, schema 1. No migration, owner-PC installation, merge or release.
 
+NEXT-07 is implemented on f48d2e8 after a red/green native-launcher test cycle. A first-run-only read-only text field and Copy setup code button replace the non-selectable code label. The code clears on ordinary startup and service exit; copy confirmation never repeats it. The STA harness verifies native selection/copy, actual button event behavior, confirmation and clearing without starting a service or touching a profile. Clean full verification passed TypeScript, 48 Node tests, production build and 21 Chromium scenarios with zero failures or skips. The unsigned bundle artifacts/Studio-friqM1 passed packaged startup/persistence; Studio.exe SHA-256 is 3899760a505b0050cb4a09cd69e06ea85bba8282c5b4cf9258c126fb70b48a60. NEXT-07 is Implemented; awaiting interactive verification. Hosted and hands-on Windows clipboard checks remain pending.
+
 NEXT-07 logged from owner testing. The one-time administrator setup code is rendered in a non-selectable Windows launcher label. Recorded expected selectable/copyable presentation, keyboard and button copying, paste into first-run setup, incorrect-code rejection and interactive Windows acceptance checks in KNOWN_ISSUES.md. No behavior fix is included in this checkpoint.
 
 NEXT-08, NEXT-09 and NEXT-10 are now logged from the same owner test. Cookie rejection can interrupt setup after account creation; Studio rejected codes from both Google and Microsoft Authenticator; the launcher retained a stale storage-shutdown message after service exit. Read-only diagnosis confirmed no listener on port 4317 and did not modify any profile. The owner approved the NEXT-08/09 design at docs/superpowers/specs/2026-12-13-first-run-cookies-authenticator-design.md. It requires server-enforced cookie preflight, canonical 20-byte Base32 secrets, local QR enrollment, manual fallback, independent tests and real Google/Microsoft acceptance checks. No application behavior is fixed by this documentation checkpoint.
@@ -26,7 +28,7 @@ Implementation checkpoint b4aa303217227fc6b3221e840c13a0af7bd6a9cc was privately
 
 Owner interactive acceptance on December 13, 2026 passed interrupted-workspace resume, Google Authenticator QR enrollment and later sign-in, Microsoft Authenticator QR enrollment and later sign-in, manual enrollment, blocked-cookie setup/retry, and recovery-kit delivery with the verified unsigned 0.3.1 installer. NEXT-08 and NEXT-09 are Verified. Only pass/fail results were recorded; no credentials, secrets, QR images, codes, recovery material or account databases were retained.
 
-Next - Implement NEXT-07 selectable/copyable setup-code presentation and NEXT-10 accurate launcher shutdown state as the remaining separate 0.3.1 tasks, each with focused regression coverage and interactive Windows acceptance. Preserve draft PRs 1, 2 and 4 unmerged and all M2 approval limits.
+Next - Complete NEXT-07 hosted and interactive Windows clipboard acceptance, then implement NEXT-10 accurate launcher shutdown state with focused regression coverage and interactive Windows acceptance. Preserve draft PRs 1, 2 and 4 unmerged and all M2 approval limits.
 
 ## M2 plan evidence, geometry and revisions
 
