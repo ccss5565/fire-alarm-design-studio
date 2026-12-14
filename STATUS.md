@@ -12,22 +12,22 @@ Application 0.4.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [8c810ba](https://github.com/ccss5565/fire-alarm-design-studio/commit/8c810bacc259fb281219f11eb13b7fe02738e9ec). Newer work needs separate verification.
+Last confirmed remote checkpoint [38610f2](https://github.com/ccss5565/fire-alarm-design-studio/commit/38610f2f48c296bfc2254607fac1cb5a50b96f9c). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Recorded checkpoint) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
-| [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Recorded checkpoint) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
+| [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Earlier or different build) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
+| [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Earlier or different build) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 
-December 14 pre-Task 1 source register after recovered remote 0162abe. The owner approved implementation. Clean installation added 83 packages with zero reported vulnerabilities. The initial isolated run passed TypeScript, 49 of 50 Node tests, build and 21 Chromium scenarios; only tests/office.test.mjs failed with spawnSync pwsh ENOENT before PowerShell was supplied. The complete rerun with Node 24.19.0 and PowerShell 7.5.4 passed TypeScript, all 50 Node tests, build and all 21 Chromium scenarios with zero failures or skips. evidence/m3-source-validation.md records ten official-byte retrievals, revision history, hashes, all five disabled candidates and 25 coverage rows. Exact pairing evidence, currentness/applicability/retention and independent reviews remain open. No application or database migration.
+December 14 M3 Task 1 above private source checkpoint 38610f2. Synthetic canonical/source-fact contracts were implemented test-first. Red runs confirmed ERR_MODULE_NOT_FOUND for shared/canonical.ts and shared/catalog.ts, then missing incomplete-draft null normalization. Eleven focused catalog tests and TypeScript pass, including the independent RFC digest vector, strict decimals/keys/pinpoints, null versus zero and revision invalidation. Full task-boundary verification passed TypeScript, all 61 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. The source register retains all five disabled candidates and 25 coverage rows; exact pairing evidence and independent reviews remain open. No real manufacturer fact, application version change or database migration.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
 ## Work queue
 
-**Current** - The owner approved the [M3 implementation plan](docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md). The pre-Task 1 [source and identity register](evidence/m3-source-validation.md) is opened on dev/0.4.0-incomplete, draft PR #6. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+**Current** - Task 1 synthetic canonical/source-fact contracts are implemented on the approved [M3 plan](docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md), above the privately pushed source register. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
 
-**Next** - Verify and checkpoint the register, then begin Task 1 synthetic canonical/source-fact contract tests. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
+**Next** - Commit and privately push the fully verified Task 1 checkpoint, then begin Task 2 exact compatibility and durable coverage tests. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
 
 **Verification** - The recovered baseline at remote 0162abe passed TypeScript, all 50 Node tests, production build and 21 Chromium scenarios with zero failures or skips after the workspace-local PowerShell runtime was supplied. The initial run had one `spawnSync pwsh ENOENT` environmental failure and otherwise passed 49 Node tests, TypeScript, build and all browser scenarios. Clean installation added 83 packages with zero reported vulnerabilities. Rerun verification after tracked edits and confirm newer hosted runs against the actual branch SHA.
 

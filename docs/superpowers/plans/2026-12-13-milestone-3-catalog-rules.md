@@ -64,7 +64,7 @@ Tasks 1–2 establish shared identities; Tasks 3–5 make them durable and autho
 
 - [x] After plan approval, use checklist §§1–4 to record lead access, revision history, lawful retention, missing evidence and reviewer availability for all five candidates. Start `evidence/m3-source-validation.md` with the date, blockers and next action for each row. Keep the actual data entry and acceptance exercise in Task 13.
 - [x] Reconcile the observed Rev Q of Potter 5403592 and Rev F of 5403638 with the earlier leads. Require separate citations for IPA-4000 coverage in the panel key and HS-24WR coverage in the manufacturer's appliance table. An unresolved identity or unavailable independent reviewer blocks that real assertion. Continue with synthetic tests.
-- [ ] Confirm the clean baseline, branch and version. Preserve all 14 panel/system and 11 device/accessory targets. Checkpoint this research before starting shared contracts.
+- [x] Confirm the clean baseline, branch and version. Preserve all 14 panel/system and 11 device/accessory targets. Checkpoint this research before starting shared contracts.
 
 ### Task 1: Canonical content, source facts, and verification precedence
 
@@ -81,7 +81,7 @@ Tasks 1–2 establish shared identities; Tasks 3–5 make them durable and autho
 - Produces: `reviseFact(fact: Fact, patch: Partial<Fact>): Fact` and `summarizeVerification(states: VerificationState[], exactRevisionReviewed = false): VerificationState`.
 - Produces: shared synthetic `syntheticSource`, `syntheticFact`, `syntheticModel`, `syntheticPackage`, `syntheticAppliancePackage`, `syntheticCatalogContent`, `syntheticPin`, `syntheticHornStrobe`, `publishSyntheticPackage`, and `unavailableCatalog` test fixtures; these are not production seeds or expected electrical values.
 
-- [ ] **Step 1: Write failing canonicalization and verification tests**
+- [x] **Step 1: Write failing canonicalization and verification tests**
 
 Create `tests/catalog.test.mjs` with these cases and synthetic fixtures:
 
@@ -138,12 +138,12 @@ test('engineering edits invalidate verification while review-note edits retain i
 
 Also parse a missing-value fact with `value: null` and prove `value: ''`, `value: 'NaN'`, negative unknown quantities, non-finite numbers, unknown object keys, and an empty or whitespace-only pinpoint are rejected. Explicit `'0'` must pass where the fact's numeric contract permits zero. Test that row/column alone cannot identify a source location. Permit a reference with a verified document hash and no local attachment. A missing required locator stays in an incomplete draft.
 
-- [ ] **Step 2: Run the tests and confirm the missing contracts fail**
+- [x] **Step 2: Run the tests and confirm the missing contracts fail**
 
 Run: `node --test tests/catalog.test.mjs`
 Expected: FAIL with `ERR_MODULE_NOT_FOUND` for `shared/canonical.ts` and `shared/catalog.ts`.
 
-- [ ] **Step 3: Implement canonical JSON and asynchronous SHA-256**
+- [x] **Step 3: Implement canonical JSON and asynchronous SHA-256**
 
 Create `shared/canonical.ts`:
 
@@ -182,7 +182,7 @@ export async function contentDigest(content: object): Promise<string> {
 
 Add the RFC 8785 serialization test vector `{"literal":"€","number":1}` and assert `canonicalize({ number: 1, literal: '€' })` returns that exact string. Independently derived with Python `hashlib.sha256(vector.encode('utf-8')).hexdigest()`, its exact UTF-8 SHA-256 is `09c03bcd3882a53c9dff4dd35dae9ca7f2ec480c8652b79ad2830509f5576f4d`; assert that literal expected value rather than generating the expectation with `contentDigest` during the test.
 
-- [ ] **Step 4: Implement strict source/fact contracts and state transitions**
+- [x] **Step 4: Implement strict source/fact contracts and state transitions**
 
 In `shared/catalog.ts`, define the following exact shared primitives and schemas with `z.strictObject` for every object:
 
@@ -297,7 +297,7 @@ export const unavailableCatalog = { getPackage() { const error = Error('source-u
 
 Task 12 defines `sealedSyntheticCalculationRun()` locally by calling `sealSnapshot` with a synthetic Task 4 rule definition and Task 7 hand-derived fixture inputs. Later tests import named fixtures from this module rather than redeclaring product identities. Electrical expected values remain only in `tests/fixtures/electrical.json`.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `node --test tests/catalog.test.mjs && npm run check`
 Expected: all catalog tests and TypeScript PASS; no real manufacturer source is used.

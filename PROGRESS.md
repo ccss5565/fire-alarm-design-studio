@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 1 canonical source evidence contracts
+
+Implemented `shared/canonical.ts`, `shared/catalog.ts`, `tests/catalog.test.mjs` and `tests/fixtures/catalog.mjs` on the privately checkpointed source register at `38610f2f48c296bfc2254607fac1cb5a50b96f9c`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. All fixtures are synthetic; no manufacturer fact was entered.
+
+The first red run failed with `ERR_MODULE_NOT_FOUND` for `shared/canonical.ts`; after implementing canonicalization, the next failed for `shared/catalog.ts`. A later red test confirmed omitted incomplete-draft fields were not yet normalized to null. The first green attempt also exposed two incorrect test fixtures—a residual table pinpoint and a valid package ID incorrectly listed as invalid—which were corrected without weakening production validation.
+
+Canonicalization preserves decimal strings, rejects binary fractions/non-finite and unsafe numbers, undefined and ill-formed Unicode, sorts record keys and excludes only the top-level `digest` from SHA-256. The independent `{"literal":"€","number":1}` vector asserts digest `09c03bcd3882a53c9dff4dd35dae9ca7f2ec480c8652b79ad2830509f5576f4d`. Strict source/fact/package-pin contracts preserve original-byte metadata without an attachment, require real pinpoints for verification, reject unknown keys and distinguish null from explicit zero. `reviseFact` does not mutate its input; engineering edits invalidate verification, while note-only edits retain source checking but not professional review. Verification summary precedence and incomplete-draft null normalization are covered.
+
+All 11 focused catalog tests and TypeScript pass. Full task-boundary verification passed TypeScript, all 61 Node tests, production build and all 21 Chromium scenarios with zero failures or skips; `npm run status` and `git diff --check` also passed. Private checkpoint is next. Then begin Task 2 exact compatibility and durable coverage contracts. No migration, installation, merge, release, real compatibility claim or independent engineering/security/office approval.
+
 ## December 14, 2026 · M3 pre-Task 1 source and identity register
 
 The owner approved the M3 implementation plan. Recovered `origin/dev/0.4.0-incomplete` at `0162abe11018635ed86dc32ff8fb9a50bd58d510`, tree `bf7d73f1c593601c6fb72afe3c8d671fb6570af4`, into the isolated worktree `artifacts/worktrees/m3-0.4.0`; application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. The stale original OneDrive checkout and its uncommitted work were preserved.

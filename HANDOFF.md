@@ -1,5 +1,15 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Task 1 verified; private checkpoint and Task 2 next · December 14, 2026
+
+Task 1 adds `shared/canonical.ts`, `shared/catalog.ts`, `tests/catalog.test.mjs` and `tests/fixtures/catalog.mjs` above private source checkpoint `38610f2f48c296bfc2254607fac1cb5a50b96f9c`. The expected missing-module red tests were observed for canonical and catalog contracts, followed by a red incomplete-draft normalization case. Eleven focused tests and TypeScript pass. Two erroneous test fixtures found on the first green attempt were corrected; production validation was not relaxed.
+
+The implementation covers strict canonical JSON, independent SHA-256 vector verification, source/fact/package-pin contracts, original-byte metadata without local attachments, real pinpoints, null-versus-zero handling, verification precedence and non-mutating revision invalidation. Note-only revisions do not carry professional review. All data is synthetic and application/specification/schema remain 0.4.0/0.1.0/1.
+
+Full verification passed TypeScript, all 61 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. `npm run status` and `git diff --check` passed.
+
+Next - Commit and privately push Task 1, then begin Task 2 exact compatibility and coverage. Preserve every real-source gate in `evidence/m3-source-validation.md`; no migration, installation, merge, release or independent approval.
+
 ## M3 source register complete; Task 1 next · December 14, 2026
 
 The owner approved the M3 implementation plan. Use the isolated worktree `artifacts/worktrees/m3-0.4.0` on `dev/0.4.0-incomplete`, recovered from remote `0162abe11018635ed86dc32ff8fb9a50bd58d510` (tree `bf7d73f1c593601c6fb72afe3c8d671fb6570af4`). Application 0.4.0, specification 0.1.0 and project schema 1 are unchanged. Do not edit or reset the stale original OneDrive checkout.

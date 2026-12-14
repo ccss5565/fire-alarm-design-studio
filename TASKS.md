@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** - The owner approved the [M3 implementation plan](docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md). The pre-Task 1 [source and identity register](evidence/m3-source-validation.md) is opened on dev/0.4.0-incomplete, draft PR #6. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+**Current** - Task 1 synthetic canonical/source-fact contracts are implemented on the approved [M3 plan](docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md), above the privately pushed source register. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
 
-**Next** - Verify and checkpoint the register, then begin Task 1 synthetic canonical/source-fact contract tests. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
+**Next** - Commit and privately push the fully verified Task 1 checkpoint, then begin Task 2 exact compatibility and durable coverage tests. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
 
 **Verification** - The recovered baseline at remote 0162abe passed TypeScript, all 50 Node tests, production build and 21 Chromium scenarios with zero failures or skips after the workspace-local PowerShell runtime was supplied. The initial run had one `spawnSync pwsh ENOENT` environmental failure and otherwise passed 49 Node tests, TypeScript, build and all browser scenarios. Clean installation added 83 packages with zero reported vulnerabilities. Rerun verification after tracked edits and confirm newer hosted runs against the actual branch SHA.
 
