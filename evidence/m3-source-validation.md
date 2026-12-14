@@ -253,3 +253,16 @@ HTTPS GET, HTTP 200, SHA-256 over response content. The three Potter product pag
 **Decision.** All candidates remain disabled. No production package, G3 comparison, G4 attestation or real acceptance run. Obtain the exact IPA board, firmware and NAC programming, independent reader entries and resolution of the current basis in §13 before evaluating the preferred pair.
 
 Repeat retrieval reproduced all six new Potter hashes. The three Honeywell HTML hashes changed on repeat retrieval. Both 6700 page sizes also changed. The table records the first responses only. Do not use these dynamic page hashes as stable revision identifiers. TypeScript, build, 24 targeted Node tests and nine isolated catalog and offline browser tests passed on Node 24.19.0.
+
+## 15. Offline IPA-4000 programmer observation · December 14, 2026
+
+After Josh’s update, the installed Potter Fire Panel Programmer executable reported version 12.10.71.0, SHA-256 e46f1f50c95547b173a4b7e443caaa34e450222a770e89b43c3eb635f933391f. This identifies the desktop software only. The inspected document was already open, untitled and labeled IPA-4000. Original creation and prior edits were not independently observed. No panel connection, transfer, program edit or save was performed.
+
+| Screen | Observation | Scope |
+| --- | --- | --- |
+| Points, Built-in Pwr Sup | NAC 1–6 at addresses 1–6, Conv NAC General Purpose, Zone 1, 5.1 kΩ EOL displayed | Separate from IO Ckt 1–4 at addresses 7–10. No topology inferred. |
+| Zones, Zone 1 properties | Alarm, Constant output pattern, silenceable and latching checked | Zone pattern is separate from the NAC function and appliance horn pattern. |
+| Zones, Zone Contents, NAC 1 Function | Conv NAC Sync Gentex and Conv NAC Sync Gentex with T4 are separate alternatives to the displayed General Purpose function | No synchronization selection made. AUX functions are distinct. |
+| General Options | Strobes Active When Silenced unchecked | No site-specific operating sequence confirmed. |
+
+Do not infer a universal preset, physical board revision, firmware, waveform or synchronization compatibility from this screen. Reconcile the intended function with DOC-IPA-MANUAL pp. 4, 22 and 46, DOC-HS-MANUAL p. 3 §IV and DOC-POTTER-NAC pp. 3 and 5. Independent review, G3 and G4 remain open.
