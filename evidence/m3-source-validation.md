@@ -219,3 +219,11 @@ Record a sealed-box label, unit model/lot, candela indicator and switches 1–6 
 | 20261214_151150.jpg | 52e2573dde0b6b1b8cfec3755021926ee5af54cdc583e7f3d027d6fadb0e7f83 | Red indicator aligns with 15 cd, consistent with Josh’s reading. |
 
 At 15 cd the label agrees with DOC-HS-MANUAL p. 2 for the strobe alone (42 mA regulated DC and 77 mA regulated FWR). The label’s separate horn maxima do not identify the selected tone. The calculator’s 70 mA row remains a comparison only. No combined current was assigned. Confirm switch positions 1–6 relative to ON using a readable close-up or direct observation, then compare with p. 3 §IV. Preserve 15 cd as a sample observation only. Panel output, synchronization, independent comparison and G3/G4 remain open. No photos committed.
+
+## 13. Owner-confirmed switch positions · December 14, 2026
+
+Josh directly confirmed switches 1–6 ON for the §12 HS-24WR at 15 cd. This resolves the sample observation. The photo alone did not show the ON marking. No universal factory default inferred.
+
+[Potter 550-0593 p. 3 §IV](https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf#page=3) maps 1–2 ON to a shared horn/strobe feed, 3–5 ON to mechanical Temporal 3 and 6 ON to high output. Panel synchronization and actual circuit programming remain unknown.
+
+[Page 2 current tables](https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf#page=2) give separate component maxima. For comparison, regulated DC sums to 42 + 25 = 67 mA and regulated FWR to 77 + 44 = 121 mA. Device Database D33 in the §9 workbook gives 0.070 A for generic high at 15 cd, 3 mA above the DC sum. Keep the workbook baseline unchanged. Neither arithmetic sum is a measured or approved combined rating. Reconcile the exact load basis and panel waveform before use. Independent review and real NAC acceptance remain open.
