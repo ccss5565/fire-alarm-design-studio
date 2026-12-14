@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 6 evidence pins implemented; full verification blocked by Windows clipboard
+
+Implemented Task 6 above verified Task 5 documentation checkpoint `57a97ce5e73008aa57731417f199d95b4d25e182`; implementation checkpoint `629e04ffa795bb89a7b3c42094198a45ff0e21d7` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Changed files are `shared/engineering.ts`, `server/engineering.ts`, `shared/design.ts`, `server/api.ts`, `tests/engineering.test.mjs`, `tests/projects.test.mjs`, the changelog and Task 6 plan checkboxes.
+
+The implementation adds strict selection/run envelopes, snapshot and input-digest findings, exact changed-pin/selection validation, Admin/Manager and active-lease gates, unchanged-evidence offline saves, and read-only diagnosis/export for malformed or corrupted stored engineering. Normal writes remain strict and existing schema-1 projects and `makeProject()` remain unchanged. Red tests failed on the absent engineering module. Focused verification passed all 16 engineering/project/archive tests and TypeScript after correcting a generic envelope type.
+
+The complete run passed TypeScript and 102 of 103 Node tests, then stopped before build/browser verification. The sole failure is the pre-existing native launcher clipboard harness with `System.Runtime.InteropServices.ExternalException`; a focused retry failed at the same Windows `Clipboard.GetDataObject()` boundary. Task 6 changed no launcher files. No clipboard contents were retained and no unrelated launcher change was made.
+
+Next - With Windows clipboard access available, rerun the focused clipboard test and complete `npm run status && npm run verify && git diff --check`. Task 6 remains open until a complete run passes; then checkpoint its verified documentation and begin Task 7 typed Decimal calculations. No real-source approval, migration, installation, merge, release or independent engineering/security/source/office approval.
+
 ## December 14, 2026 · M3 Task 5 authorized catalog APIs and lifecycle verified
 
 Implemented Task 5 above verified Task 4 documentation checkpoint `b4ec78597fe64b9f7b4e058bb96a2f004501bc14`; implementation checkpoint is `4d973bf86e9fa7155457a69cf71f0ee1da40849e`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Added `server/catalogApi.ts` and integrated the separate `studio.catalog.sqlite` lifecycle into `server/api.ts` and `server/start.ts`. Authenticated reads cover status, static-plus-derived coverage, immutable package summaries and exact pins. Administrator-only APIs cover source references/PDF staging, drafts, fact comparisons, publication, imports, G3/G4 history, attestations, attachments and rollback.

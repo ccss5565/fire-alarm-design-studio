@@ -1,6 +1,6 @@
 {
-  "checkpoint": "4d973bf86e9fa7155457a69cf71f0ee1da40849e",
-  "tests": "December 14 M3 Task 5 above verified Task 4 documentation checkpoint b4ec785. Authorized versioned catalog APIs, bounded verified source/PDF handling, per-account mutation limits and independent catalog lifecycle were implemented test-first. Expected missing-route red failures were observed. All 22 focused catalog/package/office/project tests and TypeScript pass. Complete verification passed TypeScript, all 94 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Disposable catalog corruption leaves projects available. No real source bytes, manufacturer approval, application version change or project schema migration.",
+  "checkpoint": "629e04ffa795bb89a7b3c42094198a45ff0e21d7",
+  "tests": "December 14 M3 Task 6 above verified Task 5 documentation checkpoint 57a97ce. Strict schema-1 engineering envelopes, exact changed-pin/selection validation, integrity diagnostics, elevated-authority/lease checks and offline unchanged-evidence edits were implemented test-first. Expected missing-module red failures were observed. All 16 focused engineering/project/archive tests and TypeScript pass. The complete run passed TypeScript and 102 of 103 Node tests, then stopped before build/browser verification; only the unchanged native Windows clipboard harness failed, with the same ExternalException on focused retry. Task 6 remains open and no complete-verification pass is claimed. No real source bytes, manufacturer approval, application version change or project schema migration.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [

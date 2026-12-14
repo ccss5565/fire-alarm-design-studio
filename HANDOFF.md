@@ -1,5 +1,13 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Task 6 implemented; clipboard verification blocker · December 14, 2026
+
+Use the isolated `artifacts/worktrees/m3-0.4.0` worktree on `dev/0.4.0-incomplete`. Task 6 implementation `629e04ffa795bb89a7b3c42094198a45ff0e21d7` is above verified Task 5 documentation `57a97ce5e73008aa57731417f199d95b4d25e182` and matches the private remote. Application/specification/schema remain 0.4.0/0.1.0/1.
+
+Strict schema-1 engineering envelopes, snapshot/input integrity findings, exact changed-package/selection validation, elevated-authority and lease checks, offline unchanged-evidence edits, and corrupted-evidence read-only GET diagnostics are implemented test-first. Red missing-module failures were observed. All 16 focused engineering/project/archive tests and TypeScript pass. The complete run passed 102 of 103 Node tests; only the unchanged native Windows clipboard harness failed with an external clipboard exception, and its focused retry failed identically. Build and browser stages did not run in that command.
+
+Next - When clipboard access is available, run `node --test --test-name-pattern="launcher setup code" tests/launcher.test.mjs`, then `npm run status && npm run verify && git diff --check` with the workspace-local Node/PowerShell runtime. Keep Task 6 open until the full suite passes. Then update verified evidence, checkpoint documentation, and start Task 7 typed Decimal calculations. Preserve draft PR #6 unmerged and every real-source/review gate. No migration, installation, merge, release or independent approval.
+
 ## M3 Task 5 verified; Task 6 schema-1 evidence pins next · December 14, 2026
 
 Task 5 above `b4ec78597fe64b9f7b4e058bb96a2f004501bc14` adds authenticated versioned catalog reads, administrator-only source/draft/import/publication/review/rollback mutations, bounded verified PDF handling, sanitized structured errors, per-account mutation limits and independent catalog startup/shutdown. Application/specification/schema remain 0.4.0/0.1.0/1. Implementation checkpoint `4d973bf86e9fa7155457a69cf71f0ee1da40849e` was privately pushed and matched the remote branch.
