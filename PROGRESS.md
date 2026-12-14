@@ -8,7 +8,9 @@ The owner approved the source-first direction. The written specification is docs
 
 This checkpoint changes design, version and continuity documentation only. Design-checkpoint verification passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. No catalog/rules implementation, SQLite project migration, owner-PC installation, merge or release. PRs 4 and 5 are merged into main; their independent reviews and the aggregate engineering, security and office-workstation gates remain open.
 
-Next - Owner reviews the written M3 specification. After approval, create the detailed test-first implementation plan and separate authoritative-source checklist, then obtain separate plan approval before implementation.
+Owner review identified that Potter IPA Series was not visibly represented. The specification now gives IPA and AFC explicit source-research rows and enumerates every required production panel/system family and device/accessory target in its coverage matrix. IPA and AFC remain research gaps; no exact model, document, capacity or compatibility fact has been invented or enabled.
+
+Next - Owner reviews the corrected written M3 specification. After approval, create the detailed test-first implementation plan and separate authoritative-source checklist, then obtain separate plan approval before implementation.
 
 ## 0.3.1 Known Issues
 

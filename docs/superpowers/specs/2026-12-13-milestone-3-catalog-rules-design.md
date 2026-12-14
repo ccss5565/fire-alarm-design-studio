@@ -183,6 +183,8 @@ The following are document leads found during design research, not validated cat
 
 | Target | Primary document lead | Companion/evidence lead | Current design status |
 | --- | --- | --- | --- |
+| Potter IPA Series | No exact-model authoritative document set has been validated in this design | Identify current exact IPA models, installation/programming manuals, device/NAC compatibility documents, SLC wiring guidance and listing evidence from official Potter sources | Explicit prioritized research target; no IPA model, capacity or compatibility fact is enabled |
+| Potter AFC Series | No exact-model authoritative document set has been validated in this design | Identify exact AFC models and applicable official manuals and compatibility/listing documents | Explicit production-coverage research target; no AFC model or engineering fact is enabled |
 | Potter PFC-4064 | Installation, Operations & Programming Manual `5403638`, Rev E, `1/22`, `https://www.pottersignal.com/product/manual/5403638_PFC-4064.pdf` | NAC Compatibility Document `5403592`; exact current official revision/download unresolved | Research lead only; no capacity or compatibility fact enabled |
 | Fire-Lite ES-200X | Series Manual `LS10131-000FL-E`, Rev F, `5/23/2022`, ECN `00009520`, `https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/ba-fire-ES-200X-Manual-LS10131-000FL-E-F.pdf` | Device Compatibility Document `15384`, Rev BR, `1/25/2022`, ECN `151532`, `https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/device-compatibility-manuals/hbt-fire-15384-BR.pdf`; current official SLC Wiring Manual `51309` unresolved | Manual leads identified; each intended capability remains gated |
 | Fire-Lite ES-200XP | Supplement `LS10387-000FL-E`, Rev B, `4/21/2025` | Must be evaluated separately from ES-200X | Separate applicability case; must not silently alter ES-200X facts |
@@ -193,6 +195,29 @@ Official Potter and Honeywell product/document pages are preferred for currentne
 ### 7.3 Coverage matrix
 
 The catalog UI must show all prioritized and deferred research targets, their exact enabled models, verified capabilities, missing documents, conflicts and validation status. Empty coverage is an explicit gap, not a deleted requirement or a made-up placeholder model.
+
+The specification and eventual in-app coverage view must include at least the following rows. “Research gap” means that exact models and authoritative evidence still need validation; it does not mean the family is discontinued, excluded or incompatible.
+
+| Manufacturer | Required panel/system families | First-slice position | Production-coverage status |
+| --- | --- | --- | --- |
+| Potter | **IPA Series**, **AFC Series**, **PFC Series** | PFC-4064 is a source-gated candidate; IPA and AFC remain explicit research targets with their own source-matrix rows | IPA/AFC research gaps; PFC not enabled until its gates pass |
+| Fire-Lite | ES, MS | ES-200X is a source-gated candidate; ES-200XP is a separate applicability case | MS and other exact models remain research gaps |
+| Silent Knight | 6000 series | 6700 is a source-gated candidate | Other exact models and unresolved regional lifecycle remain research gaps |
+| NOTIFIER | INSPIRE, ONYX | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Edwards | EST4, EST3, iO | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Simplex | 4007ES, 4010ES, 4100ES | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Siemens | Cerberus PRO, Desigo Fire Safety | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Bosch | FPA, FPD | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Mircom | FX, FleX-Net | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Kidde | VS series | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Fike | CyberCat | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Hochiki | FireNET | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Gamewell-FCI | E3, S3 | No implementation candidate in this slice | Research gaps; not removed from scope |
+| Honeywell | Farenhyt | No implementation candidate in this slice | Research gaps; not removed from scope |
+
+Notification, detection, accessories, power and communications coverage must separately list **System Sensor, Eaton Wheelock, Gentex, Potter, Space Age Electronics, Altronix, DMP, AES, Telguard, Napco StarLink and Honeywell CLSS**. Their exact product categories, models, listed applications and evidence remain research gaps until validated. A panel-family row never substitutes for these device and accessory rows.
+
+The implementation plan's source checklist must carry these rows forward with owner-visible status, exact document leads, missing evidence, reviewer and last-checked date. No later cleanup may drop a row merely because it is not part of the first vertical slice.
 
 ## 8. Immutable packages, corrections and rollback
 
