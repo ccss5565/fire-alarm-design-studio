@@ -209,3 +209,13 @@ Use separate DC and FWR maximum columns across the stated 16–33 V range. Nomin
 ### Remaining evidence
 
 Record a sealed-box label, unit model/lot, candela indicator and switches 1–6 with orientation. Preserve unknowns where unreadable. Separately obtain the panel configuration and independent [reader worksheet](m3-reader-b.md). G3 remains unknown and G4 pending. No real calculation or enabled package.
+
+## 12. Josh’s sample · December 14, 2026
+
+| Owner photo | SHA-256 of original JPEG | Observation |
+| --- | --- | --- |
+| 20261214_151132.jpg | eb19e764bb53a10d567f588beed080b97ea9cdf0b9001d9239cac523be0a2b2d | Six switch tabs appear aligned. Numbering and ON direction are unreadable. No ON/OFF assignments. |
+| 20261214_151143.jpg | 0b007f3c90bab9d4ce6dd9373b9a2fa467511d9313a62e0a775bb77e5302008f | Rear label shows Potter HS-24WR, March 23, 2021 and manual 550-0593 dated February 1, 2013. The printed date is not a confirmed lot number. |
+| 20261214_151150.jpg | 52e2573dde0b6b1b8cfec3755021926ee5af54cdc583e7f3d027d6fadb0e7f83 | Red indicator aligns with 15 cd, consistent with Josh’s reading. |
+
+At 15 cd the label agrees with DOC-HS-MANUAL p. 2 for the strobe alone (42 mA regulated DC and 77 mA regulated FWR). The label’s separate horn maxima do not identify the selected tone. The calculator’s 70 mA row remains a comparison only. No combined current was assigned. Confirm switch positions 1–6 relative to ON using a readable close-up or direct observation, then compare with p. 3 §IV. Preserve 15 cd as a sample observation only. Panel output, synchronization, independent comparison and G3/G4 remain open. No photos committed.

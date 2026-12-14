@@ -27,7 +27,7 @@ High and critical issue counts unknown. Scan date unavailable. No completed secu
 
 **Current** - M3 Task 13 in progress from 2f98a61 on dev/0.4.0-incomplete. Application/spec/schema 0.4.0/0.1.0/1 unchanged. Ten official hashes matched. Supplied IPA manual and calculator compared in evidence/m3-source-validation.md §§8–9. Josh selected the supplied calculator for battery comparisons. No real package enabled or migration performed.
 
-**Next** - Josh confirmed the pairing. See evidence/m3-source-validation.md §10 for the HS-24WR order code and first reading. Internal Potter fact retention authorized. See §11 for five calculator comparisons. Obtain as-shipped sample observations, panel settings, current revisions and evidence/m3-reader-b.md. Use Josh’s selected calculator for software comparisons. Keep manufacturer reconciliation open. Keep G3 and G4 separate and real NAC acceptance open.
+**Next** - Josh confirmed the pairing. See evidence/m3-source-validation.md §10 for the HS-24WR order code and first reading. Internal Potter fact retention authorized. See §11 for five calculator comparisons. §12 confirms HS-24WR and 15 cd on the sample. Obtain readable switch positions 1–6, panel settings, current revisions and evidence/m3-reader-b.md. Use Josh’s selected calculator for software comparisons. Keep manufacturer reconciliation open. Keep G3 and G4 separate and real NAC acceptance open.
 
 **Verification** - Clean Node 24.19.0 verification passed build, type check, 146 Node tests and 33 browser scenarios after fixing build order and waiting for the package import input. Earlier failures and focused results appear in §9.
 

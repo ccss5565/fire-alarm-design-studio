@@ -2,6 +2,8 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 13 recorded three photo hashes, the HS-24WR label and 15 cd selector in §12. Switch direction remains unreadable. No production defaults changed.
+
 - Task 13 compared all five calculator rows, recorded the panel and appliance first reading and added an independent reviewer worksheet. Factory settings remain unconfirmed.
 
 - Task 13 recorded owner confirmation and the HS-24WR color suffix comparison in the validation register §10. Independent review remains open.

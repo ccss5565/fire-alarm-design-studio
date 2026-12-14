@@ -233,7 +233,7 @@ For each supported combination, record a single row with the exact named setting
 | Independent reader B transcription and date | Pending | Pending | Pending | Pending |
 | Circuit roles/type | Onboard NAC | Wall horn/strobe | pp. 3, 5 | Topology pending |
 | Waveform/voltage | p. 4 regulated 24 VDC | p. 2 DC and FWR distinct | §11 | Waveform pending |
-| Candela/horn/AV modes | Programming pending | §11 five-row comparison | No default inferred | Unit observation pending |
+| Candela/horn/AV modes | Programming pending | §11 five-row comparison | No default inferred | §12 sample 15 cd, switches pending |
 | Synchronization | pp. 4, 22 | p. 3 §IV | p. 3 | Protocol pending |
 | Count/current limits | p. 4 | p. 2 | p. 5 column D | §11 conditional only |
 | Modules/EOL/circuit restrictions | pp. 4–5 | p. 3 §IV | §11 | Configuration pending |
