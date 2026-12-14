@@ -27,6 +27,15 @@ type ErrorCode = keyof typeof catalogErrors
 type Actor = { id: string; role: string }
 export type CatalogRateLimits = Map<string, { start: number; count: number }>
 
+export type CatalogComparisonInput = {
+  projectId: string
+  projectRevision: number
+  kind: PackageKind
+  packageId: string
+  fromRevision: number
+  toRevision: number
+}
+
 export interface CatalogContext {
   url: string
   actor: Actor
@@ -36,6 +45,7 @@ export interface CatalogContext {
   audit: (actor: string, event: string, subject?: string, detail?: string) => void
   clock: () => number
   limits: CatalogRateLimits
+  compare: (input: CatalogComparisonInput) => Promise<unknown>
 }
 
 class RouteError extends Error {
@@ -105,6 +115,14 @@ const attestationSchema = z.strictObject({
   gate: z.enum(['G3', 'G4']).optional(),
 })
 const sourceSchema = z.strictObject({ source: sourceDocumentSchema, pdfBase64: z.string().optional() })
+const comparisonSchema = z.strictObject({
+  projectId: identifier,
+  projectRevision: revision,
+  kind: z.enum(['catalog', 'rules']),
+  packageId: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,99}$/),
+  fromRevision: revision,
+  toRevision: revision,
+})
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value)
@@ -235,6 +253,13 @@ export async function handleCatalog(
   const raw = req.url?.split('?')[0] ?? ''
   try {
     if (req.headers.origin && req.headers.origin !== context.url) reject('forbidden')
+    if (raw === '/api/v1/catalog/compare') {
+      method(req, 'POST')
+      if (req.headers.origin !== context.url) reject('forbidden')
+      if (req.headers['content-type'] !== 'application/json') reject('content-type')
+      const input = parse(comparisonSchema, await jsonBody(req, 4096, false))
+      return send(res, 200, await context.compare(input)), true
+    }
     if (raw === '/api/v1/catalog/status') {
       method(req, 'GET')
       let available = context.store !== null

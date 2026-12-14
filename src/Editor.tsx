@@ -2,6 +2,7 @@ import { shapes, areaFeet, validShape, layerFor, isCircuit, isArea, pathOf } fro
 import { History } from './History.tsx'
 import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
+import { ProjectImpact } from './ProjectImpact.tsx'
 import { calculate } from '../shared/electrical.ts'
 import type { Engineering } from '../shared/engineering.ts'
 import { calculationStaleness, currentRunBasis } from './engineeringActions.ts'
@@ -67,6 +68,7 @@ type Props = {
   snapshot: Snapshot
   advanced: boolean
   actor: string
+  role: 'Admin' | 'Manager' | 'User'
   dirty: (value: boolean) => void
   door: string
   setDoor: (value: string) => void
@@ -80,7 +82,7 @@ const initialLayers = {
   restrictions: true,
 }
 const isRoute = (item: Device | Route): item is Route => 'points' in item
-export function Editor({ snapshot, advanced, actor, dirty, door, setDoor }: Props) {
+export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }: Props) {
   const store = useProject(snapshot, dirty)
   const { project: p, edit, rev, readOnly, access } = store
   const [floorId, go] = useState(p.floors[0].id)
@@ -524,6 +526,18 @@ export function Editor({ snapshot, advanced, actor, dirty, door, setDoor }: Prop
           <Calculator />
           <span>Calculations</span>
         </button>
+        <button
+          title="Project impact"
+          aria-label="Project impact"
+          disabled={readOnly || store.saving}
+          onClick={() => {
+            choose()
+            show('projectImpact')
+          }}
+        >
+          <GitCompare />
+          <span>Project impact</span>
+        </button>
         <div className="spacer" />
         {!readOnly && (
           <small className="save">
@@ -916,6 +930,17 @@ export function Editor({ snapshot, advanced, actor, dirty, door, setDoor }: Prop
           Unverified draft
         </span>
       </footer>
+      {modal === 'projectImpact' && (
+        <ProjectImpact
+          project={p}
+          revision={rev}
+          actor={actor}
+          authorized={role === 'Admin' || role === 'Manager'}
+          disabled={readOnly || store.saving}
+          close={() => show('')}
+          accept={store.acceptUpgrade}
+        />
+      )}
       {modal === 'calculations' && (
         <Calculations
           project={p}

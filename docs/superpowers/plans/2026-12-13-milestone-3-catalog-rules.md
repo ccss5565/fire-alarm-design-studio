@@ -1357,7 +1357,7 @@ git commit -m "feat: apply sourced values without replacing manual work"
 - Produces: `comparePackageRevisions(oldPackage, newPackage, snapshot: { revision: number; project: Project }, reviews: ReviewAttestation[])`, `buildProjectUpgrade(snapshot, comparison, targetPackage)`, and `POST /api/v1/catalog/compare`.
 - Produces: an audited `Project engineering upgraded` event in addition to the normal immutable project revision.
 
-- [ ] **Step 1: Write failing comparison, cancellation, and atomic-upgrade tests**
+- [x] **Step 1: Write failing comparison, cancellation, and atomic-upgrade tests**
 
 ```js
 import test from 'node:test'
@@ -1409,12 +1409,12 @@ test('cancel is non-mutating and upgrade creates a candidate instead of saving',
 
 In API tests create a persisted fixture with applied fields, a manual override and a saved run. Fetch the current and historical snapshots and record the revision count. Stage and cancel a comparison, reread all three through the API, and compare the actual bytes and counts. Stage again and save the candidate built from the returned comparison and fetched target package without a lease (423), with a stale revision (409), as a read-only User (403), and as an authorized Manager/admin with a lease (200). The accepted save changes pins, selection snapshots, and appends recalculated runs in one project revision. Undo through existing History restores the prior pins as a new revision. Global rollback creates a new global revision but does not change the project. Show missing originals as evidence limitations while allowing intact historical replay. Unresolved conflicts block affected passing results. Test interleaved changes, a pending edit, an in-flight save, expired lease and stale acceptance. None may overwrite newer work.
 
-- [ ] **Step 2: Run the tests and confirm upgrade support is absent**
+- [x] **Step 2: Run the tests and confirm upgrade support is absent**
 
 Run: `node --test tests/upgrades.test.mjs && npm run build && npx playwright test tests/catalog-upgrades.spec.ts`
 Expected: FAIL because comparison functions/routes and the upgrade dialog do not exist.
 
-- [ ] **Step 3: Implement deterministic package/project impact comparison**
+- [x] **Step 3: Implement deterministic package/project impact comparison**
 
 `comparePackageRevisions(oldPackage, newPackage, snapshot: { revision: number; project: Project }, reviews: ReviewAttestation[])` accepts the existing project-revision wrapper used by the tests, not a bare `Project`. It returns old/new `PackagePin`s and arrays for added/removed/changed sources, models, facts, compatibility assertions, and rule definitions; affected project selection/run IDs; new/resolved/changed findings; invalidated exact-revision attestations; missing-original limitations; conflicts; and the project revision used for comparison. Retrieve scoped attestations outside the hashed package. Compare canonical content by stable IDs/revisions, never display ordering.
 
@@ -1422,7 +1422,7 @@ Expected: FAIL because comparison functions/routes and the upgrade dialog do not
 
 Add `POST /api/v1/catalog/compare` with same-origin JSON `{ projectId, projectRevision, kind, packageId, fromRevision, toRevision }`. Require project visibility, exact packages, and matching current project revision; perform no writes and require no lease for staging. Return 409 if the project changes before comparison, 404 for invisible/missing resources, and 503 for unavailable evidence.
 
-- [ ] **Step 4: Implement explicit accept/cancel through existing project revision flow**
+- [x] **Step 4: Implement explicit accept/cancel through existing project revision flow**
 
 The **Project impact** view shows old and proposed calculations, changes, unresolved limitations and invalidated reviews. Disable staging and acceptance while a draft is pending, unsaved edits exist or a save is in progress. Fetch the exact target package and build the preview against the saved revision. Cancel and dialog close discard only the preview. On explicit acceptance recheck the base, editor lease and Manager/admin rights, apply the candidate through `edit` and keep acceptance pending until the expected-revision PUT succeeds. Carry the comparison's base revision and target pins through the save. On 409 preserve unsaved work, invalidate the preview and require a fresh comparison. Keep history restoration distinct from a new upgrade. Do not automatically retry an upgrade against a newer revision.
 
@@ -1438,7 +1438,7 @@ auth.audit(actor.id, 'Project engineering upgraded', id, JSON.stringify({
 
 Do not log source excerpts or entire project content. Global rollback remains only a package operation and never invokes project upgrade.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `npm run check && node --test tests/upgrades.test.mjs tests/engineering.test.mjs && npm run build && npx playwright test tests/catalog-upgrades.spec.ts tests/history.spec.ts`
 Expected: cancellation remains byte-for-byte unchanged; authorized upgrade, undo, stale-write denial, and independent rollback PASS.

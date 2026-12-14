@@ -166,6 +166,7 @@ function App({ user }: { user: Account }) {
           snapshot={snapshot}
           advanced={advanced}
           actor={user.id}
+          role={user.role}
           dirty={setDirty}
         />
       ) : (

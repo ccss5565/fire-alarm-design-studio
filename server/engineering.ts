@@ -46,7 +46,12 @@ export async function validateEngineeringTransition(
   beforeValue: unknown,
   afterValue: unknown,
   catalog: EngineeringCatalog,
-  authority?: { project: Project; actor: string },
+  authority?: {
+    project: Project
+    actor: string
+    replacementSelections?: string[]
+    historicalRestore?: boolean
+  },
 ): Promise<boolean> {
   if (beforeValue === undefined && afterValue === undefined) return false
   if (beforeValue !== undefined && afterValue === undefined) {
@@ -57,6 +62,7 @@ export async function validateEngineeringTransition(
   const integrity = await verifyEngineeringIntegrity(after)
   if (integrity.length) return validation(integrity[0].code)
   if (same(before, after)) return false
+  if (authority?.historicalRestore) return true
   for (const [index, run] of before.calculationRuns.entries()) {
     if (!same(after.calculationRuns[index], run)) {
       return validation('Historical calculation runs are immutable and cannot be edited, removed, or reordered')
@@ -66,7 +72,8 @@ export async function validateEngineeringTransition(
   if (newRuns.length && !authority) return validation('Server project authority and actor are required for new runs')
   const afterSelections = new Map(after.selections.map((selection) => [selection.content.selectionId, selection]))
   for (const selection of before.selections) {
-    if (!same(afterSelections.get(selection.content.selectionId), selection)) {
+    if (!same(afterSelections.get(selection.content.selectionId), selection) &&
+        !authority?.replacementSelections?.includes(selection.content.selectionId)) {
       return validation('Existing selections cannot be edited or removed by a normal save')
     }
   }

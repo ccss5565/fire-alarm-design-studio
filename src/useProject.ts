@@ -2,11 +2,13 @@ import { useState, useRef, useEffect } from 'react'
 import { type Snapshot, type Project, projectSchema } from '../shared/design.ts'
 import { useEditorLease } from './useEditorLease.ts'
 import { LeaseLost, save } from './ui.tsx'
+import type { PackageComparison } from '../shared/upgrades.ts'
 
 export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) {
   const [project, set] = useState(snapshot.project)
   const [stored, setStored] = useState(snapshot.project)
   const [error, setError] = useState('')
+  const [upgradeFailed, setUpgradeFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [rev, setRev] = useState(snapshot.revision)
   const [past, setPast] = useState<Project[]>([])
@@ -83,6 +85,10 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     }
   }, [project, rev, changed, error, saving, readOnly])
   function edit(next: Project) {
+    if (upgradeFailed) {
+      alert('The upgrade was not saved. Undo it before editing or staging a fresh comparison.')
+      return false
+    }
     if (pending || !lease.canEdit()) return false
     if (!projectSchema.safeParse(next).success) {
       alert('Invalid change. Check names, coordinates and project limits.')
@@ -95,15 +101,53 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   }
   function undo() {
     if (!lease.canEdit() || !past.length) return
+    setUpgradeFailed(false)
+    setError('')
     setFuture([project, ...future])
     set(past.at(-1)!)
     setPast(past.slice(0, -1))
   }
   function redo() {
-    if (!lease.canEdit() || !future.length) return
+    if (upgradeFailed || !lease.canEdit() || !future.length) return
     setPast([...past, project])
     set(future[0])
     setFuture(future.slice(1))
+  }
+  async function acceptUpgrade(next: Project, comparison: PackageComparison) {
+    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+      throw Error('Save the current project and resolve editing access before accepting an upgrade.')
+    }
+    if (comparison.projectRevision !== rev || !projectSchema.safeParse(next).success) {
+      throw Error('This comparison is no longer valid. Stage it against the current saved revision.')
+    }
+    blocked.current = true
+    setSaving(true)
+    setUpgradeFailed(false)
+    setPast([...past.slice(-39), project])
+    setFuture([])
+    set(next)
+    try {
+      const result = await save(next, rev, lease.editor, {
+        kind: comparison.kind,
+        packageId: comparison.packageId,
+        fromRevision: comparison.oldPin.revision,
+        toRevision: comparison.newPin.revision,
+        fromDigest: comparison.oldPin.digest,
+        toDigest: comparison.newPin.digest,
+      })
+      setRev(result.revision)
+      setStored(next)
+      setError('')
+      return true
+    } catch (cause) {
+      if (cause instanceof LeaseLost) lease.lost()
+      setUpgradeFailed(true)
+      setError(cause instanceof Error ? cause.message : 'Upgrade save failed. Export a backup.')
+      throw cause
+    } finally {
+      blocked.current = false
+      setSaving(false)
+    }
   }
   return {
     project,
@@ -116,7 +160,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     resolveDraft,
     retryEditing: () => {
       if (!changed && !saving) return location.reload()
-      setError('')
+      if (!upgradeFailed) setError('')
       lease.retry(rev)
     },
     canUndo: !readOnly && !!past.length,
@@ -124,6 +168,10 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     rev,
     saving: saving || changed,
     error,
-    retry: () => setError(''),
+    acceptUpgrade,
+    upgradeFailed,
+    retry: () => {
+      if (!upgradeFailed) setError('')
+    },
   }
 }

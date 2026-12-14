@@ -11,13 +11,26 @@ import { resolve, extname, dirname, join } from 'node:path'
 import { once } from 'node:events'
 import { z } from 'zod'
 import { projectSchema, storedProjectSchema, type Source } from '../shared/design.ts'
-import { canonicalize } from '../shared/canonical.ts'
-import { verifyEngineeringIntegrity } from '../shared/engineering.ts'
+import { canonicalize, contentDigest } from '../shared/canonical.ts'
+import { verifyEngineeringIntegrity, type Engineering } from '../shared/engineering.ts'
+import { buildProjectUpgrade, comparePackageRevisions } from '../shared/upgrades.ts'
 import { CatalogError, openCatalog, type CatalogStore } from './catalog.ts'
 import { handleCatalog, sendCatalogError, type CatalogRateLimits } from './catalogApi.ts'
 import { validateEngineeringTransition, type EngineeringCatalog } from './engineering.ts'
 
-const command = z.strictObject({ revision: z.int().nonnegative(), project: projectSchema })
+const upgradeIntent = z.strictObject({
+  kind: z.enum(['catalog', 'rules']),
+  packageId: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,99}$/),
+  fromRevision: z.int().positive(),
+  toRevision: z.int().positive(),
+  fromDigest: z.string().regex(/^[a-f0-9]{64}$/),
+  toDigest: z.string().regex(/^[a-f0-9]{64}$/),
+})
+const command = z.strictObject({
+  revision: z.int().nonnegative(),
+  project: projectSchema,
+  upgrade: upgradeIntent.optional(),
+})
 
 function engineeringAuthorityFields(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -29,6 +42,21 @@ function engineeringAuthorityFields(value: unknown) {
     rulePackages: engineering.rulePackages ?? [],
     selections: engineering.selections ?? [],
   }
+}
+
+function comparableUpgrade(project: import('../shared/design.ts').Project, historicalRuns: number) {
+  const { engineering: value, ...drawing } = project
+  const engineering = value as Engineering | undefined
+  if (!engineering) return JSON.stringify(drawing)
+  return JSON.stringify(drawing) + canonicalize({
+    ...engineering,
+    calculationRuns: engineering.calculationRuns.map((envelope, index) => index < historicalRuns
+      ? envelope
+      : {
+          digest: 'appended-upgrade-run',
+          content: { ...envelope.content, runId: `appended-${index}`, createdAt: 'appended-at-acceptance' },
+        }),
+  })
 }
 
 function engineeringError(error: unknown) {
@@ -92,6 +120,20 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   const original = db.prepare('SELECT data FROM originals WHERE project=? AND id=?')
   const insert = db.prepare('INSERT INTO projects VALUES(?,?,?,?)')
   const addFile = db.prepare('INSERT INTO originals VALUES(?,?,?)')
+  const historicalProjects = db.prepare(
+    'SELECT snapshot FROM projects WHERE id=? AND revision<? ORDER BY revision DESC LIMIT 100',
+  )
+  function exactHistoricalRestore(id: string, revision: number, project: import('../shared/design.ts').Project) {
+    for (const row of historicalProjects.iterate(id, revision)) {
+      const stored = JSON.parse(String(row.snapshot))
+      stored.sources = stored.sources.map((source: Source) => ({
+        ...source,
+        base64: original.get(id, source.id)?.data,
+      }))
+      if (JSON.stringify(storedProjectSchema.parse(stored)) === JSON.stringify(project)) return true
+    }
+    return false
+  }
   const leases = editorLeases(db, path, clock)
   const auth = accounts(db, path, clock, setupCode)
   db.exec(
@@ -200,6 +242,36 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           audit: auth.audit,
           clock,
           limits: catalogLimits,
+          compare: async (input) => {
+            if (!auth.visible(actor, input.projectId)) throw new CatalogError('not-found', 'Project not-found')
+            const row = latest.get(input.projectId)
+            if (!row) throw new CatalogError('not-found', 'Project not-found')
+            if (Number(row.revision) !== input.projectRevision) {
+              throw new CatalogError('revision-conflict', 'Project revision changed')
+            }
+            if (!catalog) throw new CatalogError('source-unavailable', 'Comparison evidence is unavailable')
+            const stored = JSON.parse(String(row.snapshot))
+            stored.sources = stored.sources.map((source: Source) => ({
+              ...source,
+              base64: original.get(input.projectId, source.id)?.data,
+            }))
+            const project = projectSchema.parse(stored)
+            const integrity = await verifyEngineeringIntegrity(project.engineering)
+            if (integrity.length) throw new CatalogError('source-unavailable', 'Project evidence is unavailable')
+            const before = catalog.getPackage(input.kind, input.packageId, input.fromRevision)
+            const after = catalog.getPackage(input.kind, input.packageId, input.toRevision)
+            if (await contentDigest(before) !== before.digest || await contentDigest(after) !== after.digest) {
+              throw new CatalogError('source-unavailable', 'Package evidence is unavailable')
+            }
+            const reviews = [
+              ...catalog.listAttestations(input.kind, input.packageId, input.fromRevision, 'G3'),
+              ...catalog.listAttestations(input.kind, input.packageId, input.fromRevision, 'G4'),
+            ]
+            return comparePackageRevisions(before, after, {
+              revision: input.projectRevision,
+              project,
+            }, reviews)
+          },
         })
         if (!handled) sendCatalogError(res, 'not-found')
         return
@@ -410,10 +482,10 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         }
         const parsed = command.safeParse(body)
         if (!parsed.success || parsed.data.project.id !== id) return send(400)
-        const { revision, project } = parsed.data
+        const { revision, project, upgrade } = parsed.data
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
-        if (staging && !revision) return send(400)
+        if (staging && (!revision || upgrade)) return send(400)
         const baseRow = latest.get(id)
         let baseProject
         if (baseRow) {
@@ -425,13 +497,54 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           baseProject = storedProjectSchema.parse(stored)
         }
         let engineeringChanged: boolean
+        let replacementSelections: string[] = []
         try {
+          if (upgrade) {
+            if (!baseRow || Number(baseRow.revision) !== revision) {
+              throw new CatalogError('revision-conflict', 'Upgrade base revision changed')
+            }
+            if (!catalog) throw new CatalogError('source-unavailable', 'Upgrade evidence is unavailable')
+            const beforePackage = catalog.getPackage(upgrade.kind, upgrade.packageId, upgrade.fromRevision)
+            const targetPackage = catalog.getPackage(upgrade.kind, upgrade.packageId, upgrade.toRevision)
+            if (beforePackage.digest !== upgrade.fromDigest || targetPackage.digest !== upgrade.toDigest ||
+                await contentDigest(beforePackage) !== beforePackage.digest ||
+                await contentDigest(targetPackage) !== targetPackage.digest) {
+              throw new CatalogError('digest-conflict', 'Upgrade package identity does not match the comparison')
+            }
+            const authoritativeBase = projectSchema.parse(baseProject)
+            const integrity = await verifyEngineeringIntegrity(authoritativeBase.engineering)
+            if (integrity.length) throw new CatalogError('source-unavailable', 'Upgrade base evidence is unavailable')
+            const reviews = [
+              ...catalog.listAttestations(upgrade.kind, upgrade.packageId, upgrade.fromRevision, 'G3'),
+              ...catalog.listAttestations(upgrade.kind, upgrade.packageId, upgrade.fromRevision, 'G4'),
+            ]
+            const comparison = comparePackageRevisions(beforePackage, targetPackage, {
+              revision, project: authoritativeBase,
+            }, reviews)
+            if (comparison.oldPin.digest !== upgrade.fromDigest || comparison.newPin.digest !== upgrade.toDigest) {
+              throw new CatalogError('digest-conflict', 'Upgrade pins do not match the comparison')
+            }
+            replacementSelections = comparison.affectedSelections
+            const expected = await buildProjectUpgrade({
+              revision, project: authoritativeBase,
+            }, comparison, targetPackage, actor.id)
+            const historicalRuns = (authoritativeBase.engineering as Engineering | undefined)?.calculationRuns.length ?? 0
+            if (comparableUpgrade(expected, historicalRuns) !== comparableUpgrade(project, historicalRuns)) {
+              throw new CatalogError('validation-failed', 'Submitted project differs from the reproduced upgrade candidate')
+            }
+          }
+          const historicalRestore = !upgrade && baseRow &&
+            canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) &&
+            exactHistoricalRestore(id, revision, project)
           engineeringChanged = await validateEngineeringTransition(
             baseProject?.engineering,
             project.engineering,
             exactCatalog,
-            { project, actor: actor.id },
+            { project, actor: actor.id, replacementSelections, historicalRestore },
           )
+          if (upgrade && !engineeringChanged) {
+            throw new CatalogError('validation-failed', 'Explicit upgrade did not change engineering evidence')
+          }
         } catch (error) {
           const failure = engineeringError(error)
           return send(failure.status, failure.body)
@@ -510,6 +623,18 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             id,
             JSON.stringify({ before: revision, after: revision + 1 }),
           )
+          if (upgrade) {
+            const beforeEngineering = baseProject?.engineering as Engineering | undefined
+            const afterEngineering = project.engineering as Engineering | undefined
+            auth.audit(actor.id, 'Project engineering upgraded', id, JSON.stringify({
+              before: revision,
+              after: revision + 1,
+              catalogBefore: beforeEngineering?.catalogPackages ?? [],
+              catalogAfter: afterEngineering?.catalogPackages ?? [],
+              rulesBefore: beforeEngineering?.rulePackages ?? [],
+              rulesAfter: afterEngineering?.rulePackages ?? [],
+            }))
+          }
           db.exec('COMMIT')
         } catch (err) {
           db.exec('ROLLBACK')

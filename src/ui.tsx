@@ -59,10 +59,15 @@ export async function api(path = '', init?: RequestInit) {
     )
   return response.json()
 }
-export function save(project: import('../shared/design.ts').Project, revision: number, editor?: string) {
+export function save(
+  project: import('../shared/design.ts').Project,
+  revision: number,
+  editor?: string,
+  upgrade?: import('../shared/upgrades.ts').ProjectUpgradeIntent,
+) {
   return api('/' + project.id, {
     method: 'PUT',
     headers: { 'content-type': 'application/json', ...(editor ? { 'x-studio-editor': editor } : {}) },
-    body: JSON.stringify({ project, revision }),
+    body: JSON.stringify({ project, revision, ...(upgrade ? { upgrade } : {}) }),
   })
 }
