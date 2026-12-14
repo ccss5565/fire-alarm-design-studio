@@ -5,7 +5,7 @@
 **Branch:** `dev/0.4.0-incomplete`  
 **Specification:** 0.1.0  
 **Project schema:** 1  
-**Status:** Direction approved; written specification awaiting owner review
+**Status:** Written specification owner approved; implementation plan awaiting owner review
 
 ## 1. Purpose and approved direction
 

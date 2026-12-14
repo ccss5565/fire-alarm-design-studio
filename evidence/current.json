@@ -1,6 +1,6 @@
 {
-  "checkpoint": "574a2e47cdecf353ef19e626c2db8d1e2d824d2e",
-  "tests": "Pre-M3 clean baseline on verified main checkpoint 574a2e47cdecf353ef19e626c2db8d1e2d824d2e: npm ci --ignore-scripts installed 83 packages with zero reported vulnerabilities; TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios passed with zero failures or skips. The 0.4.0 design checkpoint adds the source-first M3 specification and aligned version/continuity records only; its verification passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. The source-first direction is approved; the written specification and subsequent implementation plan require separate owner approvals. No catalog/rules behavior, project-store migration, engineering approval, owner-PC installation, merge or release is implemented or claimed. Earlier PRs 4 and 5 are merged into main; independent review and aggregate release gates remain open.",
+  "checkpoint": "636e4ec91f77268f8028a34299168853b2f822a6",
+  "tests": "Pre-M3 clean baseline on verified main checkpoint 574a2e47cdecf353ef19e626c2db8d1e2d824d2e: npm ci --ignore-scripts installed 83 packages with zero reported vulnerabilities; TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios passed with zero failures or skips. The preceding 0.4.0 design checkpoint 636e4ec91f77268f8028a34299168853b2f822a6 passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. The current planning checkpoint contains the owner-approved specification, self-reviewed 14-task implementation plan, authoritative-source checklist and continuity records only. Its verification is incomplete: TypeScript, 49 of 50 Node tests, production build and all 21 Chromium scenarios passed with zero skips, but the existing native clipboard harness failed twice with Windows ExternalException 'Requested Clipboard operation did not succeed'; a standalone PowerShell clipboard read also failed repeatedly. No harness/application code changed and no full-verification pass is claimed. The written specification is owner approved; the implementation plan awaits a clean checkpoint verification and separate owner approval. No catalog/rules behavior, real-source verification, compatibility claim, project-store migration, engineering approval, owner-PC installation, merge or release is implemented or claimed. Earlier PRs 4 and 5 are merged into main; independent review and aggregate release gates remain open.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -86,42 +86,42 @@
     "40": [
       "In progress",
       "M3 source-first code-profile and rule-package design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Written specification awaiting owner review; no adopted-code rule enabled."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Written specification owner approved; no adopted-code rule enabled."
     ],
     "41": [
       "In progress",
       "Indiana project-date and lawful-source research gate",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Adoption and professional mappings unresolved."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Adoption and professional mappings unresolved."
     ],
     "42": [
       "In progress",
       "M3 five-outcome rule contracts and separated evidence kinds",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only; implementation pending approvals."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Design only; implementation pending approvals."
     ],
     "47": [
       "In progress",
       "Manufacturer-agnostic catalog architecture and gated initial research",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. No selectable model enabled."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. No selectable model enabled."
     ],
     "48": [
       "In progress",
       "Versioned equipment, typed facts and source-provenance contracts",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Design only."
     ],
     "49": [
       "In progress",
       "Exact documented compatibility assertions and independent selection",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. No compatibility claim enabled."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. No compatibility claim enabled."
     ],
     "50": [
       "In progress",
       "Source attachments, offline derived facts and staged project upgrades",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Design only."
     ],
     "51": [
       "In progress",
       "Potter, Fire-Lite and Silent Knight source gates",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. All candidate facts remain research leads pending verification."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. All candidate facts remain research leads pending verification."
     ],
     "57": [
       "In progress",
@@ -171,37 +171,37 @@
     "115": [
       "In progress",
       "M3 source-first catalog, deterministic electrical and rules design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Written specification awaiting owner review; implementation not started."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Written specification owner approved; implementation not started."
     ],
     "136": [
       "In progress",
       "M3 initial candidate and production-coverage gap matrix",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Four panel candidates and one exact NAC candidate are source gated; all production targets remain in scope."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Four panel candidates and one exact NAC candidate are source gated; all production targets remain in scope."
     ],
     "139": [
       "In progress",
       "Owner-requested Potter IPA-4000 and PFC-4064 source gates; AFC remains a coverage gap",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Official IPA-4000 document leads found; no verified catalog record or NAC pairing yet."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Official IPA-4000 document leads found; no verified catalog record or NAC pairing yet."
     ],
     "140": [
       "In progress",
       "Fire-Lite ES-200X source gate; ES-200XP applicability separate",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. No verified catalog record yet."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. No verified catalog record yet."
     ],
     "141": [
       "In progress",
       "Silent Knight 6700 source and regional-lifecycle gates",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Companion documents and regional status unresolved."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Companion documents and regional status unresolved."
     ],
     "154": [
       "In progress",
       "Potter HS-24WR exact NAC candidate and preferred IPA-4000 pairing",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Official appliance and compatibility-document leads found; all facts and pairing remain gated."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Official appliance and compatibility-document leads found; all facts and pairing remain gated."
     ],
     "156": [
       "In progress",
       "Source-gated enabled-model evidence and administrator correction design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Implementation and source validation pending."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Implementation and source validation pending."
     ],
     "192": [
       "In progress",
@@ -316,22 +316,22 @@
     "263": [
       "In progress",
       "Existing Decimal reserve calculations and M3 separated-policy design",
-      "tests/electrical.test.mjs, tests/worksheet.spec.ts and docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Existing arithmetic verified; M3 implementation and professional review pending."
+      "tests/electrical.test.mjs, tests/worksheet.spec.ts and docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Existing arithmetic verified; M3 implementation and professional review pending."
     ],
     "276": [
       "In progress",
       "Pinned historical equipment and project evidence-snapshot design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only; legacy library not implemented."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Design only; legacy library not implemented."
     ],
     "277": [
       "In progress",
       "Immutable source/package comparison and staged-impact design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Design only."
     ],
     "279": [
       "In progress",
       "Administrator correction, custom-record, audit and rollback design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Implementation plan awaiting owner review. Design only."
     ],
     "310": [
       "Verified",
