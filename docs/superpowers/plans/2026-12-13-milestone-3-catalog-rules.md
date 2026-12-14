@@ -1664,7 +1664,7 @@ git commit -m "docs: record milestone three source validation"
 - Consumes: every prior task's actual test/source evidence and unresolved gates.
 - Produces: a reviewable implementation checkpoint with accurate requirement subclauses, reproducible commands, actual totals, artifact hashes, and separate independent-review checklists.
 
-- [ ] **Step 1: Align contracts and limitations with observed behavior**
+- [x] **Step 1: Align contracts and limitations with observed behavior**
 
 Document the separate catalog schema/storage/recovery, every API route/error/access rule, RFC 8785 digest boundary, optional schema-1 engineering records, exact compatibility/verification precedence, five outcomes, independent fixtures, explicit manual/catalog application, staged upgrades, and offline archive behavior. State clearly that original manufacturer documents are not embedded in project archives; derived evidence and digests are. Document catalog backup/restore as separate from project archives.
 

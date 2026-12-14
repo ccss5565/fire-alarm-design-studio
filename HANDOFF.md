@@ -1,10 +1,10 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
-## December 14, 2026 · Task 13 complete · Task 14 next
+## December 14, 2026 · Task 14 in progress
 
 M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed.
 
-Start M3 Task 14 Step 1 in docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md. Align documentation and evidence/current.json, then run clean verification, Windows packaging and installer checks. Keep draft PR #6 unmerged. Preserve synthetic calculation, compatibility, export, restore and offline replay tests.
+Task 14 Step 1 documentation and traceability alignment is complete at remote-matched `eabef4bf538d419f0b54679cac63944973643bcc`. The clean pre-edit baseline passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios with zero failures or skips. Next extend packaged replay and independent catalog retention, then run final fresh-checkout verification and Windows checks. Keep draft PR #6 unmerged. Preserve synthetic calculation, compatibility, export, restore and offline replay tests.
 
 Use C:/Users/ccss5/dev/PlanDesk on dev/0.4.0-incomplete or a fresh clone of that branch. Fetch and verify origin before editing. The OneDrive drawing folder and earlier worktree instructions below are historical. Use Node 24.19.0 (local binary in C:/Users/ccss5/dev/m3node/node_modules/node-win-x64/bin). Application 0.4.0, spec 0.1.0, schema 1. Pre-handoff base b111a55b56e6ede9f70c63e6ef1c73ba16766624.
 

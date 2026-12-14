@@ -1,8 +1,8 @@
 # Fire Alarm Design Studio
 
-Private pre-production development · v0.3.1
+Private pre-production development · v0.4.0
 
-[Development dashboard](STATUS.md) · [Scope](MASTER_PROMPT.md) · [Test evidence](TESTING.md) · [Handoff](HANDOFF.md)
+[Development dashboard](STATUS.md) · [Scope](MASTER_PROMPT.md) · [Test evidence](TESTING.md) · [M3 evidence](evidence/m3.md) · [Handoff](HANDOFF.md)
 
 Install Node 24.19.0 and run `npm ci --ignore-scripts` and `npm run verify`. Use `git config --local core.hooksPath .githooks` to guard against accidental pushes to main. Open a pull request for review. On GitHub Free, check Windows verification and independent review manually before merging. See [ADR 005](DECISIONS.md).
 
@@ -24,11 +24,21 @@ Open My account to add people. Managers default to create and edit. Users defaul
 
 Open Meridian Commons or Oakwood Clinic to edit a synthetic copy. Place a symbol, switch to Select to drag it and click it to edit or lock. Use Calibrate to confirm a scale or measure between two points in inches. Trace rooms and routes, then Finish. Advanced displays labels and both route types. The review list always retains unresolved engineering findings.
 
-Export the visible floor as SVG, print the current vector sheet with an unverified-draft footer, or save a whole-project .fads backup. Open backup restores into a new project. Backup files are unencrypted. Never enter confidential information. Local data stays in .data unless STUDIO_DATA is set.
+Export the visible floor as SVG, print the current vector sheet with an unverified-draft footer, or save a single-project .fads backup. Open backup creates a separate project; engineering evidence uses the validated historical-copy flow. Single-project .fads exports are unencrypted. Scheduled whole-project `.fadsenc` archives are encrypted and use a separate recovery key. Never enter confidential information. Local data stays in .data unless STUDIO_DATA is set.
 
 ## Calculations
 
 Select **Calculations** in the drawing toolbar in either mode. Enter base loads, durations and ratings under **Battery & supply**. Under **Devices**, enter each symbol's separate currents and assign its routes. Use **Circuits** for lengths, wire properties and limits. **Issues** links to missing inputs and overloads. **Apply changes** saves the inputs with your project. Advanced mode shows the arithmetic. See [engineering limits](ENGINEERING.md).
+
+## Catalog and saved engineering evidence
+
+Open **Catalog** to inspect all manufacturer research targets and any capabilities derived from installed, validated packages. All five real first-slice candidates remain disabled. Administrators can prepare source references or attach digest-checked PDFs, edit strict fact drafts, record human source comparisons, publish immutable catalog/rule revisions, inspect separate G3/G4 history, import packages, and create rollback revisions. Entering a source URL never causes a server fetch. Synthetic fixtures do not enable a real model or pairing.
+
+Use **From catalog** in a worksheet to preview an exact model/use/settings selection and explicitly apply each available sourced value. Existing manual values and sources are retained as previous-value evidence; missing facts remain blank and explicit zero is preserved. Calculation runs seal their decimal inputs, evidence, operation versions, outputs, findings, and attribution. Edits mark dependent saved results stale rather than rewriting history.
+
+**Project impact** compares exact package revisions without saving. Cancel or close discards the preview. Acceptance requires the current project revision, appropriate authority, and active editor lease; it preserves historical runs and manual overrides while appending recalculated results. Global rollback never repoints a project.
+
+Project exports and encrypted project archives contain derived engineering evidence and source metadata/digests, not manufacturer source documents or the global catalog. Saved calculations can be reproduced offline from sealed evidence without a current catalog or original manufacturer PDF. **Open backup** imports an engineering `.fads` file as a separate historical copy with a new project ID and no package installation or transferred approval. Catalog backup/restore is a separate non-overwriting workflow documented in DATABASE.md.
 
 ## Import plans
 

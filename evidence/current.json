@@ -1,6 +1,6 @@
 {
-  "checkpoint": "b111a55b56e6ede9f70c63e6ef1c73ba16766624",
-  "tests": "M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed. At handoff, 33 targeted Node tests passed with zero skips or failures across coverage, compatibility, electrical, electrical-typed, saved-calculations and upgrades. Full clean verification and Windows evidence belong to Task 14.",
+  "checkpoint": "eabef4bf538d419f0b54679cac63944973643bcc",
+  "tests": "M3 Task 14 is in progress from remote-matched eabef4b. The clean pre-edit baseline with Node 24.19.0 and PowerShell 7.5.4 passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios with zero failures or skips; npm ci reported zero vulnerabilities. Task 13 is closed under Josh’s owner decision, with real-equipment acceptance field-only and not performed. Final candidate, packaged-backend, catalog-retention, Windows installer and hosted evidence remain pending.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -85,43 +85,43 @@
     ],
     "40": [
       "In progress",
-      "M3 source-first code-profile and rule-package design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Written specification owner approved; no adopted-code rule enabled."
+      "shared/rules.ts, shared/engineering.ts and unresolved code-profile findings",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Written specification owner approved; no adopted-code rule enabled."
     ],
     "41": [
       "In progress",
-      "Indiana project-date and lawful-source research gate",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Adoption and professional mappings unresolved."
+      "Indiana project-date adoption and lawful-source research gates",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Adoption and professional mappings unresolved."
     ],
     "42": [
       "In progress",
-      "M3 five-outcome rule contracts and separated evidence kinds",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Rule evaluation and synthetic project integration are verified; adopted-code mappings and acceptance remain pending; no adopted-code rule is enabled."
+      "shared/rules.ts, shared/electricalOperations.ts and saved-run integration",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Rule evaluation and synthetic project integration are verified; adopted-code mappings and acceptance remain pending; no adopted-code rule is enabled."
     ],
     "47": [
       "In progress",
-      "Manufacturer-agnostic catalog architecture and gated initial research",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. No real selectable model enabled."
+      "shared/catalog.ts, server/catalog.ts, server/catalogApi.ts, src/Catalog.tsx and public/coverage.json",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. No real selectable model enabled."
     ],
     "48": [
       "In progress",
-      "Versioned equipment, typed facts and source-provenance contracts",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Remaining implementation and acceptance work stays gated."
+      "shared/catalog.ts source, fact, model and package provenance contracts",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Remaining implementation and acceptance work stays gated."
     ],
     "49": [
       "In progress",
-      "Exact documented compatibility assertions and independent selection",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. No compatibility claim enabled."
+      "shared/catalog.ts exact compatibility and src/engineeringActions.ts explicit selection",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. No compatibility claim enabled."
     ],
     "50": [
       "In progress",
-      "Source attachments, offline derived facts and staged project upgrades",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Remaining implementation and acceptance work stays gated."
+      "server/catalog.ts attachments, project snapshots and shared/upgrades.ts staged upgrades",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Remaining implementation and acceptance work stays gated."
     ],
     "51": [
       "In progress",
-      "Potter, Fire-Lite and Silent Knight source gates",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. All candidate facts remain research leads pending verification."
+      "evidence/m3-source-validation.md owner closeout and disabled real candidates",
+      "evidence/m3-source-validation.md §21 and public/coverage.json. Task 13 owner review is closed; all five real candidates remain disabled and no production fact or pairing is enabled."
     ],
     "57": [
       "In progress",
@@ -170,38 +170,38 @@
     ],
     "115": [
       "In progress",
-      "M3 source-first catalog, deterministic electrical and rules design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Tasks 1–12 are implemented and verified; real-source validation and acceptance remain pending."
+      "shared, server and src M3 catalog, electrical, rules, saved-run and upgrade implementation",
+      "tests/catalog*.test.mjs, engineering.test.mjs, electrical-typed.test.mjs, rules.test.mjs, saved-calculations.test.mjs, upgrades.test.mjs, catalog*.spec.ts and evidence/m3.md. Tasks 1–13 are complete; Task 14 final candidate and Windows evidence remain pending."
     ],
     "136": [
       "In progress",
-      "M3 initial candidate and production-coverage gap matrix",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Four panel candidates and one exact NAC candidate are source gated; all production targets remain in scope."
+      "shared/coverage.ts and public/coverage.json complete durable research registry",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Four panel candidates and one exact NAC candidate are source gated; all production targets remain in scope."
     ],
     "139": [
       "In progress",
-      "Owner-requested Potter IPA-4000 and PFC-4064 source gates; AFC remains a coverage gap",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Official IPA-4000 document leads found; no verified catalog record or NAC pairing yet."
+      "Potter IPA-4000 and PFC-4064 source register; AFC remains a coverage gap",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Official IPA-4000 document leads found; no verified catalog record or NAC pairing yet."
     ],
     "140": [
       "In progress",
-      "Fire-Lite ES-200X source gate; ES-200XP applicability separate",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. No verified catalog record yet."
+      "Fire-Lite ES-200X source register; ES-200XP applicability remains separate",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. No verified catalog record yet."
     ],
     "141": [
       "In progress",
-      "Silent Knight 6700 source and regional-lifecycle gates",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Companion documents and regional status unresolved."
+      "Silent Knight 6700 source register and regional-lifecycle limitations",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Companion documents and regional status unresolved."
     ],
     "154": [
       "In progress",
-      "Potter HS-24WR exact NAC candidate and preferred IPA-4000 pairing",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Official appliance and compatibility-document leads found; all facts and pairing remain gated."
+      "Potter HS-24WR source register and preferred IPA-4000 research pairing",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Official appliance and compatibility-document leads found; all facts and pairing remain gated."
     ],
     "156": [
       "In progress",
-      "Source-gated enabled-model evidence and administrator correction design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Synthetic administration and selection are implemented; real-source validation remains pending."
+      "server/catalogApi.ts, src/Catalog.tsx and src/engineeringActions.ts source-gated administration and selection",
+      "tests/catalog-api.test.mjs, catalog.spec.ts, catalog-worksheet.spec.ts and evidence/m3.md. Synthetic administration and selection are verified at the pre-edit baseline; real production enablement remains disabled after the Task 13 owner closeout."
     ],
     "192": [
       "In progress",
@@ -315,23 +315,23 @@
     ],
     "263": [
       "In progress",
-      "Existing Decimal reserve calculations and M3 separated-policy design",
-      "tests/electrical.test.mjs, tests/worksheet.spec.ts and docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Existing arithmetic verified; M3 implementation and professional review pending."
+      "shared/electricalOperations.ts exact reserve calculations and independent fixtures",
+      "tests/fixtures/electrical.json, tests/electrical-typed.test.mjs, tests/electrical.test.mjs and evidence/m3-source-validation.md §17. Typed arithmetic and separated margins pass at the pre-edit baseline; professional review and production engineering acceptance remain pending."
     ],
     "276": [
       "In progress",
-      "Pinned historical equipment and project evidence-snapshot design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Schema-1 project snapshots, staged upgrades and offline saved-run reproduction are implemented; the verified legacy library remains pending."
+      "shared/engineering.ts pinned historical equipment and saved-evidence snapshots",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Schema-1 project snapshots, staged upgrades and offline saved-run reproduction are implemented; the verified legacy library remains pending."
     ],
     "277": [
       "In progress",
-      "Immutable source/package comparison and staged-impact design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Remaining implementation and acceptance work stays gated."
+      "shared/upgrades.ts immutable package comparison and explicit staged impacts",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Remaining implementation and acceptance work stays gated."
     ],
     "279": [
       "In progress",
-      "Administrator correction, custom-record, audit and rollback design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 12 snapshot-only saved-run recovery is implemented; complete verification passed all 146 Node tests and all 33 Chromium scenarios. Remaining implementation and acceptance work stays gated."
+      "server/catalog.ts and src/Catalog.tsx corrections, custom records, audit and rollback",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. M3 Tasks 1–13 are implemented; the Task 14 pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios. Remaining implementation and acceptance work stays gated."
     ],
     "310": [
       "Verified",

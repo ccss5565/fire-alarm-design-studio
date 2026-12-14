@@ -2,6 +2,10 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 14 Step 1 aligned the README, architecture, API, database, engineering, security, testing and requirement evidence with observed M3 behavior. The generated status and five repository checks passed. Separate review and release gates remain pending in `evidence/m3-review.md`.
+
+- Task 14 started from remote-matched `eabef4b`. The clean pre-edit baseline passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios with zero failures or skips; clean installation reported zero vulnerabilities. Packaged-backend, independent catalog-retention, final clean verification and Windows evidence remain pending. No application behavior, equipment enablement, migration, installation, merge or release changed.
+
 - Task 13 documented job-specific SLC sizing without a fixed gauge or inherited NAC defaults.
 
 - Closed Task 13 compatibility and independent source review per Josh. Real-equipment acceptance is field-only. Synthetic tests and production approval controls remain unchanged. Task 14 is next.
