@@ -29,6 +29,7 @@ import { sample } from './sample.ts'
 import { api, Modal, save } from './ui.tsx'
 import { Gate, AccountButton, type Account } from './Accounts.tsx'
 import { Editor } from './Editor.tsx'
+import { Catalog } from './Catalog.tsx'
 
 const office = location.protocol === 'https:'
 const examples = [sample(), sample(true)]
@@ -151,6 +152,7 @@ function App({ user }: { user: Account }) {
             </button>
           ))}
         </div>
+        <button className="box" onClick={() => setDialog('catalog')}>Catalog</button>
         <AccountButton user={user} dirty={dirty} />
         <button title="Help & about" aria-label="Help" onClick={() => setDialog('help')}>
           <CircleHelp />
@@ -357,6 +359,7 @@ function App({ user }: { user: Account }) {
           </form>
         </Modal>
       )}
+      {dialog === 'catalog' && <Catalog user={user} close={() => setDialog('')} />}
       {dialog === 'help' && (
         <Modal title="Fire Alarm Design Studio" close={() => setDialog('')}>
           <p>

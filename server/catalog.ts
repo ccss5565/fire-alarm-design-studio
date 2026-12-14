@@ -158,7 +158,9 @@ function normalizeFact(
     revision: previous ? previous.revision + 1 : 1,
     supersedes: previous ? { id: previous.id, revision: previous.revision } : null,
     supersededBy: null,
-    verification: completeFact(submitted) ? 'unverified' as const : 'incomplete' as const,
+    verification: completeFact(submitted)
+      ? (submitted.verification === 'conflicting' ? 'conflicting' as const : 'unverified' as const)
+      : 'incomplete' as const,
     verifier: null,
     verifiedAt: null,
   }

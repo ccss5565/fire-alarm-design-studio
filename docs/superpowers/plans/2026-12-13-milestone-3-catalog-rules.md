@@ -1156,7 +1156,7 @@ git commit -m "feat: evaluate traceable five-outcome rules"
 - Produces: browser `catalogRequest<T>(path, init?)`, typed `CatalogApiError`, and `<Catalog user={user} close={close} />`.
 - Produces: read-only coverage/package inspection for all authenticated users and administrator-only source/draft/verification/publication workflows.
 
-- [ ] **Step 1: Write failing browser scenarios using synthetic sources**
+- [x] **Step 1: Write failing browser scenarios using synthetic sources**
 
 `tests/catalog.spec.ts` uses the existing signed-in fixture and creates only synthetic documents/products through real APIs. Cover this primary flow:
 
@@ -1183,12 +1183,12 @@ await expect(page.getByText('Source checked', { exact: true })).toBeVisible()
 
 Add scenarios for structured-extraction drafts remaining Unverified, editing a value resetting verification, conflicting facts taking precedence, incomplete pinpoints disabling selection, no external request when entering an official URL, missing original attachment labelled separately from derived evidence, non-admin read-only access, and a failed publish leaving the draft recoverable after reload. Do not assert a real candidate becomes enabled from a synthetic document. Include a large synthetic PDF with a manual pinpoint on page 101, a reference without cached bytes, review-history retrieval and a synthetic rule package created before any catalog selection. Fill every required source, unit, setting and publication field before the illustrated actions.
 
-- [ ] **Step 2: Build the current client and confirm the workflow fails**
+- [x] **Step 2: Build the current client and confirm the workflow fails**
 
 Run: `npm run build && npx playwright test tests/catalog.spec.ts`
 Expected: FAIL because the Catalog command and source workflow do not exist. The build is required because Playwright serves `dist`.
 
-- [ ] **Step 3: Implement the typed browser client and coverage view**
+- [x] **Step 3: Implement the typed browser client and coverage view**
 
 `src/catalogApi.ts` prefixes `/api/v1/catalog`, sends same-origin JSON, decodes typed errors, and never silently retries a mutation:
 
@@ -1212,7 +1212,7 @@ export async function catalogRequest<T>(path = '', init: RequestInit = {}): Prom
 
 Add a top-level **Catalog** button available to every signed-in role. `Catalog.tsx` has **Coverage**, **Sources & facts**, **Packages**, and **Review history** tabs. Coverage loads `public/coverage.json` through the API aggregate and displays all prioritized/deferred rows, exact enabled models, verified capabilities, missing documents, conflicts, reviewer, last-checked date, and gate. Research gaps and disabled candidates are explicit; no empty row is removed.
 
-- [ ] **Step 4: Implement lawful source, human verification, and immutable revision controls**
+- [x] **Step 4: Implement lawful source, human verification, and immutable revision controls**
 
 The administrator flow provides source attachment or lawful reference, editable strict draft facts, exact pinpoint/conditions fields, per-fact comparison note, staged old/new comparison, publish reason, immutable package import through `/packages/import`, and exact-revision attestation. A URL field performs no fetch. File selection shows byte count and calculated browser SHA-256 before upload; require a lawful-cache basis. Optional browser PDF.js extraction is cancellable and bounded to 100 pages and 20,000 text items; stop extraction at the limit, show the reason, and leave manual transcription and page references available for the full document. Keep attachment size limits independent. The linked ES-200X and 6700 manuals exceed the extraction budget. Extracted drafts remain Unverified and embedded content never executes. PDF text/excerpts are rendered as plain text only.
 
@@ -1229,7 +1229,7 @@ await catalogRequest('/drafts/' + draft.id + '/publish', { method: 'POST', heade
 
 After each response replace local draft state with the server-returned revision; never increment locally on failure. Display **Derived evidence available** separately from **Original document cached**. Correcting or copying a record shows which attestations will be invalidated before save. Rollback requires a reason and clearly says existing projects remain pinned.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `npm run check && npm run build && npx playwright test tests/catalog.spec.ts`
 Expected: all catalog browser scenarios PASS with no external source request and no real candidate verification claim.

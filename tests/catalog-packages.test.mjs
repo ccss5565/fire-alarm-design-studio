@@ -96,6 +96,17 @@ test('two drafts use optimistic revisions and the second requires a fresh compar
   assert.equal(store.listPackages('catalog').length, 1)
 })
 
+test('conflicting facts remain blocked through draft normalization', (t) => {
+  const store = memoryStore(t)
+  const content = syntheticCatalogContent()
+  content.models[0].verification = 'conflicting'
+  content.models[0].facts[0].verification = 'conflicting'
+  const draft = createUpdatedDraft(store, content)
+  const updated = store.getDraft(draft.id)
+  assert.equal(updated.content.models[0].facts[0].verification, 'conflicting')
+  assert.equal(updated.content.models[0].verification, 'conflicting')
+})
+
 test('incomplete capabilities remain in a fresh draft while eligible content publishes', async (t) => {
   const store = memoryStore(t)
   const content = syntheticCatalogContent()
