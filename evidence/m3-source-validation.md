@@ -301,7 +301,7 @@ Synthetic regression only. With 700 mA, 22 V source and 20 V minimum, 4 Ω per 1
 
 ## 19. Genesis conductor comparison · December 14, 2026
 
-Josh confirmed Genesis solid conductors for the 16 AWG and 14 AWG NAC comparisons. Stranded rows are excluded from this preference. Shielding, jacket rating, exact product and installation conditions remain open. Southwire HTTPS responses were application/pdf. Page 2 DC resistance column, Ω per 1,000 ft at 20 °C, unshielded two-conductor rows only.
+Josh confirmed Genesis solid conductors for the 16 AWG and 14 AWG NAC comparisons. Stranded rows are excluded from this preference. Josh specified unshielded cable for both gauges. OnGuard prefers FPLP when a run enters a plenum and FPLR where permitted elsewhere. If the route classification is unknown, keep jacket selection pending. Verify applicable project requirements, exact product and installation conditions before use. Southwire HTTPS responses were application/pdf. Page 2 DC resistance column, Ω per 1,000 ft at 20 °C, unshielded two-conductor rows only.
 
 | Source | 16 AWG solid | 14 AWG solid | Bytes and SHA-256 |
 | --- | --- | --- | --- |

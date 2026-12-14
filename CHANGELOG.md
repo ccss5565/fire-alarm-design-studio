@@ -2,7 +2,7 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
-- Task 13 recorded solid conductors for both Genesis NAC gauges. Shielding and jacket rating remain open.
+- Task 13 recorded Genesis solid unshielded NAC conductors for both gauges, with FPLP for plenum runs and FPLR where permitted elsewhere.
 
 - Task 13 checked Genesis solid conductor values against the radial test case. Cable selection remains open.
 
