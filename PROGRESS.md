@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 11 staged project upgrades verified
+
+Implemented Task 11 above Task 10 documentation checkpoint `d9d3365cbb3c14e136e05e82ca3fc6ec172b0b8e`; implementation `c32a6d7dada093554ff865064bee2723d7977a57` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added deterministic catalog/rule impact comparison, read-only authenticated staging, explicit **Project impact** preview and acceptance, independent server candidate reproduction, exact pin replacement, resealed selections, preserved historical runs and manual overrides, appended recalculated runs and transactional revision/pin-only upgrade audit. Removed evidence and definitions become conflicts rather than silently replaying. Cancel/close are non-mutating; failed or stale acceptance preserves unsaved work, invalidates the preview and prevents automatic ordinary-save retry. Exact History restoration needs no upgrade intent and global rollback remains independent.
+
+Focused verification passed five comparison tests, the authorized API lifecycle and three upgrade/history browser scenarios. The first full run passed 136 of 137 Node tests before the unchanged Windows clipboard harness failed; its focused retry passed. The next full run passed all 137 Node tests and 29 of 30 browser scenarios before the unchanged enrollment fixture's local `route.fetch` connection was refused; that scenario passed alone. The final complete run passed TypeScript, all 137 Node tests, production build and all 30 Chromium scenarios with zero failures or skips. Status, repository and diff checks passed.
+
+Next - Privately checkpoint this documentation, then begin Task 12 snapshot-only saved-run reproduction, encrypted restore without global catalog/original PDFs, historical-copy import and standalone/office parity test-first. No real-source approval, compatibility enablement, migration, installation, merge, release or independent engineering/security/source/office approval.
+
 ## December 14, 2026 · M3 Task 10 explicit catalog application verified
 
 Implemented Task 10 above Task 9 documentation checkpoint `aba76ae88790821060f557a0376a1ce35ff527ab`; implementation `fe98c2002c2dbf698e4a4f40213c262a9d0bf8c3` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.

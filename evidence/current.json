@@ -1,6 +1,6 @@
 {
-  "checkpoint": "fe98c2002c2dbf698e4a4f40213c262a9d0bf8c3",
-  "tests": "December 14 M3 Task 10 explicit catalog application is implemented above Task 9 documentation aba76ae. Implementation fe98c20 was privately pushed and remote-matched. Exact preview/application, previous manual value/source retention, immutable calculation runs, canonical server recomputation, five-outcome Issues and dependency staleness are implemented. Focused verification passed TypeScript, 21 Node tests, production build and all four catalog/original worksheet scenarios. Complete verification passed TypeScript, all 131 Node tests, production build and all 29 Chromium scenarios with zero failures or skips. The unchanged native clipboard harness passed, clearing Task 9's external blocker. No real-source approval, application version change or project schema migration.",
+  "checkpoint": "c32a6d7dada093554ff865064bee2723d7977a57",
+  "tests": "December 14 M3 Task 11 staged project upgrades are implemented above Task 10 documentation d9d3365. Implementation c32a6d7 was privately pushed and remote-matched. Deterministic comparison, read-only staging, explicit candidate acceptance, independent server reproduction, immutable history, transactional audit, distinct History restoration and independent global rollback are implemented. Focused verification passed five comparison tests, the authorized API lifecycle and three upgrade/history browser scenarios. Earlier full runs encountered the unchanged clipboard harness and enrollment local-connection failures; each passed on focused retry. Final complete verification passed TypeScript, all 137 Node tests, production build and all 30 Chromium scenarios with zero failures or skips. Status, repository and diff checks passed. No real-source approval, application version change or project schema migration.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -86,42 +86,42 @@
     "40": [
       "In progress",
       "M3 source-first code-profile and rule-package design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Written specification owner approved; no adopted-code rule enabled."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Written specification owner approved; no adopted-code rule enabled."
     ],
     "41": [
       "In progress",
       "Indiana project-date and lawful-source research gate",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Adoption and professional mappings unresolved."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Adoption and professional mappings unresolved."
     ],
     "42": [
       "In progress",
       "M3 five-outcome rule contracts and separated evidence kinds",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Rule evaluation and synthetic project integration are verified; adopted-code mappings and acceptance remain pending; no adopted-code rule is enabled."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Rule evaluation and synthetic project integration are verified; adopted-code mappings and acceptance remain pending; no adopted-code rule is enabled."
     ],
     "47": [
       "In progress",
       "Manufacturer-agnostic catalog architecture and gated initial research",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. No real selectable model enabled."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. No real selectable model enabled."
     ],
     "48": [
       "In progress",
       "Versioned equipment, typed facts and source-provenance contracts",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Remaining implementation and acceptance work stays gated."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Remaining implementation and acceptance work stays gated."
     ],
     "49": [
       "In progress",
       "Exact documented compatibility assertions and independent selection",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. No compatibility claim enabled."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. No compatibility claim enabled."
     ],
     "50": [
       "In progress",
       "Source attachments, offline derived facts and staged project upgrades",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Remaining implementation and acceptance work stays gated."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Remaining implementation and acceptance work stays gated."
     ],
     "51": [
       "In progress",
       "Potter, Fire-Lite and Silent Knight source gates",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. All candidate facts remain research leads pending verification."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. All candidate facts remain research leads pending verification."
     ],
     "57": [
       "In progress",
@@ -171,37 +171,37 @@
     "115": [
       "In progress",
       "M3 source-first catalog, deterministic electrical and rules design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Tasks 1–10 are implemented and verified; staged upgrades, offline saved-run recovery and acceptance remain pending."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Tasks 1–11 are implemented and verified; offline saved-run recovery and acceptance remain pending."
     ],
     "136": [
       "In progress",
       "M3 initial candidate and production-coverage gap matrix",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Four panel candidates and one exact NAC candidate are source gated; all production targets remain in scope."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Four panel candidates and one exact NAC candidate are source gated; all production targets remain in scope."
     ],
     "139": [
       "In progress",
       "Owner-requested Potter IPA-4000 and PFC-4064 source gates; AFC remains a coverage gap",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Official IPA-4000 document leads found; no verified catalog record or NAC pairing yet."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Official IPA-4000 document leads found; no verified catalog record or NAC pairing yet."
     ],
     "140": [
       "In progress",
       "Fire-Lite ES-200X source gate; ES-200XP applicability separate",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. No verified catalog record yet."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. No verified catalog record yet."
     ],
     "141": [
       "In progress",
       "Silent Knight 6700 source and regional-lifecycle gates",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Companion documents and regional status unresolved."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Companion documents and regional status unresolved."
     ],
     "154": [
       "In progress",
       "Potter HS-24WR exact NAC candidate and preferred IPA-4000 pairing",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Official appliance and compatibility-document leads found; all facts and pairing remain gated."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Official appliance and compatibility-document leads found; all facts and pairing remain gated."
     ],
     "156": [
       "In progress",
       "Source-gated enabled-model evidence and administrator correction design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Synthetic administration and selection are implemented; real-source validation remains pending."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Synthetic administration and selection are implemented; real-source validation remains pending."
     ],
     "192": [
       "In progress",
@@ -316,22 +316,22 @@
     "263": [
       "In progress",
       "Existing Decimal reserve calculations and M3 separated-policy design",
-      "tests/electrical.test.mjs, tests/worksheet.spec.ts and docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Existing arithmetic verified; M3 implementation and professional review pending."
+      "tests/electrical.test.mjs, tests/worksheet.spec.ts and docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Existing arithmetic verified; M3 implementation and professional review pending."
     ],
     "276": [
       "In progress",
       "Pinned historical equipment and project evidence-snapshot design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Schema-1 project snapshots are implemented; staged upgrades and the legacy library remain pending."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Schema-1 project snapshots and staged upgrades are implemented; offline reproduction and the legacy library remain pending."
     ],
     "277": [
       "In progress",
       "Immutable source/package comparison and staged-impact design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Remaining implementation and acceptance work stays gated."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Remaining implementation and acceptance work stays gated."
     ],
     "279": [
       "In progress",
       "Administrator correction, custom-record, audit and rollback design",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 10 explicit catalog application is implemented; complete verification passed all 131 Node tests and all 29 Chromium scenarios. Remaining implementation and acceptance work stays gated."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md, docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Task 11 staged project upgrades are implemented; complete verification passed all 137 Node tests and all 30 Chromium scenarios. Remaining implementation and acceptance work stays gated."
     ],
     "310": [
       "Verified",

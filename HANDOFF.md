@@ -1,5 +1,15 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Task 11 verified; Task 12 offline saved-run recovery next · December 14, 2026
+
+Use the isolated `artifacts/worktrees/m3-0.4.0` worktree. Task 11 implementation `c32a6d7dada093554ff865064bee2723d7977a57` is privately pushed above Task 10 documentation `d9d3365cbb3c14e136e05e82ca3fc6ec172b0b8e` and matches the remote branch. Application/specification/schema remain 0.4.0/0.1.0/1. Changed implementation files are `shared/upgrades.ts`, `src/ProjectImpact.tsx`, `server/api.ts`, `server/catalogApi.ts`, `server/engineering.ts`, `src/Editor.tsx`, `src/main.tsx`, `src/ui.tsx`, `src/useProject.ts`, and three new upgrade test files, with the changelog and plan checkboxes.
+
+Deterministic comparison now identifies exact evidence changes, affected selections/runs, finding transitions, invalidated reviews, limitations and conflicts. Read-only staging requires authentication, project visibility, exact packages, Origin/JSON and the current revision without a lease. **Project impact** cancel/close discard only the preview. Explicit authorized acceptance reseals selections, replaces exact pins, preserves old runs and manual overrides, appends recalculated runs and records a transactional revision/pin-only audit. The server independently rebuilds and compares the candidate, rejecting unrelated edits. Failed acceptance preserves work and invalidates the preview; History restoration is separate and global rollback does not alter projects.
+
+Focused verification passed five comparison tests, the complete authorized API lifecycle and three upgrade/history browser scenarios. One full run stopped at the unchanged clipboard harness, which passed alone; another passed 29 of 30 browser scenarios before the unchanged enrollment fixture's local connection was refused, which also passed alone. Final complete verification passed TypeScript, all 137 Node tests, production build and all 30 Chromium scenarios with zero failures or skips. Status, repository and diff checks passed.
+
+Next - Implement Task 12 snapshot-only saved-run reproduction, encrypted restore without catalog/original PDFs, historical-copy import and standalone/office parity test-first. Preserve draft PR #6 unmerged and all real-source/review gates. No migration, installation, merge, release or independent approval.
+
 ## M3 Tasks 9–10 verified; Task 11 staged upgrades next · December 14, 2026
 
 Use the isolated `artifacts/worktrees/m3-0.4.0` worktree. Task 10 implementation `fe98c2002c2dbf698e4a4f40213c262a9d0bf8c3` is privately pushed above Task 9 documentation `aba76ae88790821060f557a0376a1ce35ff527ab` and matches the remote branch. Application/specification/schema remain 0.4.0/0.1.0/1.
