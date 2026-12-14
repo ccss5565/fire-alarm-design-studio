@@ -2,7 +2,11 @@
 
 Record your own reading from the originals before comparing answers. Use one copy per hardware, firmware and setting combination. Record missing evidence as unknown. Keep customer identifiers and original documents outside Git.
 
-Reader and date __________   Panel board and firmware __________   Unit model and lot __________
+Assigned reader Josh · reading pending · date __________   Panel board and firmware __________   Unit model and lot __________
+
+Josh specifies the latest supported firmware for the exact IPA-4000 board. Identify the release number and date from Potter’s release notes when available. Leave unknowns open. The desktop programmer version is separate.
+
+Start with the panel key and compatibility tables. You can reply in chat with your readings and document revisions. The original file hashes can be checked separately.
 
 | Original | Record document revision, SHA-256 and the requested reading | Reader entry |
 | --- | --- | --- |

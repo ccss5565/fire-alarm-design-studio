@@ -2,6 +2,8 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 13 recorded Josh’s assignment as independent reader and his preference for the latest supported IPA-4000 firmware. Review and exact board-specific revision remain pending.
+
 - Task 13 recorded Conv NAC Sync Gentex as OnGuard’s intended HS-24WR comparison setting. Approval remains pending.
 
 - Task 13 documented the offline IPA-4000 screen in programmer 12.10.71.0. No panel or production settings changed.
