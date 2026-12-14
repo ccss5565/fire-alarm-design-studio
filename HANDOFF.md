@@ -1,12 +1,12 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
-## M3 Task 6 implemented; clipboard verification blocker · December 14, 2026
+## M3 Task 6 verified; Task 7 typed Decimal calculations next · December 14, 2026
 
 Use the isolated `artifacts/worktrees/m3-0.4.0` worktree on `dev/0.4.0-incomplete`. Task 6 implementation `629e04ffa795bb89a7b3c42094198a45ff0e21d7` is above verified Task 5 documentation `57a97ce5e73008aa57731417f199d95b4d25e182` and matches the private remote. Application/specification/schema remain 0.4.0/0.1.0/1.
 
-Strict schema-1 engineering envelopes, snapshot/input integrity findings, exact changed-package/selection validation, elevated-authority and lease checks, offline unchanged-evidence edits, and corrupted-evidence read-only GET diagnostics are implemented test-first. Red missing-module failures were observed. All 16 focused engineering/project/archive tests and TypeScript pass. The complete run passed 102 of 103 Node tests; only the unchanged native Windows clipboard harness failed with an external clipboard exception, and its focused retry failed identically. Build and browser stages did not run in that command.
+Strict schema-1 engineering envelopes, snapshot/input integrity findings, exact changed-package/selection validation, elevated-authority and lease checks, offline unchanged-evidence edits, and corrupted-evidence read-only GET diagnostics are implemented test-first. Red missing-module failures were observed. All 16 focused engineering/project/archive tests and TypeScript pass. An earlier external Windows clipboard failure blocked one complete run and its focused retry; a later read-only probe and the original unmodified test passed. Complete verification then passed TypeScript, all 103 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
 
-Next - When clipboard access is available, run `node --test --test-name-pattern="launcher setup code" tests/launcher.test.mjs`, then `npm run status && npm run verify && git diff --check` with the workspace-local Node/PowerShell runtime. Keep Task 6 open until the full suite passes. Then update verified evidence, checkpoint documentation, and start Task 7 typed Decimal calculations. Preserve draft PR #6 unmerged and every real-source/review gate. No migration, installation, merge, release or independent approval.
+Next - Privately checkpoint this verified Task 6 documentation, then begin Task 7 typed Decimal calculations test-first. Preserve draft PR #6 unmerged and every real-source/review gate. No migration, installation, merge, release or independent approval.
 
 ## M3 Task 5 verified; Task 6 schema-1 evidence pins next · December 14, 2026
 

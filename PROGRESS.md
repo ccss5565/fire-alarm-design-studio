@@ -1,14 +1,14 @@
 # Milestones
 
-## December 14, 2026 · M3 Task 6 evidence pins implemented; full verification blocked by Windows clipboard
+## December 14, 2026 · M3 Task 6 schema-1 evidence pins verified
 
 Implemented Task 6 above verified Task 5 documentation checkpoint `57a97ce5e73008aa57731417f199d95b4d25e182`; implementation checkpoint `629e04ffa795bb89a7b3c42094198a45ff0e21d7` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Changed files are `shared/engineering.ts`, `server/engineering.ts`, `shared/design.ts`, `server/api.ts`, `tests/engineering.test.mjs`, `tests/projects.test.mjs`, the changelog and Task 6 plan checkboxes.
 
 The implementation adds strict selection/run envelopes, snapshot and input-digest findings, exact changed-pin/selection validation, Admin/Manager and active-lease gates, unchanged-evidence offline saves, and read-only diagnosis/export for malformed or corrupted stored engineering. Normal writes remain strict and existing schema-1 projects and `makeProject()` remain unchanged. Red tests failed on the absent engineering module. Focused verification passed all 16 engineering/project/archive tests and TypeScript after correcting a generic envelope type.
 
-The complete run passed TypeScript and 102 of 103 Node tests, then stopped before build/browser verification. The sole failure is the pre-existing native launcher clipboard harness with `System.Runtime.InteropServices.ExternalException`; a focused retry failed at the same Windows `Clipboard.GetDataObject()` boundary. Task 6 changed no launcher files. No clipboard contents were retained and no unrelated launcher change was made.
+The first complete run passed TypeScript and 102 of 103 Node tests, then stopped before build/browser verification when the pre-existing native clipboard harness raised `System.Runtime.InteropServices.ExternalException`; a focused retry failed at Windows `Clipboard.GetDataObject()`. Task 6 changed no launcher files and no clipboard contents were retained. A later read-only probe succeeded, the unmodified original clipboard test passed, and the complete rerun passed TypeScript, all 103 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
 
-Next - With Windows clipboard access available, rerun the focused clipboard test and complete `npm run status && npm run verify && git diff --check`. Task 6 remains open until a complete run passes; then checkpoint its verified documentation and begin Task 7 typed Decimal calculations. No real-source approval, migration, installation, merge, release or independent engineering/security/source/office approval.
+Next - Privately checkpoint this verified Task 6 documentation, then begin Task 7 typed Decimal calculations test-first. No real-source approval, migration, installation, merge, release or independent engineering/security/source/office approval.
 
 ## December 14, 2026 · M3 Task 5 authorized catalog APIs and lifecycle verified
 

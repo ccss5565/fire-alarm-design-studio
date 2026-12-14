@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - Task 6 schema-1 evidence pins and project snapshots are implemented and privately pushed at 629e04f, but Task 6 remains open pending complete verification. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+**Current** - Task 6 schema-1 evidence pins and project snapshots are implemented and fully verified at implementation checkpoint 629e04f. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
 
-**Next** - Restore normal Windows clipboard access, rerun the focused clipboard test and complete full verification. Then checkpoint verified Task 6 documentation and begin Task 7 typed Decimal calculations. Preserve exact package pins, G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
+**Next** - Privately checkpoint the verified Task 6 documentation, then begin Task 7 typed Decimal calculations. Preserve exact package pins, G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
 
-**Verification** - Expected missing-module red failures were observed. All 16 focused engineering/project/archive tests and TypeScript pass. The complete run passed TypeScript and 102 of 103 Node tests, then stopped before build/browser stages. Only the unchanged native clipboard harness failed; its focused retry produced the same Windows ExternalException. No full-verification pass is claimed.
+**Verification** - Expected missing-module red failures were observed. All 16 focused engineering/project/archive tests and TypeScript pass. The earlier external Windows clipboard failure was isolated without changing launcher code; the original test subsequently passed. Complete verification passed TypeScript, all 103 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
 
 **Review gates** - All five candidates remain disabled and all 25 coverage rows remain visible. The preferred IPA-4000 and HS-24WR pairing needs independent model-specific panel-key and exact appliance-suffix evidence. G3, G4 and independent source review remain open. Preserve project profiles and installations.
 
