@@ -2,6 +2,8 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 13 logged a matching strobe current and a horn row discrepancy. The calculator baseline remains unchanged.
+
 - Task 13 recorded the matching HS-24WR model and suffix reading separately from the numeric ordering code.
 
 - Task 13 recorded Josh’s matching panel key, current and count. Full compatibility review remains open.

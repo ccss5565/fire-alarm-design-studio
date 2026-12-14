@@ -278,3 +278,7 @@ Josh answered the IPA onboard NAC and Potter/Gentex HS-24W questions with “Col
 ### Reader B model comparison · December 14, 2026
 
 Josh identified HS-24WR as a 24 V wall-mounted red horn/strobe. This agrees with the model row and suffix key in DOC-HS-DS p. 3. Potter lists model HS-24WR and part number 4890030 separately. The numeric code is from the datasheet, pending independent comparison. No compatibility approval inferred.
+
+### Reader B current comparison · December 14, 2026
+
+Josh supplied “42 + 28” for the 15 cd strobe and high mechanical Temporal 3 horn, regulated 24 VDC maximum. DOC-HS-MANUAL p. 2 confirms 42 mA for the strobe. The horn column shows 28 mA for Temporal 3 at 2400 Hz and 25 mA for mechanical Temporal 3. The latter matches the all-ON sample mode in §13. Reader B’s sum matches the 70 mA calculator baseline, while the mechanical component sum is 67 mA. Confirm the intended row before reconciliation. No tone change or production load inferred.
