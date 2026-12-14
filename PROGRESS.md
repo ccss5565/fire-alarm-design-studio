@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 9 catalog administration implemented; full verification pending
+
+Implemented Task 9 above verified Task 8 documentation checkpoint `80da6565e97a0d3150396b4870235d6e4a3ed39d`. Implementation `5c704e63cf287d6bc930407e5455920edb32a4be` and browser-fixture correction `d62b4fbb86028f8c2ed9f671b4e482ee1938bf91` were privately pushed and each matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added read-only coverage/package inspection, administrator source/reference attachment, strict draft editing and recovery, browser PDF hashes, human source comparison, immutable catalog/rule publication, digest-checked imports, rollback and separate G3/G4 review history. URLs remain metadata only. Source edits invalidate comparisons; conflicting facts remain blocked through server normalization. Package and review views refresh exact revisions published elsewhere.
+
+The initial red run failed all six scenarios for the absent Catalog command. The first implementation run passed one and failed five; a focused server regression reproduced conflict loss before correction, three test assumptions were corrected against actual behavior, and stale package-list state was fixed. Focused TypeScript, build and all six catalog scenarios pass. The first complete browser run exhausted 24 single-use fixture recovery codes; reusable synthetic administrator sessions corrected that fixture without production authentication changes, and all 27 Chromium scenarios now pass. Two full verification attempts each passed 121 of 122 Node tests before the unchanged native clipboard harness raised ExternalException; the original focused retry also failed. Complete verification remains incomplete.
+
+Next - Begin Task 10 explicit catalog selections and preserved manual worksheets test-first while carrying the external clipboard verification blocker. Rerun complete verification after clipboard recovery. No real-source approval, migration, installation, merge, release or independent engineering/security/source/office approval.
+
 ## December 14, 2026 · M3 Task 8 five-outcome rule evaluation verified
 
 Implemented Task 8 above verified Task 7 documentation checkpoint `bf88323558ea999e5eda1ee9d2e71cb8e7d45b63`; implementation checkpoint `7660378dcc7f496b4b7ed2eca095005c30b063a9` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.

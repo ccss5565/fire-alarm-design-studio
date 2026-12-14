@@ -1,5 +1,13 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Task 9 implemented; Task 10 next with clipboard verification open · December 14, 2026
+
+Use the isolated `artifacts/worktrees/m3-0.4.0` worktree. Task 9 implementation `5c704e63cf287d6bc930407e5455920edb32a4be` and browser-fixture correction `d62b4fbb86028f8c2ed9f671b4e482ee1938bf91` are privately pushed above verified Task 8 documentation `80da6565e97a0d3150396b4870235d6e4a3ed39d` and matched the remote branch. Application/specification/schema remain 0.4.0/0.1.0/1.
+
+Coverage, source/fact drafts, original PDF hashing and attachment, comparison, recovery, immutable catalog/rule packages, import, rollback and separate G3/G4 history are implemented. All six focused catalog scenarios, TypeScript and production build pass. The complete browser fixture initially exhausted 24 recovery codes; reusable synthetic admin sessions fixed that test-only defect and all 27 Chromium scenarios pass. Two complete runs each passed 121 of 122 Node tests before the unchanged native clipboard harness raised ExternalException; the original focused retry failed identically. Do not modify launcher code for this environmental issue or claim full verification.
+
+Next - Implement Task 10 explicit catalog selections, preserved manual worksheets, immutable calculation runs and staleness test-first. Rerun complete verification when Windows clipboard access recovers. Preserve draft PR #6 unmerged and every real-source/review gate. No migration, installation, merge, release or independent approval.
+
 ## M3 Task 8 verified; Task 9 catalog administration UI next · December 14, 2026
 
 Use the isolated `artifacts/worktrees/m3-0.4.0` worktree. Task 8 implementation `7660378dcc7f496b4b7ed2eca095005c30b063a9` is privately pushed above verified Task 7 documentation `bf88323558ea999e5eda1ee9d2e71cb8e7d45b63` and matched the remote branch. Application/specification/schema remain 0.4.0/0.1.0/1.
