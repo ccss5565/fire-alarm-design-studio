@@ -311,3 +311,7 @@ Josh confirmed Genesis solid conductors for the 16 AWG and 14 AWG NAC comparison
 Plenum 19-strand alternatives 4523 and 4522 list 4.19 and 2.62 respectively. Do not infer construction from brand or substitute the solid values for stranded cable.
 
 Repeated the §18 synthetic 500 ft one-way case with the solid values in radial-nac-drop@1. The 1,000 ft loop at 0.700 A gives 2.870 V and 1.799 V drop respectively. Both matched direct multiplication and the synthetic 22 V source, 20 V minimum margins of −0.870 V and +0.201 V. These voltages are test inputs only. No fixed distance cutoff, project approval or default resistance. Verify exact cable, temperature basis and all circuit limits before real use.
+
+## 20. SLC conductor selection · December 14, 2026
+
+Josh selects SLC wire size by job. No universal gauge or limited set of choices was specified. Keep the selection pending until the project specifications, panel and loop documentation, actual routing and applicable conductor limits are available. Do not inherit NAC preferences or reuse the radial NAC voltage-drop comparison as SLC validation.
