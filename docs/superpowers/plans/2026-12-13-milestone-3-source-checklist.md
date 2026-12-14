@@ -227,17 +227,17 @@ For each supported combination, record a single row with the exact named setting
 
 | Pairing review item | IPA-4000 pinpoint/settings | HS-24WR pinpoint/settings | Compatibility document pinpoint/note | Outcome/reviewer |
 | --- | --- | --- | --- | --- |
-| IPA-4000 → panel key and circuit role | Pending | — | Pending | Pending |
+| IPA-4000 → panel key and circuit role | 5403641 pp. 4, 22, 46 | — | Rev Q p. 3 NAC D | Independent reading pending |
 | HS-24WR → manufacturer, class, row and suffix | See register §§2, 10 | Potter/Gentex HS-24W Strobe/Horn, Rev Q p. 5. 8830054 Rev D p. 3, 4890030 red | Pending | Owner confirms pairing. Independent comparison pending |
-| Reader A transcription and date | Pending | Pending | Pending | Pending |
+| Reader A transcription and date | Register §11 | §§10–11 | December 14, 2026 | Automated first reading only |
 | Independent reader B transcription and date | Pending | Pending | Pending | Pending |
-| Circuit roles/type | Pending | Pending | Pending | Pending |
-| Waveform/voltage | Pending | Pending | Pending | Pending |
-| Candela/horn/AV modes | Pending | Pending | Pending | Pending |
-| Synchronization | Pending | Pending | Pending | Pending |
-| Count/current limits | Pending | Pending | Pending | Pending |
-| Modules/EOL/circuit restrictions | Pending | Pending | Pending | Pending |
-| Notes/exceptions/prohibitions | Pending | Pending | Pending | Pending |
+| Circuit roles/type | Onboard NAC | Wall horn/strobe | pp. 3, 5 | Topology pending |
+| Waveform/voltage | p. 4 regulated 24 VDC | p. 2 DC and FWR distinct | §11 | Waveform pending |
+| Candela/horn/AV modes | Programming pending | §11 five-row comparison | No default inferred | Unit observation pending |
+| Synchronization | pp. 4, 22 | p. 3 §IV | p. 3 | Protocol pending |
+| Count/current limits | p. 4 | p. 2 | p. 5 column D | §11 conditional only |
+| Modules/EOL/circuit restrictions | pp. 4–5 | p. 3 §IV | §11 | Configuration pending |
+| Notes/exceptions/prohibitions | §11 | pp. 2–3 | pp. 5–6 | Reconciliation pending |
 | G3 exact compatibility decision and evidence digest | Pending | Pending | Pending | Pending |
 | G4 professional attestation, scope and package digest | Pending | Pending | Pending | Pending |
 

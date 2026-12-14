@@ -181,3 +181,31 @@ Josh confirmed the intended pairing works. No corporate ownership claim is neede
 First reading against the §2 digests and §9 manual, rechecked on Potter’s public PDFs. [8830054 Rev D p. 3](https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf#page=3) identifies HS-24WR (4890030) and HS-24WW (4890031). The first W indicates wall mounting and the final R or W specifies red or white. Both order rows have the same published electrical and output ranges. This supports mapping the red variant to [5403592 Rev Q p. 5](https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf#page=5), Potter/Gentex HS-24W Strobe/Horn, using the NAC column from p. 3, subject to independent comparison. Exclude p. 6 HS-24 Horn.
 
 Next reading should independently identify the p. 3 panel key and circuit role, p. 5 heading, class, row, column and notes, and datasheet p. 3 order code and suffix. Reconcile any discrepancies and document the intended operating conditions before G3. Seek manufacturer clarification if the readings leave applicability unresolved. No G4 attestation or production enablement.
+
+## 11. First reading and calculator cross-check · December 14, 2026
+
+Josh authorized internal retention of derived Potter facts and references and requested the as-shipped settings. Git contains derived review notes only. No manufacturer originals or customer data were added. No shipped settings were identified explicitly in the reviewed tables. An illustration alone cannot confirm the shipped positions. An observed unit can document a test sample, with its exact model and lot. It cannot establish every shipment or the panel programming.
+
+### Panel and circuit evidence
+
+Using the §2 and §9 source hashes, 5403641 Rev T pp. 4–5, 22, 46 §7 and 57 identify IPA-4000 onboard NACs separately from configurable I/O. For onboard NAC only, the first reading of 5403592 Rev Q p. 3 points to D. Page 5 Potter/Gentex HS-24W Strobe/Horn has 27 in D. These are conditional table limits, never a design count. Confirm the exact firmware, hardware, protocol and settings independently. The p. 5 asterisk applies to a different row. Do not use the Wheelock horn on p. 6.
+
+Panel manual p. 4 gives a regulated 24 VDC, 3 A per onboard NAC rating and a strict load times wire resistance limit below 3 V. Page 5 Fig. 4 identifies a 5.1 kΩ end-of-line assembly 3005013 for Class B. Class A expansion has different requirements. See p. 58 for shared supply limits. No circuit topology, waveform or module selection inferred. Actual count must satisfy all applicable current, supply, voltage, wiring and listing limits.
+
+### HS-24WR current comparison, Unverified
+
+Compared 8830054 Rev D p. 3, 550-0593 p. 2 clear indoor lens and high horn tables, and BatteryCalc_IPA-4000.xlsx Device Database B33:D37. The calculator labels generic HS-24 high-output rows. Converted D from A to mA using decimal arithmetic, subtracted the corresponding regulated DC maximum strobe current and compared the residual with all seven high horn rows. Each residual is 28 mA. Both temporal-three and continuous 2400 Hz match. The arithmetic cannot distinguish the pattern or establish the shipped candela. No output is an approved load.
+
+| Calculator row | cd | DC strobe max mA | Workbook total mA | Difference mA |
+| --- | ---: | ---: | ---: | ---: |
+| 33 | 15 | 42 | 70 | 28 |
+| 34 | 30 | 58 | 86 | 28 |
+| 35 | 60 | 97 | 125 | 28 |
+| 36 | 75 | 116 | 144 | 28 |
+| 37 | 110 | 161 | 189 | 28 |
+
+Use separate DC and FWR maximum columns across the stated 16–33 V range. Nominal values are separate. The worksheet comparison excludes FWR, other tones and low volume. Check the starred private-mode restrictions, chime limitation and temporal evacuation note on p. 2. Review p. 3 §IV for separate horn/strobe feeds, two-wire synchronization, protocol, muting, module and continuous strobe supply restrictions. Verify compatibility of the selected panel mode independently. Do not infer synchronization from an appliance photograph.
+
+### Remaining evidence
+
+Record a sealed-box label, unit model/lot, candela indicator and switches 1–6 with orientation. Preserve unknowns where unreadable. Separately obtain the panel configuration and independent [reader worksheet](m3-reader-b.md). G3 remains unknown and G4 pending. No real calculation or enabled package.

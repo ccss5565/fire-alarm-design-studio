@@ -2,6 +2,8 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 13 compared all five calculator rows, recorded the panel and appliance first reading and added an independent reviewer worksheet. Factory settings remain unconfirmed.
+
 - Task 13 recorded owner confirmation and the HS-24WR color suffix comparison in the validation register §10. Independent review remains open.
 
 - Task 13 started. Rechecked ten official sources and clarified the unresolved Potter suffix in coverage. All five candidates remain disabled. Clean verification now builds the coverage file before catalog API tests read it. The browser import test waits for package refresh. Recorded the supplied Rev T manual and battery calculator, including Josh’s selection of the calculator and the manual discrepancy in evidence/m3-source-validation.md §9.

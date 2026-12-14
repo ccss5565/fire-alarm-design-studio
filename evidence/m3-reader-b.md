@@ -1,0 +1,16 @@
+# Independent source reading · IPA-4000 and HS-24WR
+
+Record your own reading from the originals before comparing answers. Use one copy per hardware, firmware and setting combination. Record missing evidence as unknown. Keep customer identifiers and original documents outside Git.
+
+Reader and date __________   Panel board and firmware __________   Unit model and lot __________
+
+| Original | Record document revision, SHA-256 and the requested reading | Reader entry |
+| --- | --- | --- |
+| Supplied IPA manual pp. 4–5, 22, 46 and 57 | Exact panel, output type, limits, supervision and compatibility reference | |
+| [Potter panel key, p. 3](https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf#page=3) | Panel grouping, output role, column and current limit | |
+| [Compatibility tables, pp. 5–6](https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf#page=5) | Manufacturer, class, exact row, column, count, notes and exclusions | |
+| [Appliance datasheet, p. 3](https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf#page=3) | Order number, suffix meanings and model linkage | |
+| [Appliance manual, pp. 2–3](https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf#page=2) | Observed switches and candela, horn mode, volume, waveform, voltage, applicable current cells and units | |
+| Panel programming and circuit evidence | Synchronization, feed arrangement, modules, end of line, exceptions and intended settings | |
+
+Record differences and their resolution separately after comparison. A source reading does not grant professional approval.
