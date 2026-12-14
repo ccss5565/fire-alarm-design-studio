@@ -2,6 +2,10 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 14 Step 3 hosted Windows push run 49417594014 and PR run 49417610254 both passed 148 Node tests, 33 Chromium scenarios, all 16 retention combinations, isolated packaged checks, catalog-independent reinstall replay and disposable installation. Actual installer SHA-256 values and retained review gates are recorded in `evidence/m3.md` and `evidence/m3-review.md`.
+
+- Task 14 Step 2 fresh remote-clone verification at `2979194` matched independent GitHub commit/tree IDs, installed 83 packages with zero reported vulnerabilities, and passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios with zero failures/skips. The final checkout was clean.
+
 - Task 14 extended the packaged-backend evidence with an isolated runtime copy, synthetic publication, server-recalculated Decimal results, restart persistence and catalog-independent historical replay. Windows retention now covers the current catalog, SQLite sidecars and managed UUID sources independently of projects/backups while preserving legacy catalogs, unrelated/external files and linked paths. Local packaged, upgrade/reinstall, all 16 retention and 12 focused recovery/office checks passed. Actual disposable installer and hosted evidence remain pending.
 
 - Task 14 Step 1 aligned the README, architecture, API, database, engineering, security, testing and requirement evidence with observed M3 behavior. The generated status and five repository checks passed. Separate review and release gates remain pending in `evidence/m3-review.md`.

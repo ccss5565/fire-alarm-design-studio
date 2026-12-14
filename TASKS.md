@@ -2,9 +2,9 @@
 
 **Current** - M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed.
 
-**Next** - Commit the Task 14 packaged/retention implementation, then run fresh-checkout verification and obtain hosted push/PR Windows and disposable-installer evidence in docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md. Keep draft PR #6 unmerged. Independent review and release gates remain pending.
+**Next** - Obtain owner interactive synthetic acceptance and separate independent software, security, professional and office review in `evidence/m3-review.md`. Real-equipment acceptance remains field-only per job. Keep draft PR #6 draft/unmerged; no release or migration is authorized.
 
-**Verification** - The pre-edit baseline at eabef4b passed all 148 Node tests and 33 Chromium scenarios. Task 14 local isolated packaged/restart replay, upgrade/reinstall without the catalog, all 16 extended retention combinations and 12 focused recovery/office tests pass. Fresh-checkout totals and actual hosted installer evidence remain pending.
+**Verification** - Fresh clone 2979194 and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Chromium scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Local focused recovery/office suites passed 12 tests. Installer hashes are recorded in `evidence/m3.md`.
 
 **Review gates** - See evidence/m3-source-validation.md §21. No signed package-level G3 or professional G4 attestation was created. All five real candidates remain disabled. Preserve original source limitations, firmware applicability and the battery discrepancy. No production release or migration.
 

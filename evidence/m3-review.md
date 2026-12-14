@@ -1,6 +1,6 @@
 # Milestone 3 independent review and acceptance checklist
 
-**Candidate:** Pending final Task 14 commit  
+**Candidate:** Task 14 implementation `29791944005f35f1cafda3ae7d67e57bf1e667d0`; reviewers must also record the exact documentation-closeout commit supplied for review
 **Branch / PR:** `dev/0.4.0-incomplete` / draft PR #6  
 **Application / specification / project schema:** 0.4.0 / 0.1.0 / 1
 

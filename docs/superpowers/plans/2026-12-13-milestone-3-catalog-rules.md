@@ -1670,7 +1670,7 @@ Document the separate catalog schema/storage/recovery, every API route/error/acc
 
 Update `evidence/current.json` requirement work/evidence without marking compound FAS rows Verified when any subclause or independent review remains open. Keep application `0.4.0`, specification `0.1.0`, and project schema `1`. Run `npm run status` and inspect the generated diff; do not hand-edit generated `STATUS.md` or `REQUIREMENTS.md` afterward.
 
-- [ ] **Step 2: Run the complete clean local verification**
+- [x] **Step 2: Run the complete clean local verification**
 
 Use a fresh disposable checkout of the exact branch checkpoint, then:
 
@@ -1683,7 +1683,7 @@ git diff --check
 
 Expected: dependency installation completes with no new vulnerability claim beyond actual output; TypeScript, every Node test, production build, and every Chromium scenario PASS with zero failures/skips. Record actual totals from output, including the original 50 Node and 21 browser baselines plus all added cases. Run `git status --short` and inspect the complete diff; generated artifacts, real PDFs, databases, credentials, and account data must be absent.
 
-- [ ] **Step 3: Exercise packaged startup, persistence, catalog recovery, and disposable installation**
+- [x] **Step 3: Exercise packaged startup, persistence, catalog recovery, and disposable installation**
 
 Extend `tests/package.mjs` to verify loaded coverage, publish a synthetic package, save a calculated project and reproduce its results after restart from an isolated bundle outside the checkout with no parent `node_modules`. Verify the service bundles `decimal.js` and reads `dist/coverage.json`. Exercise the actual packaged backend in a disposable profile.
 
@@ -1703,7 +1703,7 @@ Use synthetic data for interactive source import, fact verification, conflicts, 
 
 Record real NAC end-to-end acceptance as field-only per §21. Do not report it as a software pass. No passing software test substitutes for source verification, professional approval, or AHJ acceptance. Keep draft PR #6 draft/unmerged and do not claim a production release.
 
-- [ ] **Step 5: Commit, privately push, and verify durable identity**
+- [x] **Step 5: Commit, privately push, and verify durable identity**
 
 ```bash
 git add tests/package.mjs windows/Profile.cs windows/TestProfile.cs windows/verify-installer.ps1 README.md ARCHITECTURE.md API.md DATABASE.md ENGINEERING.md SECURITY.md TESTING.md REQUIREMENTS.md STATUS.md PROGRESS.md HANDOFF.md TASKS.md CHANGELOG.md evidence docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
