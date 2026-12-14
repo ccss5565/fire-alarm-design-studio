@@ -1,6 +1,16 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
-## M3 Task 12 verified; Task 13 real-source acceptance next · December 14, 2026
+## December 14, 2026 · Task 13 source comparison
+
+M3 Task 13 in progress from 2f98a61 on dev/0.4.0-incomplete. Application/spec/schema 0.4.0/0.1.0/1 unchanged. Ten official hashes matched. Supplied IPA manual and calculator compared in evidence/m3-source-validation.md §§8–9. Josh selected the supplied calculator for battery comparisons. No real package enabled or migration performed.
+
+Clean Node 24.19.0 verification passed build, type check, 146 Node tests and 33 browser scenarios after fixing build order and waiting for the package import input. Earlier failures and focused results appear in §9.
+
+Josh to independently review the exact sources. Confirm HS-24WR suffix applicability, current revisions and permitted uses. Use Josh’s selected calculator for software comparisons. Keep manufacturer reconciliation open. Keep G3 and G4 separate and real NAC acceptance open.
+
+### Earlier checkpoint
+
+## M3 Task 12 verified · December 14, 2026
 
 Use the isolated `artifacts/worktrees/m3-0.4.0` worktree. Task 12 implementation `0f50a0880c1674910ace42c5a0794aaf444f4de7` is privately pushed above Task 11 documentation `bd48a057393ca25b827cec90dbe616f98f2f04a0` and matches the remote branch. Application/specification/schema remain 0.4.0/0.1.0/1. Changed implementation files are `shared/savedCalculations.ts`, `server/engineering.ts`, `server/api.ts`, `src/Editor.tsx`, `src/main.tsx`, five new saved-run/offline test and fixture files, and updated project/archive/office tests, with the changelog and Task 12 plan checkboxes.
 

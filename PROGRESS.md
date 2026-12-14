@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · Task 13 source comparison
+
+M3 Task 13 in progress from 2f98a61 on dev/0.4.0-incomplete. Application/spec/schema 0.4.0/0.1.0/1 unchanged. Ten official hashes matched. Supplied IPA manual and calculator compared in evidence/m3-source-validation.md §§8–9. Josh selected the supplied calculator for battery comparisons. No real package enabled or migration performed.
+
+Clean Node 24.19.0 verification passed build, type check, 146 Node tests and 33 browser scenarios after fixing build order and waiting for the package import input. Earlier failures and focused results appear in §9.
+
+Josh to independently review the exact sources. Confirm HS-24WR suffix applicability, current revisions and permitted uses. Use Josh’s selected calculator for software comparisons. Keep manufacturer reconciliation open. Keep G3 and G4 separate and real NAC acceptance open.
+
+### Earlier checkpoint
+
 ## December 14, 2026 · M3 Task 12 snapshot-only saved-run recovery verified
 
 Implemented Task 12 above Task 11 documentation checkpoint `bd48a057393ca25b827cec90dbe616f98f2f04a0`; implementation `0f50a0880c1674910ace42c5a0794aaf444f4de7` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.

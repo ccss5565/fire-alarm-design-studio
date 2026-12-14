@@ -12,24 +12,24 @@ Application 0.4.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [0f50a08](https://github.com/ccss5565/fire-alarm-design-studio/commit/0f50a0880c1674910ace42c5a0794aaf444f4de7). Newer work needs separate verification.
+Last confirmed remote checkpoint [2f98a61](https://github.com/ccss5565/fire-alarm-design-studio/commit/2f98a61dd6eb720b0e621451996ffb5d33895e76). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Earlier or different build) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 | [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Earlier or different build) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 
-December 14 M3 Task 12 snapshot-only saved-run recovery is implemented above Task 11 documentation bd48a05. Implementation 0f50a08 was privately pushed and remote-matched. Strict sealed-run replay, pre-save reproduction, encrypted restore without global catalog/original PDFs, historical-copy import with retained aliases, read-only diagnosis/export and standalone/private-HTTPS parity are implemented. Red tests confirmed missing replay, import and UI behavior; one archive fixture was corrected to damage the run snapshot itself. Final complete verification passed TypeScript, all 146 Node tests, production build and all 33 Chromium scenarios with zero failures or skips. Status, repository and diff checks passed. No real-source approval, application version change or project schema migration.
+M3 Task 13 in progress from 2f98a61 on dev/0.4.0-incomplete. Application/spec/schema 0.4.0/0.1.0/1 unchanged. Ten official hashes matched. Supplied IPA manual and calculator compared in evidence/m3-source-validation.md §§8–9. Josh selected the supplied calculator for battery comparisons. No real package enabled or migration performed. Clean Node 24.19.0 verification passed build, type check, 146 Node tests and 33 browser scenarios after fixing build order and waiting for the package import input. Earlier failures and focused results appear in §9.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
 ## Work queue
 
-**Current** - Task 12 snapshot-only saved-run reproduction, encrypted restore, historical-copy import and standalone/office parity is implemented at 0f50a08, privately pushed and remote-matched. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Tasks 1–12 have complete local verification.
+**Current** - M3 Task 13 in progress from 2f98a61 on dev/0.4.0-incomplete. Application/spec/schema 0.4.0/0.1.0/1 unchanged. Ten official hashes matched. Supplied IPA manual and calculator compared in evidence/m3-source-validation.md §§8–9. Josh selected the supplied calculator for battery comparisons. No real package enabled or migration performed.
 
-**Next** - Begin Task 13 real-source validation and end-to-end NAC acceptance in a disposable synthetic profile. Preserve immutable evidence, G3 source comparison and separate G4 review; do not enable any real candidate or pairing without exact authoritative evidence and required independent review.
+**Next** - Josh to independently review the exact sources. Confirm HS-24WR suffix applicability, current revisions and permitted uses. Use Josh’s selected calculator for software comparisons. Keep manufacturer reconciliation open. Keep G3 and G4 separate and real NAC acceptance open.
 
-**Verification** - Red tests confirmed missing replay, import and historical UI behavior; one malformed-archive fixture was corrected to damage the run snapshot itself. Final complete verification passed TypeScript, all 146 Node tests, production build and all 33 Chromium scenarios with zero failures or skips. Status, repository and diff checks passed.
+**Verification** - Clean Node 24.19.0 verification passed build, type check, 146 Node tests and 33 browser scenarios after fixing build order and waiting for the package import input. Earlier failures and focused results appear in §9.
 
 **Review gates** - All five candidates remain disabled and all 25 coverage rows remain visible. The preferred IPA-4000 and HS-24WR pairing needs independent model-specific panel-key and exact appliance-suffix evidence. G3, G4 and independent source review remain open. Preserve project profiles and installations.
 

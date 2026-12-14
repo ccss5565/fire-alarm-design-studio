@@ -3,7 +3,7 @@
 **Register opened:** December 14, 2026  
 **Application / specification / project schema:** 0.4.0 / 0.1.0 / 1  
 **Recovered base:** `0162abe11018635ed86dc32ff8fb9a50bd58d510` on `dev/0.4.0-incomplete`  
-**Status:** Pre-Task 1 research register only. Every real candidate is disabled; no real catalog fact, compatibility assertion, code rule, professional approval, or release is enabled.
+**Status:** Task 13 in progress. Sections 1–7 preserve the initial research record. See §8 for the latest review. Every real candidate is disabled; no real catalog fact, compatibility assertion, code rule, professional approval, or release is enabled.
 
 ## 1. Scope, method, and limits
 
@@ -130,6 +130,46 @@ These are research requirements, not enabled models. No row may be removed becau
 - Owner source/implementation acceptance: **Pending**.
 - Release gate: **Blocked**. Draft PR #6 remains draft and unmerged; no owner-PC installation, project migration, or release occurred.
 
-## 8. Immediate next action
+## 8. Task 13 source recheck · December 14, 2026
 
-Checkpoint this register, then implement Task 1 using synthetic canonical/source-fact contracts and failing tests. Synthetic implementation may proceed while every unresolved real identity, currentness, retention, applicability, G3, G4, and independent-review item above remains open.
+From clean branch checkpoint 2f98a61, Python requests fetched all ten official URLs in §2 over HTTPS into memory at 19:54:53–55 UTC. All returned 200. Every SHA-256 matched §2, so the exact byte lengths, media types, revisions and pinpoints there carry forward. The Indiana response remains an application shell. No originals or account data entered Git. A matching digest confirms repeat retrieval only. Supersession, regional applicability and permission for each use still need confirmation. Some Honeywell fonts produced extraction warnings. Compare the original pages visually.
+
+Josh volunteered to compare sources and supplied the IPA manual and calculator recorded in §9. No comparison has been signed. Confirm the permitted scope for derived facts and original storage separately. All five rows remain G0. G1 identity and G2 capability checks remain open for each. G3 is unknown, G4 pending, and there are no real package digests or enabled capabilities.
+
+| Candidate | Review focus and remaining evidence |
+| --- | --- |
+| IPA-4000 | 8830102-K pp. 1–5 identifies the model. Check manual revision, region, board and firmware, NAC role and explicit applicability of the Rev Q panel key. |
+| PFC-4064 | 5403638 Rev F §1 and 5403592 p. 3 identify a separate panel. Compare circuit limits and supply constraints independently. |
+| ES-200X | LS10131-000FL-E Rev F cover and 15384 Rev BR p. 4 are leads. Verify current companions and exact device columns. Exclude XP pending separate evidence. |
+| 6700 | LS10148-001SK-E Rev F cover. Regional lifecycle remains Conflicting. Obtain dated regional confirmation and compatibility/SLC companions. |
+| HS-24WR | 8830054 Rev D p. 3 ordering row, suffix key and current tables. Compare installation sheet p. 2 clear-lens and horn tables, notes and wiring restrictions for each intended setting. No current selected. |
+
+### Independent comparison worksheet
+
+Use the exact §2 hashes. Record the second reading directly from the originals before reconciling against §5. For each entry provide document ID, revision, digest, page, table, row, column, notes, result, reviewer and date.
+
+1. DOC-IPA-MANUAL and DOC-POTTER-NAC p. 3. Identify the model-specific panel key, output type and limits. Keep NAC and I/O separate.
+2. DOC-POTTER-NAC pp. 5–6 and DOC-HS-DS p. 3. Record manufacturer, device class, exact order code, suffix scope and applicable footnotes. The layout extraction places HS-24W under Potter/Gentex on p. 5. The ordering key distinguishes wall mount and faceplate color. It does not explicitly extend the compatibility listing to every suffix. Exclude the p. 6 horn-only entry.
+3. DOC-HS-MANUAL and DOC-HS-DS. Compare each intended candela, tone, volume, operating mode, voltage range, filtered DC/FWR, synchronization, separate circuits, modules, end-of-line requirements, units and exceptions. Mark unsupported combinations unknown.
+4. Reconcile both readings against the exact settings and manual. Record discrepancies and supporting bulletins before deciding G3. Keep G4 separate.
+
+The ten synthetic coverage and compatibility tests passed. Real NAC application, save, export and offline replay remain blocked pending the above checks. No substitute was selected.
+
+## 9. Owner-supplied source comparison · December 14, 2026
+
+Read locally without modifying either original. SHA-256 covers the original bytes. No original, extracted page, project or account is included. Confirm currentness, hardware and firmware applicability, and retention scope before catalog publication.
+
+| Source | Identity | SHA-256 |
+| --- | --- | --- |
+| DOC-IPA-MANUAL | 5403641_ipa-4000.pdf, application/pdf, 7,583,740 bytes, 62 pages. Potter 5403641 Rev T, 09/24. Cover includes IPA-4000, IPA-4000E and IPA-4000V. Scope here is IPA-4000 only. | bbbf083af32a795376fc248a54d961d6bc59ff43b31445ebae672e87ba7defa0 |
+| DOC-IPA-CALC | BatteryCalc_IPA-4000.xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 73,090 bytes. Revision unconfirmed. Read formulas without running Excel or following links. | 759e9698e738ce03a2bb28a271976674441e2f3297ca4d6003ed356da6e130db |
+
+**NAC evidence, Unverified.** Manual p. 46 §7 directly references 5403592 for NAC appliances. Page 57 separates NAC 1–6 from I/O 1–4. This supports the model-to-document link but does not specify Rev Q or settle the HS-24WR suffix. Calculator Device Database B33:D37 identifies generic HS-24 high-output rows. Do not transfer them to HS-24WR. Josh should independently compare §8 against these exact files and obtain a Potter statement on the suffix if the applicable listing does not resolve it.
+
+**Battery sizing, Conflicting.** Appendix A p. 58 efficiency row divides the subtotal by 0.80. In the IPA-4000 sheet, G151 and I151 round the two contributions upward to hundredths, I153 sums them, I154 references I6 (0.20), K147 multiplies I153 by I154 and I155 adds K147 to I153. Holding the subtotal at a synthetic 10 Ah isolates the difference, 12.50 Ah versus 12.00 Ah. No panel sizing result was approved. Obtain the current calculator revision and written manufacturer clarification of the applicable method. Keep this conflict separate from the NAC listing decision.
+
+**Software evidence.** Clean checkout initially failed two catalog API tests because dist/coverage.json was absent. Building before tests resolved both. Two browser runs missed the import notice while Packages refreshed. One also timed out opening the print fixture. Waiting for the enabled file input passed three focused repetitions. Fresh isolated verification on Node 24.19.0 passed TypeScript, production build, 146 Node tests and 33 browser scenarios including print and offline synthetic restore. Eight focused saved-run/upgrade tests also passed. No real package or real NAC calculation was created.
+
+### Owner decision · December 14, 2026
+
+Josh confirmed that the supplied calculator is correct. Use DOC-IPA-CALC at the hash above as the PlanDesk battery comparison baseline. Preserve separate rounding of standby and alarm contributions and the workbook’s additive factor. For the isolated 10 Ah example the expected result is 12.00 Ah. Keep the manual discrepancy visible for manufacturer review. This decision selects the software reference only. It does not sign the independent source comparison, enable a catalog fact, establish NAC compatibility or certify an installation.

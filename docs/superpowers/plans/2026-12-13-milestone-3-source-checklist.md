@@ -393,3 +393,7 @@ Record the blocker, attempted official sources, dates, exact missing evidence, o
 - [ ] Separate office-workstation review: Pending or evidence reference __________.
 - [ ] Owner source/implementation acceptance: Pending or evidence reference __________.
 - [ ] Release gate: remains blocked unless separately authorized and evidenced.
+
+## Task 13 review update · December 14, 2026
+
+The [validation register, §8](../../../evidence/m3-source-validation.md) records ten matching re-fetches and the independent comparison worksheet. Josh volunteered for review. All signatures remain pending. Review the supplied 5403641 Rev T and BatteryCalc_IPA-4000.xlsx against §9, use the owner-selected workbook for comparisons and retain the manual conflict for review, confirm permitted uses and reconcile exact panel and suffix evidence before real NAC acceptance. All five candidates remain at G0.

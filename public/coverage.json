@@ -293,7 +293,7 @@
       "enabled": false,
       "gate": 0,
       "verification": "incomplete",
-      "missingEvidence": ["Current installation/programming manual", "Exact hardware, firmware and regional applicability", "Model-specific panel key and circuit-role evidence", "Source-checked capability facts"],
+      "missingEvidence": ["Confirm 5403641 Rev T applicability and current programming guidance", "Owner selected BatteryCalc_IPA-4000 I155. Confirm manufacturer reconciliation with Appendix A p. 58", "Exact hardware, firmware and regional applicability", "Model-specific panel key and circuit-role evidence", "Source-checked capability facts"],
       "documentLeads": [
         { "id": "DOC-IPA-PRODUCT", "url": "https://www.pottersignal.com/ipa-fire-alarm/fire-control-panels/fire-control-panel-ipa-4000" },
         { "id": "DOC-IPA-DS", "url": "https://www.pottersignal.com/product/datasheet/8830102-K-IPA-4000_DATASHEET.pdf" },
@@ -390,7 +390,7 @@
       "researchTarget": true,
       "compatibilityClaim": false,
       "gate": 0,
-      "missingEvidence": ["Exact IPA-4000 model-specific panel key and circuit-role link", "Exact HS-24WR suffix mapping to a manufacturer and device-class row", "Two independent transcriptions and reconciled G3 decision", "Separate G4 professional attestation"],
+      "missingEvidence": ["Exact IPA-4000 model-specific panel key and circuit-role link", "Confirm that 5403592 Rev Q p. 5 Potter/Gentex HS-24W Strobe/Horn covers the HS-24WR suffix in 8830054 Rev D p. 3. Exclude the p. 6 horn-only row.", "Two independent transcriptions and reconciled G3 decision", "Separate G4 professional attestation"],
       "documentLeads": [
         { "id": "DOC-IPA-DS", "url": "https://www.pottersignal.com/product/datasheet/8830102-K-IPA-4000_DATASHEET.pdf" },
         { "id": "DOC-HS-DS", "url": "https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf" },

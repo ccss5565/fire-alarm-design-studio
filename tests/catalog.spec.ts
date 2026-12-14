@@ -292,7 +292,9 @@ test('rule packages publish and import before catalog selection and retain separ
   }
   const imported = { ...envelope, digest: await contentDigest(envelope) }
   await button(page, 'Packages').click()
-  await page.getByLabel('Import package JSON').setInputFiles({
+  const importInput = page.getByLabel('Import package JSON')
+  await expect(importInput).toBeEnabled()
+  await importInput.setInputFiles({
     name: 'synthetic-rules.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(imported)),
   })
   await expect(page.getByText(`Imported ${importedId} revision 1`, { exact: true })).toBeVisible()

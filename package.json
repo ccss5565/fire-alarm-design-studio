@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "status": "node scripts/status.mjs",
-    "verify": "npm run check && npm test && npm run build && npm run e2e",
+    "verify": "npm run check && npm run build && npm test && npm run e2e",
     "start": "node server/start.ts",
     "office": "node server/start.ts --office",
     "restore": "node scripts/restore.mjs",

@@ -1,6 +1,6 @@
 {
-  "checkpoint": "0f50a0880c1674910ace42c5a0794aaf444f4de7",
-  "tests": "December 14 M3 Task 12 snapshot-only saved-run recovery is implemented above Task 11 documentation bd48a05. Implementation 0f50a08 was privately pushed and remote-matched. Strict sealed-run replay, pre-save reproduction, encrypted restore without global catalog/original PDFs, historical-copy import with retained aliases, read-only diagnosis/export and standalone/private-HTTPS parity are implemented. Red tests confirmed missing replay, import and UI behavior; one archive fixture was corrected to damage the run snapshot itself. Final complete verification passed TypeScript, all 146 Node tests, production build and all 33 Chromium scenarios with zero failures or skips. Status, repository and diff checks passed. No real-source approval, application version change or project schema migration.",
+  "checkpoint": "2f98a61dd6eb720b0e621451996ffb5d33895e76",
+  "tests": "M3 Task 13 in progress from 2f98a61 on dev/0.4.0-incomplete. Application/spec/schema 0.4.0/0.1.0/1 unchanged. Ten official hashes matched. Supplied IPA manual and calculator compared in evidence/m3-source-validation.md §§8–9. Josh selected the supplied calculator for battery comparisons. No real package enabled or migration performed. Clean Node 24.19.0 verification passed build, type check, 146 Node tests and 33 browser scenarios after fixing build order and waiting for the package import input. Earlier failures and focused results appear in §9.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
