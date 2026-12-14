@@ -2,6 +2,8 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 13 checked Genesis solid conductor values against the radial test case. Cable selection remains open.
+
 - Task 13 recorded OnGuard’s 16 AWG and 14 AWG NAC preferences and tested longer routes with synthetic resistance values. No automatic cutoff or cable rating added.
 
 - Task 13 added a non-voice battery regression case separating the confirmed 20% allowance from the Studio 10% expansion reserve. Worksheet behavior remains unchanged.

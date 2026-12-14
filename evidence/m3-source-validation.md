@@ -298,3 +298,16 @@ Synthetic example in tests/electrical-typed.test.mjs uses 0.4 A × 24 h plus 4.8
 Josh normally starts with 16 AWG and moves to 14 AWG for longer runs. No fixed distance threshold specified. Compare each route with actual cable resistance, one-way length including allowances, assigned load, source and appliance limits and applicable manufacturer constraints. Obtain cable manufacturer, part numbers and resistance basis for both sizes. Preserve unresolved inputs. No automatic gauge selection or installation approval.
 
 Synthetic regression only. With 700 mA, 22 V source and 20 V minimum, 4 Ω per 1,000 ft gives +0.6 V margin at 250 ft one way and −0.8 V at 500 ft. At 500 ft, 2.5 Ω per 1,000 ft gives +0.25 V. Neither resistance represents a verified cable. Missing resistance yields no margin.
+
+## 19. Genesis conductor comparison · December 14, 2026
+
+Josh identified Genesis. Exact product, conductor construction and installation conditions remain open. Southwire HTTPS responses were application/pdf. Page 2 DC resistance column, Ω per 1,000 ft at 20 °C, unshielded two-conductor rows only.
+
+| Source | 16 AWG solid | 14 AWG solid | Bytes and SHA-256 |
+| --- | --- | --- | --- |
+| [Riser](https://assets.southwire.com/adaptivemedia/rendition?clid=SAPDAM&id=0eee45759e039b2933ed0bea7641c8868a7112bf&prid=origin#page=2) | 4311 · 4.10 | 4313 · 2.57 | 517034 · 28d23e082c60f68336ab11e06d6e7d1e21dc3c3f70fef4d91baef20320ba5f6f |
+| [Plenum](https://assets.southwire.com/adaptivemedia/rendition?clid=SAPDAM&id=b9693f8ad55054376ee35e790fc76e2c64bbe06b&prid=origin#page=2) | 4511 · 4.10 | 4513 · 2.57 | 480069 · 72fb895f33de9e67c13521f9786ec9801d9d2ddd5ad5f5ad517074c21ba60872 |
+
+Plenum 19-strand alternatives 4523 and 4522 list 4.19 and 2.62 respectively. Do not infer construction from brand or substitute the solid values for stranded cable.
+
+Repeated the §18 synthetic 500 ft one-way case with the solid values in radial-nac-drop@1. The 1,000 ft loop at 0.700 A gives 2.870 V and 1.799 V drop respectively. Both matched direct multiplication and the synthetic 22 V source, 20 V minimum margins of −0.870 V and +0.201 V. These voltages are test inputs only. No fixed distance cutoff, project approval or default resistance. Verify exact cable, temperature basis and all circuit limits before real use.
