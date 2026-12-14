@@ -282,3 +282,7 @@ Josh identified HS-24WR as a 24 V wall-mounted red horn/strobe. This agrees with
 ### Reader B current comparison · December 14, 2026
 
 Josh supplied “42 + 28” for the 15 cd strobe and high mechanical Temporal 3 horn, regulated 24 VDC maximum. DOC-HS-MANUAL p. 2 confirms 42 mA for the strobe. The horn column shows 28 mA for Temporal 3 at 2400 Hz and 25 mA for mechanical Temporal 3. The latter matches the all-ON sample mode in §13. Reader B’s sum matches the 70 mA calculator baseline, while the mechanical component sum is 67 mA. Confirm the intended row before reconciliation. No tone change or production load inferred.
+
+### Owner allowance confirmed · December 14, 2026
+
+Josh confirmed an intentional OnGuard calculation allowance of 70 mA per HS-24WR for either mechanical or 2400 Hz Temporal 3 at high volume, 15 cd, regulated 24 VDC. The allowance exceeds the mechanical component sum by 3 mA and equals the 2400 Hz sum. Retain the source values separately. Do not extend this preference to FWR, other settings or models. The battery factor remains separate. This resolves the owner policy question only. Independent transcription of the mechanical rating and G3 review remain open.
