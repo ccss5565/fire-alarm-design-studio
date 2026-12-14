@@ -27,6 +27,17 @@ test('independent battery hand calculation is exact', () => {
   assert.deepEqual(f.reviewer, { identity: null, status: 'Pending', reviewedAt: null })
 })
 
+test('non-voice comparison applies the 20% factor once before the separate Studio reserve', () => {
+  const result = batteryCapacity({
+    standbyA: '0.4', standbyHours: '24', alarmA: '4.8', alarmMinutes: '5', factor: '1.2',
+  })
+  assert.deepEqual(result.findings, [])
+  assert.deepEqual(result.values, {
+    standbyAh: '9.6', alarmAh: '0.4', rawAh: '10', adjustedAh: '12',
+    studioReserveAh: '1.2', requiredAh: '13.2',
+  })
+})
+
 test('capacity and radial examples match independent derivations', () => {
   for (const [name, fn] of [
     ['continuous-hand-derived-example', continuousCapacity],

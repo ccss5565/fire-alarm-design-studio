@@ -286,3 +286,9 @@ Josh supplied “42 + 28” for the 15 cd strobe and high mechanical Temporal 3 
 ### Owner allowance confirmed · December 14, 2026
 
 Josh confirmed an intentional OnGuard calculation allowance of 70 mA per HS-24WR for either mechanical or 2400 Hz Temporal 3 at high volume, 15 cd, regulated 24 VDC. The allowance exceeds the mechanical component sum by 3 mA and equals the 2400 Hz sum. Retain the source values separately. Do not extend this preference to FWR, other settings or models. The battery factor remains separate. This resolves the owner policy question only. Independent transcription of the mechanical rating and G3 review remain open.
+
+## 17. Non-voice battery comparison · December 14, 2026
+
+Josh confirmed 24 hours standby, 5 minutes alarm and one 20% additive battery allowance for standard non-voice comparisons, subject to applicable code, listing and manufacturer requirements. Select the smallest available compatible size meeting or exceeding the final target, including the separate Studio expansion policy (FAS-263). Check charger and enclosure limits. If no eligible size fits, flag for review. These preferences do not resolve the §9 source conflict or establish project-specific code compliance.
+
+Synthetic example in tests/electrical-typed.test.mjs uses 0.4 A × 24 h plus 4.8 A × 5/60 h = 10 Ah. The workbook comparison target is 12 Ah. Studio adds 1.2 Ah for expansion, giving 13.2 Ah. This example isolates the two margins. Workbook rounding parity remains unverified. No automatic battery selection or production default changes.
