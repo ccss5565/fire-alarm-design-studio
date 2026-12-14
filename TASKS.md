@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - Task 11 read-only impact comparison and explicit staged project upgrades is implemented at c32a6d7, privately pushed and remote-matched. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Tasks 1–11 have complete local verification.
+**Current** - Task 12 snapshot-only saved-run reproduction, encrypted restore, historical-copy import and standalone/office parity is implemented at 0f50a08, privately pushed and remote-matched. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Tasks 1–12 have complete local verification.
 
-**Next** - Begin Task 12 snapshot-only saved-run reproduction, encrypted restore without global catalog/original PDFs, historical-copy import and standalone/office parity test-first. Preserve immutable evidence, G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
+**Next** - Begin Task 13 real-source validation and end-to-end NAC acceptance in a disposable synthetic profile. Preserve immutable evidence, G3 source comparison and separate G4 review; do not enable any real candidate or pairing without exact authoritative evidence and required independent review.
 
-**Verification** - Focused verification passed five comparison tests, the authorized API lifecycle and three upgrade/history browser scenarios. Earlier full runs encountered the unchanged clipboard harness and enrollment local-connection failures; each passed on focused retry. Final complete verification passed TypeScript, all 137 Node tests, production build and all 30 Chromium scenarios with zero failures or skips. Status, repository and diff checks passed.
+**Verification** - Red tests confirmed missing replay, import and historical UI behavior; one malformed-archive fixture was corrected to damage the run snapshot itself. Final complete verification passed TypeScript, all 146 Node tests, production build and all 33 Chromium scenarios with zero failures or skips. Status, repository and diff checks passed.
 
 **Review gates** - All five candidates remain disabled and all 25 coverage rows remain visible. The preferred IPA-4000 and HS-24WR pairing needs independent model-specific panel-key and exact appliance-suffix evidence. G3, G4 and independent source review remain open. Preserve project profiles and installations.
 
