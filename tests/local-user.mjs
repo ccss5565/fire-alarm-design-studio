@@ -55,3 +55,41 @@ export async function signedIn(...apps) {
   return (url, init = {}) =>
     fetch(url, { ...init, headers: { ...init.headers, cookie: cookies.get(new URL(url).origin) } })
 }
+
+export async function signedInAs(app, username, accountPassword) {
+  const jar = new Map()
+  async function request(path, init = {}) {
+    const response = await fetch(app.url + '/api/v1/' + path, {
+      ...init,
+      headers: {
+        origin: app.url,
+        'content-type': 'application/json',
+        cookie: [...jar.values()].join('; '),
+        ...init.headers,
+      },
+    })
+    for (const value of response.headers.getSetCookie()) {
+      const pair = value.split(';')[0]
+      jar.set(pair.split('=')[0], pair)
+    }
+    return response
+  }
+  const first = await request('session')
+  const initial = await first.json()
+  if (!initial.cookies) await request('session')
+  const response = await request('login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password: accountPassword }),
+  })
+  assert.equal(response.status, 202)
+  const { ticket, secret } = await response.json()
+  assert.ok(secret, 'A newly created test account must complete genuine factor enrollment')
+  const done = await request('factor', {
+    method: 'POST',
+    body: JSON.stringify({ ticket, factor: independentOtp(secret, Math.floor(Date.now() / 30000)) }),
+  })
+  assert.equal(done.status, 200)
+  assert.ok((await done.json()).kit.codes.length > 0)
+  return (url, init = {}) =>
+    fetch(url, { ...init, headers: { ...init.headers, cookie: [...jar.values()].join('; ') } })
+}

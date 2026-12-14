@@ -7,10 +7,12 @@ import { createServer as createTLS } from 'node:https'
 import { officeOptions, privateHost, type Office } from './office.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { readFile } from 'node:fs/promises'
-import { resolve, extname } from 'node:path'
+import { resolve, extname, dirname, join } from 'node:path'
 import { once } from 'node:events'
 import { z } from 'zod'
 import { projectSchema, type Source } from '../shared/design.ts'
+import { openCatalog, type CatalogStore } from './catalog.ts'
+import { handleCatalog, sendCatalogError, type CatalogRateLimits } from './catalogApi.ts'
 
 const command = z.strictObject({ revision: z.int().nonnegative(), project: projectSchema })
 const types: Record<string, string> = {
@@ -33,6 +35,7 @@ export async function start(
   clock = Date.now,
   setupCode?: string,
   office?: Office,
+  catalogPath?: string,
 ) {
   const tls = office && officeOptions(office)
   const scheme = office ? 'https://' : 'http://'
@@ -113,6 +116,15 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   const copies =
     path === ':memory:' ? undefined : archives(db, path, clock, process.env.STUDIO_BACKUP_DIR)
   const prefs = settings(path)
+  const separateCatalogPath = catalogPath ?? (path === ':memory:' ? ':memory:' : join(dirname(path), 'studio.catalog.sqlite'))
+  let catalog: CatalogStore | null = null
+  let catalogFailure: string | null = null
+  const catalogLimits: CatalogRateLimits = new Map()
+  try {
+    catalog = openCatalog(separateCatalogPath)
+  } catch {
+    catalogFailure = 'Catalog storage or its integrity check is unavailable.'
+  }
   let url = ''
   const handle: RequestListener = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
@@ -130,14 +142,33 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
     try {
       const raw = req.url?.split('?')[0] ?? ''
       if (office && !privateHost(req.socket.remoteAddress || '')) return send(403)
-      if (scheme + req.headers.host !== url || (req.headers.origin && req.headers.origin !== url))
-        return send(403)
+      if (scheme + req.headers.host !== url) return send(403)
+      const catalogRequest = raw === '/api/v1/catalog' || raw.startsWith('/api/v1/catalog/')
+      if (!catalogRequest && req.headers.origin && req.headers.origin !== url) return send(403)
       const authPath =
         /^\/api\/v1\/(session|login|logout|accounts|setup|factor|recover|activity|access|revoke)$/.exec(
           raw,
         )
       if (authPath) return await auth.handle(authPath[1], req, res, url, send)
-      const actor = auth.current(req, raw.startsWith('/api/v1/projects') && !raw.endsWith('/lease'))
+      const actor = auth.current(
+        req,
+        catalogRequest || (raw.startsWith('/api/v1/projects') && !raw.endsWith('/lease')),
+      )
+      if (catalogRequest) {
+        if (!actor) return sendCatalogError(res, 'unauthenticated')
+        const handled = await handleCatalog(req, res, {
+          url,
+          actor,
+          current: () => auth.current(req),
+          store: catalog,
+          failure: catalogFailure,
+          audit: auth.audit,
+          clock,
+          limits: catalogLimits,
+        })
+        if (!handled) sendCatalogError(res, 'not-found')
+        return
+      }
       if (raw.startsWith('/api/') && !actor) return send(401)
       if (raw === '/api/v1/backups') {
         if (actor?.role !== 'Admin') return send(403)
@@ -423,6 +454,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
     await once(server, 'listening')
   } catch (e) {
     await copies?.close()
+    catalog?.close()
     db.close()
     throw e
   }
@@ -438,6 +470,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
       await copies?.close()
       auth.close()
       db.close()
+      catalog?.close()
     },
   }
 }

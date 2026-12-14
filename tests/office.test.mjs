@@ -10,6 +10,7 @@ import { start } from '../server/api.ts'
 import { officeConfig, privateHost } from '../server/office.ts'
 import { independentOtp } from './totpFixture.ts'
 import { makeProject } from '../shared/design.ts'
+import { syntheticPackage } from './fixtures/catalog.mjs'
 test('standalone never inherits office mode and office requires explicit private configuration', async () => {
   assert.equal(officeConfig(['--desktop'], { STUDIO_BIND: '10.0.0.1' }), undefined)
   assert.throws(() => officeConfig(['--desktop', '--office'], {}))
@@ -50,41 +51,43 @@ test('private HTTPS serves the same authenticated project and conflict contract'
   t.after(() => app.close())
   assert.match(app.url, /^https:/)
   const ca = readFileSync(office.certFile)
-  const jar = new Map()
-  const cookieHeader = () => [...jar.values()].join('; ')
-  function saveCookies(values) {
-    for (const value of values || []) {
-      const pair = value.split(';')[0]
-      jar.set(pair.split('=')[0], pair)
+  function client() {
+    const jar = new Map()
+    function saveCookies(values) {
+      for (const value of values || []) {
+        const pair = value.split(';')[0]
+        jar.set(pair.split('=')[0], pair)
+      }
+    }
+    return function call(path, body, method = body ? 'POST' : 'GET', extra = {}) {
+      return new Promise((ok, fail) => {
+        const r = request(
+          app.url + '/api/v1/' + path,
+          {
+            method,
+            ca,
+            headers: {
+              cookie: [...jar.values()].join('; '),
+              origin: app.url,
+              'content-type': 'application/json',
+              ...extra,
+            },
+          },
+          (res) => {
+            let data = ''
+            res.on('data', (b) => (data += b))
+            res.on('end', () => {
+              saveCookies(res.headers['set-cookie'])
+              ok({ status: res.statusCode, data: JSON.parse(data) })
+            })
+          },
+        )
+        r.on('error', fail)
+        r.end(body ? JSON.stringify(body) : undefined)
+      })
     }
   }
-  function call(path, body, method = body ? 'POST' : 'GET', extra = {}) {
-    return new Promise((ok, fail) => {
-      const r = request(
-        app.url + '/api/v1/' + path,
-        {
-          method,
-          ca,
-          headers: {
-            cookie: cookieHeader(),
-            origin: app.url,
-            'content-type': 'application/json',
-            ...extra,
-          },
-        },
-        (res) => {
-          let data = ''
-          res.on('data', (b) => (data += b))
-          res.on('end', () => {
-            saveCookies(res.headers['set-cookie'])
-            ok({ status: res.statusCode, data: JSON.parse(data) })
-          })
-        },
-      )
-      r.on('error', fail)
-      r.end(body ? JSON.stringify(body) : undefined)
-    })
-  }
+  const call = client()
   assert.equal((await call('projects')).status, 401)
   await call('session')
   await call('session')
@@ -106,6 +109,33 @@ test('private HTTPS serves the same authenticated project and conflict contract'
     path = 'projects/' + project.id
   assert.equal((await call(path, { project, revision: 0 }, 'PUT')).status, 200)
   assert.deepEqual((await call(path)).data.project, project)
+  assert.equal((await call('catalog/status')).status, 200)
+  assert.equal((await call('catalog/packages/import', syntheticPackage)).status, 200)
+  const viewerPassword = randomUUID()
+  assert.equal((await call('accounts', {
+    username: 'OfficeViewer', password: viewerPassword, role: 'User', create: false, edit: false,
+  })).status, 201)
+  const viewer = client()
+  await viewer('session')
+  await viewer('session')
+  const login = await viewer('login', { username: 'OfficeViewer', password: viewerPassword })
+  assert.equal(login.status, 202)
+  assert.equal((await viewer('factor', {
+    ticket: login.data.ticket,
+    factor: independentOtp(login.data.secret, Math.floor(Date.now() / 30000)),
+  })).status, 200)
+  const pinned = await viewer('catalog/packages/catalog/synthetic.catalog/1')
+  assert.equal(pinned.status, 200)
+  assert.equal(pinned.data.digest, syntheticPackage.digest)
+  assert.equal((await viewer('catalog/drafts', {
+    kind: 'catalog', packageId: 'synthetic.denied', baseRevision: 0, reason: 'Denied office mutation',
+  })).status, 403)
+  for (let count = 2; count <= 60; count++)
+    assert.equal((await call('catalog/packages/import', syntheticPackage)).status, 200)
+  const limited = await call('catalog/packages/import', syntheticPackage)
+  assert.equal(limited.status, 429)
+  assert.equal(limited.data.error.code, 'rate-limited')
+  assert.equal((await viewer('catalog/packages/catalog/synthetic.catalog/1')).status, 200)
   const lease = () =>
     call(path + '/lease', {}, 'POST', { 'x-studio-editor': randomUUID(), 'x-studio-revision': '1' })
   assert.equal((await lease()).status, 200)
