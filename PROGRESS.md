@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 5 authorized catalog APIs and lifecycle verified
+
+Implemented Task 5 above verified Task 4 documentation checkpoint `b4ec78597fe64b9f7b4e058bb96a2f004501bc14`; implementation checkpoint is `4d973bf86e9fa7155457a69cf71f0ee1da40849e`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Added `server/catalogApi.ts` and integrated the separate `studio.catalog.sqlite` lifecycle into `server/api.ts` and `server/start.ts`. Authenticated reads cover status, static-plus-derived coverage, immutable package summaries and exact pins. Administrator-only APIs cover source references/PDF staging, drafts, fact comparisons, publication, imports, G3/G4 history, attestations, attachments and rollback.
+
+All mutations require exact service Origin and `application/json`; source JSON is limited to 23 MiB, other JSON to 2 MiB and PDF bytes to 16 MiB. Verified PDF downloads use generated UUID filenames, no-store and nosniff. Accepted mutations use per-account fixed 60-per-minute windows, including office mode, while GETs remain available. Structured errors and audit metadata omit paths, stacks, credentials, account details and source excerpts. Supplied URLs are metadata only. A failed catalog open leaves project APIs working, reports sanitized unavailable status and returns 503 for package reads; catalog close follows pending HTTP shutdown and remains separate from project archives.
+
+Extended `tests/local-user.mjs` with real read-only account password, independent-TOTP and recovery-kit enrollment. Added six catalog API scenarios and private-HTTPS pinned-read, denied-mutation and rate-limit coverage. The red run failed on absent catalog routes with expected 404/405 results. The first implementation run exposed a strip-only TypeScript parameter-property syntax error, corrected without changing behavior. All 22 focused tests and TypeScript pass. Complete verification passed TypeScript, all 94 Node tests, production build and all 21 Chromium scenarios with zero failures or skips; status and diff checks passed.
+
+Next - Privately checkpoint the verified Task 5 documentation, then begin Task 6 schema-1 evidence pins and project snapshots test-first. No real-source approval, compatibility enablement, migration, installation, merge, release or independent engineering/security/source/office approval.
+
 ## December 14, 2026 · M3 Task 4 immutable packages and reviews verified
 
 Implemented Task 4 application changes above verified Task 3 checkpoint `12346b80d5d90f37ea01c89bdd410793fde06206`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Added independent rule-package, rule-definition, code-profile, input and finding contracts; optimistic catalog/rule drafts; non-mutating fact revision invalidation; human source comparison; immutable package publication and database update/delete triggers; eligible-capability filtering with fresh remainder drafts; exact source/digest/attachment checks; import conflicts and review drafts; separate G3 comparison/G4 review history; audit evidence and rollback-as-new-revision.

@@ -1,12 +1,12 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
-## M3 Task 4 verified; Task 5 authorized catalog APIs next · December 14, 2026
+## M3 Task 5 verified; Task 6 schema-1 evidence pins next · December 14, 2026
 
-Task 4 above `12346b80d5d90f37ea01c89bdd410793fde06206` adds strict rule contracts, optimistic drafts, immutable publication, source/attachment evidence checks, separate G3/G4 history, import review drafts, audit and rollback. Application/specification/schema remain 0.4.0/0.1.0/1. Implementation checkpoint `6d08dbe386a26c617ddfb3b04dc0d41c8933fa7f` was privately pushed with the verification blocker recorded.
+Task 5 above `b4ec78597fe64b9f7b4e058bb96a2f004501bc14` adds authenticated versioned catalog reads, administrator-only source/draft/import/publication/review/rollback mutations, bounded verified PDF handling, sanitized structured errors, per-account mutation limits and independent catalog startup/shutdown. Application/specification/schema remain 0.4.0/0.1.0/1. Implementation checkpoint `4d973bf86e9fa7155457a69cf71f0ee1da40849e` was privately pushed and matched the remote branch.
 
-All 17 focused package/storage/recovery tests and TypeScript pass. The initial full run passed 87 of 88 Node tests and the clipboard harness failed three times; after the owner paused competing clipboard activity, the complete rerun passed TypeScript, all 88 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
+The red run observed expected 404/405 missing-route failures. All 22 focused catalog/package/office/project tests and TypeScript pass. Complete verification passed TypeScript, all 94 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Catalog corruption in a disposable profile leaves projects working and produces only sanitized catalog-unavailable responses. Office mode has no rate-limit bypass. Status and diff checks passed.
 
-Next - Privately checkpoint the verified documentation, then begin Task 5 authorized versioned catalog APIs and independent catalog lifecycle test-first. All real-source and independent review gates remain open. No migration, installation, merge or release.
+Next - Privately checkpoint the verified Task 5 documentation, then begin Task 6 schema-1 evidence pins and project snapshots test-first. Preserve all real-source gates and draft PR #6 unmerged. No migration, installation, merge, release or independent engineering/security/source/office approval.
 
 ## M3 Task 3 verified; private checkpoint and Task 4 next · December 14, 2026
 

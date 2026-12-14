@@ -709,7 +709,7 @@ git commit -m "feat: publish immutable catalog and rule revisions"
 - Produces: `handleCatalog(req, res, context): Promise<boolean>` returning true only for recognized `/api/v1/catalog` routes.
 - Produces: authenticated read APIs, administrator-only mutation APIs, and catalog status that remains unavailable independently of project storage.
 
-- [ ] **Step 1: Write failing API authorization and lifecycle tests**
+- [x] **Step 1: Write failing API authorization and lifecycle tests**
 
 Use `signedIn` for an administrator and extend `tests/local-user.mjs` with `signedInAs(app, username, password)` that performs the same cookie-probe, password, independent TOTP, and recovery-kit flow without a bypass. Create a read-only User through the real administrator `POST /api/v1/accounts` route, enroll that account with `signedInAs`, then test:
 
@@ -725,12 +725,12 @@ assert.equal((await admin(app.url + '/api/v1/catalog/sources', invalidPdfUpload)
 
 Publish a synthetic package, then test exact GET, stale draft 409, same-ID/different-digest 409, missing source 503 where appropriate, metadata-only source with no attachment, review-history read and coverage with no package, an installed package and unavailable storage, malformed JSON 400, wrong content type 415, the 61st catalog mutation inside one minute returning 429 while GET remains available, and audit entries without source excerpts. Close and corrupt only the disposable catalog, restart the service, and prove `/api/v1/projects` still works while `/api/v1/catalog/status` returns `available: false` and catalog package reads return 503. Add the same synthetic pinned read, denied mutation, and rate-limit checks to the existing private-HTTPS office test.
 
-- [ ] **Step 2: Run the tests and confirm the API is absent**
+- [x] **Step 2: Run the tests and confirm the API is absent**
 
 Run: `node --test tests/catalog-api.test.mjs tests/office.test.mjs`
 Expected: FAIL with 404 for `/api/v1/catalog/status` and missing catalog behavior.
 
-- [ ] **Step 3: Implement bounded versioned routes**
+- [x] **Step 3: Implement bounded versioned routes**
 
 Implement exactly these routes; unlisted catalog paths return 404 and unsupported methods return 405:
 
@@ -765,13 +765,13 @@ const catalogErrors = {
 
 The response body is `{ error: { code, message } }`; do not return stack traces, database paths, account data, credentials, or licensed excerpts in errors/audit.
 
-- [ ] **Step 4: Integrate independent startup and shutdown**
+- [x] **Step 4: Integrate independent startup and shutdown**
 
 In `server/api.ts`, add optional `catalogPath?: string` after `office?: Office`. Derive the default as `path === ':memory:' ? ':memory:' : join(dirname(path), 'studio.catalog.sqlite')`. Open the catalog after account/project initialization inside a narrow `try/catch`; on catalog failure retain a sanitized status and continue serving projects. Route catalog requests before the project-resource regex, touch sessions for them, and close the catalog in `app.close()` after pending HTTP work. In `server/start.ts`, pass `resolve(dir, 'studio.catalog.sqlite')` explicitly. Existing callers that do not pass the new argument use the derived path.
 
 Do not attach the catalog database to `studio.sqlite`, include it in project archives, or change project backup schedules. Catalog backups use Task 3's separate verified workflow.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `node --test tests/catalog-api.test.mjs tests/catalog-packages.test.mjs tests/office.test.mjs tests/projects.test.mjs && npm run check`
 Expected: all authorization, lifecycle, standalone, and office checks PASS; catalog corruption does not block projects.

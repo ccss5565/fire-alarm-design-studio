@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - Task 4 immutable drafts, publication, imports, separate G3/G4 history and rollback are implemented and fully verified above Task 3 checkpoint 12346b8. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+**Current** - Task 5 authorized versioned catalog APIs, bounded PDF/source handling, per-account mutation limits and independent catalog lifecycle are implemented and fully verified at implementation checkpoint 4d973bf. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
 
-**Next** - Privately checkpoint the verified Task 4 documentation, then begin Task 5 authorized versioned catalog APIs and independent catalog lifecycle tests. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
+**Next** - Privately checkpoint the verified Task 5 documentation, then begin Task 6 schema-1 evidence pins and project snapshots. Preserve exact package pins, G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
 
-**Verification** - All 17 focused package/storage/recovery tests and TypeScript pass. The initial full run passed 87 of 88 tests while the pre-existing clipboard harness failed three times; after the owner paused competing clipboard activity, complete verification passed TypeScript, all 88 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
+**Verification** - Expected missing-route red failures were observed. All 22 focused catalog/package/office/project tests and TypeScript pass. Complete verification passed TypeScript, all 94 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Disposable catalog corruption does not block projects. Status and diff checks passed.
 
 **Review gates** - All five candidates remain disabled and all 25 coverage rows remain visible. The preferred IPA-4000 and HS-24WR pairing needs independent model-specific panel-key and exact appliance-suffix evidence. G3, G4 and independent source review remain open. Preserve project profiles and installations.
 
