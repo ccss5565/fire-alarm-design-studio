@@ -797,7 +797,7 @@ git commit -m "feat: expose authorized versioned catalog APIs"
 - Produces: `engineeringSchema`, `sealSnapshot(content)`, `verifySnapshot(envelope)`, `verifyEngineeringIntegrity(engineering)`, and `validateEngineeringTransition(before, after, catalog)`.
 - Produces: optional `project.engineering` while `schema` remains literal `1`.
 
-- [ ] **Step 1: Write failing backward-compatibility and snapshot-integrity tests**
+- [x] **Step 1: Write failing backward-compatibility and snapshot-integrity tests**
 
 ```js
 import test from 'node:test'
@@ -833,12 +833,12 @@ test('new pins require exact installed packages but unchanged snapshots survive 
 
 Also reject unknown engineering fields, selection/run duplicate IDs, invalid package digest pins, missing selected source pinpoints, edited saved-run content with the original digest, and implicit numeric inputs in saved runs. Prove a project containing valid engineering parses with `schema: 1` and an unknown schema `2` still fails. Exercise a malformed historical envelope separately from a structurally valid envelope with a wrong digest. In both cases preserve access for diagnosis and export while suppressing affected passing results.
 
-- [ ] **Step 2: Run the tests and confirm the project extension is absent**
+- [x] **Step 2: Run the tests and confirm the project extension is absent**
 
 Run: `node --test tests/engineering.test.mjs tests/projects.test.mjs`
 Expected: FAIL because `shared/engineering.ts` does not exist and strict project parsing rejects `engineering`.
 
-- [ ] **Step 3: Implement strict engineering envelopes and integrity findings**
+- [x] **Step 3: Implement strict engineering envelopes and integrity findings**
 
 Define these exact records:
 
@@ -880,13 +880,13 @@ export async function verifySnapshot<T>(envelope: SnapshotEnvelope<T>): Promise<
 
 Use Zod strict schemas for every nested record and asynchronous digest checks outside Zod. `verifyEngineeringIntegrity` returns visible findings rather than throwing, so a restored corrupted project can open read-only for export/diagnosis. Add `engineering: engineeringSchema.optional()` to `projectSchema`; do not alter `makeProject()` or existing stored rows. For stored records, parse the legacy project separately before validating optional engineering data. A malformed engineering envelope returns a diagnostic read-only view with the original evidence available for export. Keep the normal write schema strict. Never silently strip the evidence and resave.
 
-- [ ] **Step 4: Enforce package validation only for changed engineering**
+- [x] **Step 4: Enforce package validation only for changed engineering**
 
 `validateEngineeringTransition(before, after, catalog)` handles absent engineering on both sides as an unchanged legacy save. Otherwise represent an absent side with empty arrays, then strict-parse the proposed evidence and verify every selection/run digest. If `canonicalize(before) === canonicalize(after)`, it permits unrelated project edits without the global catalog. For added/changed catalog or rule pins, it loads the exact package ID/revision and compares the stored digest; missing packages produce `source-unavailable`, mismatches produce `digest-conflict`, and stale project saves remain the existing 409 path. For changed selections, it verifies the exact model revision and every selected compatibility assertion against the pinned immutable package. At this checkpoint changed engineering must have an empty `calculationRuns` array; Task 10 adds deterministic run reproduction through `evaluateRulePackage` before permitting newly appended runs, and Task 12 wraps the same behavior for snapshot-only restoration. Allow no edits or removals of earlier runs in normal append operations. Handle exact history restoration separately from new selections. For new pins or selections explicitly check Manager/admin authority and the active lease.
 
 Read the exact base snapshot, prepare and await engineering validation before `BEGIN IMMEDIATE`, then recheck identity, permissions, lease, expected revision and the validated base in the synchronous project write transaction. Reject a changed base with 409. Apply the same transition rules to staged edits and recovery. Reuse only validated immutable package content. Normal saves cannot use the separate historical import path introduced in Task 12. GET, history and archive reads report integrity failures without substituting current catalog values.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `node --test tests/engineering.test.mjs tests/projects.test.mjs tests/archives.test.mjs && npm run check`
 Expected: old projects and archives pass unchanged; new pins and corrupted snapshots follow the explicit gates.

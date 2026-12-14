@@ -10,11 +10,40 @@ import { readFile } from 'node:fs/promises'
 import { resolve, extname, dirname, join } from 'node:path'
 import { once } from 'node:events'
 import { z } from 'zod'
-import { projectSchema, type Source } from '../shared/design.ts'
-import { openCatalog, type CatalogStore } from './catalog.ts'
+import { projectSchema, storedProjectSchema, type Source } from '../shared/design.ts'
+import { canonicalize } from '../shared/canonical.ts'
+import { verifyEngineeringIntegrity } from '../shared/engineering.ts'
+import { CatalogError, openCatalog, type CatalogStore } from './catalog.ts'
 import { handleCatalog, sendCatalogError, type CatalogRateLimits } from './catalogApi.ts'
+import { validateEngineeringTransition, type EngineeringCatalog } from './engineering.ts'
 
 const command = z.strictObject({ revision: z.int().nonnegative(), project: projectSchema })
+
+function engineeringAuthorityFields(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { catalogPackages: [], rulePackages: [], selections: [] }
+  }
+  const engineering = value as Record<string, unknown>
+  return {
+    catalogPackages: engineering.catalogPackages ?? [],
+    rulePackages: engineering.rulePackages ?? [],
+    selections: engineering.selections ?? [],
+  }
+}
+
+function engineeringError(error: unknown) {
+  const code = error instanceof CatalogError
+    ? error.code
+    : typeof error === 'object' && error && 'code' in error
+      ? String(error.code)
+      : 'validation-failed'
+  const status = code === 'digest-conflict' || code === 'revision-conflict'
+    ? 409
+    : code === 'source-unavailable' || code === 'storage-unavailable'
+      ? 503
+      : 400
+  return { status, body: { error: { code, message: 'Engineering evidence could not be validated.' } } }
+}
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
@@ -124,6 +153,12 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
     catalog = openCatalog(separateCatalogPath)
   } catch {
     catalogFailure = 'Catalog storage or its integrity check is unavailable.'
+  }
+  const exactCatalog: EngineeringCatalog = {
+    getPackage(kind, id, revision) {
+      if (!catalog) throw new CatalogError('source-unavailable', 'Exact catalog storage is unavailable')
+      return catalog.getPackage(kind, id, revision)
+    },
   }
   let url = ''
   const handle: RequestListener = async (req, res) => {
@@ -338,16 +373,24 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             ...s,
             base64: original.get(id, s.id)?.data,
           }))
-          const project = projectSchema.parse(stored)
+          const project = storedProjectSchema.parse(stored)
+          const engineeringIntegrity = await verifyEngineeringIntegrity(project.engineering)
           const draft = actor?.edit && !rev ? pending.get(actor.id, id) : undefined
           const interrupted = draft
             ? {
                 revision: draft.base,
                 updated: draft.updated,
-                project: projectSchema.parse(JSON.parse(String(draft.content))),
+                project: storedProjectSchema.parse(JSON.parse(String(draft.content))),
               }
             : undefined
-          return send(200, { revision: row.revision, updated: row.updated, project, interrupted })
+          return send(200, {
+            revision: row.revision,
+            updated: row.updated,
+            project,
+            interrupted,
+            engineeringIntegrity,
+            engineeringReadOnly: engineeringIntegrity.length > 0,
+          })
         }
         if (req.method !== 'PUT' || rev) return send(405)
         if (req.headers.origin !== url) return send(403)
@@ -371,10 +414,40 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
         if (staging && !revision) return send(400)
+        const baseRow = latest.get(id)
+        let baseProject
+        if (baseRow) {
+          const stored = JSON.parse(String(baseRow.snapshot))
+          stored.sources = stored.sources.map((source: Source) => ({
+            ...source,
+            base64: original.get(id, source.id)?.data,
+          }))
+          baseProject = storedProjectSchema.parse(stored)
+        }
+        let engineeringChanged: boolean
+        try {
+          engineeringChanged = await validateEngineeringTransition(
+            baseProject?.engineering,
+            project.engineering,
+            exactCatalog,
+          )
+        } catch (error) {
+          const failure = engineeringError(error)
+          return send(failure.status, failure.body)
+        }
+        if (engineeringChanged && revision === 0) return send(403)
+        const authorityChanged = canonicalize(engineeringAuthorityFields(baseProject?.engineering)) !==
+          canonicalize(engineeringAuthorityFields(project.engineering))
+        if (engineeringChanged && authorityChanged && !['Admin', 'Manager'].includes(actor.role)) {
+          return send(403)
+        }
         const updated = new Date(clock()).toISOString()
         db.exec('BEGIN IMMEDIATE')
         try {
-          if (auth.current(req)?.id !== actor.id || (revision > 0 && !auth.visible(actor, id))) {
+          const current = auth.current(req)
+          if (!current || current.id !== actor.id || (revision > 0 && !auth.visible(current, id)) ||
+              (revision === 0 ? !current.create : !current.edit) ||
+              (engineeringChanged && authorityChanged && !['Admin', 'Manager'].includes(current.role))) {
             db.exec('ROLLBACK')
             return send(403)
           }
@@ -382,7 +455,13 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             db.exec('ROLLBACK')
             return send(423)
           }
-          if ((latest.get(id)?.revision ?? 0) !== revision) {
+          const currentBase = latest.get(id)
+          if ((currentBase?.revision ?? 0) !== revision) {
+            db.exec('ROLLBACK')
+            return send(409)
+          }
+          if ((currentBase?.snapshot ?? null) !== (baseRow?.snapshot ?? null) ||
+              (currentBase?.updated ?? null) !== (baseRow?.updated ?? null)) {
             db.exec('ROLLBACK')
             return send(409)
           }

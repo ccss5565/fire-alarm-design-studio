@@ -2,6 +2,7 @@ import { shapes, circuits, isArea } from './geometry.ts'
 import { activeScale, hintSchema, insideBox } from './scales.ts'
 import { architectureCandidateSchema } from './architecture.ts'
 import { planComparisonSchema, revisionChangeSchema } from './revisions.ts'
+import { engineeringSchema } from './engineering.ts'
 import { z } from 'zod'
 
 const id = z.uuid()
@@ -145,7 +146,7 @@ const source = z
         return /^\s*0\s+SECTION/i.test(header)
     }
   })
-export const projectSchema = z
+const projectRecord = (engineering: z.ZodType) => z
   .strictObject({
     schema: z.literal(1),
     worksheet: worksheet.optional(),
@@ -158,6 +159,7 @@ export const projectSchema = z
     sources: z.array(source).max(40),
     floors: z.array(floorSchema).min(1).max(100),
     comparisons: z.array(planComparisonSchema).max(100).optional(),
+    engineering: engineering.optional(),
   })
   .refine(
     (p) =>
@@ -167,7 +169,12 @@ export const projectSchema = z
       unique(p.floors.flatMap((f) => [...f.devices, ...f.routes])) &&
       p.floors.every((f) => !f.source || p.sources.some((s) => s.id === f.source)),
   )
+export const projectSchema = projectRecord(engineeringSchema)
+// Stored rows may contain damaged evidence. Preserve it for diagnosis and export
+// while the normal write schema above remains strict.
+export const storedProjectSchema = projectRecord(z.unknown())
 export type Project = z.infer<typeof projectSchema>
+export type StoredProject = z.infer<typeof storedProjectSchema>
 export type Floor = z.infer<typeof floorSchema>
 export type Source = z.infer<typeof source>
 export type Device = z.infer<typeof device>
