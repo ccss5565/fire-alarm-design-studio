@@ -1,5 +1,13 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Task 8 verified; Task 9 catalog administration UI next · December 14, 2026
+
+Use the isolated `artifacts/worktrees/m3-0.4.0` worktree. Task 8 implementation `7660378dcc7f496b4b7ed2eca095005c30b063a9` is privately pushed above verified Task 7 documentation `bf88323558ea999e5eda1ee9d2e71cb8e7d45b63` and matched the remote branch. Application/specification/schema remain 0.4.0/0.1.0/1.
+
+Recursive tri-state applicability, strict typed rule evaluation, source conflicts, exact Decimal thresholds, five separate outcome counts, deterministic package outputs and unresolved code-profile findings are implemented. Raw manufacturer limits and Studio reserve remain separate. Red missing-export failures were observed. Pure electrical operations moved into `shared/electricalOperations.ts` to remove an import cycle while preserving worksheet exports. All 26 focused tests and TypeScript pass. One full run stopped at the unchanged external clipboard failure after 120 passing Node tests; the original harness passed unchanged on retry, and the complete rerun passed TypeScript, all 121 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.
+
+Next - Privately checkpoint this documentation, then implement Task 9 source-first catalog coverage and administrator package UI test-first. Preserve draft PR #6 unmerged and every real-source/review gate. No migration, installation, merge, release or independent approval.
+
 ## M3 Task 7 verified; Task 8 five-outcome rules next · December 14, 2026
 
 Task 7 implementation `573d7c2be0dafdf88247d5b919ae03a86637bde6` is privately pushed above verified Task 6 checkpoints `e70525f5aa072109d587e71ce45d64206d337412` and `32fb2ff4662b6764b102e5bd90d8251cb6cfe49f`. Application/specification/schema remain 0.4.0/0.1.0/1.

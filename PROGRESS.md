@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 8 five-outcome rule evaluation verified
+
+Implemented Task 8 above verified Task 7 documentation checkpoint `bf88323558ea999e5eda1ee9d2e71cb8e7d45b63`; implementation checkpoint `7660378dcc7f496b4b7ed2eca095005c30b063a9` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added recursive tri-state applicability, strict typed input/unit validation, source-snapshot conflicts, named operation-version dispatch, exact Decimal thresholds, raw manufacturer/Studio policy separation, deterministic package outputs and counts for Pass, Fail, Not Applicable, Insufficient Information and Requires Professional Review. Unresolved code profiles produce explicit adoption, lawful-source and professional-mapping findings without an Indiana edition or substantive NFPA rule. Known failures remain visible beside unrelated missing information and mandatory review.
+
+The red run confirmed missing evaluator exports. The first implementation run exposed a project-schema/electrical import cycle; pure operations moved to `shared/electricalOperations.ts`, with existing worksheet exports preserved. All 26 focused rule/electrical/package tests and TypeScript pass. The first full run passed 120 of 121 Node tests before the unchanged native clipboard harness raised an ExternalException and stopped later stages. The original harness passed unchanged on focused retry; complete rerun passed TypeScript, all 121 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
+
+Next - Privately checkpoint this verified Task 8 documentation, then begin Task 9 catalog coverage, source verification and administrator package UI test-first. No real-source approval, migration, installation, merge, release or independent engineering/security/source/office approval.
+
 ## December 14, 2026 · M3 Task 7 typed Decimal electrical operations verified
 
 Implemented Task 7 above verified Task 6 documentation and generated-index checkpoints `e70525f5aa072109d587e71ce45d64206d337412`/`32fb2ff4662b6764b102e5bd90d8251cb6cfe49f`; implementation checkpoint `573d7c2be0dafdf88247d5b919ae03a86637bde6` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.

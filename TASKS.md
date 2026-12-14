@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - Task 7 typed Decimal electrical operations and independent fixtures are implemented and fully verified at implementation checkpoint 573d7c2. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+**Current** - Task 8 versioned five-outcome rule evaluation and unresolved code-profile findings are implemented and fully verified at implementation checkpoint 7660378. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
 
-**Next** - Privately checkpoint the verified Task 7 documentation, then begin Task 8 versioned rule evaluation and five-outcome precedence. Preserve exact package pins, G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
+**Next** - Privately checkpoint the verified Task 8 documentation, then begin Task 9 catalog coverage, source verification and administrator package UI. Preserve exact package pins, G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
 
-**Verification** - Expected missing-export red failures were observed. All 13 focused typed/legacy electrical tests and TypeScript pass. Complete verification passed TypeScript, all 111 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
+**Verification** - Expected missing-export red failures were observed. All 26 focused rule/electrical/package tests and TypeScript pass. One complete run stopped at the unchanged external clipboard failure after 120 passing Node tests; the original harness passed unchanged on retry. Complete rerun passed TypeScript, all 121 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
 
 **Review gates** - All five candidates remain disabled and all 25 coverage rows remain visible. The preferred IPA-4000 and HS-24WR pairing needs independent model-specific panel-key and exact appliance-suffix evidence. G3, G4 and independent source review remain open. Preserve project profiles and installations.
 
