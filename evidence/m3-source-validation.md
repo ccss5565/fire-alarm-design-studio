@@ -173,3 +173,11 @@ Read locally without modifying either original. SHA-256 covers the original byte
 ### Owner decision · December 14, 2026
 
 Josh confirmed that the supplied calculator is correct. Use DOC-IPA-CALC at the hash above as the PlanDesk battery comparison baseline. Preserve separate rounding of standby and alarm contributions and the workbook’s additive factor. For the isolated 10 Ah example the expected result is 12.00 Ah. Keep the manual discrepancy visible for manufacturer review. This decision selects the software reference only. It does not sign the independent source comparison, enable a catalog fact, establish NAC compatibility or certify an installation.
+
+## 10. IPA-4000 and HS-24WR owner confirmation · December 14, 2026
+
+Josh confirmed the intended pairing works. No corporate ownership claim is needed for the model comparison. This is owner input, with independent document transcription pending.
+
+First reading against the §2 digests and §9 manual, rechecked on Potter’s public PDFs. [8830054 Rev D p. 3](https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf#page=3) identifies HS-24WR (4890030) and HS-24WW (4890031). The first W indicates wall mounting and the final R or W specifies red or white. Both order rows have the same published electrical and output ranges. This supports mapping the red variant to [5403592 Rev Q p. 5](https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf#page=5), Potter/Gentex HS-24W Strobe/Horn, using the NAC column from p. 3, subject to independent comparison. Exclude p. 6 HS-24 Horn.
+
+Next reading should independently identify the p. 3 panel key and circuit role, p. 5 heading, class, row, column and notes, and datasheet p. 3 order code and suffix. Reconcile any discrepancies and document the intended operating conditions before G3. Seek manufacturer clarification if the readings leave applicability unresolved. No G4 attestation or production enablement.

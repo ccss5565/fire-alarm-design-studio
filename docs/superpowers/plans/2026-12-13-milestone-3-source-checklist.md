@@ -228,7 +228,7 @@ For each supported combination, record a single row with the exact named setting
 | Pairing review item | IPA-4000 pinpoint/settings | HS-24WR pinpoint/settings | Compatibility document pinpoint/note | Outcome/reviewer |
 | --- | --- | --- | --- | --- |
 | IPA-4000 → panel key and circuit role | Pending | — | Pending | Pending |
-| HS-24WR → manufacturer, class, row and suffix | — | Pending | Pending | Pending |
+| HS-24WR → manufacturer, class, row and suffix | See register §§2, 10 | Potter/Gentex HS-24W Strobe/Horn, Rev Q p. 5. 8830054 Rev D p. 3, 4890030 red | Pending | Owner confirms pairing. Independent comparison pending |
 | Reader A transcription and date | Pending | Pending | Pending | Pending |
 | Independent reader B transcription and date | Pending | Pending | Pending | Pending |
 | Circuit roles/type | Pending | Pending | Pending | Pending |
