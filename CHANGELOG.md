@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.4.0 - In development - December 13, 2026
+## 0.4.0 - In development - December 14, 2026
+
+- Corrected the M3 implementation plan and source checklist in place. Added document and model checks before Task 1, recorded Potter 5403592 Rev Q and 5403638 Rev F as observations, and separated source comparison from engineering review. Preserved all five candidates and 25 coverage rows. Updated the design's research note and pinpoint wording without changing scope.
+- Corrected the digest, TypeScript and synthetic radial examples. Added exact settings, evidence retention, calculation history, upgrade, disconnected operation, archive import and Windows packaging checks to the plan. The clean local baseline at 8c810ba passed all 50 Node tests including the earlier clipboard failure, the build and 21 Edge scenarios. The plan still needs owner approval. No application changes or engineering validation.
 
 - M3 implementation-planning checkpoint: the owner approved the written source-first specification. Completed and self-reviewed docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md with 14 test-first tasks and docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md with authoritative-source, independent-review, blocked-state and full production-coverage gates. The review aligned saved-run inputs, draft revisions, catalog-store interfaces, package import, comparison fixtures and canonical digest vectors across tasks. Documentation only; the implementation plan awaits a clean checkpoint verification and separate owner approval. TypeScript, 49 of 50 Node tests, production build and all 21 Chromium scenarios passed; the existing Windows clipboard harness failed twice and standalone PowerShell clipboard reads failed with the same ExternalException, so full verification remains incomplete. No M3 implementation, real-source verification, compatibility claim, project-store migration, engineering approval, installation, merge or release is claimed.
 

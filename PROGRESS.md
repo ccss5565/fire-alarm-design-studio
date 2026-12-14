@@ -1,5 +1,13 @@
 # Milestones
 
+## December 14, 2026 · M3 plan corrections
+
+Updated both December 13 plans on `dev/0.4.0-incomplete` from verified remote 8c810bacc259fb281219f11eb13b7fe02738e9ec (main parent `574a2e4`). Application 0.4.0, source specification 0.1.0, project schema 1. The design note records revised document leads. Changed the plan, checklist, design note, changelog, queue, handoff, progress, `evidence/current.json` and generated status. FAS-040–042, 047–051, 106–108, 115, 136–156, 263, 276–279 and 282–283 remain subject to their existing gates.
+
+The baseline clean install added 83 packages. TypeScript, 50 Node tests including the native clipboard case, build and all 21 Edge tests passed. The previous local clipboard failure did not recur. Both Windows jobs on 8c810ba passed 50 Node, 21 Edge and 16 retention checks, plus packaging and disposable installation. After revising the plans, `npm run status`, `npm run verify` and `git diff --check origin/main` passed. The local rerun passed TypeScript, 50 Node tests, the build and 21 Edge scenarios with zero failures or skips. The documentation checks covered 14 tasks, 25 coverage rows, 12 JavaScript examples, selected TypeScript examples, the hash vector and three synthetic margins.
+
+The revised plan requires exact, independently evidenced settings, staged upgrades, original decimal preservation and separate catalog, archive and historical import tests. No project migration, executable changes or real pairing approval. Next, obtain separate plan approval and record source access and identity blockers before Task 1. Keep the same draft PR #6 and preserve all earlier checkpoints.
+
 ## 0.4.0 M3 source-first catalog, rules and electrical implementation planning
 
 December 13, 2026. Created dev/0.4.0-incomplete at verified main parent 574a2e47cdecf353ef19e626c2db8d1e2d824d2e. Application 0.4.0, specification 0.1.0, project schema 1. The pre-branch clean baseline installed 83 packages with zero reported vulnerabilities and passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.

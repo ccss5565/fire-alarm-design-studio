@@ -1,10 +1,10 @@
 # Milestone 3 Source-First Catalog, Rules and Electrical Design
 
-**Date:** December 13, 2026  
-**Application:** 0.4.0  
-**Branch:** `dev/0.4.0-incomplete`  
-**Specification:** 0.1.0  
-**Project schema:** 1  
+**Date:** December 13, 2026\
+**Application:** 0.4.0\
+**Branch:** `dev/0.4.0-incomplete`\
+**Specification:** 0.1.0\
+**Project schema:** 1
 **Status:** Written specification owner approved; implementation plan awaiting owner review
 
 ## 1. Purpose and approved direction
@@ -181,6 +181,8 @@ Missing companion documents limit only the capabilities they support. For exampl
 
 The following are document leads found during design research, not validated catalog entries. Implementation must recheck exact revision, currentness, applicability and lawful access before recording verified facts.
 
+**December 14 research note.** The [source checklist, §§2 and 4.2](../plans/2026-12-13-milestone-3-source-checklist.md) records later observations of 5403592 Rev Q and 5403638 Rev F. The original leads below preserve the design history. Use the checklist to reconcile revisions and resolve both exact model references before G3.
+
 | Target | Primary document lead | Companion/evidence lead | Current design status |
 | --- | --- | --- | --- |
 | Potter IPA-4000 | Official product page `https://www.pottersignal.com/ipa-fire-alarm/fire-control-panels/fire-control-panel-ipa-4000`; datasheet `8830102-K`, `08/26`, `https://www.pottersignal.com/product/datasheet/8830102-K-IPA-4000_DATASHEET.pdf`; current installation/programming manual linked from the official IPA resources must be identified and lawfully obtained | NAC Compatibility Document `5403592`, Rev L, `2/22`, `https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf`; verify currentness, exact IPA panel column and each intended capability; SLC and listing companions remain required for those capabilities | **Owner-requested first-slice candidate**; document leads only, with no capacity, current or compatibility fact enabled |
@@ -229,7 +231,7 @@ Before either the appliance or pair is enabled, the source checklist must verify
 - exact HS-24WR identity, orderable part number, manual and datasheet revisions;
 - alarm current by candela, horn tone and applicable filtered-DC/FWR and voltage conditions, without silently choosing a favorable setting;
 - synchronization, audible/visual operating modes and any separate-circuit or setting restrictions;
-- the exact IPA-4000 panel/circuit role, compatibility-document column and HS-24 row;
+- the exact IPA-4000 panel/circuit role, compatibility-document column, manufacturer heading and appliance row with explicit evidence covering the HS-24WR suffix and device class;
 - device-count/current limits and all table notes, exceptions and required modules or end-of-line conditions; and
 - an independent reviewer's source pinpoints and approval status for the recorded facts.
 

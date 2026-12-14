@@ -1,5 +1,7 @@
 # Milestone 3 Source-First Catalog, Rules and Electrical Implementation Plan
 
+**Revised December 14, 2026** · Implementation awaits separate owner approval. The [source checklist](2026-12-13-milestone-3-source-checklist.md) is part of this plan.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. This repository requires inline execution; do not dispatch subagents.
 
 **Goal:** Build the approved M3 vertical slice with source-gated equipment, exact compatibility, immutable catalog/rule revisions, reproducible schema-1 project evidence, bounded Decimal calculations, and five explicit rule outcomes.
@@ -24,7 +26,8 @@
 - Published packages are immutable. Corrections and rollback create new revisions; rollback never repoints a project. Project changes require an authorized Manager/admin, active editor lease, expected project revision, and explicit acceptance.
 - Use RFC 8785 canonical JSON, UTF-8 bytes, SHA-256, and exclusion of the top-level `digest` field. Decimal values are strings in pure engines and evidence; presentation rounding never feeds thresholds.
 - Software tests do not close independent engineering, security, office-workstation, source-review, or release gates. A failed preferred-pairing source gate leaves NAC acceptance open and any substitute requires owner notice and the same evidence gates.
-- Use this shell environment for every command:
+- At each task boundary and before major work, follow `AGENTS.md`. Record the base, IDs, changes, results, decisions, outstanding gates and next action in the changelog, progress, handoff, queue and evidence. Run `npm run status`, `npm run verify` and `git diff --check`. Include the continuity and generated files in each task commit along with its listed paths. Push privately and compare the branch SHA with GitHub. If disconnected, retain the commit locally and reconcile before a normal push. The command examples below list task-specific paths only.
+- Run commands in the repository checkout with Node 24.19.0 and PowerShell 7 available. These are the Git Bash settings for the original workstation.
 
 ```bash
 export PATH="/c/Coding Projects/OnGuardBOS/.tools/node-v24.19.0-win-x64:/c/Coding Projects/OnGuardBOS/.tools/pwsh:$PATH"
@@ -57,6 +60,12 @@ export TEMP='C:\Coding Projects\OnGuardBOS\.tmp' TMP='C:\Coding Projects\OnGuard
 
 Tasks 1–2 establish shared identities; Tasks 3–5 make them durable and authorized; Task 6 pins them into projects; Tasks 7–8 provide deterministic operations; Tasks 9–11 expose the workflows; Task 12 proves offline restoration; Task 13 validates real candidates; Task 14 records complete verification.
 
+### Before Task 1 · Document access and exact model identity
+
+- [ ] After plan approval, use checklist §§1–4 to record lead access, revision history, lawful retention, missing evidence and reviewer availability for all five candidates. Start `evidence/m3-source-validation.md` with the date, blockers and next action for each row. Keep the actual data entry and acceptance exercise in Task 13.
+- [ ] Reconcile the observed Rev Q of Potter 5403592 and Rev F of 5403638 with the earlier leads. Require separate citations for IPA-4000 coverage in the panel key and HS-24WR coverage in the manufacturer's appliance table. An unresolved identity or unavailable independent reviewer blocks that real assertion. Continue with synthetic tests.
+- [ ] Confirm the clean baseline, branch and version. Preserve all 14 panel/system and 11 device/accessory targets. Checkpoint this research before starting shared contracts.
+
 ### Task 1: Canonical content, source facts, and verification precedence
 
 **Files:**
@@ -67,7 +76,7 @@ Tasks 1–2 establish shared identities; Tasks 3–5 make them durable and autho
 - Modify: `CHANGELOG.md`
 
 **Interfaces:**
-- Produces: `canonicalize(value: unknown): string`, `contentDigest<T extends { digest?: string }>(content: T): Promise<string>`.
+- Produces: `canonicalize(value: unknown): string`, `contentDigest(content: object): Promise<string>`.
 - Produces: `verificationStateSchema`, `sourceDocumentSchema`, `sourceLocatorSchema`, `factSchema`, `packagePinSchema`, `catalogPackageSchema`, and inferred `VerificationState`, `SourceDocument`, `Fact`, `CatalogPackage` types.
 - Produces: `reviseFact(fact: Fact, patch: Partial<Fact>): Fact` and `summarizeVerification(states: VerificationState[], exactRevisionReviewed = false): VerificationState`.
 - Produces: shared synthetic `syntheticSource`, `syntheticFact`, `syntheticModel`, `syntheticPackage`, `syntheticAppliancePackage`, `syntheticCatalogContent`, `syntheticPin`, `syntheticHornStrobe`, `publishSyntheticPackage`, and `unavailableCatalog` test fixtures; these are not production seeds or expected electrical values.
@@ -85,14 +94,17 @@ import { reviseFact, summarizeVerification, factSchema } from '../shared/catalog
 test('RFC 8785 content digests are stable and exclude only the top-level digest', async () => {
   const a = { revision: 1, decimal: '6.468', nested: { digest: 'retained', b: 2, a: 1 }, digest: 'old' }
   const b = { nested: { a: 1, b: 2, digest: 'retained' }, decimal: '6.468', revision: 1, digest: 'different' }
-  assert.equal(canonicalize(a), canonicalize(b))
+  assert.notEqual(canonicalize(a), canonicalize(b))
+  assert.notEqual(await contentDigest(a), await contentDigest({ ...a, nested: { ...a.nested, digest: 'changed' } }))
   assert.equal(await contentDigest(a), await contentDigest(b))
   assert.match(await contentDigest(a), /^[a-f0-9]{64}$/)
   assert.throws(() => canonicalize({ invalid: 0.1 }), /safe integer|decimal string/)
-  assert.throws(() => canonicalize({ invalid: undefined }), /unsupported/)
+  assert.throws(() => canonicalize({ invalid: undefined }), /undefined/)
+  assert.throws(() => canonicalize('\uD800'), /well-formed/)
 })
 
 test('verification precedence exposes conflicts, missing data, and exact review scope', () => {
+  assert.equal(summarizeVerification([], true), 'incomplete')
   assert.equal(summarizeVerification(['source-checked', 'conflicting', 'incomplete'], true), 'conflicting')
   assert.equal(summarizeVerification(['source-checked', 'incomplete'], true), 'incomplete')
   assert.equal(summarizeVerification(['source-checked', 'unverified'], true), 'unverified')
@@ -105,7 +117,7 @@ test('engineering edits invalidate verification while review-note edits retain i
     id: 'synthetic-fact', revision: 1, subjectId: 'synthetic-model', fieldPath: 'alarmCurrent',
     value: '0.500', unit: 'A', conditions: { waveform: 'filtered-dc', candela: '15' },
     source: { documentId: 'synthetic-doc', revision: 'A', digest: 'a'.repeat(64) },
-    locator: { pageLabel: '2', pdfPageIndex: 2, table: 'Current', row: 'Model A', column: '15 cd' },
+    locator: { pageLabel: '2', pdfPageIndex: 2, section: null, table: 'Current', figure: null, row: 'Model A', column: '15 cd', note: null },
     excerpt: null, applicability: [], exceptions: [], unresolvedQuestions: [],
     extraction: 'manual-transcription', verification: 'source-checked', verifier: 'Reviewer A',
     verifiedAt: '2026-12-13T00:00:00.000Z', reviewNote: 'Checked', supersedes: null, supersededBy: null,
@@ -117,11 +129,14 @@ test('engineering edits invalidate verification while review-note edits retain i
   assert.equal(changed.verifier, null)
   assert.equal(changed.verifiedAt, null)
   assert.equal(changed.revision, 2)
+  assert.equal(reviseFact(fact, { value: null }).verification, 'incomplete')
+  assert.equal(reviseFact(fact, { subjectId: 'another-model' }).verification, 'unverified')
+  assert.equal(reviseFact(fact, { fieldPath: 'standbyCurrent' }).verification, 'unverified')
   assert.equal(fact.value, '0.500')
 })
 ```
 
-Also parse a missing-value fact with `value: null` and prove `value: ''`, `value: 'NaN'`, negative unknown quantities, non-finite numbers, unknown object keys, and a locator with no page/section/table/figure/note are rejected. Explicit `'0'` must pass where the fact's numeric contract permits zero.
+Also parse a missing-value fact with `value: null` and prove `value: ''`, `value: 'NaN'`, negative unknown quantities, non-finite numbers, unknown object keys, and an empty or whitespace-only pinpoint are rejected. Explicit `'0'` must pass where the fact's numeric contract permits zero. Test that row/column alone cannot identify a source location. Permit a reference with a verified document hash and no local attachment. A missing required locator stays in an incomplete draft.
 
 - [ ] **Step 2: Run the tests and confirm the missing contracts fail**
 
@@ -134,7 +149,7 @@ Create `shared/canonical.ts`:
 
 ```ts
 function stringValue(value: string) {
-  if (!value.isWellFormed()) throw Error('Canonical strings must be well-formed Unicode')
+  if (/[\uD800-\uDFFF]/u.test(value)) throw Error('Canonical strings must be well-formed Unicode')
   return JSON.stringify(value)
 }
 export function canonicalize(value: unknown): string {
@@ -155,8 +170,9 @@ export function canonicalize(value: unknown): string {
   }
   throw Error('Unsupported canonical value: ' + typeof value)
 }
-export async function contentDigest<T extends { digest?: string }>(content: T): Promise<string> {
-  const copy = { ...content }
+export async function contentDigest(content: object): Promise<string> {
+  if (Array.isArray(content)) throw Error('Expected a record')
+  const copy: Record<string, unknown> = { ...content }
   delete copy.digest
   const bytes = new TextEncoder().encode(canonicalize(copy))
   const hash = await crypto.subtle.digest('SHA-256', bytes)
@@ -182,11 +198,11 @@ export const verificationStateSchema = z.enum([
 ])
 export type VerificationState = z.infer<typeof verificationStateSchema>
 export const sourceLocatorSchema = z.strictObject({
-  pageLabel: z.string().max(40).nullable(), pdfPageIndex: z.int().positive().nullable(),
-  section: z.string().max(240).nullable(), table: z.string().max(240).nullable(),
-  figure: z.string().max(240).nullable(), row: z.string().max(240).nullable(),
-  column: z.string().max(240).nullable(), note: z.string().max(240).nullable(),
-}).refine((v) => Object.values(v).some((value) => value !== null), 'A pinpoint is required')
+  pageLabel: z.string().trim().min(1).max(40).nullable(), pdfPageIndex: z.int().positive().nullable(),
+  section: z.string().trim().min(1).max(240).nullable(), table: z.string().trim().min(1).max(240).nullable(),
+  figure: z.string().trim().min(1).max(240).nullable(), row: z.string().trim().min(1).max(240).nullable(),
+  column: z.string().trim().min(1).max(240).nullable(), note: z.string().trim().min(1).max(240).nullable(),
+}).refine((v) => [v.pageLabel, v.pdfPageIndex, v.section, v.table, v.figure, v.note].some((x) => x !== null), 'A pinpoint is required')
 export const packagePinSchema = z.strictObject({
   packageId: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,99}$/),
   revision: z.int().positive(), digest: sha256Schema,
@@ -194,32 +210,34 @@ export const packagePinSchema = z.strictObject({
 export type PackagePin = z.infer<typeof packagePinSchema>
 ```
 
-`sourceDocumentSchema` must include `id`, `packageId`, `publisher`, `title`, `documentNumber`, `revision`, nullable `publishedAt`, `effectiveAt`, `ecn`, `landingUrl`, `downloadUrl`, `region`, `applicability`, nullable `originalSha256`, `mediaType`, `byteCount`, `attachmentId`, `retrievedAt`, `retrievalMethod`, `lawfulCacheBasis`, `currentnessCheckedAt`, `currentness`, `verification`, `reviewer`, and `reviewReference`. URLs are HTTPS or null; original hashes, media type, byte count, and attachment ID are either all present or all null; `currentness` is `'current' | 'superseded' | 'not-current' | 'unknown'`.
+`sourceDocumentSchema` must include `id`, `packageId`, `publisher`, `title`, `documentNumber`, `revision`, nullable `publishedAt`, `effectiveAt`, `ecn`, `landingUrl`, `downloadUrl`, `region`, `applicability`, nullable `originalSha256`, `mediaType`, `byteCount`, `attachmentId`, `retrievedAt`, `retrievalMethod`, `lawfulCacheBasis`, `currentnessCheckedAt`, `currentness`, `verification`, `reviewer`, and `reviewReference`. URLs are HTTPS or null. Preserve the original hash, media type and byte count together whenever known and permitted, even when `attachmentId` is null. Require those three fields for any attachment. Derive cache availability locally by checking the attachment and digest. Preserve source metadata on restore even if the file is absent. Distinguish the source revision digest from the original-byte hash. The field `currentness` is `'current' | 'superseded' | 'not-current' | 'unknown'`.
 
-`factSchema` uses every field exercised in Step 1 and restricts `extraction` to `'manual-transcription' | 'structured-extraction' | 'user-entry'`. A null value requires `verification: 'incomplete'`; Source checked/Engineering reviewed require a non-null value, unit, conditions, exact source identity, pinpoint, verifier, and timestamp. `catalogPackageSchema` contains `kind: z.literal('catalog')`, `id`, `revision`, `sources`, `models`, `compatibility`, `createdAt`, `createdBy`, `reason`, `rollbackOf: z.int().positive().nullable()`, and `digest`. Do not put the digest inside the content being hashed.
+Use a strict incomplete-draft variant for missing required fields, including a null locator. `factSchema` uses every field exercised in Step 1 and restricts `extraction` to `'manual-transcription' | 'structured-extraction' | 'user-entry'`. A null value requires `verification: 'incomplete'`; Source checked/Engineering reviewed require a non-null value, unit, conditions, exact source identity, pinpoint, verifier, and timestamp. Complete the nested model and assertion schemas in Task 2 before accepting any package. `catalogPackageSchema` contains `kind: z.literal('catalog')`, `id`, `revision`, `sources`, `models`, `compatibility`, `createdAt`, `createdBy`, `reason`, `rollbackOf: z.int().positive().nullable()`, and `digest`. Do not put the digest inside the content being hashed.
 
 Implement the transition functions without mutating their inputs:
 
 ```ts
-const engineeringKeys = ['value', 'unit', 'conditions', 'source', 'locator', 'applicability', 'exceptions', 'unresolvedQuestions'] as const
-export function reviseFact(fact: Fact, patch: Partial<Fact>): Fact {
+const engineeringKeys = ['subjectId', 'fieldPath', 'value', 'unit', 'conditions', 'source', 'locator', 'applicability', 'exceptions', 'unresolvedQuestions', 'extraction'] as const
+export function reviseFact(fact: Fact, patch: Partial<Pick<Fact, typeof engineeringKeys[number] | 'reviewNote'>>): Fact {
   const next = { ...fact, ...patch, revision: fact.revision + 1, supersedes: { id: fact.id, revision: fact.revision } }
   const changed = engineeringKeys.some((key) => canonicalize(next[key]) !== canonicalize(fact[key]))
   if (!changed) return next
-  return { ...next, verification: 'unverified', verifier: null, verifiedAt: null }
+  const verification = next.value === null || !next.locator || !next.unit || !next.source || !next.conditions
+    ? 'incomplete' : 'unverified'
+  return factSchema.parse({ ...next, verification, verifier: null, verifiedAt: null })
 }
 export function summarizeVerification(states: VerificationState[], exactRevisionReviewed = false): VerificationState {
   if (states.includes('conflicting')) return 'conflicting'
-  if (states.includes('incomplete')) return 'incomplete'
+  if (!states.length || states.includes('incomplete')) return 'incomplete'
   if (states.includes('unverified')) return 'unverified'
   if (exactRevisionReviewed && states.every((s) => s === 'source-checked' || s === 'engineering-reviewed')) return 'engineering-reviewed'
   return 'source-checked'
 }
 ```
 
-`reviseFact` uses the `(id, revision)` identity pair throughout this plan; `supersedes` and `supersededBy` are nullable `{ id: string; revision: number }` references. `structured-extraction` always starts Unverified even if the caller supplies Source checked.
+`reviseFact` uses the `(id, revision)` identity pair throughout this plan; `supersedes` and `supersededBy` are nullable `{ id: string; revision: number }` references. Normalize absent required data to null at the draft boundary. Validate patches against a strict allowlist. Derive Incomplete for missing required conditions or pinpoints, and Unverified for complete new extractions. Only the human comparison operation may grant Source checked. A note edit retains source verification but never carries a professional attestation to another revision. Summarize required facts by ID and include Incomplete for every missing ID.
 
-Create `tests/fixtures/catalog.mjs` as the single source of synthetic catalog identities used by later test tasks. Its factories return deep-cloned records so one test cannot mutate another; the two digest-bearing package constants are readonly shared fixtures, and tests clone them before making test-specific changes:
+Create `tests/fixtures/catalog.mjs` with independent synthetic identities. Return fresh records from the factories, treat shared package constants as read-only and clone before edits. Compute each fact's source digest from its own immutable source metadata. Task 4 exercises explicit human verification before publication.
 
 ```js
 import { contentDigest } from '../../shared/canonical.ts'
@@ -228,16 +246,17 @@ export const syntheticSource = (overrides = {}) => ({
   id: 'synthetic-doc', packageId: 'synthetic.catalog', publisher: 'Synthetic Publisher',
   title: 'Synthetic Ratings', documentNumber: 'DOC-1', revision: 'A', publishedAt: null,
   effectiveAt: null, ecn: null, landingUrl: 'https://example.invalid/source', downloadUrl: null,
-  region: 'Test', applicability: ['Synthetic Panel A'], originalSha256: null, mediaType: null,
-  byteCount: null, attachmentId: null, retrievedAt: '2026-12-13T00:00:00.000Z',
+  region: 'Test', applicability: ['Synthetic Panel A'], originalSha256: 'c'.repeat(64), mediaType: 'application/pdf',
+  byteCount: 100, attachmentId: null, retrievedAt: '2026-12-13T00:00:00.000Z',
   retrievalMethod: 'synthetic-fixture', lawfulCacheBasis: 'Synthetic test data only',
-  currentnessCheckedAt: '2026-12-13', currentness: 'unknown', verification: 'source-checked',
+  currentnessCheckedAt: '2026-12-13', currentness: 'current', verification: 'source-checked',
   reviewer: 'Reviewer A', reviewReference: 'Synthetic review 1', ...overrides,
 })
+const sourceRevisionDigest = await contentDigest(syntheticSource())
 export const syntheticFact = (overrides = {}) => ({
   id: 'synthetic-current', revision: 1, subjectId: 'synthetic-panel', fieldPath: 'alarmCurrent',
   value: '0.500', unit: 'A', conditions: { waveform: 'filtered-dc', candela: '15' },
-  source: { documentId: 'synthetic-doc', revision: 'A', digest: 'a'.repeat(64) },
+  source: { documentId: 'synthetic-doc', revision: 'A', digest: sourceRevisionDigest },
   locator: { pageLabel: '2', pdfPageIndex: 2, section: null, table: 'Ratings', figure: null, row: 'Panel A', column: 'Alarm', note: null },
   excerpt: null, applicability: [], exceptions: [], unresolvedQuestions: [], extraction: 'manual-transcription',
   verification: 'source-checked', verifier: 'Reviewer A', verifiedAt: '2026-12-13T00:00:00.000Z',
@@ -247,7 +266,7 @@ export const syntheticModel = (overrides = {}) => ({
   id: 'synthetic-panel', revision: 1, manufacturer: 'Synthetic', family: 'Test Family', model: 'Panel A',
   deviceClass: 'panel', lifecycle: 'unknown', region: 'Test', hardwareRevisions: [], firmwareRevisions: [],
   manualRevisions: ['DOC-1 A'], listingFactIds: [], factIds: ['synthetic-current'], facts: [syntheticFact()],
-  customOrigin: null, verification: 'source-checked', reviewAttestationIds: [], ...overrides,
+  customOrigin: null, verification: 'source-checked', ...overrides,
 })
 export function syntheticCatalogContent() {
   return { sources: [syntheticSource()], models: [syntheticModel()], compatibility: [] }
@@ -257,18 +276,21 @@ const packageWithoutDigest = {
   createdAt: '2026-12-13T00:00:00.000Z', createdBy: 'Fixture', reason: 'Synthetic fixture', rollbackOf: null,
 }
 export const syntheticPackage = { ...packageWithoutDigest, digest: await contentDigest(packageWithoutDigest) }
+const applianceSource = syntheticSource({ packageId: 'synthetic.appliance', applicability: ['Synthetic Appliance B'] })
+const applianceDigest = await contentDigest(applianceSource)
 const applianceWithoutDigest = {
-  ...packageWithoutDigest,
-  sources: [syntheticSource({ applicability: ['Synthetic Appliance B'] })],
-  models: [syntheticModel({ id: 'synthetic-hs', model: 'Appliance B', deviceClass: 'notification-appliance', factIds: ['synthetic-current'], facts: [syntheticFact({ subjectId: 'synthetic-hs', fieldPath: 'nacCurrent', value: '500', unit: 'mA' })] })],
+  ...packageWithoutDigest, id: 'synthetic.appliance',
+  sources: [applianceSource],
+  models: [syntheticModel({ id: 'synthetic-hs', model: 'Appliance B', deviceClass: 'notification-appliance', factIds: ['synthetic-current'], facts: [syntheticFact({ subjectId: 'synthetic-hs', source: { documentId: applianceSource.id, revision: applianceSource.revision, digest: applianceDigest }, fieldPath: 'nacCurrent', value: '500', unit: 'mA' })] })],
 }
 export const syntheticAppliancePackage = { ...applianceWithoutDigest, digest: await contentDigest(applianceWithoutDigest) }
 export const syntheticPin = () => ({ packageId: syntheticPackage.id, revision: syntheticPackage.revision, digest: syntheticPackage.digest })
 export const syntheticHornStrobe = () => ({ id: crypto.randomUUID(), kind: 'HS', angle: 0, label: 'Synthetic HS', at: { x: 10, y: 10 }, locked: false })
-export function publishSyntheticPackage(store) {
+export async function publishSyntheticPackage(store) {
   const draft = store.createDraft({ kind: 'catalog', packageId: 'synthetic.catalog', baseRevision: 0, actor: 'Fixture', reason: 'Synthetic fixture' })
   store.updateDraft(draft.id, 1, syntheticCatalogContent(), 'Fixture')
-  return store.publishDraft(draft.id, 2, 'Fixture', 'Publish synthetic fixture')
+  store.verifyDraftFact(draft.id, 2, 'synthetic-current', 'Reviewer A', 'Compared synthetic document and row')
+  return store.publishDraft(draft.id, 3, 'Fixture', 'Publish synthetic fixture')
 }
 export const unavailableCatalog = { getPackage() { const error = Error('source-unavailable'); error.code = 'source-unavailable'; throw error } }
 ```
@@ -309,19 +331,34 @@ import { readFileSync } from 'node:fs'
 import { evaluateCompatibility, assertionGate, modelGate } from '../shared/catalog.ts'
 import { coverageSchema } from '../shared/coverage.ts'
 
+const settings = { waveform: 'filtered-dc', candela: '15', tone: 'continuous', mode: 'audible-visual', sync: 'off', voltage: '24' }
 const pair = {
-  id: 'synthetic-pair', revision: 1, circuitType: 'NAC', modes: ['filtered-dc', '15-cd', 'continuous'],
+  id: 'synthetic-pair', revision: 1, circuitType: 'NAC', settings, prohibition: false,
   participants: [
     { role: 'panel', manufacturer: 'Synthetic', model: 'Panel A', modelRevision: 3 },
     { role: 'appliance', manufacturer: 'Synthetic', model: 'Appliance B', modelRevision: 7 },
-  ], requiredModules: [], endOfLineConditions: [], countLimit: null, currentLimit: null,
+  ], requiredModules: [], endOfLineConditions: [], countLimit: 4, currentLimit: { value: '1000', unit: 'mA' },
   factIds: ['synthetic-compatibility-fact'], verification: 'source-checked', conflicts: [],
 }
+const query = { circuitType: 'NAC', settings, participants: pair.participants,
+  modules: [], endOfLineConditions: [], count: 1, current: { value: '500', unit: 'mA' } }
 
 test('only exact source-checked models and conditions can be compatible', () => {
-  const query = { circuitType: 'NAC', mode: 'filtered-dc', settings: ['15-cd', 'continuous'], participants: pair.participants }
+  for (const field of Object.keys(settings)) {
+    const partial = { ...settings }
+    delete partial[field]
+    assert.equal(evaluateCompatibility([pair], { ...query, settings: partial }).state, 'unknown')
+  }
+  const second = { ...pair, id: 'second', settings: { ...settings, tone: 'alternate', candela: '30' } }
+  const mixed = { ...query, settings: { ...settings, candela: '30' } }
+  assert.equal(evaluateCompatibility([pair, second], mixed).state, 'unknown')
+  assert.equal(evaluateCompatibility([pair], { ...query, settings: {} }).state, 'unknown')
+  assert.equal(evaluateCompatibility([pair, { ...pair, id: 'deny', prohibition: true }], query).state, 'conflicting')
   assert.deepEqual(evaluateCompatibility([pair], query).state, 'compatible')
-  assert.equal(evaluateCompatibility([pair], { ...query, mode: 'fwr' }).state, 'unknown')
+  assert.equal(evaluateCompatibility([pair], { ...query, settings: { ...settings, waveform: 'fwr' } }).state, 'unknown')
+  assert.equal(evaluateCompatibility([pair], { ...query, count: 5 }).state, 'prohibited')
+  assert.equal(evaluateCompatibility([pair], { ...query, current: null }).state, 'unknown')
+  assert.equal(evaluateCompatibility([{ ...pair, requiredModules: ['module-A'] }], query).state, 'unknown')
   assert.equal(evaluateCompatibility([pair], { ...query, participants: [{ ...pair.participants[0], model: 'Panel A+' }, pair.participants[1]] }).state, 'unknown')
   assert.equal(evaluateCompatibility([{ ...pair, verification: 'unverified' }], query).state, 'unknown')
   assert.equal(evaluateCompatibility([pair, { ...pair, id: 'conflict', verification: 'conflicting' }], query).state, 'conflicting')
@@ -335,7 +372,7 @@ test('model and pairing gates do not infer capability from family or brand', () 
 })
 ```
 
-In `tests/coverage.test.mjs`, parse `public/coverage.json` and assert the exact presence of IPA-4000, PFC-4064, ES-200X, 6700, HS-24WR, Potter IPA/AFC/PFC, Fire-Lite ES/MS, Silent Knight 6000, and every production row listed in the source workbook. Assert every first-slice candidate starts `enabled: false`, `gate: 0`, and every row has `lastChecked`, `reviewer`, `missingEvidence`, and `documentLeads` fields. Assert the preferred pair is marked `researchTarget: true` and `compatibilityClaim: false`.
+In `tests/coverage.test.mjs`, parse `public/coverage.json` and assert the exact presence of IPA-4000, PFC-4064, ES-200X, 6700, HS-24WR, Potter IPA/AFC/PFC, Fire-Lite ES/MS, Silent Knight 6000, and every production row listed in the source workbook. Assert every first-slice candidate starts `enabled: false`, `gate: 0`, and every row has `lastChecked`, `reviewer`, `missingEvidence`, and `documentLeads` fields. Assert the preferred pair is marked `researchTarget: true` and `compatibilityClaim: false`. Test the API overlay separately in Task 5 with a fresh install, a validated installed package and an unavailable catalog. Updating the workbook alone must never enable a capability.
 
 - [ ] **Step 2: Run the tests and confirm missing behavior fails**
 
@@ -344,9 +381,9 @@ Expected: FAIL because compatibility exports and the coverage registry do not ex
 
 - [ ] **Step 3: Implement model, compatibility, and gate contracts**
 
-Add `EquipmentModel` with `id`, `revision`, `manufacturer`, `family`, `model`, `deviceClass` (`panel | notification-appliance | initiating-device | module | power-supply | accessory`), `lifecycle`, `region`, `hardwareRevisions`, `firmwareRevisions`, `manualRevisions`, `listingFactIds`, `factIds`, `facts`, `customOrigin`, `verification`, and `reviewAttestationIds`. Include typed field paths for electrical settings, capacities, conductors, topology, resistance, capacitance, mounting, and environmental constraints; facts remain decimal strings and no family record supplies facts to a model.
+Add `EquipmentModel` with `id`, `revision`, `manufacturer`, `family`, `model`, `deviceClass` (`panel | notification-appliance | initiating-device | module | power-supply | accessory`), `lifecycle`, `region`, `hardwareRevisions`, `firmwareRevisions`, `manualRevisions`, `listingFactIds`, `factIds`, `facts`, `customOrigin`, and `verification`. Include typed field paths for electrical settings, capacities, conductors, topology, resistance, capacitance, mounting, and environmental constraints; facts remain decimal strings and no family record supplies facts to a model. Resolve professional review status separately against the exact published digest. Bind each internal model revision to its applicable hardware, firmware, manual and region. Require independent evidence for every asserted capability.
 
-Add `CompatibilityAssertion` with the fields in Step 1 plus `prohibition: boolean`, `requiredModules`, `endOfLineConditions`, `countLimit`, `currentLimit`, `factIds`, `verification`, and `conflicts`. Match all participant roles, exact manufacturer/model/modelRevision, circuit type, and the complete requested mode/setting set. Implement:
+One `CompatibilityAssertion` represents one reviewed combination. Use the Step 1 record and a strict named settings object for each use, including every conditional setting relevant to the cited row. Define `CompatibilityQuery` from the query fixture. Require an explicit value for every applicable field, including modules, end-of-line conditions, count and current when constrained. Only an explicit, documented absence of a restriction permits a null limit. Resolve source references, independent comparison and applicable revisions before passing evidence to the evaluator. Unit-test its matching logic with the synthetic normalized records above.
 
 ```ts
 export type CompatibilityResult = {
@@ -354,16 +391,28 @@ export type CompatibilityResult = {
   assertionIds: string[]
 }
 export function evaluateCompatibility(assertions: CompatibilityAssertion[], query: CompatibilityQuery): CompatibilityResult {
-  const exact = assertions.filter((a) => sameParticipants(a.participants, query.participants) && a.circuitType === query.circuitType && a.modes.includes(query.mode) && query.settings.every((setting) => a.modes.includes(setting)))
-  if (exact.some((a) => a.verification === 'conflicting' || a.conflicts.length)) return { state: 'conflicting', assertionIds: exact.map((a) => a.id) }
-  const enabled = exact.filter((a) => a.verification === 'source-checked' || a.verification === 'engineering-reviewed')
-  if (enabled.some((a) => a.prohibition)) return { state: 'prohibited', assertionIds: enabled.filter((a) => a.prohibition).map((a) => a.id) }
-  if (enabled.length) return { state: 'compatible', assertionIds: enabled.map((a) => a.id) }
-  return { state: 'unknown', assertionIds: exact.map((a) => a.id) }
+  const ids = (rows: CompatibilityAssertion[]) => rows.map((row) => row.id).sort()
+  const exact = assertions.filter((a) =>
+    sameParticipants(a.participants, query.participants) && a.circuitType === query.circuitType &&
+    Object.keys(a.settings).length > 0 && canonicalize(a.settings) === canonicalize(query.settings) &&
+    canonicalize(a.requiredModules.slice().sort()) === canonicalize(query.modules.slice().sort()) &&
+    canonicalize(a.endOfLineConditions.slice().sort()) === canonicalize(query.endOfLineConditions.slice().sort()))
+  const checked = exact.filter((a) => assertionGate(a) >= 3)
+  const assertionIds = ids(exact)
+  if (exact.some((a) => a.verification === 'conflicting' || a.conflicts.length) ||
+      (checked.some((a) => a.prohibition) && checked.some((a) => !a.prohibition)))
+    return { state: 'conflicting', assertionIds }
+  if (!checked.length) return { state: 'unknown', assertionIds }
+  if (checked.some((a) => a.prohibition)) return { state: 'prohibited', assertionIds }
+  const limits = checked.map((a) => checkLimits(a, query))
+  if (limits.includes('conflicting')) return { state: 'conflicting', assertionIds }
+  if (limits.includes('exceeded')) return { state: 'prohibited', assertionIds }
+  if (limits.includes('unknown')) return { state: 'unknown', assertionIds }
+  return { state: 'compatible', assertionIds: ids(checked) }
 }
 ```
 
-Define the helper explicitly and reject duplicate participant roles before calling it:
+Reject incomplete or malformed settings and missing condition arrays as unknown at the query boundary. For `checkLimits(assertion, query)`, match only the exact covered scope. Compare safe integer counts and Decimal currents in the declared unit. Return `'unknown'` for missing required values or unsupported units, `'exceeded'` for a documented violation, `'conflicting'` for unresolved limits and `'within'` otherwise. Mark contradictory limits for identical scopes as conflicting before evaluation. Test missing modules and end-of-line information, excessive current, unknown applicability and changed participant revisions. Reject duplicate participant roles before matching.
 
 ```ts
 function sameParticipants(a: CompatibilityParticipant[], b: CompatibilityParticipant[]) {
@@ -372,7 +421,7 @@ function sameParticipants(a: CompatibilityParticipant[], b: CompatibilityPartici
 }
 ```
 
-`assertionGate` returns 3 only for a complete exact Source checked assertion, 4 for a valid exact-revision professional attestation where required, and 0 otherwise. `modelGate` returns 1 for exact identity and 2 only when every required fact is Source checked/Engineering reviewed with its exact pinpoint; it returns 0 for research leads and 4 only for a valid exact model revision attestation.
+`assertionGate` returns 3 only for a complete exact Source checked assertion, 4 for a valid exact-revision professional attestation where required, and 0 otherwise. `modelGate` returns 1 for exact identity and 2 only when every required fact is Source checked/Engineering reviewed with its exact pinpoint; it returns 0 for research leads and 4 only for a valid exact model revision attestation. The required IDs come from a versioned capability definition. Empty required sets, dangling references and a review for another revision cannot qualify. G4 requires the preceding gate and a matching external attestation for the same scope. An isolated matcher test uses already resolved evidence. Include package-level tests with full source, fact and independent comparison records.
 
 - [ ] **Step 4: Add the complete owner-visible coverage registry**
 
@@ -446,12 +495,17 @@ test('catalog schema is independent and interrupted attachment publication recov
 test('backup verifies database and attachments and restore never overwrites', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'studio-catalog-recovery-'))
   const store = openCatalog(join(root, 'studio.catalog.sqlite'))
-  await store.stageAttachment({ sourceId: 'synthetic-source', bytes: new TextEncoder().encode('%PDF-1.7\n%%EOF') })
+  const attachment = await store.stageAttachment({ sourceId: 'synthetic-source', bytes: new TextEncoder().encode('%PDF-1.7\n%%EOF') })
   const backup = join(root, 'backup')
   await backupCatalog(store, backup)
   const restored = join(root, 'restored')
   await restoreCatalog(backup, restored)
   assert.ok(existsSync(join(restored, 'studio.catalog.sqlite')))
+  const reopened = openCatalog(join(restored, 'studio.catalog.sqlite'))
+  try {
+    const original = readFileSync(reopened.attachmentPath(attachment.id))
+    assert.deepEqual(original, Buffer.from('%PDF-1.7\n%%EOF'))
+  } finally { reopened.close() }
   await assert.rejects(restoreCatalog(backup, restored), /destination exists/)
   const damaged = readFileSync(join(backup, 'manifest.json'))
   writeFileSync(join(backup, 'manifest.json'), damaged.toString().replace(/[a-f0-9]{64}/, '0'.repeat(64)))
@@ -491,6 +545,8 @@ CREATE TABLE attachments(
 CREATE TABLE attestations(
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, packageId TEXT NOT NULL,
   revision INTEGER NOT NULL, digest TEXT NOT NULL, reviewer TEXT NOT NULL,
+  gate TEXT NOT NULL CHECK(gate IN ('G3','G4')), subjectDigest TEXT NOT NULL,
+  decision TEXT NOT NULL,
   scope TEXT NOT NULL, at TEXT NOT NULL, note TEXT NOT NULL
 );
 CREATE TABLE audit(
@@ -507,7 +563,7 @@ Expose typed `CatalogError` codes `validation-failed`, `source-unavailable`, `st
 
 - [ ] **Step 4: Implement non-overwriting catalog backup and restore**
 
-`backupCatalog` exclusively creates the destination directory, uses Node SQLite `backup()` to write `studio.catalog.sqlite`, runs integrity/user-version checks, copies only ready attachments to `sources/<uuid>.pdf`, and writes `manifest.json` containing each database/attachment SHA-256 and byte count. `restoreCatalog` requires a nonexistent destination, copies into `.pending` files, validates every manifest digest and the restored database before rename, and cleans only its own pending files on failure. `scripts/catalog-recovery.mjs` exposes:
+`backupCatalog` exclusively creates the destination directory, uses Node SQLite `backup()` to write `studio.catalog.sqlite`, runs integrity/user-version checks, copies only ready attachments to `sources/<uuid>.pdf`, and writes `manifest.json` containing each database/attachment SHA-256 and byte count. `restoreCatalog` requires a nonexistent destination, copies into `.pending` files, validates every manifest digest and the restored database before rename, and cleans only its own pending files on failure. Use the attachment list from the backed-up database. Restore `sources/<uuid>.pdf` to `studio.catalog.sqlite.sources/<uuid>.pdf` beside the restored database. Verify every ready row against those bytes and reopen the store before declaring success. A lawful metadata-only reference has no attachment requirement. Test both paths. The command interface is
 
 ```bash
 node scripts/catalog-recovery.mjs backup "path/to/studio.catalog.sqlite" "new-backup-directory"
@@ -554,26 +610,27 @@ test('publication freezes content and same identity with different digest confli
   t.after(() => store.close())
   const draft = store.createDraft({ kind: 'catalog', packageId: 'synthetic.catalog', baseRevision: 0, actor: 'admin', reason: 'Initial synthetic source' })
   store.updateDraft(draft.id, 1, syntheticCatalogContent(), 'admin')
-  const published = store.publishDraft(draft.id, 2, 'admin', 'Publish synthetic draft')
+  store.verifyDraftFact(draft.id, 2, 'synthetic-current', 'Reviewer A', 'Compared the source and row')
+  const published = await store.publishDraft(draft.id, 3, 'admin', 'Publish synthetic draft')
   assert.equal(published.revision, 1)
   assert.equal(published.digest, await contentDigest(published))
   assert.throws(() => store.updateDraft(draft.id, 2, syntheticCatalogContent(), 'admin'), /not-found/)
-  assert.throws(() => store.importPackage({ ...published, models: [] }), /digest-conflict/)
-  assert.equal(store.importPackage(published).digest, published.digest)
+  await assert.rejects(store.importPackage({ ...published, models: [] }), /digest-conflict/)
+  assert.equal((await store.importPackage(published)).digest, published.digest)
 })
 
 test('correction, copied custom records, attestation, and rollback retain history', async () => {
   const store = openCatalog(':memory:')
-  const published = publishSyntheticPackage(store)
+  const published = await publishSyntheticPackage(store)
   const correction = store.createDraft({ kind: 'catalog', packageId: published.id, baseRevision: 1, actor: 'admin', reason: 'Correct current' })
   const changed = syntheticCatalogContent()
   changed.models[0].facts[0].value = '0.600'
   store.updateDraft(correction.id, 1, changed, 'admin')
   assert.equal(store.getDraft(correction.id).content.models[0].facts[0].verification, 'unverified')
   store.verifyDraftFact(correction.id, 2, changed.models[0].facts[0].id, 'Reviewer B', 'Compared synthetic table row 2')
-  store.publishDraft(correction.id, 3, 'admin', 'Publish correction')
-  store.attestPackage({ kind: 'catalog', packageId: published.id, revision: 2, digest: store.getPackage('catalog', published.id, 2).digest, reviewer: 'Qualified reviewer reference', scope: 'Synthetic arithmetic only', note: 'No product approval' })
-  const rollback = store.rollbackPackage({ kind: 'catalog', packageId: published.id, targetRevision: 1, actor: 'admin', reason: 'Return global default to revision 1 content' })
+  await store.publishDraft(correction.id, 3, 'admin', 'Publish correction')
+  store.attestPackage({ kind: 'catalog', packageId: published.id, revision: 2, digest: store.getPackage('catalog', published.id, 2).digest, subjectDigest: store.getPackage('catalog', published.id, 2).digest, decision: 'reviewed', reviewer: 'Qualified reviewer reference', scope: 'Synthetic arithmetic only', note: 'No product approval' })
+  const rollback = await store.rollbackPackage({ kind: 'catalog', packageId: published.id, targetRevision: 1, actor: 'admin', reason: 'Return global default to revision 1 content' })
   assert.equal(rollback.revision, 3)
   assert.equal(rollback.rollbackOf, 1)
   assert.notEqual(rollback.digest, published.digest)
@@ -583,7 +640,7 @@ test('correction, copied custom records, attestation, and rollback retain histor
 })
 ```
 
-Reuse the synthetic document/product factories in `tests/fixtures/catalog.mjs`; define only test-specific corrections locally. Add stale-draft revision failures, missing-attachment publication failure, copy-with-changed-engineering-content losing verification, audit actor/reason/outcome checks, and proof that rollback does not modify any project pin. Expected values must not be generated by the production digest function except when comparing the independently calculated canonical digest contract from Task 1.
+Reuse the synthetic document/product factories in `tests/fixtures/catalog.mjs`; define only test-specific corrections locally. Add stale-draft revision failures, missing-attachment publication failure, copy-with-changed-engineering-content losing verification, audit actor/reason/outcome checks, and proof that rollback does not modify any project pin. Expected values must not be generated by the production digest function except when comparing the independently calculated canonical digest contract from Task 1. Test draft-only storage below G2, one eligible capability alongside an incomplete one, publication of a G3 assertion with two recorded comparisons, metadata-only publication and backup, and imported labels lacking local evidence. Exercise two drafts based on the same package revision. Publishing the second must require a fresh comparison when the first has changed the base.
 
 - [ ] **Step 2: Run the tests and confirm publication behavior is absent**
 
@@ -600,27 +657,29 @@ store.createDraft(input: {
 }): PackageDraft
 store.updateDraft(id: string, expectedRevision: number, content: DraftContent, actor: string): PackageDraft
 store.verifyDraftFact(id: string, expectedRevision: number, factId: string, verifier: string, note: string): PackageDraft
-store.publishDraft(id: string, expectedRevision: number, actor: string, reason: string): CatalogPackage | RulePackage
+store.publishDraft(id: string, expectedRevision: number, actor: string, reason: string): Promise<CatalogPackage | RulePackage>
 ```
 
-`createDraft` copies the exact base revision or creates empty strict content at base 0 and sets draft revision 1. `updateDraft` uses a conditional `UPDATE ... WHERE id=? AND revision=?`, increments the draft revision, rechecks strict content, and invalidates verification for every changed fact through `reviseFact`. A changed custom model's identifying/engineering content also clears inherited model attestation references. `verifyDraftFact` requires the actor's source-comparison note and sets only the named complete fact to Source checked with verifier/timestamp; structured-extraction facts require the same human action.
+`createDraft` copies the exact base revision or creates empty strict content at base 0 and sets draft revision 1. `updateDraft` uses a conditional `UPDATE ... WHERE id=? AND revision=?`, increments the draft revision, rechecks strict content, and invalidates verification for every changed fact through `reviseFact`. A new or extracted fact starts Incomplete or Unverified regardless of submitted labels. A changed custom model's identifying/engineering content also loses eligibility for any previous attestation. `verifyDraftFact` requires the actor's source-comparison note and sets only the named complete fact to Source checked with verifier/timestamp; structured-extraction facts require the same human action.
 
-`publishDraft` rechecks optimistic revision, verifies all attachment rows are ready, computes the next immutable package revision and `contentDigest`, inserts one row, deletes the draft, and writes audit in the same transaction. It never updates an existing package. Incomplete/Unverified packages may be published as administrative records but remain unselectable through Task 2 gates.
+`publishDraft` prepares validated immutable content, awaits `contentDigest` before opening the write transaction, then rechecks draft revision, package base, next revision and attachment state under `BEGIN IMMEDIATE`. Insert the package and audit entry together, and remove only the published draft content. Preserve incomplete capabilities in a separate draft based on the published revision. Abort on conflicts without overwriting work. Apply the same prepare-and-recheck pattern to import and rollback. No asynchronous work runs inside a SQLite write transaction.
+
+Keep G0 in research coverage and G1 or incomplete capabilities in administrative drafts. Publish only eligible G2 capabilities and G3 assertions, with every required reference resolved. Permit an explicitly unresolved code profile as metadata only. Keep the two independent G3 source comparisons separate from G4. Accept structured G3 evidence through the strict draft update, require distinct reviewers, exact content digest and reconciled decisions, and bind it to the published package digest in the same transaction. Require fresh evidence after a relevant edit.
 
 - [ ] **Step 4: Implement import conflict, exact review attestation, and rollback-as-new-revision**
 
 ```ts
-store.importPackage(input: CatalogPackage | RulePackage): CatalogPackage | RulePackage
+store.importPackage(input: CatalogPackage | RulePackage): Promise<CatalogPackage | RulePackage>
 store.rollbackPackage(input: {
   kind: 'catalog' | 'rules'; packageId: string; targetRevision: number; actor: string; reason: string
-}): CatalogPackage | RulePackage
+}): Promise<CatalogPackage | RulePackage>
 store.attestPackage(input: {
   kind: 'catalog' | 'rules'; packageId: string; revision: number; digest: string;
-  reviewer: string; scope: string; note: string
+  reviewer: string; subjectDigest: string; scope: string; decision: string; note: string
 }): ReviewAttestation
 ```
 
-Import first recalculates the digest; identical ID/revision/digest is an idempotent return, identical ID/revision with different content is `digest-conflict`, and no overwrite occurs. Attestation requires the stored revision and digest to match exactly and records reviewer identity/reference, scope, timestamp, and note; it does not assert that software established the reviewer's qualification. Rollback copies the target content into `max(revision)+1`, sets `rollbackOf`, recalculates digest, records the reason, and copies no attestation or project pin.
+Import first recalculates the digest; identical ID/revision/digest is an idempotent return, identical ID/revision with different content is `digest-conflict`, and no overwrite occurs. Attestation requires the stored revision and digest to match exactly and records reviewer identity/reference, scope, timestamp, and note; it does not assert that software established the reviewer's qualification. Rollback copies the target content into `max(revision)+1`, sets `rollbackOf`, recalculates digest, records the reason, and copies no attestation or project pin. A digest match establishes content identity only. Validate references and verification evidence for every imported revision. Keep unsupported verification claims in a review draft and never silently rewrite a hashed package. Store G4 attestations outside immutable content, indexed by package identity, digest and reviewed scope. Join these at read time. Corrections and rollback leave historical reviews intact without transferring approval. Recheck eligibility for the new revision.
 
 `shared/rules.ts` defines the independent immutable `rulePackageSchema`, the complete `RuleDefinition` and `CodeProfile` contracts used by later saved runs, `RuleOutcome`, `RuleFinding`, and `RuleInput = { value: string | number | boolean | null; unit: string | null; verification: VerificationState; factId?: string }`; Task 8 adds evaluation without renaming these fields. Its content uses the same canonical digest and revision rules and may contain an unresolved code profile without enabling an adopted-code rule.
 
@@ -661,10 +720,10 @@ assert.equal((await viewer(app.url + '/api/v1/catalog/drafts', mutation)).status
 assert.equal((await admin(app.url + '/api/v1/catalog/drafts', { ...mutation, headers: { ...mutation.headers, origin: 'https://other.invalid' } })).status, 403)
 assert.equal((await fetch(app.url + '/api/v1/catalog/packages')).status, 401)
 assert.equal((await admin(app.url + '/api/v1/catalog/sources', pdfLargerThan16MiB)).status, 413)
-assert.equal((await admin(app.url + '/api/v1/catalog/sources', nonPdfJson)).status, 400)
+assert.equal((await admin(app.url + '/api/v1/catalog/sources', invalidPdfUpload)).status, 400)
 ```
 
-Publish a synthetic package, then test exact GET, stale draft 409, same-ID/different-digest 409, missing source 503 where appropriate, malformed JSON 400, wrong content type 415, the 61st catalog mutation inside one minute returning 429 while GET remains available, and audit entries without source excerpts. Close and corrupt only the disposable catalog, restart the service, and prove `/api/v1/projects` still works while `/api/v1/catalog/status` returns `available: false` and catalog package reads return 503. Add the same synthetic pinned read, denied mutation, and rate-limit checks to the existing private-HTTPS office test.
+Publish a synthetic package, then test exact GET, stale draft 409, same-ID/different-digest 409, missing source 503 where appropriate, metadata-only source with no attachment, review-history read and coverage with no package, an installed package and unavailable storage, malformed JSON 400, wrong content type 415, the 61st catalog mutation inside one minute returning 429 while GET remains available, and audit entries without source excerpts. Close and corrupt only the disposable catalog, restart the service, and prove `/api/v1/projects` still works while `/api/v1/catalog/status` returns `available: false` and catalog package reads return 503. Add the same synthetic pinned read, denied mutation, and rate-limit checks to the existing private-HTTPS office test.
 
 - [ ] **Step 2: Run the tests and confirm the API is absent**
 
@@ -678,12 +737,13 @@ Implement exactly these routes; unlisted catalog paths return 404 and unsupporte
 | Method | Route | Access and result |
 | --- | --- | --- |
 | GET | `/api/v1/catalog/status` | Any authenticated user; availability, integrity, last check, and non-sensitive failure reason |
-| GET | `/api/v1/catalog/coverage` | Any authenticated user; parsed `public/coverage.json` plus enabled-package gate summaries |
+| GET | `/api/v1/catalog/coverage` | Any authenticated user; static research metadata from the built `dist/coverage.json` plus locally derived capabilities. No installed, validated package means no enabled capability |
 | GET | `/api/v1/catalog/packages?kind=catalog\|rules` | Any authenticated user; immutable summaries only |
 | GET | `/api/v1/catalog/packages/{kind}/{id}/{revision}` | Any authenticated user; exact immutable package or 404 |
 | GET | `/api/v1/catalog/drafts/{id}` | Admin only; exact draft and optimistic revision |
 | GET | `/api/v1/catalog/attachments/{id}` | Admin only; verified PDF bytes with `application/pdf`, `nosniff`, no store, and safe UUID filename |
-| POST | `/api/v1/catalog/sources` | Admin only; strict source metadata, lawful-cache basis, and base64 PDF up to 16 MiB raw |
+| GET | `/api/v1/catalog/packages/{kind}/{id}/{revision}/attestations` | Admin only. Return G3 comparisons and G4 review history separately, including scope, reviewer, timestamp and digest. |
+| POST | `/api/v1/catalog/sources` | Admin only; strict source metadata, lawful-cache basis, and optional base64 PDF up to 16 MiB raw. Support a reference with no attachment and preserve a known hash |
 | POST | `/api/v1/catalog/drafts` | Admin only; create a new or correction draft |
 | POST | `/api/v1/catalog/packages/import` | Admin only; strict immutable package import with digest/conflict checks |
 | PUT | `/api/v1/catalog/drafts/{id}` | Admin only; optimistic draft update |
@@ -751,11 +811,15 @@ test('old schema-1 projects remain unchanged and snapshots are content addressed
   const old = makeProject('Legacy')
   assert.equal(projectSchema.safeParse(old).success, true)
   assert.equal('engineering' in old, false)
-  const envelope = await sealSnapshot({ model: syntheticModel(), sources: [syntheticSource()], compatibility: [] })
+  const envelope = await sealSnapshot({
+    selectionId: 'selection-1', package: syntheticPin(), model: syntheticModel(),
+    sources: [syntheticSource()], compatibility: [], target: { kind: 'worksheet', id: old.id },
+    appliedFields: [], appliedAt: '2026-12-13T00:00:00.000Z', appliedBy: 'Fixture',
+  })
   assert.equal((await verifySnapshot(envelope)).valid, true)
   const corrupted = { ...envelope, content: { ...envelope.content, model: { ...envelope.content.model, model: 'Changed' } } }
   assert.equal((await verifySnapshot(corrupted)).valid, false)
-  const engineering = { catalogPackages: [], rulePackages: [], selections: [corrupted], calculationRuns: [] }
+  const engineering = { catalogPackages: [syntheticPin()], rulePackages: [], selections: [corrupted], calculationRuns: [] }
   assert.ok((await verifyEngineeringIntegrity(engineering)).some((finding) => finding.code === 'snapshot-digest-mismatch'))
 })
 
@@ -767,7 +831,7 @@ test('new pins require exact installed packages but unchanged snapshots survive 
 })
 ```
 
-Also reject unknown engineering fields, selection/run duplicate IDs, invalid package digest pins, missing selected source pinpoints, edited saved-run content with the original digest, and implicit numeric inputs in saved runs. Prove a project containing valid engineering parses with `schema: 1` and an unknown schema `2` still fails.
+Also reject unknown engineering fields, selection/run duplicate IDs, invalid package digest pins, missing selected source pinpoints, edited saved-run content with the original digest, and implicit numeric inputs in saved runs. Prove a project containing valid engineering parses with `schema: 1` and an unknown schema `2` still fails. Exercise a malformed historical envelope separately from a structurally valid envelope with a wrong digest. In both cases preserve access for diagnosis and export while suppressing affected passing results.
 
 - [ ] **Step 2: Run the tests and confirm the project extension is absent**
 
@@ -792,10 +856,13 @@ export type Engineering = {
   selections: SnapshotEnvelope<SelectionContent>[];
   calculationRuns: SnapshotEnvelope<CalculationRun>[];
   codeProfile?: CodeProfile;
+  historicalWorksheetIds?: string[]; // original worksheet targets of validated historical copies
 }
 ```
 
-Import `RuleDefinition`, `RuleFinding`, `RuleInput`, and `CodeProfile` from `shared/rules.ts` (created in Task 4). Define `IntegrityFinding` as `RuleFinding & { code: string }`. `CalculationRun` contains `runId`, `createdAt`, `createdBy`, `inputDigest`, `inputs: Record<string, RuleInput>`, `units: Record<string, string>`, `formulaIds`, `ruleDefinitions: RuleDefinition[]`, `sourceFacts`, `manualOverrides`, `assumptions`, `outputs`, `findings: RuleFinding[]`, and `reviewReferences`. Every numeric input value remains a decimal string or integer count inside `RuleInput`; each input's unit must match `units[path]`. `CodeProfile` contains jurisdiction, project date, adopted edition/amendments/effective dates/evidence as nullable fields and `verification`; an unresolved profile cannot enable a substantive adopted-code rule.
+Import `RuleDefinition`, `RuleFinding`, `RuleInput`, and `CodeProfile` from `shared/rules.ts` (created in Task 4). Define `IntegrityFinding` as `RuleFinding & { code: string }`. `CalculationRun` contains `runId`, `createdAt`, `createdBy`, `inputDigest`, `context: RunContext`, `inputs: Record<string, RuleInput>`, `units: Record<string, string>`, `formulaIds`, `ruleDefinitions: RuleDefinition[]`, `sourceFacts`, `manualOverrides`, `assumptions`, `outputs`, `findings: RuleFinding[]`, and `reviewReferences`. Every numeric input value remains a decimal string or integer count inside `RuleInput`; each input's unit must match `units[path]`. `CodeProfile` contains jurisdiction, project date, adopted edition/amendments/effective dates/evidence as nullable fields and `verification`; an unresolved profile cannot enable a substantive adopted-code rule.
+
+Define `RunContext` with exact `catalogPackages` and `rulePackages` pins, referenced selection IDs and envelope digests, model/fact IDs and revisions, source digests, assertion IDs/revisions, named settings, assignments, route and calibration evidence, the code profile or null, and operation versions. Canonicalize measurements to decimal strings at the boundary. Include only dependencies of that run. Keep previous context immutable across upgrades. Export `runInputDigest({ inputs, units, context, manualOverrides, assumptions })` using `contentDigest` on just those five fields. Use the same projection for creation, staleness, server validation and replay. Define `integrityFinding(code, explanation)` here as a complete diagnostic `RuleFinding` with code, empty outputs and reference lists, a snapshot integrity basis and Requires Professional Review. Use the rule ID `studio.integrity` for these findings.
 
 Implement:
 
@@ -807,17 +874,17 @@ export async function verifySnapshot<T>(envelope: SnapshotEnvelope<T>): Promise<
   const expected = await contentDigest({ content: envelope.content })
   return expected === envelope.digest
     ? { valid: true }
-    : { valid: false, finding: { code: 'snapshot-digest-mismatch', outcome: 'Requires Professional Review', message: 'Saved evidence digest does not match its content.' } }
+    : { valid: false, finding: integrityFinding('snapshot-digest-mismatch', 'Saved evidence digest does not match its content.') }
 }
 ```
 
-Use Zod strict schemas for every nested record and asynchronous digest checks outside Zod. `verifyEngineeringIntegrity` returns visible findings rather than throwing, so a restored corrupted project can open read-only for export/diagnosis. Add `engineering: engineeringSchema.optional()` to `projectSchema`; do not alter `makeProject()` or existing stored rows.
+Use Zod strict schemas for every nested record and asynchronous digest checks outside Zod. `verifyEngineeringIntegrity` returns visible findings rather than throwing, so a restored corrupted project can open read-only for export/diagnosis. Add `engineering: engineeringSchema.optional()` to `projectSchema`; do not alter `makeProject()` or existing stored rows. For stored records, parse the legacy project separately before validating optional engineering data. A malformed engineering envelope returns a diagnostic read-only view with the original evidence available for export. Keep the normal write schema strict. Never silently strip the evidence and resave.
 
 - [ ] **Step 4: Enforce package validation only for changed engineering**
 
-`validateEngineeringTransition(before, after, catalog)` first strict-parses and verifies every selection/run digest. If `canonicalize(before) === canonicalize(after)`, it permits unrelated project edits without the global catalog. For added/changed catalog or rule pins, it loads the exact package ID/revision and compares the stored digest; missing packages produce `source-unavailable`, mismatches produce `digest-conflict`, and stale project saves remain the existing 409 path. For changed selections, it verifies the exact model revision and every selected compatibility assertion against the pinned immutable package. At this checkpoint changed engineering must have an empty `calculationRuns` array; Task 10 adds deterministic run reproduction through `evaluateRulePackage` before permitting newly appended runs, and Task 12 wraps the same behavior for snapshot-only restoration.
+`validateEngineeringTransition(before, after, catalog)` handles absent engineering on both sides as an unchanged legacy save. Otherwise represent an absent side with empty arrays, then strict-parse the proposed evidence and verify every selection/run digest. If `canonicalize(before) === canonicalize(after)`, it permits unrelated project edits without the global catalog. For added/changed catalog or rule pins, it loads the exact package ID/revision and compares the stored digest; missing packages produce `source-unavailable`, mismatches produce `digest-conflict`, and stale project saves remain the existing 409 path. For changed selections, it verifies the exact model revision and every selected compatibility assertion against the pinned immutable package. At this checkpoint changed engineering must have an empty `calculationRuns` array; Task 10 adds deterministic run reproduction through `evaluateRulePackage` before permitting newly appended runs, and Task 12 wraps the same behavior for snapshot-only restoration. Allow no edits or removals of earlier runs in normal append operations. Handle exact history restoration separately from new selections. For new pins or selections explicitly check Manager/admin authority and the active lease.
 
-In the existing project PUT transaction, compare `latest` engineering to the submitted engineering and call this validator before insertion. Preserve the existing expected-revision, same-origin, role/grant, and lease checks. GET/history/archive restore perform schema and integrity reporting but never substitute current catalog values for corrupt snapshots.
+Read the exact base snapshot, prepare and await engineering validation before `BEGIN IMMEDIATE`, then recheck identity, permissions, lease, expected revision and the validated base in the synchronous project write transaction. Reject a changed base with 409. Apply the same transition rules to staged edits and recovery. Reuse only validated immutable package content. Normal saves cannot use the separate historical import path introduced in Task 12. GET, history and archive reads report integrity failures without substituting current catalog values.
 
 - [ ] **Step 5: Run focused verification and commit**
 
@@ -845,10 +912,10 @@ git commit -m "feat: pin project evidence within schema one"
 
 - [ ] **Step 1: Add independent hand-derived fixtures before implementation**
 
-Create `tests/fixtures/electrical.json` with one record per operation. Every record has `fixtureId`, `formulaId`, `source`, `inputs`, `units`, `assumptions`, `derivation`, `expected`, `reviewer`, and `limitations`. Use these exact values:
+Create `tests/fixtures/electrical.json` with one record per operation. Every record has `fixtureId`, `formulaId`, `source`, `inputs`, `units`, `assumptions`, `derivation`, `expected`, `expectedFindings`, `reviewer`, and `limitations`. Use these exact values:
 
 1. `battery-hand-derived-example`: standby `0.2 A × 24 h = 4.8 Ah`; alarm `0.6 A × 10 min ÷ 60 = 0.1 Ah`; raw `4.9 Ah`; factor `1.2` gives `5.88 Ah`; separate Studio reserve `0.588 Ah`; required `6.468 Ah`.
-2. `continuous-hand-derived-example`: limit `2 A`, used `1.5 A`; reserve `0.2 A`; usable `1.8 A`; remaining `0.3 A`.
+2. `continuous-hand-derived-example`: limit `2 A`, used `1.5 A`; reserve `0.2 A`; usable `1.8 A`; remaining `0.3 A`. Hand-author the Task 12 expected Pass finding for `studio.continuous` with these outputs, true applicability, the synthetic rule explanation and empty missing, conflict, source and review lists. Do not call the evaluator to prepare it. Include the unit on all capacity outputs.
 3. `discrete-hand-derived-example`: limit `159`, used `143`; `ceil(15.9) = 16` reserved; usable `143`; remaining `0`.
 4. `radial-hand-derived-example`: plan `200 ft`, extra `20 ft`, resistance `18 Ω/1000 ft`, load `500 mA`, source `24 V`, minimum `20 V`; one-way `220 ft`; loop `7.92 Ω`; drop `3.96 V`; end `20.04 V`; margin `0.04 V`.
 
@@ -878,11 +945,18 @@ test('capacity and radial examples match independent derivations', () => {
 test('boundaries, explicit zero, and unknown input are distinct', () => {
   assert.equal(continuousCapacity({ used: '1.8', limit: '2', unit: 'A' }).values.remaining, '0')
   assert.equal(continuousCapacity({ used: '1.8000000000000001', limit: '2', unit: 'A' }).values.remaining, '-0.0000000000000001')
-  assert.equal(radialNacDrop({ planFt: '200', extraFt: '0', ohmsPer1000Ft: '18', loadmA: '500', sourceV: '24', minimumV: '20.04', radialConfirmed: true, assignmentsResolved: true }).values.marginV, '0')
+  const radial = { planFt: '200', extraFt: '20', ohmsPer1000Ft: '18', loadmA: '500', sourceV: '24', minimumV: '20.04', radialConfirmed: true, assignmentsResolved: true }
+  assert.equal(radialNacDrop(radial).values.marginV, '0')
+  assert.equal(radialNacDrop({ ...radial, extraFt: '0' }).values.marginV, '0.36')
   assert.equal(radialNacDrop({ planFt: '200', extraFt: '20', ohmsPer1000Ft: '18', loadmA: '500', sourceV: '24', minimumV: '20.0400000000000001', radialConfirmed: true, assignmentsResolved: true }).values.marginV, '-0.0000000000000001')
   const missing = batteryCapacity({ standbyA: null, standbyHours: '24', alarmA: '0.6', alarmMinutes: '10', factor: '1.2' })
   assert.equal(missing.values.requiredAh, null)
   assert.ok(missing.findings.some((f) => f.code === 'missing-input' && f.path === 'standbyA'))
+  for (const path of ['standbyHours', 'alarmMinutes']) {
+    const result = batteryCapacity({ standbyA: '0.2', standbyHours: '24', alarmA: '0.6', alarmMinutes: '10', factor: '1.2', [path]: null })
+    assert.equal(result.values.requiredAh, null)
+    assert.ok(result.findings.some((f) => f.code === 'missing-input' && f.path === path))
+  }
   const zero = continuousCapacity({ used: '0', limit: '2', unit: 'A' })
   assert.equal(zero.values.used, '0')
 })
@@ -934,8 +1008,8 @@ export function radialNacDrop(input: {
 Implement the formulas exactly:
 
 ```ts
-const standbyAh = standbyA?.times(standbyHours!) ?? null
-const alarmAh = alarmA?.times(alarmMinutes!).div(60) ?? null
+const standbyAh = standbyA && standbyHours ? standbyA.times(standbyHours) : null
+const alarmAh = alarmA && alarmMinutes ? alarmA.times(alarmMinutes).div(60) : null
 const rawAh = standbyAh && alarmAh ? standbyAh.plus(alarmAh) : null
 const adjustedAh = rawAh && factor ? rawAh.times(factor) : null
 const studioReserveAh = adjustedAh ? adjustedAh.times('0.1') : null
@@ -957,7 +1031,7 @@ Guard every optional operation so missing input does not invoke Decimal with nul
 
 - [ ] **Step 5: Adapt the legacy worksheet only at its numeric boundary and verify**
 
-Keep the old exported signatures. Convert each existing finite saved number with `new Decimal(value).toFixed()` in one adapter, call the typed functions, then convert display results back to numbers only for the legacy React adapter. Do not use those rounded/display numbers in the typed engine or saved calculation runs. The existing manual worksheet's behavior and issue messages must remain intact.
+Keep the old exported signatures. Convert each existing finite saved number with `new Decimal(value).toFixed()` in one adapter, call the typed functions, then convert display results back to numbers only for the legacy React adapter. Do not use those rounded/display numbers in the typed engine or saved calculation runs. The existing manual worksheet's behavior and issue messages must remain intact. Preserve the exact decimal input and unit in the selection and run. Never reconstruct those values from the numeric display fields. Round-trip the near-boundary case through the UI, save, reload and archive.
 
 Run: `node --test tests/electrical-typed.test.mjs tests/electrical.test.mjs && npm run check`
 Expected: all independent fixtures, exact boundaries, and original electrical tests PASS.
@@ -997,6 +1071,7 @@ const base = {
   explanation: 'Studio policy, not law or a manufacturer limit.', sourceLocators: [],
   professionalReview: 'none', verification: 'source-checked',
 }
+Object.assign(base, { jurisdiction: null, adoptedEdition: null, amendments: [], effectiveApplicability: null, sourceFactIds: [] })
 const values = (used, limit = '2') => ({ used: { value: used, unit: 'A', verification: 'source-checked' }, limit: { value: limit, unit: 'A', verification: 'source-checked' } })
 
 test('five outcomes and unknown handling are explicit', () => {
@@ -1019,7 +1094,7 @@ test('unresolved Indiana profile creates a gap, never a substantive code rule', 
 })
 ```
 
-Add a package-level test proving one rule's known Fail remains Fail while a separate rule is Insufficient Information, plus tests for all five outcome counts, invalid units, unknown operation version, explicit zero, conflicting source, exact-boundary Pass, just-below-boundary Fail, and deterministic output across repeated calls. Use synthetic package IDs and no manufacturer or statutory facts.
+Add a package-level test proving one rule's known Fail remains Fail while a separate rule is Insufficient Information, plus tests for all five outcome counts, invalid units, unknown operation version, explicit zero, conflicting source, exact-boundary Pass, just-below-boundary Fail, and deterministic output across repeated calls. Use synthetic package IDs and no manufacturer or statutory facts. With a synthetic raw limit of 2 A and 1.9 A used, require a passing raw comparison and a failing Studio comparison at 1.8 A. Compare manufacturer limits against raw demand, never against the reserved amount. Test that a raw violation and missing unrelated information remain visible together.
 
 - [ ] **Step 2: Run the tests and confirm rule evaluation is absent**
 
@@ -1028,7 +1103,7 @@ Expected: FAIL because rule contracts/evaluators do not exist.
 
 - [ ] **Step 3: Implement strict rule contracts and tri-state applicability**
 
-`RuleDefinition` includes the Step 1 fields plus `jurisdiction`, `adoptedEdition`, `amendments`, `effectiveApplicability`, `sourceFactIds`, and `reviewAttestationIds`. `kind` is `'manufacturer-constraint' | 'adopted-code' | 'studio-policy'`. Operations are only `'battery-capacity' | 'continuous-capacity' | 'discrete-capacity' | 'radial-nac-drop'`, each with operation version 1. Threshold comparisons are `lt | lte | eq | gte | gt` against decimal-string outputs. Applicability is a recursive strict union:
+`RuleDefinition` includes the Step 1 fields plus `jurisdiction`, `adoptedEdition`, `amendments`, `effectiveApplicability`, and `sourceFactIds`. `kind` is `'manufacturer-constraint' | 'adopted-code' | 'studio-policy'`. Operations are only `'battery-capacity' | 'continuous-capacity' | 'discrete-capacity' | 'radial-nac-drop'`, each with operation version 1. Resolve exact-scope reviews outside the package. Use independent rule content digests and keep the enclosing package digest in its pin to avoid a circular hash. Threshold comparisons are `lt | lte | eq | gte | gt` against decimal-string outputs. Applicability is a recursive strict union:
 
 ```ts
 type Applicability =
@@ -1042,7 +1117,7 @@ type Applicability =
 
 - [ ] **Step 4: Implement outcome precedence and separated rule kinds**
 
-`evaluateRule` returns `{ ruleId, outcome, outputs, missing, conflicts, applicabilityBasis, explanation, sourceReferences, reviewReferences }`. Use this exact order:
+`evaluateRule` returns `{ ruleId, code?, outcome, outputs, missing, conflicts, applicabilityBasis, explanation, sourceReferences, reviewReferences }`. Use this exact order:
 
 1. Resolved false applicability returns Not Applicable with its basis.
 2. Unknown applicability, unresolved exception, unknown operation version, or conflicting evidence returns Requires Professional Review unless a sufficiently evidenced known predicate already establishes Fail.
@@ -1051,7 +1126,7 @@ type Applicability =
 5. Mandatory professional review or unresolved mandatory source checking returns Requires Professional Review.
 6. A resolved true threshold with all required evidence returns Pass.
 
-`evaluateRulePackage` retains every result and counts all five outcomes; it does not collapse Fail/Insufficient Information/Requires Professional Review into a single passing badge. Manufacturer constraints, adopted-code rules, and Studio policy remain separate records and findings. `codeProfileFindings` returns explicit missing adoption/lawful-source/professional-mapping findings for unresolved profiles. Do not seed an Indiana edition or any substantive NFPA threshold.
+`evaluateRulePackage` retains every result and counts all five outcomes; it does not collapse Fail/Insufficient Information/Requires Professional Review into a single passing badge. Manufacturer constraints, adopted-code rules, and Studio policy remain separate records and findings. `codeProfileFindings` returns explicit missing adoption/lawful-source/professional-mapping findings for unresolved profiles. Do not seed an Indiana edition or any substantive NFPA threshold. Return numeric outputs for raw use and raw limit as well as the separate policy calculation. A manufacturer threshold uses its own checked, versioned limit. Keep unsupported adopted-code rules inactive even when importing a package.
 
 - [ ] **Step 5: Run focused verification and commit**
 
@@ -1104,7 +1179,7 @@ await page.getByRole('button', { name: 'Publish revision' }).click()
 await expect(page.getByText('Source checked', { exact: true })).toBeVisible()
 ```
 
-Add scenarios for structured-extraction drafts remaining Unverified, editing a value resetting verification, conflicting facts taking precedence, incomplete pinpoints disabling selection, no external request when entering an official URL, missing original attachment labelled separately from derived evidence, non-admin read-only access, and a failed publish leaving the draft recoverable after reload. Do not assert a real candidate becomes enabled from a synthetic document.
+Add scenarios for structured-extraction drafts remaining Unverified, editing a value resetting verification, conflicting facts taking precedence, incomplete pinpoints disabling selection, no external request when entering an official URL, missing original attachment labelled separately from derived evidence, non-admin read-only access, and a failed publish leaving the draft recoverable after reload. Do not assert a real candidate becomes enabled from a synthetic document. Include a large synthetic PDF with a manual pinpoint on page 101, a reference without cached bytes, review-history retrieval and a synthetic rule package created before any catalog selection. Fill every required source, unit, setting and publication field before the illustrated actions.
 
 - [ ] **Step 2: Build the current client and confirm the workflow fails**
 
@@ -1117,7 +1192,13 @@ Expected: FAIL because the Catalog command and source workflow do not exist. The
 
 ```ts
 export class CatalogApiError extends Error {
-  constructor(public status: number, public code: string, message: string) { super(message) }
+  readonly status: number
+  readonly code: string
+  constructor(status: number, code: string, message: string) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
 }
 export async function catalogRequest<T>(path = '', init: RequestInit = {}): Promise<T> {
   const response = await fetch('/api/v1/catalog' + path, init)
@@ -1131,7 +1212,9 @@ Add a top-level **Catalog** button available to every signed-in role. `Catalog.t
 
 - [ ] **Step 4: Implement lawful source, human verification, and immutable revision controls**
 
-The administrator flow provides source attachment or lawful reference, editable strict draft facts, exact pinpoint/conditions fields, per-fact comparison note, staged old/new comparison, publish reason, immutable package import through `/packages/import`, and exact-revision attestation. A URL field performs no fetch. File selection shows byte count and calculated browser SHA-256 before upload; require a lawful-cache basis. Optional browser PDF.js extraction is cancellable and bounded to 100 pages and 20,000 text items; reject beyond those bounds before transcription, produce only Unverified drafts, and never execute embedded content. PDF text/excerpts are rendered as plain text only.
+The administrator flow provides source attachment or lawful reference, editable strict draft facts, exact pinpoint/conditions fields, per-fact comparison note, staged old/new comparison, publish reason, immutable package import through `/packages/import`, and exact-revision attestation. A URL field performs no fetch. File selection shows byte count and calculated browser SHA-256 before upload; require a lawful-cache basis. Optional browser PDF.js extraction is cancellable and bounded to 100 pages and 20,000 text items; stop extraction at the limit, show the reason, and leave manual transcription and page references available for the full document. Keep attachment size limits independent. The linked ES-200X and 6700 manuals exceed the extraction budget. Extracted drafts remain Unverified and embedded content never executes. PDF text/excerpts are rendered as plain text only.
+
+The Packages tab offers **New rule package** with `kind: 'rules'`, base revision zero and a reason. Start with a named, versioned Studio policy operation, explicit typed inputs, units, threshold, applicability, basis and review fields. Validate, compare and publish the initial immutable revision through the draft routes. Also test importing an independently checked synthetic rule package. No installed rules means no catalog rule Pass. Keep manual worksheets usable. Load review history from the exact revision's attestations endpoint and show G3 and G4 decisions separately. The assertion editor collects both independent readings before reconciliation.
 
 Use `const jsonHeaders = { 'content-type': 'application/json' }` and explicit mutation functions with optimistic draft revisions:
 
@@ -1163,6 +1246,7 @@ git commit -m "feat: add source-first catalog administration"
 - Modify: `src/main.tsx`
 - Modify: `src/style.css`
 - Modify: `server/engineering.ts`
+- Modify: `shared/design.ts` and `scripts/package.mjs`
 - Create: `tests/engineering-actions.test.mjs`
 - Create: `tests/catalog-worksheet.spec.ts`
 - Modify: `CHANGELOG.md`
@@ -1205,7 +1289,7 @@ test('missing, conflicting, or cross-model values cannot silently combine', asyn
 })
 ```
 
-Add stale-after-input-edit, mixed-by-explicit-action, catalog-conflict, digest-corruption, missing-fact-preserves-manual-value, explicit-zero, and manual-override-retained-separately cases. Browser scenarios must apply a synthetic exact current by candela/horn/waveform setting, show the source/revision/setting before application, save/reload the selection snapshot, and leave an unrelated manual field unchanged. A second scenario proves a missing catalog fact leaves a manual input blank rather than zero and a conflicting fact blocks application.
+Add stale-after-input-edit, mixed-by-explicit-action, catalog-conflict, digest-corruption, missing-fact-preserves-manual-value, explicit-zero, and manual-override-retained-separately cases. Browser scenarios must apply a synthetic exact current by candela/horn/waveform setting, show the source/revision/setting before application, save/reload the selection snapshot, and leave an unrelated manual field unchanged. A second scenario proves a missing catalog fact leaves a manual input blank rather than zero and a conflicting fact blocks application. Drive a complete synthetic panel, appliance, G3 assertion and rule package through the real UI before any real acceptance work. Assert Issues shows separate counts and detail for all five outcomes, including a checked selection, an unresolved item and a known Fail together. Test that a source, settings, override, rule revision, assignment or calibration change marks affected runs stale even with identical numeric inputs.
 
 - [ ] **Step 2: Run focused tests and confirm selection behavior is absent**
 
@@ -1219,6 +1303,7 @@ Use these exact signatures:
 ```ts
 export async function buildSelectionSnapshot(input: {
   project: Project; package: CatalogPackage; modelId: string; compatibilityIds: string[];
+  pairing?: CompatibilityQuery;
   target: SelectionContent['target']; actor: string
 }): Promise<SnapshotEnvelope<SelectionContent>>
 export async function applyCatalogGroup(input: {
@@ -1226,21 +1311,21 @@ export async function applyCatalogGroup(input: {
   mappings: { path: string; factId: string; value: string; unit: string }[]; actor: string
 }): Promise<Project>
 export async function createCalculationRun(input: {
-  project: Project; actor: string; inputs: Record<string, RuleInput>; units: Record<string, string>;
+  project: Project; actor: string; context: RunContext; inputs: Record<string, RuleInput>; units: Record<string, string>;
   ruleDefinitions: RuleDefinition[]; sourceFacts: Fact[]; manualOverrides: ManualOverride[]; assumptions: string[]
 }): Promise<SnapshotEnvelope<CalculationRun>>
-export async function calculationStaleness(run: SnapshotEnvelope<CalculationRun>, currentInputs: Record<string, RuleInput>): Promise<'current' | 'stale' | 'integrity-finding'>
+export async function calculationStaleness(run: SnapshotEnvelope<CalculationRun>, current: Pick<CalculationRun, 'inputs' | 'units' | 'context' | 'manualOverrides' | 'assumptions'>): Promise<'current' | 'stale' | 'integrity-finding'>
 ```
 
-`buildSelectionSnapshot` requires model G2, every named compatibility G3 when a pairing is used, exact sources/facts, and a real project target. `applyCatalogGroup` requires all mappings from the same exact model revision, verifies selection digest, shows/records previous manual values and sources, uses the selected fact's value/unit rather than trusting a caller-supplied engineering value, converts each validated decimal string once to the legacy numeric worksheet field, appends the selection envelope, and never fills absent fields. Per-value application is a separate button; mixed provenance is allowed only after the user explicitly applies values from separate selections and the UI labels it **Mixed by explicit user action**.
+`buildSelectionSnapshot` requires model G2, a G3 assertion matching the full query whenever a pairing is used, even if the caller supplies an empty ID list, exact sources/facts, and a real project target. `applyCatalogGroup` requires all mappings from the same exact model revision, verifies selection digest, shows/records previous manual values and sources, uses the selected fact's value/unit rather than trusting a caller-supplied engineering value, converts each validated decimal string once to the legacy numeric worksheet field, reseals the selection with applied fields and prior values, appends that envelope, and never fills absent fields. Per-value application is a separate button; mixed provenance is allowed only after the user explicitly applies values from separate selections and the UI labels it **Mixed by explicit user action**.
 
-`createCalculationRun` computes `inputDigest` with `contentDigest({ inputs })`, invokes the exact rule definitions, and stores outputs/findings and source/rule snapshots. `calculationStaleness` asynchronously verifies the envelope and saved `inputDigest`, compares a newly computed current-input digest, and returns `integrity-finding` if either saved digest fails. In `server/engineering.ts`, replace the Task 6 empty-run restriction for newly appended runs: strict-parse each new run, verify its selection/rule snapshots and `inputDigest`, call `evaluateRulePackage` with only those snapshots, and require canonical outputs/findings to match before the project transaction can commit. Unchanged historical runs retain their original digests and need no global catalog.
+`createCalculationRun` computes `inputDigest` with `runInputDigest` from Task 6, invokes the exact rule definitions, and stores outputs/findings and source/rule snapshots. `calculationStaleness` asynchronously verifies the envelope and saved `inputDigest`, compares the full current dependency digest using the same projection, and returns `integrity-finding` if either saved digest fails. In `server/engineering.ts`, replace the Task 6 empty-run restriction for newly appended runs: strict-parse each new run, resolve its definitions, facts, settings and selections against the exact pinned packages and current project dependencies, verify `inputDigest`, call `evaluateRulePackage` with only those snapshots, and require canonical outputs/findings to match before the project transaction can commit. Unchanged historical runs retain their original digests and need no global catalog. Derive the actor at the server. Keep the original decimal strings authoritative when a numeric worksheet field merely mirrors them. Detect an explicit manual replacement and preserve both values. Include `decimal.js` in the server `ssr.noExternal` list in `scripts/package.mjs` when introducing server-side calculation imports.
 
 - [ ] **Step 4: Integrate catalog choice and provenance into Calculations**
 
 Add **From catalog** beside the existing manual worksheet controls. The chooser requires exact model, intended use, and all operating settings before listing values; there is no automatic best model or favorable candela/horn/waveform default. The preview shows model revision, fact values, units, conditions, source pinpoints, compatibility outcome, original-cache availability, and every field that will change. **Apply selected values** performs the explicit action; Cancel changes no project bytes.
 
-Keep manual source/revision fields and all existing tabs. Label results **Manual**, **Catalog-derived**, **Mixed by explicit user action**, **Stale after input edit**, or **Blocked by conflict** as applicable. Applying changes appends an immutable saved calculation run rather than editing a prior run. Pass the authenticated account ID from `main.tsx` through `Editor.tsx` to `Calculations.tsx` for snapshot attribution; the existing `readOnly` and editor lease continue to authorize mutation.
+Keep manual source/revision fields and all existing tabs. Label results **Manual**, **Catalog-derived**, **Mixed by explicit user action**, **Stale after input edit**, or **Blocked by conflict** as applicable. Applying changes appends an immutable saved calculation run rather than editing a prior run. Pass the authenticated account ID from `main.tsx` through `Editor.tsx` to `Calculations.tsx` for snapshot attribution; the existing `readOnly` and editor lease continue to authorize mutation. Replace the unconditional catalog and profile messages in `shared/design.ts#findings` with evidence-aware findings. Merge those with current per-rule outcomes and counts in the Editor Issues panel. Preserve generic-symbol warnings, uncovered models, stale runs and unresolved professional review. A historical Pass never hides an active failure.
 
 - [ ] **Step 5: Run focused verification and commit**
 
@@ -1248,7 +1333,7 @@ Run: `npm run check && node --test tests/engineering-actions.test.mjs tests/elec
 Expected: explicit application and both original worksheet scenarios PASS; no missing value becomes zero.
 
 ```bash
-git add src/engineeringActions.ts src/Calculations.tsx src/Editor.tsx src/main.tsx src/style.css server/engineering.ts tests/engineering-actions.test.mjs tests/catalog-worksheet.spec.ts CHANGELOG.md docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
+git add shared/design.ts scripts/package.mjs src/engineeringActions.ts src/Calculations.tsx src/Editor.tsx src/main.tsx src/style.css server/engineering.ts tests/engineering-actions.test.mjs tests/catalog-worksheet.spec.ts CHANGELOG.md docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
 git commit -m "feat: apply sourced values without replacing manual work"
 ```
 
@@ -1260,13 +1345,14 @@ git commit -m "feat: apply sourced values without replacing manual work"
 - Modify: `server/api.ts`
 - Modify: `src/Catalog.tsx`
 - Modify: `src/Editor.tsx`
+- Modify: `src/useProject.ts` and `src/ui.tsx`
 - Create: `tests/upgrades.test.mjs`
 - Create: `tests/catalog-upgrades.spec.ts`
 - Modify: `CHANGELOG.md`
 
 **Interfaces:**
 - Consumes: immutable packages, project pins/snapshots/runs, `evaluateRulePackage` from Task 8, and the existing lease-checked project PUT.
-- Produces: `comparePackageRevisions(oldPackage, newPackage, snapshot?: { revision: number; project: Project })`, `buildProjectUpgrade(project, comparison)`, and `POST /api/v1/catalog/compare`.
+- Produces: `comparePackageRevisions(oldPackage, newPackage, snapshot: { revision: number; project: Project }, reviews: ReviewAttestation[])`, `buildProjectUpgrade(snapshot, comparison, targetPackage)`, and `POST /api/v1/catalog/compare`.
 - Produces: an audited `Project engineering upgraded` event in addition to the normal immutable project revision.
 
 - [ ] **Step 1: Write failing comparison, cancellation, and atomic-upgrade tests**
@@ -1280,10 +1366,10 @@ import { sealSnapshot } from '../shared/engineering.ts'
 import { makeProject } from '../shared/design.ts'
 import { syntheticAppliancePackage } from './fixtures/catalog.mjs'
 
-const oldModel = { ...syntheticAppliancePackage.models[0], reviewAttestationIds: ['synthetic-attestation'] }
+const oldModel = syntheticAppliancePackage.models[0]
 const oldWithoutDigest = { ...syntheticAppliancePackage, models: [oldModel] }
 const oldSyntheticPackage = { ...oldWithoutDigest, digest: await contentDigest(oldWithoutDigest) }
-const correctedWithoutDigest = { ...oldWithoutDigest, revision: 2, models: [{ ...oldModel, revision: 2, reviewAttestationIds: [], facts: oldModel.facts.map((fact) => ({ ...fact, revision: 2, value: '0.600', verification: 'source-checked', verifier: 'Reviewer B', verifiedAt: '2026-12-13T01:00:00.000Z', supersedes: { id: fact.id, revision: fact.revision } })) }] }
+const correctedWithoutDigest = { ...oldWithoutDigest, revision: 2, models: [{ ...oldModel, revision: 2, facts: oldModel.facts.map((fact) => ({ ...fact, revision: 2, value: '600', verification: 'source-checked', verifier: 'Reviewer B', verifiedAt: '2026-12-13T01:00:00.000Z', supersedes: { id: fact.id, revision: fact.revision } })) }] }
 const correctedSyntheticPackage = { ...correctedWithoutDigest, digest: await contentDigest(correctedWithoutDigest) }
 const baseProject = makeProject('Pinned synthetic')
 const selection = await sealSnapshot({
@@ -1293,10 +1379,15 @@ const selection = await sealSnapshot({
 })
 const pinnedSyntheticProject = { revision: 1, project: { ...baseProject, engineering: { catalogPackages: [{ packageId: oldSyntheticPackage.id, revision: 1, digest: oldSyntheticPackage.digest }], rulePackages: [], selections: [selection], calculationRuns: [] } } }
 const originalProjectBytes = JSON.stringify(pinnedSyntheticProject.project)
-const readProjectRevision = async (_revision) => originalProjectBytes
+const reviews = [{
+  id: 'synthetic-attestation', kind: 'catalog', packageId: oldSyntheticPackage.id, revision: 1,
+  digest: oldSyntheticPackage.digest, subjectDigest: oldSyntheticPackage.digest, gate: 'G4',
+  reviewer: 'Synthetic reviewer', at: '2026-12-13T00:00:00.000Z', scope: 'package',
+  decision: 'reviewed', note: 'Synthetic only',
+}]
 
 test('comparison identifies affected selections, findings, and invalidated reviews', async () => {
-  const comparison = comparePackageRevisions(oldSyntheticPackage, correctedSyntheticPackage, pinnedSyntheticProject)
+  const comparison = comparePackageRevisions(oldSyntheticPackage, correctedSyntheticPackage, pinnedSyntheticProject, reviews)
   assert.ok(comparison.changes.some((c) => c.kind === 'fact-changed' && c.factId === 'synthetic-current'))
   assert.ok(comparison.affectedSelections.includes('synthetic-selection'))
   assert.ok(comparison.invalidatedAttestations.includes('synthetic-attestation'))
@@ -1304,15 +1395,17 @@ test('comparison identifies affected selections, findings, and invalidated revie
 })
 
 test('cancel is non-mutating and upgrade creates a candidate instead of saving', async () => {
-  const comparison = comparePackageRevisions(oldSyntheticPackage, correctedSyntheticPackage, pinnedSyntheticProject)
-  const candidate = await buildProjectUpgrade(pinnedSyntheticProject.project, comparison)
+  const comparison = comparePackageRevisions(oldSyntheticPackage, correctedSyntheticPackage, pinnedSyntheticProject, reviews)
+  const candidate = await buildProjectUpgrade(pinnedSyntheticProject, comparison, correctedSyntheticPackage)
+  await assert.rejects(buildProjectUpgrade({ ...pinnedSyntheticProject, revision: 2 }, comparison, correctedSyntheticPackage), /revision/)
+  await assert.rejects(buildProjectUpgrade(pinnedSyntheticProject, comparison, oldSyntheticPackage), /digest|revision/)
   assert.equal(candidate.engineering.catalogPackages[0].revision, 2)
   assert.equal(pinnedSyntheticProject.project.engineering.catalogPackages[0].revision, 1)
-  assert.equal(JSON.stringify(pinnedSyntheticProject.project), await readProjectRevision(1))
+  assert.equal(JSON.stringify(pinnedSyntheticProject.project), originalProjectBytes)
 })
 ```
 
-API tests stage a comparison and prove the latest project revision/bytes are unchanged, then save the returned candidate without a lease (423), with a stale revision (409), as a read-only User (403), and as an authorized Manager/admin with a lease (200). The accepted save changes pins, selection snapshots, and appends recalculated runs in one project revision. Undo through existing History restores the prior pins as a new revision. Global rollback creates a new global revision but does not change the project. Missing original PDFs and unresolved conflicts appear as comparison limitations and block affected passing results.
+In API tests create a persisted fixture with applied fields, a manual override and a saved run. Fetch the current and historical snapshots and record the revision count. Stage and cancel a comparison, reread all three through the API, and compare the actual bytes and counts. Stage again and save the candidate built from the returned comparison and fetched target package without a lease (423), with a stale revision (409), as a read-only User (403), and as an authorized Manager/admin with a lease (200). The accepted save changes pins, selection snapshots, and appends recalculated runs in one project revision. Undo through existing History restores the prior pins as a new revision. Global rollback creates a new global revision but does not change the project. Show missing originals as evidence limitations while allowing intact historical replay. Unresolved conflicts block affected passing results. Test interleaved changes, a pending edit, an in-flight save, expired lease and stale acceptance. None may overwrite newer work.
 
 - [ ] **Step 2: Run the tests and confirm upgrade support is absent**
 
@@ -1321,17 +1414,17 @@ Expected: FAIL because comparison functions/routes and the upgrade dialog do not
 
 - [ ] **Step 3: Implement deterministic package/project impact comparison**
 
-`comparePackageRevisions(oldPackage, newPackage, snapshot?: { revision: number; project: Project })` accepts the existing project-revision wrapper used by the tests, not a bare `Project`. It returns old/new `PackagePin`s and arrays for added/removed/changed sources, models, facts, compatibility assertions, and rule definitions; affected project selection/run IDs; new/resolved/changed findings; invalidated exact-revision attestations; missing-original limitations; conflicts; and the project revision used for comparison. Compare canonical content by stable IDs/revisions, never display ordering.
+`comparePackageRevisions(oldPackage, newPackage, snapshot: { revision: number; project: Project }, reviews: ReviewAttestation[])` accepts the existing project-revision wrapper used by the tests, not a bare `Project`. It returns old/new `PackagePin`s and arrays for added/removed/changed sources, models, facts, compatibility assertions, and rule definitions; affected project selection/run IDs; new/resolved/changed findings; invalidated exact-revision attestations; missing-original limitations; conflicts; and the project revision used for comparison. Retrieve scoped attestations outside the hashed package. Compare canonical content by stable IDs/revisions, never display ordering.
 
-`buildProjectUpgrade` requires the comparison's old pins and project revision to match the current project. It constructs a new in-memory project with new pins, resealed selected evidence from exact new packages, preserved manual overrides, and newly appended calculation runs. It does not call `save`, mutate global state, or delete old runs. Failed digest/gate/reproduction checks throw before returning a candidate.
+`buildProjectUpgrade(snapshot, comparison, targetPackage)` requires the comparison's old pins and project revision to match the current saved snapshot. Resolve the target package by kind, ID and revision, recompute its digest and match the new pin. Resolve unchanged dependencies from the pinned project snapshots. Recompute the affected results from the candidate and verify that they agree with the preview before acceptance. It constructs a new in-memory project with new pins, resealed selected evidence from exact new packages, preserved manual overrides, and newly appended calculation runs. It does not call `save`, mutate global state, or delete old runs. Failed digest/gate/reproduction checks throw before returning a candidate.
 
 Add `POST /api/v1/catalog/compare` with same-origin JSON `{ projectId, projectRevision, kind, packageId, fromRevision, toRevision }`. Require project visibility, exact packages, and matching current project revision; perform no writes and require no lease for staging. Return 409 if the project changes before comparison, 404 for invisible/missing resources, and 503 for unavailable evidence.
 
 - [ ] **Step 4: Implement explicit accept/cancel through existing project revision flow**
 
-The Catalog **Project impact** view displays all comparison arrays and limitations, including invalidated professional reviews and unavailable originals. **Accept upgrade** calls the Editor's existing `edit(candidate)` only while the Manager/admin holds the active lease; the existing autosave PUT supplies the expected revision and holder. **Cancel** and dialog close discard the candidate without any API mutation. A 409 reloads the comparison instead of overwriting newer work.
+The **Project impact** view shows old and proposed calculations, changes, unresolved limitations and invalidated reviews. Disable staging and acceptance while a draft is pending, unsaved edits exist or a save is in progress. Fetch the exact target package and build the preview against the saved revision. Cancel and dialog close discard only the preview. On explicit acceptance recheck the base, editor lease and Manager/admin rights, apply the candidate through `edit` and keep acceptance pending until the expected-revision PUT succeeds. Carry the comparison's base revision and target pins through the save. On 409 preserve unsaved work, invalidate the preview and require a fresh comparison. Keep history restoration distinct from a new upgrade. Do not automatically retry an upgrade against a newer revision.
 
-In `server/api.ts`, when a valid normal project PUT changes catalog/rule pins, add:
+In `server/api.ts`, validate the accepted transition against the current immutable base, new pins and reproduced candidate. Require explicit upgrade intent for a replacement, distinct from first selection or exact historical restoration. Add the following audit in the same transaction as the new revision only for an accepted upgrade.
 
 ```ts
 auth.audit(actor.id, 'Project engineering upgraded', id, JSON.stringify({
@@ -1349,7 +1442,7 @@ Run: `npm run check && node --test tests/upgrades.test.mjs tests/engineering.tes
 Expected: cancellation remains byte-for-byte unchanged; authorized upgrade, undo, stale-write denial, and independent rollback PASS.
 
 ```bash
-git add shared/upgrades.ts server/catalogApi.ts server/api.ts src/Catalog.tsx src/Editor.tsx tests/upgrades.test.mjs tests/catalog-upgrades.spec.ts CHANGELOG.md docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
+git add src/useProject.ts src/ui.tsx shared/upgrades.ts server/catalogApi.ts server/api.ts src/Catalog.tsx src/Editor.tsx tests/upgrades.test.mjs tests/catalog-upgrades.spec.ts CHANGELOG.md docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
 git commit -m "feat: stage project catalog upgrades with evidence"
 ```
 
@@ -1358,6 +1451,7 @@ git commit -m "feat: stage project catalog upgrades with evidence"
 **Files:**
 - Create: `shared/savedCalculations.ts`
 - Modify: `server/engineering.ts`
+- Modify: `server/api.ts`, `src/main.tsx`, `src/History.tsx` and `tests/projects.test.mjs`
 - Create: `tests/saved-calculations.test.mjs`
 - Modify: `tests/archives.test.mjs`
 - Modify: `tests/office.test.mjs`
@@ -1374,9 +1468,9 @@ git commit -m "feat: stage project catalog upgrades with evidence"
 ```js
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { sealSnapshot, runInputDigest } from '../shared/engineering.ts'
 import { contentDigest } from '../shared/canonical.ts'
-import { sealSnapshot } from '../shared/engineering.ts'
-import { evaluateRulePackage } from '../shared/rules.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 
 async function sealedSyntheticCalculationRun() {
@@ -1390,19 +1484,27 @@ async function sealedSyntheticCalculationRun() {
     threshold: { output: 'remaining', comparison: 'gte', value: '0' },
     explanation: 'Synthetic Studio policy, not law or a manufacturer limit.', sourceLocators: [],
     professionalReview: 'none', verification: 'source-checked', jurisdiction: null,
-    adoptedEdition: null, amendments: [], effectiveApplicability: null, sourceFactIds: [], reviewAttestationIds: [],
+    adoptedEdition: null, amendments: [], effectiveApplicability: null, sourceFactIds: [],
   }
+  const fixture = JSON.parse(readFileSync('tests/fixtures/electrical.json', 'utf8'))
+    .find((row) => row.fixtureId === 'continuous-hand-derived-example')
   const inputs = {
-    used: { value: '1.8', unit: 'A', verification: 'source-checked' },
-    limit: { value: '2', unit: 'A', verification: 'source-checked' },
+    used: { value: fixture.inputs.used, unit: 'A', verification: 'source-checked' },
+    limit: { value: fixture.inputs.limit, unit: 'A', verification: 'source-checked' },
   }
-  const evaluation = evaluateRulePackage({ definitions: [definition], inputs, sourceFacts: [] })
+  definition.digest = await contentDigest(definition)
+  const units = { used: 'A', limit: 'A' }
+  const context = {
+    catalogPackages: [], rulePackages: [{ packageId: definition.packageId, revision: 1, digest: 'b'.repeat(64) }],
+    selections: [], models: [], facts: [], sources: [], assertions: [], settings: {},
+    assignments: [], routes: [], calibration: [], codeProfile: null, operationVersions: ['continuous-capacity@1'],
+  }
+  const basis = { inputs, units, context, manualOverrides: [], assumptions: ['Synthetic arithmetic only'] }
   return sealSnapshot({
     runId: 'synthetic-run', createdAt: '2026-12-13T00:00:00.000Z', createdBy: 'Fixture',
-    inputDigest: await contentDigest({ inputs }), inputs, units: { used: 'A', limit: 'A' },
+    ...basis, inputDigest: await runInputDigest(basis),
     formulaIds: ['continuous-capacity@1'], ruleDefinitions: [definition], sourceFacts: [],
-    manualOverrides: [], assumptions: ['Synthetic arithmetic only'], outputs: evaluation.outputs,
-    findings: evaluation.findings, reviewReferences: [],
+    outputs: fixture.expected, findings: fixture.expectedFindings, reviewReferences: [],
   })
 }
 
@@ -1410,6 +1512,11 @@ test('saved run reproduces without package or PDF access', async () => {
   const run = await sealedSyntheticCalculationRun()
   const first = await reproduceCalculationRun(run)
   const second = await reproduceCalculationRun(run)
+  assert.equal(first.outputs.remaining, '0.3')
+  assert.equal(first.findings.length, 1)
+  assert.equal(first.findings[0].outcome, 'Pass')
+  assert.deepEqual(first.outputs, run.content.outputs)
+  assert.deepEqual(first.findings, run.content.findings)
   assert.deepEqual(second.outputs, first.outputs)
   assert.deepEqual(second.findings, first.findings)
   assert.equal(first.findings.some((f) => f.code === 'catalog-read'), false)
@@ -1425,7 +1532,7 @@ test('digest corruption and unsupported operation versions block passing', async
 })
 ```
 
-Extend `tests/archives.test.mjs`: save a synthetic pinned project and run, create an encrypted archive with the existing scheduler, close the source service, restore into a fresh directory, deliberately rename only the restored global catalog and catalog-source directory, start with new accounts, and prove project revisions, selected evidence, original plans, and calculation outputs survive. Verify derived evidence is labelled available while original manufacturer documents are labelled not cached. Corrupt a snapshot in a disposable copy and prove the affected calculation cannot pass without any fallback to a newly installed package.
+Extend `tests/archives.test.mjs` with a persisted synthetic project using real published synthetic packages, selections, assertions and a run. Archive with the existing scheduler, close the source service and restore into a fresh directory. **Before startup**, assert that neither `studio.catalog.sqlite` nor `studio.catalog.sqlite.sources` exists. Start with new accounts and no installed packages. Check all project revisions, original plan bytes, selected evidence, saved outputs and findings against the originals and the independently derived fixture. Show derived evidence available and manufacturer originals unavailable. Repeat with corrupt and malformed snapshots in separate disposable copies. Preserve export and diagnosis, without passing results or fallback to current packages.
 
 Extend `tests/office.test.mjs` to evaluate the same sealed run in standalone and private HTTPS modes and assert byte-identical canonical outputs/findings.
 
@@ -1443,19 +1550,28 @@ export async function reproduceCalculationRun(run: SnapshotEnvelope<CalculationR
   inputDigest: string
 }> {
   const integrity = await verifySnapshot(run)
-  const inputDigest = await contentDigest({ inputs: run.content.inputs })
+  const inputDigest = await runInputDigest(run.content)
   if (!integrity.valid || inputDigest !== run.content.inputDigest)
-    return { outputs: {}, inputDigest, findings: [integrity.finding ?? { code: 'input-digest-mismatch', outcome: 'Requires Professional Review', message: 'Saved calculation inputs do not match their digest.' }] }
+    return { outputs: {}, inputDigest, findings: [integrity.finding ?? integrityFinding('input-digest-mismatch', 'Saved inputs differ from their digest.')] }
   const evaluated = evaluateRulePackage({ definitions: run.content.ruleDefinitions, inputs: run.content.inputs, sourceFacts: run.content.sourceFacts })
+  if (canonicalize(evaluated.outputs) !== canonicalize(run.content.outputs) ||
+      canonicalize(evaluated.findings) !== canonicalize(run.content.findings))
+    return { outputs: {}, inputDigest, findings: [integrityFinding('replay-mismatch', 'Replayed evidence differs from the saved result.')] }
   return { outputs: evaluated.outputs, findings: evaluated.findings, inputDigest }
 }
 ```
 
-The actual implementation must also strict-parse the envelope, reject unsupported operation versions through the Task 8 evaluator, preserve manual overrides/assumptions in findings, and never accept a catalog store, URL, PDF, network client, or current package as an argument. A snapshot digest mismatch returns no numeric passing output. Identical inputs and operation versions produce identical canonical results in both deployment modes.
+The actual implementation must also strict-parse the envelope, reject unsupported operation versions through the Task 8 evaluator, preserve manual overrides/assumptions in findings, and never accept a catalog store, URL, PDF, network client, or current package as an argument. A snapshot digest mismatch returns no numeric passing output. Identical inputs and operation versions produce identical canonical results in both deployment modes. Import `canonicalize` from the shared serializer. Use the Task 6 `integrityFinding` helper. Preserve a specific unsupported-version finding before ordinary output comparison. Include string unit labels in the output contract. For multiple rules, namespace outputs by rule ID and retain deterministic ordering.
 
 - [ ] **Step 4: Complete offline browser and archive integration**
 
-`tests/catalog-offline.spec.ts` saves a synthetic catalog-derived run, reloads with browser networking offline, and recalculates from the project snapshot with no external request. It then imports the `.fads` project backup into a fresh isolated project with the catalog API unavailable and checks the same result/evidence limitations. Existing plan PDFs used by the drawing still follow their original whole-project storage path; manufacturer PDFs are not required for derived recalculation.
+Test three distinct offline conditions in `tests/catalog-offline.spec.ts`.
+
+1. Block internet access and reject any attempted external request while keeping Studio's same-origin loopback service reachable. Reload, open, recalculate and save with the catalog and original manufacturer PDFs unavailable. Compare the original snapshots, fixture and findings.
+2. Make the local service unreachable with browser offline emulation and reload. Expect the existing unavailable-service message from `tests/workspace.spec.ts`. Cache only UI assets.
+3. With the local project service back, import a `.fads` backup as an isolated historical copy without the global catalog. Preserve the original project's source files and sealed evidence. Confirm changed pins and new equipment require validated packages.
+
+Implement a separate historical-copy action in `src/main.tsx` and `server/api.ts`. For projects with engineering history use `POST /api/v1/projects/import` with the existing same-origin, create permission, JSON and size checks. Assign a fresh project ID server-side and retain the original ID in `engineering.historicalWorksheetIds` as a historical worksheet target alias outside sealed runs. Preserve device and route IDs within their new project scope. Map the prior worksheet target to the new copy on read, retain alias history through repeated copies and leave original digests unchanged. Validate schema, seals and deterministic reproduction before persisting. Treat imported evidence as read-only history with origin and verification limitations. Do not create global packages or transfer approval. Ordinary revision-zero saves still require newly selected packages. Invalid evidence remains available for diagnosis and export only. Test a second copy, a legacy import, History restoration under a lease and attempts to change a historical selection without a package.
 
 Update `server/engineering.ts` so newly appended runs are reproduced with `reproduceCalculationRun` before a project save; an integrity mismatch returns 400 and no revision is inserted. Unchanged historical runs remain openable/exportable with visible findings rather than being silently repaired.
 
@@ -1465,14 +1581,14 @@ Run: `npm run check && node --test tests/saved-calculations.test.mjs tests/archi
 Expected: snapshot parity, encrypted restore, missing-catalog, corruption, and offline browser checks PASS with no external request.
 
 ```bash
-git add shared/savedCalculations.ts server/engineering.ts tests/saved-calculations.test.mjs tests/archives.test.mjs tests/office.test.mjs tests/catalog-offline.spec.ts CHANGELOG.md docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
+git add server/api.ts src/main.tsx src/History.tsx tests/projects.test.mjs shared/savedCalculations.ts server/engineering.ts tests/saved-calculations.test.mjs tests/archives.test.mjs tests/office.test.mjs tests/catalog-offline.spec.ts CHANGELOG.md docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
 git commit -m "feat: reproduce archived calculations without catalog access"
 ```
 
 ### Task 13: Real candidate source validation and end-to-end NAC acceptance
 
 **Files:**
-- Create: `evidence/m3-source-validation.md`
+- Update the pre-Task 1 register: `evidence/m3-source-validation.md`
 - Modify: `docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md`
 - Modify: `public/coverage.json`
 - Modify: `CHANGELOG.md`
@@ -1483,7 +1599,7 @@ git commit -m "feat: reproduce archived calculations without catalog access"
 
 - [ ] **Step 1: Establish the real-source validation baseline in a disposable profile**
 
-Copy no owner profile and use no customer data. Create a new synthetic project and administrator account in a temporary STUDIO_DATA directory. For each document row in the source workbook, lawfully obtain the official bytes, record original SHA-256/byte count/media type/retrieval method, check the official product/document page for currentness, and record exact page/table/row/column/note pinpoints. Missing or inaccessible evidence remains Incomplete/Unverified/Conflicting as appropriate; never substitute a third-party mirror as authority.
+Copy no owner profile and use no customer data. Create a new synthetic project and administrator account in a temporary STUDIO_DATA directory. Revisit the pre-Task 1 register. For each document row in the source workbook, where permitted, examine the official bytes, record original SHA-256/byte count/media type/retrieval method, check the official product/document page for currentness, and record exact page/table/row/column/note pinpoints. Missing or inaccessible evidence remains Incomplete/Unverified/Conflicting as appropriate; never substitute a third-party mirror as authority.
 
 Run: `node --test tests/coverage.test.mjs tests/compatibility.test.mjs`
 Expected: PASS for the synthetic gates before real entry; this proves the gate mechanism, not the real candidates.
@@ -1496,7 +1612,7 @@ For HS-24WR, explicitly review orderable model/part number, every intended cande
 
 - [ ] **Step 3: Evaluate the preferred IPA-4000 + HS-24WR pairing without assuming compatibility**
 
-Locate the exact IPA-4000 panel/circuit column and HS-24 device row in the applicable NAC compatibility document, plus every note, count/current limit, required module/end-of-line condition, waveform, candela, horn, synchronization, and circuit restriction. A second person independently records the same pinpoints and comparison outcome. Publish the exact assertion only if G3 passes.
+Recheck currency and applicability per checklist §4.2. Record two independent readings with the exact document digest, revision, panel key, circuit role, manufacturer heading, appliance class, row, suffix references and each pinpoint. The observed Rev Q of 5403592 groups IPA panels on p. 3, lists HS-24W strobe/horn on p. 5 and a distinct HS-24 horn on p. 6. Establish both exact-model links, including HS-24WR, from authoritative evidence. Retain restrictions, notes, limits, required modules, end-of-line conditions and the entire setting combination. Reconcile the two readings before publication. Unresolved links leave compatibility unknown. Record G3 independently of any later scoped G4 review.
 
 If the preferred pair fails, leave it disabled and record the precise blocking evidence. A substitute requires the same complete gate and a separate owner-visible note in `evidence/m3-source-validation.md`; do not silently change scope. If no exact pair passes, stop the end-to-end NAC acceptance claim and leave that gate open while retaining all other verified deliverables.
 
@@ -1509,7 +1625,7 @@ Expected: synthetic regression suites PASS. Real-source acceptance is PASS only 
 
 - [ ] **Step 5: Commit only permissible derived evidence and coverage status**
 
-Update `public/coverage.json` with exact enabled model revisions/capabilities only for real G2/G3-passing records, plus last-checked/reviewer fields. Do not commit PDFs, licensed excerpts, credentials, local catalog databases, or account data. If all real candidates remain gated, commit only the evidence status and leave `enabled: false`.
+Record real outcomes, permitted capabilities, package digests, missing evidence and reviewer status in the checklist and `evidence/m3-source-validation.md`. Only update research leads and permissible check metadata in `public/coverage.json`. Static entries always start at G0, disabled. Display enabled capabilities only from an installed, validated package after rechecking G2/G3 evidence. Do not commit PDFs, licensed excerpts, credentials, local catalog databases or account data.
 
 ```bash
 git add evidence/m3-source-validation.md docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md public/coverage.json CHANGELOG.md
@@ -1519,6 +1635,7 @@ git commit -m "docs: record milestone three source validation"
 ### Task 14: Documentation, complete verification, Windows evidence, and open review gates
 
 **Files:**
+- Modify: `tests/package.mjs`, `windows/Profile.cs`, `windows/TestProfile.cs` and `windows/verify-installer.ps1`
 - Modify: `README.md`
 - Modify: `ARCHITECTURE.md`
 - Modify: `API.md`
@@ -1562,6 +1679,10 @@ Expected: dependency installation completes with no new vulnerability claim beyo
 
 - [ ] **Step 3: Exercise packaged startup, persistence, catalog recovery, and disposable installation**
 
+Extend `tests/package.mjs` to verify loaded coverage, publish a synthetic package, save a calculated project and reproduce its results after restart from an isolated bundle outside the checkout with no parent `node_modules`. Verify the service bundles `decimal.js` and reads `dist/coverage.json`. Exercise the actual packaged backend in a disposable profile.
+
+Extend the 16 Windows retention combinations and installer fixtures to include `Data/studio.catalog.sqlite`, its journals and managed files under `Data/studio.catalog.sqlite.sources`. Retain support for the legacy `References/catalog.sqlite` location. Check catalog retention independently of projects and backups. Preserve unrelated files, external backup destinations and linked paths. Confirm keeping a project while removing the catalog still permits historical replay after reinstall.
+
 ```bash
 npm run package:windows
 pwsh -NoProfile -File windows/test-profile.ps1
@@ -1579,7 +1700,7 @@ Task 13's real NAC end-to-end acceptance must be evidenced or explicitly open. N
 - [ ] **Step 5: Commit, privately push, and verify durable identity**
 
 ```bash
-git add README.md ARCHITECTURE.md API.md DATABASE.md ENGINEERING.md SECURITY.md TESTING.md REQUIREMENTS.md STATUS.md PROGRESS.md HANDOFF.md TASKS.md CHANGELOG.md evidence docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
+git add tests/package.mjs windows/Profile.cs windows/TestProfile.cs windows/verify-installer.ps1 README.md ARCHITECTURE.md API.md DATABASE.md ENGINEERING.md SECURITY.md TESTING.md REQUIREMENTS.md STATUS.md PROGRESS.md HANDOFF.md TASKS.md CHANGELOG.md evidence docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
 git commit -m "docs: record milestone three implementation evidence"
 git push origin dev/0.4.0-incomplete
 git rev-parse HEAD
@@ -1590,12 +1711,12 @@ Expected: local and directly observed remote SHA match; draft PR #6 identifies t
 
 ---
 
-## Plan self-review and execution gate
+## Plan review and execution gate
 
-The author completed all three checks on December 13, 2026 and corrected the findings inline:
+December 14 review corrections cover the source register, publication gates, exact match logic, independent fixtures, history imports, upgrade comparisons, local recovery and Windows packaging. The examples define proposed behavior. Implement and verify each step before marking its checkbox.
 
-1. **Specification coverage:** mapped spec sections 5–15 to Tasks 1–14: source/facts (1), equipment/compatibility (2), candidates/coverage (2 and 13), immutable corrections/rollback (4), project pins/upgrades (6 and 11), rule outcomes/code profile (8), electrical operations/fixtures (7), offline/security/API (3–6 and 12), independent verification (7, 12–14), and acceptance/documentation (13–14). Every task has an independently testable deliverable and commit.
-2. **Placeholder scan:** searched this plan and source workbook for forbidden placeholder phrases and undefined helper references; final scans returned no matches. Concrete interfaces, commands, fixtures and expected failure/pass behavior are present.
-3. **Type/signature consistency:** aligned later tasks with `PackagePin`, `SnapshotEnvelope`, `CalculationRun`, `RuleInput`, `RuleDefinition`, `TypedResult`, `CatalogStore`, and `evaluateRulePackage`. Confirmed the Task 6 → Task 10 → Task 12 saved-run progression and that no task depends on a function introduced only later.
+- [ ] Cross-check design §§5–15 against evidence for each task and keep unresolved requirements visible.
+- [ ] Check signatures and fixtures with the actual compiler and runtime. Compare arithmetic and findings with independent expectations.
+- [ ] Confirm the final local and hosted Windows runs on the exact candidate and record the remaining human reviews separately.
 
 Execution is inline only. The owner must separately approve this finished plan before `superpowers:executing-plans` is invoked or any M3 application code is changed. Final approval also requires a clean checkpoint verification; any failed existing-platform test must be recorded rather than represented as an M3 pass.

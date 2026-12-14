@@ -1,12 +1,12 @@
 # Milestone 3 Authoritative-Source and Independent-Review Checklist
 
-- **Date:** December 13, 2026
+- **Date:** December 13, 2026 · Revised December 14, 2026
 - **Application:** 0.4.0
 - **Specification:** 0.1.0
 - **Project schema:** 1
 - **Status:** Planning checklist; no real candidate, compatibility assertion, code rule, or professional approval is verified by this document
 
-Use this workbook during M3 implementation Task 13 and subsequent source reviews. It is an evidence checklist, not a catalog package. A named URL or document is a research lead until its exact identity, currentness, applicability, lawful access, facts, and independent review are recorded.
+Use §§1–2 and the identity checks in §§3–4 **before implementation Task 1**. Record accessible documents, changed revisions, missing evidence and the need for a second reviewer. Recheck the register in Task 13 before real entry and end-to-end testing. A named document remains a lead until its exact identity, currency, applicability, lawful use, facts and independent review are recorded.
 
 ## 1. Evidence rules and status vocabulary
 
@@ -20,7 +20,7 @@ Use this workbook during M3 implementation Task 13 and subsequent source reviews
 - [ ] Record every value with exact unit, operating mode/settings, applicability, exceptions, page label, PDF page index when available, section/table/figure/row/column/note, extraction method, verifier, and review date.
 - [ ] Structured extraction starts Unverified. A human must compare value, unit, conditions, and pinpoint before Source checked.
 - [ ] Missing values are null, never zero. Use numeric zero only when the source or user explicitly establishes zero.
-- [ ] Editing a value, unit, condition, source, or pinpoint invalidates the prior verification and exact-revision attestation.
+- [ ] Changing the subject, field path, value, unit, conditions, source, applicability, exception or pinpoint invalidates verification and review for the new revision. A cleared required field or empty evidence set is Incomplete. A blank locator cannot support verification.
 - [ ] Source checked is not engineering approval, listing approval, compatibility, code compliance, or AHJ acceptance.
 - [ ] Brand, corporate ownership, protocol, family, voltage, connector, or similar model name never establishes compatibility.
 - [ ] No matching exact assertion means unknown, not compatible and not automatically incompatible.
@@ -35,7 +35,7 @@ Use gates **G0 Research lead**, **G1 Exact identity**, **G2 Capability evidence*
 | Gate / verification | G0–G4 and Incomplete/Unverified/Source checked/Conflicting/Engineering reviewed |
 | Official identity | Publisher, title, document number, exact revision, publication/effective date, ECN when stated |
 | Locators | Official landing page and download URL; third-party locators separately labelled if encountered |
-| Original bytes | SHA-256, media type, byte count, attachment ID when lawfully cached; otherwise original-unavailable limitation |
+| Original bytes and cache | Record SHA-256, media type and byte count when inspected and permitted, even without retention. Record attachment ID separately only for a cached copy. If no hash can be obtained, record why and leave dependent verification open. |
 | Retrieval | UTC date, method, lawful-cache basis, currentness check date/status |
 | Applicability | Exact models, hardware/firmware/manual revisions, region, lifecycle, settings, conditions |
 | Pinpoint | Page label, PDF page index, section, table, figure, row, column, note/exception |
@@ -45,17 +45,21 @@ Use gates **G0 Research lead**, **G1 Exact identity**, **G2 Capability evidence*
 
 ## 2. Document access and currentness register
 
-The initial entries below are document leads from design research. None is a validated catalog entry. Complete every blank review field in the working evidence record; **Pending** means no evidence has been accepted yet.
+The revision observations below record what the linked files displayed on **December 14, 2026**. They do not establish currency or applicability. Earlier leads remain in the same row for comparison. No originals were retained or source gates passed during planning. **Pending** denotes outstanding evidence or review.
+
+- [ ] For each intended capability, record access outcome, exact revision, hash where permitted, unresolved questions and next action. Repeat the check if bytes at the same URL change. Retain earlier evidence and separately stage the replacement.
+- [ ] Review the panel and appliance identity links in §4.2 independently. If either link is unresolved, keep the preferred pair disabled and record the gap before proceeding with synthetic work.
+- [ ] Keep all 14 panel/system rows and 11 device/accessory rows visible. Identify a second source reviewer. A missing reviewer leaves the affected real-source gate open while synthetic tests proceed.
 
 | ID | Target/document lead | Official locator and stated identity | Required currentness/lawful-access work | Gate/status | Reviewer / last checked |
 | --- | --- | --- | --- | --- | --- |
 | DOC-IPA-PRODUCT | Potter IPA-4000 product page | `https://www.pottersignal.com/ipa-fire-alarm/fire-control-panels/fire-control-panel-ipa-4000` | Confirm exact model, official current resource links, regional applicability, and links to installation/programming/listing/SLC documents | G0 / Unverified | Pending / Pending |
 | DOC-IPA-DS | IPA-4000 datasheet | Datasheet `8830102-K`, stated `08/26`: `https://www.pottersignal.com/product/datasheet/8830102-K-IPA-4000_DATASHEET.pdf` | Verify revision/currentness, exact model identity, electrical/capability tables, notes, and whether installation manual facts supersede/limit summary data | G0 / Unverified | Pending / Pending |
 | DOC-IPA-MANUAL | Current IPA-4000 installation/programming manual | Identify through DOC-IPA-PRODUCT and official IPA resources; no exact manual revision accepted in planning | Record exact document number/revision, lawful bytes, panel settings, NAC/SLC/battery/charger/conductor/topology limits, and every condition needed for enabled capabilities | G0 / Incomplete | Pending / Pending |
-| DOC-POTTER-NAC | Potter NAC Compatibility Document | `5403592`, Rev L, `2/22`: `https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf` | Confirm L is current; identify exact IPA-4000/PFC-4064 columns, HS-24 row, panel circuit roles, settings, notes/exceptions, and any newer companion bulletin | G0 / Unverified | Pending / Pending |
+| DOC-POTTER-NAC | Potter NAC Compatibility Document | [5403592](https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf) displayed Rev Q, 4/26. Earlier lead Rev L, 2/22. | Check revision and companion bulletins. Resolve the panel key on p. 3, manufacturer heading and distinct rows on pp. 5–6 using §4.2. Verify PFC-4064 separately. | G0 / Unverified | Pending / Pending |
 | DOC-IPA-SLC | IPA-4000 SLC/listing companions | Identify through official IPA resources | Required only for dependent SLC/address/topology/listing capabilities; do not disable a separately verified identity because these are absent | G0 / Incomplete | Pending / Pending |
-| DOC-PFC-MANUAL | Potter PFC-4064 Installation, Operations & Programming Manual | `5403638`, Rev E, `1/22`: `https://www.pottersignal.com/product/manual/5403638_PFC-4064.pdf` | Check current revision and exact PFC-4064 applicability; pinpoint intended capacities/currents/constraints and NAC compatibility references | G0 / Unverified | Pending / Pending |
-| DOC-HS-DS | Potter S-24/HS-24 datasheet | `8830054`: `https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf`; lead identifies orderable HS-24WR, part `4890030` | Confirm exact orderable identity/part number and current revision; reconcile all model/settings rows with installation manual and compatibility document | G0 / Unverified | Pending / Pending |
+| DOC-PFC-MANUAL | Potter PFC-4064 Installation, Operations & Programming Manual | [5403638](https://www.pottersignal.com/product/manual/5403638_PFC-4064.pdf) displayed Rev F, 07/24. Earlier lead Rev E, 1/22. | Recheck the official product page for replacements and verify exact applicability, capacities, currents, constraints and NAC references. | G0 / Unverified | Pending / Pending |
+| DOC-HS-DS | Potter S-24/HS-24 datasheet | Observed 8830054 Rev D, 5/24, p. 3 at `https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf`. The lead identifies orderable HS-24WR, part `4890030` | Confirm exact orderable identity/part number and current revision; reconcile all model/settings rows with installation manual and compatibility document | G0 / Unverified | Pending / Pending |
 | DOC-HS-MANUAL | EH/HS/S/CHS/CS Series installation manual | `https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf` | Record exact manual number/revision; verify HS-24WR wiring, candela/horn tone, current tables, waveform/voltage, sync, audible/visual modes, mounting/environmental and circuit restrictions | G0 / Unverified | Pending / Pending |
 | DOC-FL-MANUAL | Fire-Lite ES-200X Series Manual | `LS10131-000FL-E`, Rev F, `5/23/2022`, ECN `00009520`: `https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/ba-fire-ES-200X-Manual-LS10131-000FL-E-F.pdf` | Check current official revision and exact ES-200X applicability; isolate any ES-200XP-only statements | G0 / Unverified | Pending / Pending |
 | DOC-FL-COMPAT | Fire-Lite Device Compatibility Document | `15384`, Rev BR, `1/25/2022`, ECN `151532`: `https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/device-compatibility-manuals/hbt-fire-15384-BR.pdf` | Check current revision, exact ES-200X column/device rows, settings, notes, and supported device classes | G0 / Unverified | Pending / Pending |
@@ -74,11 +78,12 @@ The initial entries below are document leads from design research. None is a val
 - [ ] Exact revision and publication/effective date match the recorded file: __________.
 - [ ] Newer/replacement/superseded document search result and evidence: __________.
 - [ ] Regional/model/hardware/firmware applicability: __________.
-- [ ] Original SHA-256 / media type / byte count: __________.
+- [ ] Original SHA-256, media type and byte count independently of retention, or recorded limitation if unavailable: __________.
 - [ ] Retrieval date/method and lawful-cache basis: __________.
 - [ ] Original cached attachment ID, or original-unavailable-offline limitation: __________.
 - [ ] Derived-fact retention/excerpt retention is permitted; restricted text is excluded from Git/logs: __________.
 - [ ] Independent reviewer identity, exact revision reviewed, scope, date, and outcome: __________.
+- [ ] Record transcription and page label even when optional extraction exceeds its budget. Test a synthetic citation after page 100. Keep the 100-page extraction limit separate from manual citation and attachment limits.
 
 ## 3. Candidate capability gate sheets
 
@@ -93,7 +98,7 @@ The initial entries below are document leads from design research. None is a val
 - [ ] Address/SLC capabilities recorded only if DOC-IPA-SLC supports them; otherwise dependent capabilities remain Incomplete.
 - [ ] Conductor/topology/resistance/capacitance/mounting/environmental constraints recorded only for intended enabled capabilities.
 - [ ] Listing/approval facts retain exact scope and source; no blanket “listed” badge.
-- [ ] DOC-POTTER-NAC exact panel column/circuit role independently transcribed and checked for pairing work.
+- [ ] Document exactly why the panel key and circuit role cover IPA-4000, including model-specific evidence and a second transcription.
 - [ ] G2 required-fact set listed by stable fact ID and every fact Source checked; disabled capabilities listed separately.
 - [ ] G4 qualified reviewer attests exact immutable model revision/scope, or Engineering reviewed remains pending.
 
@@ -176,6 +181,12 @@ The initial entries below are document leads from design research. None is a val
 - [ ] Reconcile datasheet, installation manual, and compatibility document; unresolved disagreement is Conflicting and blocks selection.
 - [ ] Independent reviewer compares exact values, units, settings, and pinpoints and records status/date/scope.
 
+For each supported combination, record a single row with the exact named settings, mode, voltage conditions, waveform, tone, candela, synchronization, source value and unit, restrictions, fact revision and pinpoint. Link the component facts below to that row. Never construct an unreviewed combination from independent lists of options.
+
+| Combination ID and revision | Named settings and electrical conditions | Value, unit and restrictions | Source digest and pinpoint | Component fact revisions | Independent outcome |
+| --- | --- | --- | --- | --- | --- |
+| Pending | Pending | Pending | Pending | Pending | Pending |
+
 | HS-24WR fact/condition | Exact value/unit | Document revision/digest | Page/table/row/column/note | Verifier/status | Independent review |
 | --- | --- | --- | --- | --- | --- |
 | Exact model and part number | Pending | DOC-HS-DS / DOC-HS-MANUAL Pending | Pending | Pending | Pending |
@@ -199,7 +210,9 @@ The initial entries below are document leads from design research. None is a val
 - [ ] Exact panel participant is IPA-4000 at the recorded model/hardware/firmware/manual revision, not another IPA/AFC/PFC model.
 - [ ] Exact appliance participant is HS-24WR at the recorded model/manual revision, not a generic HS-24/S-24 family assumption.
 - [ ] Exact DOC-POTTER-NAC revision/currentness is established.
-- [ ] Exact IPA-4000 panel/circuit column and HS-24 appliance row are independently identified.
+- [ ] **Panel identity.** On the observed Rev Q p. 3 the key groups IPA panels. Cite the exact model-specific source connecting IPA-4000 and the intended circuit role to the key. Record the panel key text and column reference where permitted. A family name alone leaves the link unresolved.
+- [ ] **Appliance identity.** Rev Q shows HS-24W strobe/horn on p. 5 and HS-24 horn on p. 6. Record the manufacturer heading, device class and row. Compare DOC-HS-DS p. 3 and obtain exact evidence covering the HS-24WR suffix and part number. The separate HS-24 horn row cannot establish that mapping.
+- [ ] Record the two transcriptions separately before reconciliation. Both identity links, all relevant conditions and a complete G3 record are required. A missing link leaves compatibility unknown.
 - [ ] Panel NAC circuit role, appliance role, circuit type, and allowed modes match the intended selection.
 - [ ] Filtered-DC/FWR, candela, horn tone, audible/visual, sync/non-sync, and voltage settings are consistent across all sources.
 - [ ] Every table note, footnote, exception, prohibition, required module, and end-of-line condition is reviewed and retained.
@@ -207,11 +220,15 @@ The initial entries below are document leads from design research. None is a val
 - [ ] Separate-circuit or setting restrictions are represented in the assertion, not hidden in a general note.
 - [ ] A documented prohibition produces Fail only for the exact covered combination/conditions; silence remains unknown.
 - [ ] Any unresolved source disagreement produces Conflicting/Requires Professional Review and blocks a compatible conclusion.
-- [ ] Independent reviewer records the exact assertion revision, package digest, pinpoints, scope, date, and G3/G4 outcome.
+- [ ] For G3 record the independent reader, both transcriptions, reconciled outcome, date, exact assertion revision, scope and evidence digest. Bind the decision to the final package digest on publication. A changed assertion requires another comparison.
+- [ ] Record G4 separately against the exact published package revision, digest and scope. A completed G3 source check grants no professional approval.
 
 | Pairing review item | IPA-4000 pinpoint/settings | HS-24WR pinpoint/settings | Compatibility document pinpoint/note | Outcome/reviewer |
 | --- | --- | --- | --- | --- |
-| Exact identities/revisions | Pending | Pending | Pending | Pending |
+| IPA-4000 → panel key and circuit role | Pending | — | Pending | Pending |
+| HS-24WR → manufacturer, class, row and suffix | — | Pending | Pending | Pending |
+| Reader A transcription and date | Pending | Pending | Pending | Pending |
+| Independent reader B transcription and date | Pending | Pending | Pending | Pending |
 | Circuit roles/type | Pending | Pending | Pending | Pending |
 | Waveform/voltage | Pending | Pending | Pending | Pending |
 | Candela/horn/AV modes | Pending | Pending | Pending | Pending |
@@ -219,7 +236,8 @@ The initial entries below are document leads from design research. None is a val
 | Count/current limits | Pending | Pending | Pending | Pending |
 | Modules/EOL/circuit restrictions | Pending | Pending | Pending | Pending |
 | Notes/exceptions/prohibitions | Pending | Pending | Pending | Pending |
-| G3 exact compatibility decision | Pending | Pending | Pending | Pending |
+| G3 exact compatibility decision and evidence digest | Pending | Pending | Pending | Pending |
+| G4 professional attestation, scope and package digest | Pending | Pending | Pending | Pending |
 
 ### 4.3 End-to-end electrical acceptance
 
@@ -233,7 +251,8 @@ Only after G3 passes:
 - [ ] Report loop resistance, voltage drop, end voltage, margin, manufacturer constraints, and separate Studio policy without intermediate rounding.
 - [ ] Unsupported distributed loads/branches/topology/conditions remain Insufficient Information or Requires Professional Review.
 - [ ] Save a calculation run with exact model/source/compatibility/rule snapshots.
-- [ ] Export/restore offline without global catalog or original manufacturer PDFs and reproduce identical outputs/findings.
+- [ ] Restore the encrypted project archive into a fresh directory. Confirm the absence of global packages and manufacturer originals before startup. Separately import a single-project `.fads` copy as historical evidence. Compare both replays with saved outputs, findings and the independent derivation.
+- [ ] Change settings, assignment, calibration, source revision or override while leaving a numeric value unchanged. Confirm the saved run stays intact and is marked stale for current use.
 - [ ] Record actual acceptance result and limitations in `evidence/m3-source-validation.md`; no broad NAC coverage or installation-adequacy claim.
 
 If the preferred pairing fails, leave acceptance open. A substitute exact pair must repeat Sections 4.2–4.3 at the same rigor and be separately reported to the owner; it is not a silent scope change.
@@ -253,7 +272,8 @@ Additional required independent cases:
 
 - [ ] Exact continuous boundary `used = 1.8 A`, `limit = 2 A` → remaining exactly `0 A`.
 - [ ] Just over continuous boundary `used = 1.8000000000000001 A` → negative remaining exactly `-0.0000000000000001 A`; no display rounding hides Fail.
-- [ ] Exact radial boundary minimum `20.04 V` → margin exactly `0 V`; just above `20.0400000000000001 V` → negative margin exactly `-0.0000000000000001 V`.
+- [ ] With the same radial fixture, 200 ft plus 20 ft extra and minimum `20.04 V` gives exactly `0 V` margin. Minimum `20.0400000000000001 V` gives exactly `-0.0000000000000001 V`. Retain that string after save and restore.
+- [ ] With zero extra length, the synthetic example instead gives `200 × 18 ÷ 500 = 7.2 Ω`, `3.6 V` drop, `20.4 V` end and `0.36 V` margin above `20.04 V`.
 - [ ] Explicit zero used current and explicit zero extra length remain numeric zero, not missing.
 - [ ] Missing current, duration, resistance, voltage, scale, or assignment yields Insufficient Information, never zero or Pass.
 - [ ] Unconfirmed radial model and unresolved distributed/branched assignment cannot produce a passing radial estimate.
@@ -261,6 +281,7 @@ Additional required independent cases:
 - [ ] Conflicting source produces Requires Professional Review and cannot produce Pass.
 - [ ] Known threshold violation remains Fail even when other information is missing or review is mandatory.
 - [ ] A second implementation or hand calculation cross-checks every critical formula; qualified fire-alarm review of representative mappings remains separately recorded.
+- [ ] Synthetic case with a 2 A raw limit and 1.9 A used passes the raw comparison and fails the separate 1.8 A Studio policy comparison. Show both findings in Issues.
 
 ## 6. Rule and adopted-code evidence gate
 
@@ -329,7 +350,7 @@ A panel-family row never substitutes for these rows. For each target, identify e
 - [ ] Additional mixed-vendor notification appliances remain unavailable as compatible until exact combination evidence passes G3.
 - [ ] Device/base, panel/module, panel/appliance, power/charger, communicator/interface, and required end-of-line relationships each need their own exact assertion where applicable.
 - [ ] No audible/visible coverage, intelligibility, synchronization beyond exact documented conditions, distributed-load, conductor-selection, or automatic-placement claim is added by catalog coverage.
-- [ ] Every newly researched row records exact document leads, missing evidence, reviewer, last-checked date, and enabled capabilities in `public/coverage.json` and this workbook.
+- [ ] Record leads, gaps, reviewer references and check dates in this workbook and permissible research metadata in `public/coverage.json`. Record observed validation results and capabilities in `evidence/m3-source-validation.md`. Derive selectable capabilities at runtime from locally available, validated packages.
 
 ## 8. Blocked-state and substitution protocol
 
@@ -337,7 +358,7 @@ Use the following when evidence cannot support a claim:
 
 | Condition | Required state/behavior |
 | --- | --- |
-| Exact model/document identity not established | G0; no published selectable model |
+| Exact model/document identity not established | G0 in research coverage only. Keep G1 and incomplete capabilities in drafts. Publish only G2 capabilities and G3 pairings. |
 | Required value/unit/condition/pinpoint missing | Incomplete; affected capability disabled; value null |
 | Complete transcription not human compared | Unverified; affected capability disabled |
 | Applicable sources disagree or applicability unresolved | Conflicting; no compatible or Pass conclusion; professional review required |
@@ -345,6 +366,8 @@ Use the following when evidence cannot support a claim:
 | Companion document absent | Disable only dependent capabilities; retain independently verified identity |
 | No exact compatibility row/assertion | Unknown; never compatible by inference and not automatically incompatible |
 | Exact documented prohibition | Fail only for covered models/conditions |
+| Opposing applicable, checked assertions for the same exact conditions | Conflicting. Retain both references and require professional review. |
+| Missing setting or combination assembled from different rows | Unknown. Keep disabled until a complete documented combination matches. |
 | Preferred IPA-4000 + HS-24WR gate fails | Keep pair disabled and NAC acceptance open; report exact blocker |
 | Substitute pair proposed | Same G1–G3 evidence and independent review; separate owner-visible report; no silent scope change |
 | Online research/update fails | Retain last working package/pins; show last successful check/failure without implying currentness |
@@ -356,7 +379,7 @@ Record the blocker, attempted official sources, dates, exact missing evidence, o
 
 - [ ] All five first-slice candidates remain visible with accurate gates and disabled capabilities.
 - [ ] Every enabled model/fact has exact immutable source metadata, revision/digest, unit, conditions, pinpoint, verification, and history.
-- [ ] At least one exact panel/NAC assertion passes G3, or end-to-end NAC acceptance is explicitly open.
+- [ ] Record the G3 decision and G4 status separately. Mark end-to-end NAC acceptance complete only with an evidenced G3 pair and completed §4.3. Otherwise record the blocker and leave acceptance open.
 - [ ] If IPA-4000 + HS-24WR is not the passed pair, the owner received the substitution report and same-gate evidence.
 - [ ] HS-24WR currents preserve exact candela, horn tone, filtered-DC/FWR, voltage, and mode settings without a favorable silent default.
 - [ ] All electrical expected values have independent derivations; reviewer identities/status/dates are accurate.
