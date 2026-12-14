@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 4 immutable packages implemented; clipboard verification blocker
+
+Implemented Task 4 application changes above verified Task 3 checkpoint `12346b80d5d90f37ea01c89bdd410793fde06206`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Added independent rule-package, rule-definition, code-profile, input and finding contracts; optimistic catalog/rule drafts; non-mutating fact revision invalidation; human source comparison; immutable package publication and database update/delete triggers; eligible-capability filtering with fresh remainder drafts; exact source/digest/attachment checks; import conflicts and review drafts; separate G3 comparison/G4 review history; audit evidence and rollback-as-new-revision.
+
+Nine new tests cover publication immutability, idempotent/conflicting import, corrections, exact-digest review rejection, audit, rollback history, two-draft optimistic concurrency, incomplete capability carryover, metadata-only publication, missing/ready attachments, two distinct G3 reviewers, unresolved code metadata and unsupported imported labels. Red runs confirmed missing `shared/rules.ts` and then missing store methods. The first implementation run exposed error-code message mismatches and a SQLite null-prototype test comparison; those were corrected without weakening production validation. All 17 focused package/storage/recovery tests and TypeScript pass.
+
+Full verification is not green. The full Node run passed 87 of 88 tests; only the pre-existing launcher clipboard harness failed with `System.Runtime.InteropServices.ExternalException`. Two focused retries failed the same way, while the other launcher shutdown test passed and a separate PowerShell clipboard read without retaining contents succeeded. No unrelated launcher/test production change was made. Production build and all 21 Chromium scenarios passed separately. Task 4 must not be marked fully verified until a complete run passes. Task 5 has not started. No real-source approval, compatibility enablement, migration, installation, merge or release.
+
+Next - Privately preserve this incomplete verification checkpoint, then resolve the Windows clipboard condition and rerun `npm run status -- --check && npm run verify && git diff --check` before marking Task 4 complete or starting Task 5.
+
 ## December 14, 2026 · M3 Task 3 separate catalog storage and verified recovery
 
 Implemented Task 3 above verified Task 2 checkpoint `64cb1c5076c61a09aa4b540c03cb1e072543b475`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Added `server/catalog.ts`, `server/catalogRecovery.ts` and `scripts/catalog-recovery.mjs` with five catalog tables in a separate version-1 SQLite store, WAL, FULL synchronous operation, busy timeout, foreign keys and integrity/schema validation. Existing `studio.sqlite` bytes and its schema remain untouched.

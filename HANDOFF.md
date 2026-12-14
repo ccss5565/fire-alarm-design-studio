@@ -1,5 +1,13 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Task 4 implemented; full verification blocked by Windows clipboard · December 14, 2026
+
+Task 4 above `12346b80d5d90f37ea01c89bdd410793fde06206` adds strict rule contracts, optimistic drafts, immutable publication, source/attachment evidence checks, separate G3/G4 history, import review drafts, audit and rollback. Nine new tests and all eight Task 3 storage/recovery tests pass (17 focused total), and TypeScript passes. Application/specification/schema remain 0.4.0/0.1.0/1.
+
+Full verification is incomplete: 87 of 88 Node tests passed; only `launcher setup code supports selection, button copy and secure clearing` failed with `ExternalException`. It failed three times in total. A separate non-content PowerShell clipboard read succeeded, and the launcher shutdown test passed. Production build and all 21 Chromium scenarios passed separately. No unrelated launcher code was changed and no full-verification pass is claimed.
+
+Next - Preserve the private incomplete checkpoint. Resolve the Windows clipboard condition, then rerun complete status/verify/diff checks. Do not mark Task 4 complete or begin Task 5 until all 88 Node tests and the complete verification pass. All real-source and independent review gates remain open. No migration, installation, merge or release.
+
 ## M3 Task 3 verified; private checkpoint and Task 4 next · December 14, 2026
 
 Task 3 above `64cb1c5076c61a09aa4b540c03cb1e072543b475` adds separate catalog SQLite storage, recoverable PDF attachment staging and verified non-overwriting backup/restore. Red tests confirmed the store and recovery modules were absent. All 19 focused tests and TypeScript pass; full verification passed TypeScript, 79 Node tests, production build and 21 Chromium scenarios with zero failures or skips.

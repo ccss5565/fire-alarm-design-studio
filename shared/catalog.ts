@@ -203,6 +203,39 @@ export const equipmentModelSchema = z.strictObject({
 })
 export type EquipmentModel = z.infer<typeof equipmentModelSchema>
 
+export const equipmentModelDraftSchema = z.strictObject({
+  id: requiredText(160),
+  revision: z.int().positive(),
+  manufacturer: requiredText(240),
+  family: requiredText(240),
+  model: requiredText(240),
+  deviceClass: z.enum(['panel', 'notification-appliance', 'initiating-device', 'module', 'power-supply', 'accessory']),
+  lifecycle: requiredText(80),
+  region: requiredText(160),
+  hardwareRevisions: z.array(requiredText(160)),
+  firmwareRevisions: z.array(requiredText(160)),
+  manualRevisions: z.array(requiredText(240)),
+  listingFactIds: z.array(requiredText(160)),
+  factIds: z.array(requiredText(160)),
+  facts: z.array(factDraftSchema),
+  customOrigin: revisionReferenceSchema.nullable(),
+  verification: verificationStateSchema,
+}).superRefine((model, context) => {
+  const unique = (values: string[]) => new Set(values).size === values.length
+  if (!unique(model.factIds) || !unique(model.listingFactIds) || !unique(model.facts.map((fact) => fact.id))) {
+    context.addIssue({ code: 'custom', message: 'Model fact identities must be unique' })
+  }
+  if (model.factIds.length !== model.facts.length ||
+      model.factIds.some((id) => !model.facts.some((fact) => fact.id === id)) ||
+      model.listingFactIds.some((id) => !model.factIds.includes(id))) {
+    context.addIssue({ code: 'custom', message: 'Model fact references must resolve exactly' })
+  }
+  if (model.facts.some((fact) => fact.subjectId !== null && fact.subjectId !== model.id)) {
+    context.addIssue({ code: 'custom', message: 'A model cannot inherit facts from another subject' })
+  }
+})
+export type EquipmentModelDraft = z.infer<typeof equipmentModelDraftSchema>
+
 const compatibilitySettingsSchema = z.strictObject({
   waveform: requiredText(80),
   candela: requiredText(80),
@@ -243,6 +276,19 @@ export const compatibilityAssertionSchema = z.strictObject({
 })
 export type CompatibilityAssertion = z.infer<typeof compatibilityAssertionSchema>
 
+export const catalogContentSchema = z.strictObject({
+  sources: z.array(sourceDocumentSchema),
+  models: z.array(equipmentModelSchema),
+  compatibility: z.array(compatibilityAssertionSchema),
+})
+export type CatalogContent = z.infer<typeof catalogContentSchema>
+export const catalogDraftContentSchema = z.strictObject({
+  sources: z.array(sourceDocumentSchema),
+  models: z.array(equipmentModelDraftSchema),
+  compatibility: z.array(compatibilityAssertionSchema),
+})
+export type CatalogDraftContent = z.infer<typeof catalogDraftContentSchema>
+
 export const catalogPackageSchema = z.strictObject({
   kind: z.literal('catalog'),
   id: packageId,
@@ -257,6 +303,22 @@ export const catalogPackageSchema = z.strictObject({
   digest: sha256Schema,
 })
 export type CatalogPackage = z.infer<typeof catalogPackageSchema>
+
+export const reviewAttestationSchema = z.strictObject({
+  id: requiredText(160),
+  kind: z.enum(['catalog', 'rules']),
+  packageId,
+  revision: z.int().positive(),
+  digest: sha256Schema,
+  reviewer: requiredText(240),
+  gate: z.enum(['G3', 'G4']),
+  subjectDigest: sha256Schema,
+  decision: requiredText(160),
+  scope: requiredText(500),
+  at: dateTime,
+  note: requiredText(1000),
+})
+export type ReviewAttestation = z.infer<typeof reviewAttestationSchema>
 
 const exactRevisionAttestationSchema = z.strictObject({
   subjectId: requiredText(160),

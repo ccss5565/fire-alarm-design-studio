@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - Task 3 separate catalog storage, attachment recovery and verified backup/restore are implemented above verified Task 2 checkpoint 64cb1c5. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+**Current** - Task 4 immutable drafts, publication, imports, separate G3/G4 history and rollback are implemented above verified Task 3 checkpoint 12346b8. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Task 4 is not fully verified and Task 5 has not started.
 
-**Next** - Commit and privately push fully verified Task 3, then begin Task 4 immutable drafts, publication, corrections, exact review attestations and rollback. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
+**Next** - Preserve the incomplete private checkpoint, resolve the Windows clipboard failure and rerun complete verification. Only after a green 88-test full run may Task 4 be marked complete and Task 5 authorized catalog APIs begin. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
 
-**Verification** - Task 3 focused verification passed all 19 catalog/store/recovery tests and TypeScript. Full verification passed TypeScript, all 79 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. The first implementation run exposed missing source-directory initialization and PDF-validation wording; both were corrected. One initial restore error did not recur in ten isolated repetitions or subsequent focused/full runs. Run status/diff checks and confirm the private remote SHA at the checkpoint.
+**Verification** - All 17 focused package/storage/recovery tests and TypeScript pass. The full Node run passed 87 of 88 tests; the pre-existing native clipboard harness failed three times with `ExternalException`, while a separate non-content clipboard read succeeded and the other launcher test passed. Production build and all 21 Chromium scenarios passed separately. No full-verification pass is claimed. Run `npm run status -- --check && npm run verify && git diff --check` after Windows clipboard access is reliable.
 
 **Review gates** - All five candidates remain disabled and all 25 coverage rows remain visible. The preferred IPA-4000 and HS-24WR pairing needs independent model-specific panel-key and exact appliance-suffix evidence. G3, G4 and independent source review remain open. Preserve project profiles and installations.
 
