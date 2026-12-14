@@ -3,11 +3,14 @@ import test from 'node:test'
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { start } from '../server/api.ts'
 import { archives, restore } from '../server/archives.ts'
 import { signedIn } from './local-user.mjs'
 import { makeProject, uid } from '../shared/design.ts'
+import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
+import { sealedSourcedCalculationRun } from './fixtures/saved-run.mjs'
 
 test('recover encrypted revisions into a new profile and preserve originals', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'history-'))
@@ -110,3 +113,178 @@ test('backup schedule respects pause and retry, failed destinations surface erro
     db.close()
   }
 })
+
+test('encrypted restore replays sealed evidence without catalog or manufacturer originals', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'history-offline-'))
+  const sourcePath = join(root, 'studio.sqlite')
+  const app = await start(0, sourcePath)
+  let sourceOpen = true
+  t.after(async () => { if (sourceOpen) await app.close() })
+  const admin = await signedIn(app)
+  const adminId = (await (await admin(app.url + '/api/v1/session')).json()).user.id
+  const mutation = (body, method = 'POST', editor) => ({
+    method,
+    headers: {
+      origin: app.url, 'content-type': 'application/json',
+      ...(editor ? { 'x-studio-editor': editor } : {}),
+    },
+    body: JSON.stringify(body),
+  })
+  const project = makeProject('Offline sealed archive')
+  project.sources = [{
+    id: uid(), name: 'synthetic-plan.pdf', type: 'pdf',
+    base64: Buffer.from('%PDF-synthetic archived plan').toString('base64'),
+  }]
+  const { catalogPackage, rulePackage, run, engineering } = await sealedSourcedCalculationRun(project, adminId)
+  for (const published of [catalogPackage, rulePackage]) {
+    assert.equal((await admin(app.url + '/api/v1/catalog/packages/import', mutation(published))).status, 200)
+  }
+  const endpoint = app.url + '/api/v1/projects/' + project.id
+  assert.equal((await admin(endpoint, mutation({ revision: 0, project }, 'PUT'))).status, 200)
+  const editor = randomUUID()
+  assert.equal((await admin(endpoint + '/lease', {
+    method: 'POST',
+    headers: { origin: app.url, 'x-studio-editor': editor, 'x-studio-revision': '1' },
+  })).status, 200)
+  const pinnedProject = { ...project, engineering }
+  assert.equal((await admin(endpoint, mutation({ revision: 1, project: pinnedProject }, 'PUT', editor))).status, 200)
+  const originalLatest = await (await admin(endpoint)).json()
+  const originalFirst = await (await admin(endpoint + '/1')).json()
+  const originalHistory = await (await admin(endpoint + '/history')).json()
+  const backup = await admin(app.url + '/api/v1/backups', mutation({ hours: 1, keep: 1, now: true }))
+  assert.equal(backup.status, 200)
+  const status = await backup.json()
+  const archive = readdirSync(status.destination).find((name) => name.endsWith('.fadsenc'))
+  assert.ok(archive)
+  await app.close()
+  sourceOpen = false
+
+  const destination = join(root, 'restored')
+  await restore(join(status.destination, archive), status.keyPath, destination)
+  assert.equal(existsSync(join(destination, 'studio.catalog.sqlite')), false)
+  assert.equal(existsSync(join(destination, 'studio.catalog.sqlite.sources')), false)
+  const copy = await start(0, join(destination, 'studio.sqlite'))
+  t.after(() => copy.close())
+  const load = await signedIn(copy)
+  assert.equal(copy.setupCode !== app.setupCode, true)
+  const restoredEndpoint = copy.url + '/api/v1/projects/' + project.id
+  const latest = await (await load(restoredEndpoint)).json()
+  const first = await (await load(restoredEndpoint + '/1')).json()
+  assert.deepEqual(latest, originalLatest)
+  assert.deepEqual(first, originalFirst)
+  assert.deepEqual(await (await load(restoredEndpoint + '/history')).json(), originalHistory.map((row) => ({
+    ...row, author: 'Not recorded',
+  })))
+  assert.deepEqual(latest.project.sources, project.sources)
+  assert.deepEqual(latest.project.engineering.selections, engineering.selections)
+  assert.deepEqual(latest.project.engineering.calculationRuns, engineering.calculationRuns)
+  assert.deepEqual(await (await load(copy.url + '/api/v1/catalog/packages')).json(), [])
+  assert.equal((await load(copy.url + '/api/v1/catalog/packages/catalog/' + catalogPackage.id + '/1')).status, 404)
+
+  const replayed = await reproduceCalculationRun(latest.project.engineering.calculationRuns[0])
+  assert.deepEqual(replayed.outputs, run.content.outputs)
+  assert.deepEqual(replayed.findings, run.content.findings)
+  assert.equal(replayed.findings[0].outcome, 'Pass')
+  assert.equal(catalogPackage.sources[0].attachmentId, null)
+  assert.equal(latest.project.engineering.selections[0].content.sources[0].attachmentId, null)
+})
+
+
+for (const corruption of ['snapshot-digest-mismatch', 'engineering-schema-invalid']) {
+  test('encrypted restore keeps ' + corruption + ' exportable read-only without catalog fallback', async (t) => {
+    const root = mkdtempSync(join(tmpdir(), 'history-corrupt-'))
+    const source = await start(0, join(root, 'studio.sqlite'))
+    const admin = await signedIn(source)
+    const actor = (await (await admin(source.url + '/api/v1/session')).json()).user.id
+    const project = makeProject('Corrupt restored evidence')
+    project.sources = [{
+      id: uid(), name: 'synthetic-plan.pdf', type: 'pdf',
+      base64: Buffer.from('%PDF-synthetic corrupt archive plan').toString('base64'),
+    }]
+    const { catalogPackage, rulePackage, engineering, run } = await sealedSourcedCalculationRun(project, actor)
+    for (const published of [catalogPackage, rulePackage]) {
+      assert.equal((await admin(source.url + '/api/v1/catalog/packages/import', {
+        method: 'POST', headers: { origin: source.url, 'content-type': 'application/json' },
+        body: JSON.stringify(published),
+      })).status, 200)
+    }
+    const endpoint = source.url + '/api/v1/projects/' + project.id
+    const mutation = (revision, value, editor) => ({
+      method: 'PUT',
+      headers: {
+        origin: source.url, 'content-type': 'application/json',
+        ...(editor ? { 'x-studio-editor': editor } : {}),
+      },
+      body: JSON.stringify({ revision, project: value }),
+    })
+    assert.equal((await admin(endpoint, mutation(0, project))).status, 200)
+    const editor = randomUUID()
+    assert.equal((await admin(endpoint + '/lease', {
+      method: 'POST', headers: { origin: source.url, 'x-studio-editor': editor, 'x-studio-revision': '1' },
+    })).status, 200)
+    const pinned = { ...project, engineering }
+    assert.equal((await admin(endpoint, mutation(1, pinned, editor))).status, 200)
+    const backup = await admin(source.url + '/api/v1/backups', {
+      method: 'POST', headers: { origin: source.url, 'content-type': 'application/json' },
+      body: JSON.stringify({ hours: 1, keep: 1, now: true }),
+    })
+    assert.equal(backup.status, 200)
+    const status = await backup.json()
+    const archive = readdirSync(status.destination).find((name) => name.endsWith('.fadsenc'))
+    assert.ok(archive)
+    await source.close()
+
+    const destination = join(root, corruption)
+    await restore(join(status.destination, archive), status.keyPath, destination)
+    const database = join(destination, 'studio.sqlite')
+    const db = new DatabaseSync(database)
+    const row = db.prepare('SELECT snapshot FROM projects WHERE id=? AND revision=2').get(project.id)
+    const stored = JSON.parse(String(row.snapshot))
+    if (corruption === 'snapshot-digest-mismatch') {
+      stored.engineering.calculationRuns[0].content.outputs.remaining = '999'
+    } else {
+      stored.engineering.calculationRuns[0].content.unknown = true
+    }
+    db.prepare('UPDATE projects SET snapshot=? WHERE id=? AND revision=2').run(
+      JSON.stringify(stored), project.id,
+    )
+    db.close()
+
+    const restored = await start(0, database)
+    t.after(() => restored.close())
+    const load = await signedIn(restored)
+    const restoredEndpoint = restored.url + '/api/v1/projects/' + project.id
+    const response = await load(restoredEndpoint)
+    assert.equal(response.status, 200)
+    const snapshot = await response.json()
+    assert.equal(snapshot.engineeringReadOnly, true)
+    assert.ok(snapshot.engineeringIntegrity.some((finding) => finding.code === corruption))
+    assert.equal(snapshot.project.engineering.calculationRuns[0].digest, run.digest)
+    assert.deepEqual(snapshot.project.sources, project.sources)
+    assert.deepEqual(await (await load(restored.url + '/api/v1/catalog/packages')).json(), [])
+    assert.ok(JSON.stringify(snapshot.project).includes(run.digest))
+
+    const replayed = await reproduceCalculationRun(snapshot.project.engineering.calculationRuns[0])
+    assert.deepEqual(replayed.outputs, {})
+    assert.ok(replayed.findings.some((finding) => finding.code === corruption))
+    assert.ok(!replayed.findings.some((finding) => finding.outcome === 'Pass'))
+    if (corruption === 'snapshot-digest-mismatch') {
+      assert.equal(snapshot.project.engineering.calculationRuns[0].content.outputs.remaining, '999')
+    } else {
+      assert.equal(snapshot.project.engineering.calculationRuns[0].content.unknown, true)
+    }
+    const restoredEditor = randomUUID()
+    assert.equal((await load(restoredEndpoint + '/lease', {
+      method: 'POST',
+      headers: { origin: restored.url, 'x-studio-editor': restoredEditor, 'x-studio-revision': '2' },
+    })).status, 200)
+    assert.equal((await load(restoredEndpoint, {
+      method: 'PUT',
+      headers: {
+        origin: restored.url, 'content-type': 'application/json', 'x-studio-editor': restoredEditor,
+      },
+      body: JSON.stringify({ revision: 2, project: snapshot.project }),
+    })).status, 400)
+    assert.equal((await (await load(restoredEndpoint)).json()).revision, 2)
+  })
+}

@@ -1465,7 +1465,7 @@ git commit -m "feat: stage project catalog upgrades with evidence"
 - Produces: `reproduceCalculationRun(run)` using only the run envelope and shared operation-version registry.
 - Produces: encrypted whole-project archive/restore evidence with the global catalog and original source PDFs absent.
 
-- [ ] **Step 1: Write failing snapshot reproduction and corruption tests**
+- [x] **Step 1: Write failing snapshot reproduction and corruption tests**
 
 ```js
 import test from 'node:test'
@@ -1538,12 +1538,12 @@ Extend `tests/archives.test.mjs` with a persisted synthetic project using real p
 
 Extend `tests/office.test.mjs` to evaluate the same sealed run in standalone and private HTTPS modes and assert byte-identical canonical outputs/findings.
 
-- [ ] **Step 2: Run the tests and confirm snapshot-only reproduction is absent**
+- [x] **Step 2: Run the tests and confirm snapshot-only reproduction is absent**
 
 Run: `node --test tests/saved-calculations.test.mjs tests/archives.test.mjs tests/office.test.mjs`
 Expected: FAIL because `shared/savedCalculations.ts` does not exist.
 
-- [ ] **Step 3: Implement deterministic saved-run reproduction**
+- [x] **Step 3: Implement deterministic saved-run reproduction**
 
 ```ts
 export async function reproduceCalculationRun(run: SnapshotEnvelope<CalculationRun>): Promise<{
@@ -1565,7 +1565,7 @@ export async function reproduceCalculationRun(run: SnapshotEnvelope<CalculationR
 
 The actual implementation must also strict-parse the envelope, reject unsupported operation versions through the Task 8 evaluator, preserve manual overrides/assumptions in findings, and never accept a catalog store, URL, PDF, network client, or current package as an argument. A snapshot digest mismatch returns no numeric passing output. Identical inputs and operation versions produce identical canonical results in both deployment modes. Import `canonicalize` from the shared serializer. Use the Task 6 `integrityFinding` helper. Preserve a specific unsupported-version finding before ordinary output comparison. Include string unit labels in the output contract. For multiple rules, namespace outputs by rule ID and retain deterministic ordering.
 
-- [ ] **Step 4: Complete offline browser and archive integration**
+- [x] **Step 4: Complete offline browser and archive integration**
 
 Test three distinct offline conditions in `tests/catalog-offline.spec.ts`.
 
@@ -1577,7 +1577,7 @@ Implement a separate historical-copy action in `src/main.tsx` and `server/api.ts
 
 Update `server/engineering.ts` so newly appended runs are reproduced with `reproduceCalculationRun` before a project save; an integrity mismatch returns 400 and no revision is inserted. Unchanged historical runs remain openable/exportable with visible findings rather than being silently repaired.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `npm run check && node --test tests/saved-calculations.test.mjs tests/archives.test.mjs tests/office.test.mjs && npm run build && npx playwright test tests/catalog-offline.spec.ts`
 Expected: snapshot parity, encrypted restore, missing-catalog, corruption, and offline browser checks PASS with no external request.

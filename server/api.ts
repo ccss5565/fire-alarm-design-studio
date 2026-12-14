@@ -10,9 +10,10 @@ import { readFile } from 'node:fs/promises'
 import { resolve, extname, dirname, join } from 'node:path'
 import { once } from 'node:events'
 import { z } from 'zod'
-import { projectSchema, storedProjectSchema, type Source } from '../shared/design.ts'
+import { projectSchema, storedProjectSchema, uid, type Source } from '../shared/design.ts'
 import { canonicalize, contentDigest } from '../shared/canonical.ts'
 import { verifyEngineeringIntegrity, type Engineering } from '../shared/engineering.ts'
+import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import { buildProjectUpgrade, comparePackageRevisions } from '../shared/upgrades.ts'
 import { CatalogError, openCatalog, type CatalogStore } from './catalog.ts'
 import { handleCatalog, sendCatalogError, type CatalogRateLimits } from './catalogApi.ts'
@@ -351,6 +352,110 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           200,
           list.all().filter((row) => actor && auth.visible(actor, String(row.id))),
         )
+      if (raw === '/api/v1/projects/import') {
+        if (req.method !== 'POST') return send(405)
+        if (req.headers.origin !== url) return send(403)
+        if (req.headers['content-type'] !== 'application/json') return send(415)
+        if (!actor?.create) return send(403)
+        let size = 0
+        const chunks: Buffer[] = []
+        for await (const chunk of req) {
+          size += chunk.length
+          if (size > limit) return send(413)
+          chunks.push(chunk)
+        }
+        let body: unknown
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+        } catch {
+          return send(400)
+        }
+        if (!auth.current(req)?.create) return send(401)
+        const parsed = z.strictObject({ project: projectSchema }).safeParse(body)
+        if (!parsed.success || !parsed.data.project.engineering) {
+          return send(400, { error: { code: 'validation-failed', message: 'Historical project evidence could not be validated.' } })
+        }
+        const source = parsed.data.project
+        const sourceEngineering = source.engineering as Engineering
+        const id = uid()
+        const historicalWorksheetIds = [...new Set([
+          ...(sourceEngineering.historicalWorksheetIds ?? []), source.id,
+        ])]
+        const project = {
+          ...source,
+          id,
+          engineering: { ...sourceEngineering, historicalWorksheetIds },
+        }
+        try {
+          const integrity = await verifyEngineeringIntegrity(project.engineering)
+          if (integrity.length) throw Object.assign(
+            new Error('Imported evidence failed integrity verification'),
+            { code: integrity[0].code },
+          )
+          for (const envelope of project.engineering.calculationRuns) {
+            const replayed = await reproduceCalculationRun(envelope)
+            const reviewReferences = [...new Set(replayed.findings.flatMap((finding) => finding.reviewReferences))]
+            if (canonicalize(replayed.outputs) !== canonicalize(envelope.content.outputs) ||
+                canonicalize(replayed.findings) !== canonicalize(envelope.content.findings) ||
+                canonicalize(reviewReferences) !== canonicalize(envelope.content.reviewReferences)) {
+              const code = replayed.findings.map((finding) => finding.code).find((code): code is string =>
+                typeof code === 'string' && [
+                  'engineering-schema-invalid', 'snapshot-digest-mismatch', 'input-digest-mismatch',
+                  'unsupported-operation-version', 'replay-mismatch',
+                ].includes(code)) ?? 'replay-mismatch'
+              throw Object.assign(new Error('Imported calculation evidence could not be reproduced'), { code })
+            }
+          }
+          const devices = project.floors.flatMap((floor) => floor.devices)
+          const routes = project.floors.flatMap((floor) => floor.routes)
+          for (const selection of project.engineering.selections) {
+            const target = selection.content.target
+            const found = target.kind === 'worksheet'
+              ? target.id === 'worksheet' || historicalWorksheetIds.includes(target.id)
+              : target.kind === 'device'
+                ? devices.some((device) => device.id === target.id)
+                : routes.some((route) => route.id === target.id)
+            if (!found) throw new CatalogError('validation-failed', 'Imported selection target is outside the project')
+          }
+        } catch (error) {
+          const failure = engineeringError(error)
+          return send(failure.status, failure.body)
+        }
+        const updated = new Date(clock()).toISOString()
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          const current = auth.current(req)
+          if (!current) {
+            db.exec('ROLLBACK')
+            return send(401)
+          }
+          if (!current.create) {
+            db.exec('ROLLBACK')
+            return send(403)
+          }
+          if (latest.get(id)) {
+            db.exec('ROLLBACK')
+            return send(409)
+          }
+          for (const file of project.sources) addFile.run(id, file.id, file.base64)
+          const compact = {
+            ...project,
+            sources: project.sources.map(({ id, name, type }) => ({ id, name, type })),
+          }
+          insert.run(id, 1, updated, JSON.stringify(compact))
+          if (current.role !== 'Admin') db.prepare('INSERT INTO identity.sharing VALUES(?,?)').run(id, current.id)
+          auth.audit(current.id, 'Historical project imported', id, JSON.stringify({
+            before: 0, after: 1, sourceWorksheetId: source.id,
+          }))
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
+        return send(200, {
+          revision: 1, updated, project, engineeringIntegrity: [], engineeringReadOnly: false,
+        })
+      }
       const resource = /^\/api\/v1\/projects\/([a-f0-9-]{36})/.exec(raw)
       if (
         resource &&

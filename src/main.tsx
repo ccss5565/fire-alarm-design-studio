@@ -110,6 +110,22 @@ function App({ user }: { user: Account }) {
       setBusy(false)
     }
   }
+  async function importHistorical(project: Project) {
+    if (busy || !user.create) return
+    setBusy(true)
+    setError('')
+    try {
+      open(await api('/import', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ project }),
+      }))
+    } catch {
+      setError('Unable to import historical evidence. Check the file, connection and evidence integrity.')
+    } finally {
+      setBusy(false)
+    }
+  }
   const shown = saved.filter((s) =>
     (s.name + ' ' + s.address).toLowerCase().includes(query.toLowerCase()),
   )
@@ -195,7 +211,9 @@ function App({ user }: { user: Account }) {
                       try {
                         if (f.size > 24 * 1024 * 1024) throw Error()
                         const data = projectSchema.parse(JSON.parse(await f.text()))
-                        await create({ ...data, name: data.name.slice(0, 90) + ' (copy)' })
+                        const copy = { ...data, name: data.name.slice(0, 90) + ' (copy)' }
+                        if (data.engineering) await importHistorical(copy)
+                        else await create(copy)
                       } catch {
                         setError('Choose a valid .fads backup up to 24 MiB.')
                       }

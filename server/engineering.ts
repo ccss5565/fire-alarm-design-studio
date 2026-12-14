@@ -1,7 +1,6 @@
 import { canonicalize } from '../shared/canonical.ts'
 import {
   engineeringSchema,
-  runInputDigest,
   verifyEngineeringIntegrity,
   type CalculationRun,
   type Engineering,
@@ -10,8 +9,9 @@ import {
 } from '../shared/engineering.ts'
 import type { CatalogPackage, PackagePin } from '../shared/catalog.ts'
 import type { Project } from '../shared/design.ts'
-import { evaluateRulePackage, type RuleDefinition, type RulePackage } from '../shared/rules.ts'
+import { type RuleDefinition, type RulePackage } from '../shared/rules.ts'
 import { contentDigest } from '../shared/canonical.ts'
+import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import { CatalogError, type CatalogStore, type PackageKind, type PublishedPackage } from './catalog.ts'
 
 export type EngineeringCatalog = Pick<CatalogStore, 'getPackage'>
@@ -115,7 +115,7 @@ export async function validateEngineeringTransition(
     await validateSelection(selection, after.catalogPackages, load)
   }
   for (const run of newRuns) {
-    await validateCalculationRun(run.content, after, load, authority!)
+    await validateCalculationRun(run, after, load, authority!)
   }
   return true
 }
@@ -158,11 +158,12 @@ function sameSet(left: unknown[], right: unknown[]): boolean {
 }
 
 async function validateCalculationRun(
-  run: CalculationRun,
+  envelope: SnapshotEnvelope<CalculationRun>,
   engineering: Engineering,
   load: LoadPackage,
   authority: { project: Project; actor: string },
 ): Promise<void> {
+  const run = envelope.content
   if (run.createdBy !== authority.actor) return validation('Calculation run actor does not match the authenticated account')
   if (!run.ruleDefinitions.length) return validation('A calculation run requires at least one exact rule definition')
 
@@ -283,17 +284,12 @@ async function validateCalculationRun(
     }
   }
 
-  if (await runInputDigest(run) !== run.inputDigest) return validation('Calculation input digest is not canonical')
-  const evaluated = evaluateRulePackage({
-    definitions: run.ruleDefinitions,
-    inputs: run.inputs,
-    sourceFacts: run.sourceFacts,
-    context: run.context,
-  })
-  if (!same(run.outputs, evaluated.outputs) || !same(run.findings, evaluated.findings)) {
-    return validation('Calculation outputs or findings do not match canonical recomputation')
+  const replayed = await reproduceCalculationRun(envelope)
+  if (replayed.inputDigest !== run.inputDigest ||
+      !same(run.outputs, replayed.outputs) || !same(run.findings, replayed.findings)) {
+    return validation('Calculation inputs, outputs or findings do not match canonical reproduction')
   }
-  const reviewReferences = [...new Set(evaluated.findings.flatMap((finding) => finding.reviewReferences))]
+  const reviewReferences = [...new Set(replayed.findings.flatMap((finding) => finding.reviewReferences))]
   if (!same(run.reviewReferences, reviewReferences)) {
     return validation('Calculation review references do not match canonical findings')
   }

@@ -4,7 +4,9 @@ import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
 import { ProjectImpact } from './ProjectImpact.tsx'
 import { calculate } from '../shared/electrical.ts'
+import { canonicalize } from '../shared/canonical.ts'
 import type { Engineering } from '../shared/engineering.ts'
+import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import { calculationStaleness, currentRunBasis } from './engineeringActions.ts'
 import { ruleOutcomeCountsSchema, type RuleOutcome } from '../shared/rules.ts'
 import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
@@ -139,21 +141,31 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
   const runs = engineering?.calculationRuns ?? []
   const latestRun = runs.at(-1)?.content
   const [runStates, setRunStates] = useState<Record<string, string>>({})
+  const [replayComplete, setReplayComplete] = useState(false)
   useEffect(() => {
     let active = true
+    setReplayComplete(false)
     void (async () => {
       const states: Record<string, string> = {}
       for (const run of runs) {
         try {
-          states[run.content.runId] = await calculationStaleness(run, await currentRunBasis(p, run))
+          const replayed = await reproduceCalculationRun(run)
+          states[run.content.runId] = canonicalize(replayed.outputs) !== canonicalize(run.content.outputs) ||
+            canonicalize(replayed.findings) !== canonicalize(run.content.findings)
+            ? 'integrity-finding'
+            : await calculationStaleness(run, await currentRunBasis(p, run))
         } catch {
           states[run.content.runId] = 'integrity-finding'
         }
       }
-      if (active) setRunStates(states)
+      if (active) {
+        setRunStates(states)
+        setReplayComplete(true)
+      }
     })()
     return () => { active = false }
   }, [p])
+  const replayFailed = Object.values(runStates).includes('integrity-finding')
   const outcomeCounts = ruleOutcomeCountsSchema.parse({
     Pass: 0, Fail: 0, 'Not Applicable': 0, 'Insufficient Information': 0,
     'Requires Professional Review': 0,
@@ -572,6 +584,19 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
           <span>Export</span>
         </button>
       </nav>
+      {!!engineering?.historicalWorksheetIds?.length && (
+        <div className="accessNotice" role={replayFailed ? 'alert' : 'status'}>
+          <Info />
+          <span>
+            <strong>Historical copy · sealed history is read-only. </strong>
+            {!replayComplete
+              ? 'Checking saved calculation evidence…'
+              : replayFailed
+                ? 'Calculation evidence has integrity findings and is available only for diagnosis and export; no passing result is inferred.'
+                : 'Saved calculations reproduced from sealed evidence. Original manufacturer documents and prior approvals are not transferred; current professional review is required.'}
+          </span>
+        </div>
+      )}
       {store.pending && access === 'editing' && (
         <div className="accessNotice" role="status">
           <span>
