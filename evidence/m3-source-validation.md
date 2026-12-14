@@ -266,3 +266,7 @@ After Josh’s update, the installed Potter Fire Panel Programmer executable rep
 | General Options | Strobes Active When Silenced unchecked | No site-specific operating sequence confirmed. |
 
 Do not infer a universal preset, physical board revision, firmware, waveform or synchronization compatibility from this screen. Reconcile the intended function with DOC-IPA-MANUAL pp. 4, 22 and 46, DOC-HS-MANUAL p. 3 §IV and DOC-POTTER-NAC pp. 3 and 5. Independent review, G3 and G4 remain open.
+
+### Owner selection · December 14, 2026
+
+Josh selected **Conv NAC Sync Gentex** (option 1) as OnGuard’s usual IPA-4000 NAC function for the HS-24WR and the intended Task 13 comparison. Exclude the T4 and AUX variants from this case. Preserve the observed General Purpose value above as a separate offline observation. No panel or software settings changed. Confirm the protocol against the exact board, firmware and appliance documentation during independent review before enabling the pairing.
