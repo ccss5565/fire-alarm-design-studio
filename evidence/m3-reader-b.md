@@ -1,8 +1,10 @@
 # Independent source reading · IPA-4000 and HS-24WR
 
+**December 14 owner closeout.** M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed. See evidence/m3-source-validation.md §21. Earlier pending entries document the evidence collected. Retain synthetic software tests and package publication controls.
+
 Record your own reading from the originals before comparing answers. Use one copy per hardware, firmware and setting combination. Record missing evidence as unknown. Keep customer identifiers and original documents outside Git.
 
-Assigned reader Josh · partial reading · December 14, 2026   Panel board and firmware __________   Unit model and lot __________
+Assigned reader Josh · owner review closed · December 14, 2026   Panel board and firmware __________   Unit model and lot __________
 
 Josh specifies the latest supported firmware for the exact IPA-4000 board. Identify the release number and date from Potter’s release notes when available. Leave unknowns open. The desktop programmer version is separate.
 

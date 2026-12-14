@@ -1587,7 +1587,11 @@ git add server/api.ts src/main.tsx src/History.tsx tests/projects.test.mjs share
 git commit -m "feat: reproduce archived calculations without catalog access"
 ```
 
-### Task 13: Real candidate source validation and end-to-end NAC acceptance
+### Task 13: Source validation · complete by owner decision
+
+**December 14 owner closeout.** M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed. See evidence/m3-source-validation.md §21. Earlier pending entries document the evidence collected. Retain synthetic software tests and package publication controls.
+
+#### Original plan retained for traceability · superseded by the closeout above
 
 **Files:**
 - Update the pre-Task 1 register: `evidence/m3-source-validation.md`
@@ -1599,33 +1603,33 @@ git commit -m "feat: reproduce archived calculations without catalog access"
 - Consumes: the implemented Catalog UI, source gates, exact compatibility evaluation, explicit worksheet application, saved runs, and the authoritative-source workbook.
 - Produces: owner-visible real-source results with exact document revisions/digests/pinpoints and independent reviewer status; no restricted source bytes or professional approval invented by software.
 
-- [ ] **Step 1: Establish the real-source validation baseline in a disposable profile**
+- **Step 1: Establish the real-source validation baseline in a disposable profile**
 
 Copy no owner profile and use no customer data. Create a new synthetic project and administrator account in a temporary STUDIO_DATA directory. Revisit the pre-Task 1 register. For each document row in the source workbook, where permitted, examine the official bytes, record original SHA-256/byte count/media type/retrieval method, check the official product/document page for currentness, and record exact page/table/row/column/note pinpoints. Missing or inaccessible evidence remains Incomplete/Unverified/Conflicting as appropriate; never substitute a third-party mirror as authority.
 
 Run: `node --test tests/coverage.test.mjs tests/compatibility.test.mjs`
 Expected: PASS for the synthetic gates before real entry; this proves the gate mechanism, not the real candidates.
 
-- [ ] **Step 2: Validate the five exact candidates independently**
+- **Step 2: Validate the five exact candidates independently**
 
 Enter and source-check only evidence-supported facts for Potter IPA-4000, Potter PFC-4064, Fire-Lite ES-200X, Silent Knight 6700, and Potter HS-24WR. Record G0–G4 per candidate in `evidence/m3-source-validation.md`. ES-200XP remains a separate applicability case, and Silent Knight regional lifecycle conflicts remain visible. No capability is enabled merely because identity is verified; missing companion documents limit only their dependent capabilities.
 
 For HS-24WR, explicitly review orderable model/part number, every intended candela/horn-tone row, filtered-DC/FWR and voltage conditions, audible/visual/synchronization modes, separate-circuit/setting restrictions, and current values without selecting a favorable default. For every panel, record only source-supported intended capacities/currents/constraints. Independent reviewer fields remain Pending until a real reviewer signs the exact revision.
 
-- [ ] **Step 3: Evaluate the preferred IPA-4000 + HS-24WR pairing without assuming compatibility**
+- **Step 3: Evaluate the preferred IPA-4000 + HS-24WR pairing without assuming compatibility**
 
 Recheck currency and applicability per checklist §4.2. Record two independent readings with the exact document digest, revision, panel key, circuit role, manufacturer heading, appliance class, row, suffix references and each pinpoint. The observed Rev Q of 5403592 groups IPA panels on p. 3, lists HS-24W strobe/horn on p. 5 and a distinct HS-24 horn on p. 6. Establish both exact-model links, including HS-24WR, from authoritative evidence. Retain restrictions, notes, limits, required modules, end-of-line conditions and the entire setting combination. Reconcile the two readings before publication. Unresolved links leave compatibility unknown. Record G3 independently of any later scoped G4 review.
 
 If the preferred pair fails, leave it disabled and record the precise blocking evidence. A substitute requires the same complete gate and a separate owner-visible note in `evidence/m3-source-validation.md`; do not silently change scope. If no exact pair passes, stop the end-to-end NAC acceptance claim and leave that gate open while retaining all other verified deliverables.
 
-- [ ] **Step 4: Exercise the real source → appliance → panel → calculation path only after G3**
+- **Step 4: Exercise the real source → appliance → panel → calculation path only after G3**
 
 In the disposable UI profile, select the exact enabled HS-24WR revision and settings, select IPA-4000 as the panel, review the exact compatibility assertion, explicitly apply the intended NAC current group to a synthetic radial NAC worksheet, and enter only separately sourced/manual route inputs. Save the calculation run, export the project, restore without global catalog/original manufacturer PDFs, and reproduce identical outputs/findings. Record actual values and pinpoints in the evidence file only when their retention is lawful; otherwise record digest/metadata/pinpoint and the original-unavailable limitation.
 
 Run: `npm run check && node --test tests/saved-calculations.test.mjs tests/upgrades.test.mjs && npm run build && npx playwright test tests/catalog-offline.spec.ts`
 Expected: synthetic regression suites PASS. Real-source acceptance is PASS only for rows with actual reviewer evidence; unresolved rows remain open and are not counted as software failures or professional approvals.
 
-- [ ] **Step 5: Commit only permissible derived evidence and coverage status**
+- **Step 5: Commit only permissible derived evidence and coverage status**
 
 Record real outcomes, permitted capabilities, package digests, missing evidence and reviewer status in the checklist and `evidence/m3-source-validation.md`. Only update research leads and permissible check metadata in `public/coverage.json`. Static entries always start at G0, disabled. Display enabled capabilities only from an installed, validated package after rechecking G2/G3 evidence. Do not commit PDFs, licensed excerpts, credentials, local catalog databases or account data.
 
@@ -1697,7 +1701,7 @@ Expected: packaged backend startup/static assets/orderly shutdown/project persis
 
 Use synthetic data for interactive source import, fact verification, conflicts, exact compatibility, manual worksheet preservation, explicit value application, missing originals, staged upgrade/cancel, global rollback, archive/restore, offline recalculation, read-only denial, and interrupted catalog publication. Retain screenshots only if they contain no secrets/restricted content. Complete `evidence/m3-review.md` sections for independent software/security review, office workstation, qualified fire-alarm professional source/rule review, and release; each remains Pending unless a named reviewer supplies actual evidence.
 
-Task 13's real NAC end-to-end acceptance must be evidenced or explicitly open. No passing software test substitutes for source verification, professional approval, or AHJ acceptance. Keep draft PR #6 draft/unmerged and do not claim a production release.
+Record real NAC end-to-end acceptance as field-only per §21. Do not report it as a software pass. No passing software test substitutes for source verification, professional approval, or AHJ acceptance. Keep draft PR #6 draft/unmerged and do not claim a production release.
 
 - [ ] **Step 5: Commit, privately push, and verify durable identity**
 

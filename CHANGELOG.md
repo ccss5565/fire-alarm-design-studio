@@ -4,6 +4,8 @@
 
 - Task 13 documented job-specific SLC sizing without a fixed gauge or inherited NAC defaults.
 
+- Closed Task 13 compatibility and independent source review per Josh. Real-equipment acceptance is field-only. Synthetic tests and production approval controls remain unchanged. Task 14 is next.
+
 - Task 13 recorded Genesis solid unshielded NAC conductors for both gauges, with FPLP for plenum runs and FPLR where permitted elsewhere.
 
 - Task 13 checked Genesis solid conductor values against the radial test case. Cable selection remains open.

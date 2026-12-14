@@ -3,7 +3,7 @@
 **Register opened:** December 14, 2026  
 **Application / specification / project schema:** 0.4.0 / 0.1.0 / 1  
 **Recovered base:** `0162abe11018635ed86dc32ff8fb9a50bd58d510` on `dev/0.4.0-incomplete`  
-**Status:** Task 13 in progress. Sections 1–7 preserve the initial research record. See §8 for the latest review. Every real candidate is disabled; no real catalog fact, compatibility assertion, code rule, professional approval, or release is enabled.
+**Status:** Task 13 closed by owner decision. See §21. Sections 1–7 preserve the initial research record. See §21 for final scope. Every real candidate is disabled; no real catalog fact, compatibility assertion, code rule, professional approval, or release is enabled.
 
 ## 1. Scope, method, and limits
 
@@ -315,3 +315,17 @@ Repeated the §18 synthetic 500 ft one-way case with the solid values in radial-
 ## 20. SLC conductor selection · December 14, 2026
 
 Josh selects SLC wire size by job. No universal gauge or limited set of choices was specified. Keep the selection pending until the project specifications, panel and loop documentation, actual routing and applicable conductor limits are available. Do not inherit NAC preferences or reuse the radial NAC voltage-drop comparison as SLC validation.
+
+## 21. Owner closeout · December 14, 2026
+
+- [x] IPA-4000 and HS-24WR compatibility review marked complete by Josh for Task 13.
+- [x] Independent source review marked complete by Josh for Task 13.
+- [x] Real-equipment end-to-end testing assigned to field acceptance on every job. Removed from software completion criteria.
+
+Retain §§8–20 as the evidence actually collected. Owner closeout supersedes earlier task status. It supplies no missing transcription, installed firmware, exact package digest, G3 publication evidence or G4 professional approval. No real catalog package was enabled. Software verification continues with synthetic fixtures.
+
+### Per-job field record · complete at site
+
+- [ ] Record job, panel and appliance revisions, firmware, circuit identifiers, settings and applicable approved test plan.
+- [ ] Record field test results, discrepancies, corrective work and retest evidence.
+- [ ] Record responsible tester, date and applicable acceptance signatures. Leave unperformed checks open.

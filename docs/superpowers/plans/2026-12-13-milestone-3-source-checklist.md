@@ -1,10 +1,12 @@
 # Milestone 3 Authoritative-Source and Independent-Review Checklist
 
+**December 14 owner closeout.** M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed. See evidence/m3-source-validation.md §21. Earlier pending entries document the evidence collected. Retain synthetic software tests and package publication controls.
+
 - **Date:** December 13, 2026 · Revised December 14, 2026
 - **Application:** 0.4.0
 - **Specification:** 0.1.0
 - **Project schema:** 1
-- **Status:** Active pre-Task 1 register; no real candidate, compatibility assertion, code rule, or professional approval is verified by this document
+- **Status:** Historical pre-Task 1 register; no real candidate, compatibility assertion, code rule, or professional approval is verified by this document
 
 Use §§1–2 and the identity checks in §§3–4 **before implementation Task 1**. Record accessible documents, changed revisions, missing evidence and the need for a second reviewer. Recheck the register in Task 13 before real entry and end-to-end testing. A named document remains a lead until its exact identity, currency, applicability, lawful use, facts and independent review are recorded.
 

@@ -1,6 +1,6 @@
 {
-  "checkpoint": "2f98a61dd6eb720b0e621451996ffb5d33895e76",
-  "tests": "M3 Task 13 in progress from 2f98a61 on dev/0.4.0-incomplete. Application/spec/schema 0.4.0/0.1.0/1 unchanged. Ten official hashes matched. Supplied IPA manual and calculator compared in evidence/m3-source-validation.md §§8–9. Josh selected the supplied calculator for battery comparisons. No real package enabled or migration performed. Clean Node 24.19.0 verification passed build, type check, 146 Node tests and 33 browser scenarios after fixing build order and waiting for the package import input. Earlier failures and focused results appear in §9.",
+  "checkpoint": "b111a55b56e6ede9f70c63e6ef1c73ba16766624",
+  "tests": "M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed. At handoff, 33 targeted Node tests passed with zero skips or failures across coverage, compatibility, electrical, electrical-typed, saved-calculations and upgrades. Full clean verification and Windows evidence belong to Task 14.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
