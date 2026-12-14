@@ -1045,6 +1045,8 @@ git commit -m "feat: add typed decimal electrical operations"
 
 **Files:**
 - Modify: `shared/rules.ts`
+- Modify: `shared/electrical.ts` (re-export pure operations without worksheet dependency cycles)
+- Create: `shared/electricalOperations.ts`
 - Create: `tests/rules.test.mjs`
 - Modify: `CHANGELOG.md`
 
@@ -1053,7 +1055,7 @@ git commit -m "feat: add typed decimal electrical operations"
 - Produces: `RuleDefinition`, `RuleOutcome`, `CodeProfile`, `evaluateApplicability`, `evaluateRule`, `evaluateRulePackage`, and `codeProfileFindings`.
 - Produces: deterministic named operations only; no `eval`, downloaded expression execution, or hard-coded NFPA edition/rule.
 
-- [ ] **Step 1: Write failing five-outcome and precedence tests**
+- [x] **Step 1: Write failing five-outcome and precedence tests**
 
 ```js
 import test from 'node:test'
@@ -1096,12 +1098,12 @@ test('unresolved Indiana profile creates a gap, never a substantive code rule', 
 
 Add a package-level test proving one rule's known Fail remains Fail while a separate rule is Insufficient Information, plus tests for all five outcome counts, invalid units, unknown operation version, explicit zero, conflicting source, exact-boundary Pass, just-below-boundary Fail, and deterministic output across repeated calls. Use synthetic package IDs and no manufacturer or statutory facts. With a synthetic raw limit of 2 A and 1.9 A used, require a passing raw comparison and a failing Studio comparison at 1.8 A. Compare manufacturer limits against raw demand, never against the reserved amount. Test that a raw violation and missing unrelated information remain visible together.
 
-- [ ] **Step 2: Run the tests and confirm rule evaluation is absent**
+- [x] **Step 2: Run the tests and confirm rule evaluation is absent**
 
 Run: `node --test tests/rules.test.mjs`
 Expected: FAIL because rule contracts/evaluators do not exist.
 
-- [ ] **Step 3: Implement strict rule contracts and tri-state applicability**
+- [x] **Step 3: Implement strict rule contracts and tri-state applicability**
 
 `RuleDefinition` includes the Step 1 fields plus `jurisdiction`, `adoptedEdition`, `amendments`, `effectiveApplicability`, and `sourceFactIds`. `kind` is `'manufacturer-constraint' | 'adopted-code' | 'studio-policy'`. Operations are only `'battery-capacity' | 'continuous-capacity' | 'discrete-capacity' | 'radial-nac-drop'`, each with operation version 1. Resolve exact-scope reviews outside the package. Use independent rule content digests and keep the enclosing package digest in its pin to avoid a circular hash. Threshold comparisons are `lt | lte | eq | gte | gt` against decimal-string outputs. Applicability is a recursive strict union:
 
@@ -1115,7 +1117,7 @@ type Applicability =
 
 `evaluateApplicability(expression, context)` returns `true | false | 'unknown'`; a missing path is unknown, `and` applies three-valued logic, `or` applies three-valued logic, and unknown never becomes false. Preserve the evaluated applicability basis in every result.
 
-- [ ] **Step 4: Implement outcome precedence and separated rule kinds**
+- [x] **Step 4: Implement outcome precedence and separated rule kinds**
 
 `evaluateRule` returns `{ ruleId, code?, outcome, outputs, missing, conflicts, applicabilityBasis, explanation, sourceReferences, reviewReferences }`. Use this exact order:
 
@@ -1128,13 +1130,13 @@ type Applicability =
 
 `evaluateRulePackage` retains every result and counts all five outcomes; it does not collapse Fail/Insufficient Information/Requires Professional Review into a single passing badge. Manufacturer constraints, adopted-code rules, and Studio policy remain separate records and findings. `codeProfileFindings` returns explicit missing adoption/lawful-source/professional-mapping findings for unresolved profiles. Do not seed an Indiana edition or any substantive NFPA threshold. Return numeric outputs for raw use and raw limit as well as the separate policy calculation. A manufacturer threshold uses its own checked, versioned limit. Keep unsupported adopted-code rules inactive even when importing a package.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `node --test tests/rules.test.mjs tests/electrical-typed.test.mjs tests/catalog-packages.test.mjs && npm run check`
 Expected: all five-outcome, fixture, and immutable-package tests PASS with zero adopted-code claims.
 
 ```bash
-git add shared/rules.ts tests/rules.test.mjs CHANGELOG.md docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
+git add shared/rules.ts shared/electrical.ts shared/electricalOperations.ts tests/rules.test.mjs CHANGELOG.md docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md
 git commit -m "feat: evaluate traceable five-outcome rules"
 ```
 
