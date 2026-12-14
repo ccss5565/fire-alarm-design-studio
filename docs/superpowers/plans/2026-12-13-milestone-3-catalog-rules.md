@@ -322,7 +322,7 @@ git commit -m "feat: add canonical catalog evidence contracts"
 - Produces: `equipmentModelSchema`, `compatibilityAssertionSchema`, `modelGate(model, requiredFactIds)`, `assertionGate(assertion)`, and `evaluateCompatibility(assertions, query)`.
 - Produces: `coverageSchema` and a versioned `coverage.json` that later server and browser tasks consume without embedding manufacturer engineering facts.
 
-- [ ] **Step 1: Write failing exact-match and coverage tests**
+- [x] **Step 1: Write failing exact-match and coverage tests**
 
 ```js
 import test from 'node:test'
@@ -374,12 +374,12 @@ test('model and pairing gates do not infer capability from family or brand', () 
 
 In `tests/coverage.test.mjs`, parse `public/coverage.json` and assert the exact presence of IPA-4000, PFC-4064, ES-200X, 6700, HS-24WR, Potter IPA/AFC/PFC, Fire-Lite ES/MS, Silent Knight 6000, and every production row listed in the source workbook. Assert every first-slice candidate starts `enabled: false`, `gate: 0`, and every row has `lastChecked`, `reviewer`, `missingEvidence`, and `documentLeads` fields. Assert the preferred pair is marked `researchTarget: true` and `compatibilityClaim: false`. Test the API overlay separately in Task 5 with a fresh install, a validated installed package and an unavailable catalog. Updating the workbook alone must never enable a capability.
 
-- [ ] **Step 2: Run the tests and confirm missing behavior fails**
+- [x] **Step 2: Run the tests and confirm missing behavior fails**
 
 Run: `node --test tests/compatibility.test.mjs tests/coverage.test.mjs`
 Expected: FAIL because compatibility exports and the coverage registry do not exist.
 
-- [ ] **Step 3: Implement model, compatibility, and gate contracts**
+- [x] **Step 3: Implement model, compatibility, and gate contracts**
 
 Add `EquipmentModel` with `id`, `revision`, `manufacturer`, `family`, `model`, `deviceClass` (`panel | notification-appliance | initiating-device | module | power-supply | accessory`), `lifecycle`, `region`, `hardwareRevisions`, `firmwareRevisions`, `manualRevisions`, `listingFactIds`, `factIds`, `facts`, `customOrigin`, and `verification`. Include typed field paths for electrical settings, capacities, conductors, topology, resistance, capacitance, mounting, and environmental constraints; facts remain decimal strings and no family record supplies facts to a model. Resolve professional review status separately against the exact published digest. Bind each internal model revision to its applicable hardware, firmware, manual and region. Require independent evidence for every asserted capability.
 
@@ -423,13 +423,13 @@ function sameParticipants(a: CompatibilityParticipant[], b: CompatibilityPartici
 
 `assertionGate` returns 3 only for a complete exact Source checked assertion, 4 for a valid exact-revision professional attestation where required, and 0 otherwise. `modelGate` returns 1 for exact identity and 2 only when every required fact is Source checked/Engineering reviewed with its exact pinpoint; it returns 0 for research leads and 4 only for a valid exact model revision attestation. The required IDs come from a versioned capability definition. Empty required sets, dangling references and a review for another revision cannot qualify. G4 requires the preceding gate and a matching external attestation for the same scope. An isolated matcher test uses already resolved evidence. Include package-level tests with full source, fact and independent comparison records.
 
-- [ ] **Step 4: Add the complete owner-visible coverage registry**
+- [x] **Step 4: Add the complete owner-visible coverage registry**
 
 `shared/coverage.ts` must strict-parse `{ version: 1, panelTargets, deviceTargets, candidates, pairings }` with no unknown keys. `public/coverage.json` contains only research metadata and official locators, not capacities or compatibility claims. Copy every row and document lead from the source workbook, including all deferred panel/system families and System Sensor, Eaton Wheelock, Gentex, Potter, Space Age Electronics, Altronix, DMP, AES, Telguard, Napco StarLink, and Honeywell CLSS device/accessory targets.
 
 Use stable slugs `potter-ipa-4000`, `potter-pfc-4064`, `fire-lite-es-200x`, `silent-knight-6700`, and `potter-hs-24wr`. Record `enabled: false`, `gate: 0`, `lastChecked: null`, and `reviewer: null` initially. A research gap must never be labelled discontinued, incompatible, or verified.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `node --test tests/catalog.test.mjs tests/compatibility.test.mjs tests/coverage.test.mjs && npm run check`
 Expected: all catalog, compatibility, and coverage tests PASS; no candidate becomes enabled.

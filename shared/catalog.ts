@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import Decimal from 'decimal.js'
 import { canonicalize } from './canonical.ts'
 
 export const sha256Schema = z.string().regex(/^[a-f0-9]{64}$/)
@@ -99,11 +100,13 @@ export const sourceDocumentSchema = z.strictObject({
 })
 export type SourceDocument = z.infer<typeof sourceDocumentSchema>
 
+export const factFieldPathSchema = z.string().regex(/^[a-z][A-Za-z0-9]*(?:\.[a-z][A-Za-z0-9]*)*$/).max(240)
+
 const factShape = {
   id: requiredText(160),
   revision: z.int().positive(),
   subjectId: requiredText(160),
-  fieldPath: requiredText(240),
+  fieldPath: factFieldPathSchema,
   value: unsignedDecimalSchema.nullable(),
   unit: nullableText(60),
   conditions: z.record(z.string(), z.string()).nullable(),
@@ -167,13 +170,86 @@ export const factDraftSchema = z.strictObject({
 }).superRefine(validateFact)
 export type Fact = z.infer<typeof factSchema>
 
+export const equipmentModelSchema = z.strictObject({
+  id: requiredText(160),
+  revision: z.int().positive(),
+  manufacturer: requiredText(240),
+  family: requiredText(240),
+  model: requiredText(240),
+  deviceClass: z.enum(['panel', 'notification-appliance', 'initiating-device', 'module', 'power-supply', 'accessory']),
+  lifecycle: requiredText(80),
+  region: requiredText(160),
+  hardwareRevisions: z.array(requiredText(160)),
+  firmwareRevisions: z.array(requiredText(160)),
+  manualRevisions: z.array(requiredText(240)),
+  listingFactIds: z.array(requiredText(160)),
+  factIds: z.array(requiredText(160)),
+  facts: z.array(factSchema),
+  customOrigin: revisionReferenceSchema.nullable(),
+  verification: verificationStateSchema,
+}).superRefine((model, context) => {
+  const unique = (values: string[]) => new Set(values).size === values.length
+  if (!unique(model.factIds) || !unique(model.listingFactIds) || !unique(model.facts.map((fact) => fact.id))) {
+    context.addIssue({ code: 'custom', message: 'Model fact identities must be unique' })
+  }
+  if (model.factIds.length !== model.facts.length ||
+      model.factIds.some((id) => !model.facts.some((fact) => fact.id === id)) ||
+      model.listingFactIds.some((id) => !model.factIds.includes(id))) {
+    context.addIssue({ code: 'custom', message: 'Model fact references must resolve exactly' })
+  }
+  if (model.facts.some((fact) => fact.subjectId !== model.id)) {
+    context.addIssue({ code: 'custom', message: 'A model cannot inherit facts from another subject' })
+  }
+})
+export type EquipmentModel = z.infer<typeof equipmentModelSchema>
+
+const compatibilitySettingsSchema = z.strictObject({
+  waveform: requiredText(80),
+  candela: requiredText(80),
+  tone: requiredText(80),
+  mode: requiredText(80),
+  sync: requiredText(80),
+  voltage: requiredText(80),
+})
+const compatibilityParticipantSchema = z.strictObject({
+  role: requiredText(80),
+  manufacturer: requiredText(240),
+  model: requiredText(240),
+  modelRevision: z.int().positive(),
+})
+const compatibilityParticipantsSchema = z.array(compatibilityParticipantSchema).min(2).refine(
+  (participants) => new Set(participants.map((participant) => participant.role)).size === participants.length,
+  'Participant roles must be unique',
+)
+const compatibilityCurrentSchema = z.strictObject({
+  value: unsignedDecimalSchema,
+  unit: requiredText(60),
+})
+
+export const compatibilityAssertionSchema = z.strictObject({
+  id: requiredText(160),
+  revision: z.int().positive(),
+  circuitType: requiredText(80),
+  settings: compatibilitySettingsSchema,
+  prohibition: z.boolean(),
+  participants: compatibilityParticipantsSchema,
+  requiredModules: z.array(requiredText(160)),
+  endOfLineConditions: z.array(requiredText(240)),
+  countLimit: z.int().nonnegative().nullable(),
+  currentLimit: compatibilityCurrentSchema.nullable(),
+  factIds: z.array(requiredText(160)).min(1),
+  verification: verificationStateSchema,
+  conflicts: z.array(requiredText(300)),
+})
+export type CompatibilityAssertion = z.infer<typeof compatibilityAssertionSchema>
+
 export const catalogPackageSchema = z.strictObject({
   kind: z.literal('catalog'),
   id: packageId,
   revision: z.int().positive(),
   sources: z.array(sourceDocumentSchema),
-  models: z.array(z.unknown()),
-  compatibility: z.array(z.unknown()),
+  models: z.array(equipmentModelSchema),
+  compatibility: z.array(compatibilityAssertionSchema),
   createdAt: dateTime,
   createdBy: requiredText(240),
   reason: requiredText(1000),
@@ -181,6 +257,121 @@ export const catalogPackageSchema = z.strictObject({
   digest: sha256Schema,
 })
 export type CatalogPackage = z.infer<typeof catalogPackageSchema>
+
+const exactRevisionAttestationSchema = z.strictObject({
+  subjectId: requiredText(160),
+  revision: z.int().positive(),
+  scope: z.enum(['model', 'compatibility']),
+  reviewer: requiredText(240),
+  at: dateTime,
+})
+export type ExactRevisionAttestation = z.infer<typeof exactRevisionAttestationSchema>
+
+function matchingAttestation(
+  attestation: ExactRevisionAttestation | undefined,
+  subjectId: string,
+  revision: number,
+  scope: 'model' | 'compatibility',
+) {
+  const parsed = exactRevisionAttestationSchema.safeParse(attestation)
+  return parsed.success && parsed.data.subjectId === subjectId &&
+    parsed.data.revision === revision && parsed.data.scope === scope
+}
+
+export function assertionGate(
+  assertion: CompatibilityAssertion,
+  attestation?: ExactRevisionAttestation,
+): 0 | 3 | 4 {
+  const parsed = compatibilityAssertionSchema.safeParse(assertion)
+  if (!parsed.success || !['source-checked', 'engineering-reviewed'].includes(parsed.data.verification)) return 0
+  return matchingAttestation(attestation, assertion.id, assertion.revision, 'compatibility') ? 4 : 3
+}
+
+export function modelGate(
+  model: EquipmentModel,
+  requiredFactIds: string[],
+  attestation?: ExactRevisionAttestation,
+): 0 | 1 | 2 | 4 {
+  const parsed = equipmentModelSchema.safeParse(model)
+  if (!parsed.success || !parsed.data.manualRevisions.length ||
+      !['source-checked', 'engineering-reviewed'].includes(parsed.data.verification)) return 0
+  if (!requiredFactIds.length || new Set(requiredFactIds).size !== requiredFactIds.length ||
+      requiredFactIds.some((id) => !parsed.data.factIds.includes(id))) return 0
+  const required = requiredFactIds.map((id) => parsed.data.facts.find((fact) => fact.id === id))
+  if (required.some((fact) => !fact || !['source-checked', 'engineering-reviewed'].includes(fact.verification) ||
+      fact.locator === null)) return 1
+  return matchingAttestation(attestation, model.id, model.revision, 'model') ? 4 : 2
+}
+
+export const compatibilityQuerySchema = z.strictObject({
+  circuitType: requiredText(80),
+  settings: compatibilitySettingsSchema,
+  participants: compatibilityParticipantsSchema,
+  modules: z.array(requiredText(160)),
+  endOfLineConditions: z.array(requiredText(240)),
+  count: z.int().nonnegative().nullable(),
+  current: compatibilityCurrentSchema.nullable(),
+})
+export type CompatibilityQuery = z.infer<typeof compatibilityQuerySchema>
+export type CompatibilityResult = {
+  state: 'compatible' | 'prohibited' | 'conflicting' | 'unknown'
+  assertionIds: string[]
+}
+
+function sameParticipants(
+  left: CompatibilityAssertion['participants'],
+  right: CompatibilityQuery['participants'],
+) {
+  return left.length === right.length && left.every((a) => right.some((b) =>
+    a.role === b.role && a.manufacturer === b.manufacturer && a.model === b.model &&
+    a.modelRevision === b.modelRevision))
+}
+
+function checkLimits(assertion: CompatibilityAssertion, query: CompatibilityQuery) {
+  if (assertion.countLimit !== null) {
+    if (query.count === null) return 'unknown' as const
+    if (query.count > assertion.countLimit) return 'exceeded' as const
+  }
+  if (assertion.currentLimit !== null) {
+    if (query.current === null || query.current.unit !== assertion.currentLimit.unit) return 'unknown' as const
+    if (new Decimal(query.current.value).greaterThan(assertion.currentLimit.value)) return 'exceeded' as const
+  }
+  return 'within' as const
+}
+
+export function evaluateCompatibility(
+  assertions: CompatibilityAssertion[],
+  query: CompatibilityQuery,
+): CompatibilityResult {
+  const parsedQuery = compatibilityQuerySchema.safeParse(query)
+  if (!parsedQuery.success) return { state: 'unknown', assertionIds: [] }
+  const parsedAssertions = assertions.map((assertion) => compatibilityAssertionSchema.safeParse(assertion))
+  const valid = parsedAssertions.filter((result) => result.success).map((result) => result.data)
+  const exact = valid.filter((assertion) =>
+    sameParticipants(assertion.participants, parsedQuery.data.participants) &&
+    assertion.circuitType === parsedQuery.data.circuitType &&
+    canonicalize(assertion.settings) === canonicalize(parsedQuery.data.settings) &&
+    canonicalize(assertion.requiredModules.slice().sort()) === canonicalize(parsedQuery.data.modules.slice().sort()) &&
+    canonicalize(assertion.endOfLineConditions.slice().sort()) === canonicalize(parsedQuery.data.endOfLineConditions.slice().sort()))
+  const ids = (rows: CompatibilityAssertion[]) => rows.map((row) => row.id).sort()
+  const assertionIds = ids(exact)
+  const checked = exact.filter((assertion) => assertionGate(assertion) >= 3)
+  if (exact.some((assertion) => assertion.verification === 'conflicting' || assertion.conflicts.length) ||
+      (checked.some((assertion) => assertion.prohibition) && checked.some((assertion) => !assertion.prohibition))) {
+    return { state: 'conflicting', assertionIds }
+  }
+  if (!checked.length) return { state: 'unknown', assertionIds }
+  if (checked.some((assertion) => assertion.prohibition)) return { state: 'prohibited', assertionIds }
+  const limitScopes = new Set(checked.map((assertion) => canonicalize({
+    countLimit: assertion.countLimit,
+    currentLimit: assertion.currentLimit,
+  })))
+  if (limitScopes.size > 1) return { state: 'conflicting', assertionIds }
+  const limits = checked.map((assertion) => checkLimits(assertion, parsedQuery.data))
+  if (limits.includes('exceeded')) return { state: 'prohibited', assertionIds }
+  if (limits.includes('unknown')) return { state: 'unknown', assertionIds }
+  return { state: 'compatible', assertionIds: ids(checked) }
+}
 
 const engineeringKeys = [
   'subjectId',

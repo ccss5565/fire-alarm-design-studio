@@ -1,5 +1,13 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 2 exact compatibility and durable coverage
+
+Implemented Task 2 above verified Task 1 checkpoint `cc67a7b78bec6d2699aacd0b8adfe0055a15f831`. Application 0.4.0, specification 0.1.0 and schema 1 remain unchanged. Added strict equipment model and compatibility assertion schemas, exact model-revision/role/settings/module/EOL matching, safe integer counts, Decimal current comparisons, explicit conflict/prohibition/unknown handling, and model/assertion gates with exact-scope optional review attestations. Updated catalog package envelopes to use the strict nested records.
+
+The initial red run confirmed missing `assertionGate` and `shared/coverage.ts`. The first implementation run then caught an actual prohibition fall-through: an exact prohibited row could return compatible when its limits were satisfied. Added the explicit prohibition branch and reran successfully. Exact zero remains valid; missing count/current/settings/modules/EOL information stays unknown; unit mismatches and malformed queries cannot infer compatibility.
+
+Added `shared/coverage.ts` and `public/coverage.json` with exactly 14 panel/system rows, 11 device/accessory rows, five disabled G0 candidates and one preferred pairing with `researchTarget: true` and `compatibilityClaim: false`. The registry carries research metadata and official locators only. All 21 focused tests and TypeScript pass. Full verification passed TypeScript, all 71 Node tests, production build and all 21 Chromium scenarios with zero failures or skips; status and diff checks passed. Private checkpoint is next, followed by Task 3 separate catalog storage and recovery. No real-source approval, migration, installation, merge or release.
+
 ## December 14, 2026 · M3 Task 1 canonical source evidence contracts
 
 Implemented `shared/canonical.ts`, `shared/catalog.ts`, `tests/catalog.test.mjs` and `tests/fixtures/catalog.mjs` on the privately checkpointed source register at `38610f2f48c296bfc2254607fac1cb5a50b96f9c`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. All fixtures are synthetic; no manufacturer fact was entered.

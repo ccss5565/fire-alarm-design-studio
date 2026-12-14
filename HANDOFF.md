@@ -1,5 +1,15 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Task 2 verified; private checkpoint and Task 3 next · December 14, 2026
+
+Task 2 above `cc67a7b78bec6d2699aacd0b8adfe0055a15f831` adds strict model/compatibility schemas, exact scope and limit evaluation, and the complete coverage registry. Red tests confirmed missing exports/module and caught a real prohibition fall-through, now corrected. All 21 focused tests and TypeScript pass. Exact participants/revisions/settings/modules/EOL are mandatory; missing data and unsupported units return unknown, while documented prohibitions and opposing checked rows remain explicit.
+
+`public/coverage.json` retains 14 panel/system and 11 device/accessory targets, five disabled candidates and the preferred IPA-4000 + HS-24WR research target with no compatibility claim. No real engineering facts were added.
+
+Full verification passed TypeScript, all 71 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.
+
+Next - Commit/push Task 2, then implement Task 3 separate `studio.catalog.sqlite` storage and recovery test-first. Application/specification/schema remain 0.4.0/0.1.0/1. No migration, installation, merge, release or independent approval.
+
 ## M3 Task 1 verified; private checkpoint and Task 2 next · December 14, 2026
 
 Task 1 adds `shared/canonical.ts`, `shared/catalog.ts`, `tests/catalog.test.mjs` and `tests/fixtures/catalog.mjs` above private source checkpoint `38610f2f48c296bfc2254607fac1cb5a50b96f9c`. The expected missing-module red tests were observed for canonical and catalog contracts, followed by a red incomplete-draft normalization case. Eleven focused tests and TypeScript pass. Two erroneous test fixtures found on the first green attempt were corrected; production validation was not relaxed.
