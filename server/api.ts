@@ -430,6 +430,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             baseProject?.engineering,
             project.engineering,
             exactCatalog,
+            { project, actor: actor.id },
           )
         } catch (error) {
           const failure = engineeringError(error)

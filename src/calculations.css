@@ -273,3 +273,47 @@ dialog:has(.calc) header {
     padding: 5px;
   }
 }
+
+.catalogSelection {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #aebbd0;
+  border-radius: 9px;
+  background: #f6f8fc;
+}
+.catalogSelection > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.catalogSelection .calcFields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.catalogPreview {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.catalogFact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.catalogFact small,
+.catalogPrevious {
+  display: block;
+  color: #53627a;
+  line-height: 1.5;
+}
+.catalogPrevious {
+  margin-top: 8px;
+}
+@media (max-width: 700px) {
+  .catalogSelection .calcFields {
+    grid-template-columns: 1fr 1fr;
+  }
+}

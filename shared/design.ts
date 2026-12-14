@@ -2,7 +2,7 @@ import { shapes, circuits, isArea } from './geometry.ts'
 import { activeScale, hintSchema, insideBox } from './scales.ts'
 import { architectureCandidateSchema } from './architecture.ts'
 import { planComparisonSchema, revisionChangeSchema } from './revisions.ts'
-import { engineeringSchema } from './engineering.ts'
+import { engineeringSchema, type Engineering } from './engineering.ts'
 import { z } from 'zod'
 
 const id = z.uuid()
@@ -220,6 +220,18 @@ export function lengthFeet(floor: Floor, points: Point[]) {
 }
 export function findings(p: Project) {
   const missing = 'Insufficient Information'
+  const engineering = p.engineering as Engineering | undefined
+  const profile = engineering?.codeProfile
+  const profileResolved = profile?.verification === 'engineering-reviewed' && profile.jurisdiction !== null &&
+    profile.projectDate !== null && profile.adoptedEdition !== null && profile.effectiveDates.length > 0 &&
+    profile.evidence.length > 0
+  const selections = engineering?.selections ?? []
+  const devices = p.floors.flatMap((floor) => floor.devices)
+  const uncovered = devices.filter((device) => !selections.some((selection) =>
+    selection.content.target.kind === 'device' && selection.content.target.id === device.id &&
+    selection.content.appliedFields.length > 0))
+  const catalogConflict = selections.some((selection) => selection.content.model.verification === 'conflicting' ||
+    selection.content.model.facts.some((fact) => fact.verification === 'conflicting'))
   const issues = [
     ...p.floors
       .filter(
@@ -234,18 +246,20 @@ export function findings(p: Project) {
         detail: 'Calibrate two points using a known dimension before measuring.',
         status: missing,
       })),
-    {
+    ...(!profileResolved ? [{
       code: 'profile',
       title: 'Code profile unverified',
       detail: 'No adopted edition or local amendments have been verified for this site.',
       status: missing,
-    },
-    {
+    }] : []),
+    ...((uncovered.length || !devices.length || catalogConflict) ? [{
       code: 'catalog',
-      title: 'Equipment data unavailable',
-      detail: 'Symbols are generic. Listings, compatibility and electrical loads have not been checked.',
-      status: missing,
-    },
+      title: catalogConflict ? 'Catalog evidence conflict' : 'Equipment data unavailable',
+      detail: catalogConflict
+        ? 'Conflicting catalog evidence blocks reliance on the affected selection.'
+        : `${uncovered.length || devices.length || 'All'} device symbol(s) remain generic or have uncovered model data. Listings, compatibility and electrical loads require exact evidence.`,
+      status: catalogConflict ? 'Requires Professional Review' : missing,
+    }] : []),
     {
       code: 'review',
       title: 'Engineering review required',

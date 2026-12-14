@@ -1167,3 +1167,17 @@ dialog:has(.compare) {
     display: none !important;
   }
 }
+
+.ruleCounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+.ruleCounts span {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #53627a;
+  font-size: 12px;
+}

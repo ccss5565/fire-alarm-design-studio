@@ -8,7 +8,7 @@ mkdirSync('artifacts', { recursive: true })
 const dir = mkdtempSync(resolve('artifacts/Studio-'))
 await build({
   configFile: false,
-  ssr: { noExternal: ['zod'] },
+  ssr: { noExternal: ['zod', 'decimal.js'] },
   build: {
     ssr: 'server/start.ts',
     outDir: dir,

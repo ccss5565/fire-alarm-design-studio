@@ -11,6 +11,7 @@ import {
 import { validateEngineeringTransition } from '../server/engineering.ts'
 import { openCatalog } from '../server/catalog.ts'
 import { contentDigest } from '../shared/canonical.ts'
+import { evaluateRulePackage } from '../shared/rules.ts'
 import {
   syntheticModel,
   syntheticFact,
@@ -32,7 +33,7 @@ async function selection(overrides = {}) {
   })
 }
 
-async function calculationRun() {
+async function calculationFixture() {
   const withoutDigest = {
     id: 'studio.continuous', packageId: 'studio.electrical', revision: 1,
     title: 'Studio continuous reserve', kind: 'studio-policy', operation: 'continuous-capacity', operationVersion: 1,
@@ -47,8 +48,13 @@ async function calculationRun() {
     adoptedEdition: null, amendments: [], effectiveApplicability: null, sourceFactIds: [],
   }
   const definition = { ...withoutDigest, digest: await contentDigest(withoutDigest) }
+  const ruleWithoutDigest = {
+    kind: 'rules', id: definition.packageId, revision: 1, definitions: [definition], codeProfile: null,
+    createdAt: '2026-12-13T00:00:00.000Z', createdBy: 'Fixture', reason: 'Synthetic rules', rollbackOf: null,
+  }
+  const rulesPackage = { ...ruleWithoutDigest, digest: await contentDigest(ruleWithoutDigest) }
   const context = {
-    catalogPackages: [], rulePackages: [{ packageId: definition.packageId, revision: 1, digest: 'b'.repeat(64) }],
+    catalogPackages: [], rulePackages: [{ packageId: definition.packageId, revision: 1, digest: rulesPackage.digest }],
     selections: [], models: [], facts: [], sources: [], assertions: [], settings: {},
     assignments: [], routes: [], calibration: [], codeProfile: null, operationVersions: ['continuous-capacity@1'],
   }
@@ -59,12 +65,20 @@ async function calculationRun() {
     },
     units: { used: 'A', limit: 'A' }, context, manualOverrides: [], assumptions: ['Synthetic arithmetic only'],
   }
-  return sealSnapshot({
+  const evaluated = evaluateRulePackage({
+    definitions: [definition], inputs: basis.inputs, sourceFacts: [], context,
+  })
+  const run = await sealSnapshot({
     runId: 'synthetic-run', createdAt: '2026-12-13T00:00:00.000Z', createdBy: 'Fixture',
     ...basis, inputDigest: await runInputDigest(basis), formulaIds: ['continuous-capacity@1'],
-    ruleDefinitions: [definition], sourceFacts: [], outputs: { remaining: '0.3' },
-    findings: [], reviewReferences: [],
+    ruleDefinitions: [definition], sourceFacts: [], outputs: evaluated.outputs,
+    findings: evaluated.findings, reviewReferences: [],
   })
+  return { run, rulesPackage }
+}
+
+async function calculationRun() {
+  return (await calculationFixture()).run
 }
 
 test('legacy schema one stays unchanged and snapshots are content addressed', async () => {
@@ -145,9 +159,39 @@ test('only changed engineering needs exact installed packages and immutable sele
   await assert.doesNotReject(validateEngineeringTransition(withSelection, withSelection, unavailableCatalog))
   const changed = await sealSnapshot({ ...selected.content, model: { ...selected.content.model, revision: 2 } })
   await assert.rejects(validateEngineeringTransition(after, { ...after, selections: [changed] }, store), /digest-conflict/)
+  const pendingRun = await calculationRun()
   await assert.rejects(validateEngineeringTransition(withSelection, {
-    ...withSelection, calculationRuns: [await calculationRun()],
-  }, store), /validation-failed/)
+    ...withSelection,
+    rulePackages: pendingRun.content.context.rulePackages,
+    calculationRuns: [pendingRun],
+  }, store, { project: makeProject('Pending run'), actor: 'Fixture' }), /source-unavailable/)
+})
+
+test('new runs require server attribution, exact packages, and canonical recomputation', async (t) => {
+  const store = openCatalog(':memory:')
+  t.after(() => store.close())
+  const { run, rulesPackage } = await calculationFixture()
+  await store.importPackage(rulesPackage)
+  const after = {
+    ...empty(),
+    rulePackages: [{ packageId: rulesPackage.id, revision: rulesPackage.revision, digest: rulesPackage.digest }],
+    calculationRuns: [run],
+  }
+  const authority = { project: makeProject('Run authority'), actor: 'Fixture' }
+  await assert.doesNotReject(validateEngineeringTransition(empty(), after, store, authority))
+  await assert.rejects(validateEngineeringTransition(empty(), after, store), /project authority|actor/)
+  const wrongActor = await sealSnapshot({ ...run.content, createdBy: 'Someone else' })
+  await assert.rejects(validateEngineeringTransition(empty(), {
+    ...after, calculationRuns: [wrongActor],
+  }, store, authority), /actor/)
+  const wrongOutputs = await sealSnapshot({ ...run.content, outputs: { remaining: '999' } })
+  await assert.rejects(validateEngineeringTransition(empty(), {
+    ...after, calculationRuns: [wrongOutputs],
+  }, store, authority), /outputs|findings|canonical/)
+  await assert.rejects(validateEngineeringTransition(after, {
+    ...after, calculationRuns: [wrongOutputs],
+  }, store, authority), /cannot be edited|immutable|changed/)
+  await assert.doesNotReject(validateEngineeringTransition(after, after, unavailableCatalog, authority))
 })
 
 test('package pin changes resolve exact immutable revisions, not current defaults', async (t) => {

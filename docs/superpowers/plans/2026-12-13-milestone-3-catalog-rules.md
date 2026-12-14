@@ -1258,7 +1258,7 @@ git commit -m "feat: add source-first catalog administration"
 - Produces: `buildSelectionSnapshot`, `applyCatalogGroup`, `createCalculationRun`, `calculationStaleness`, and explicit catalog/manual/mixed provenance labels.
 - Preserves: all current manual fields and existing two worksheet browser scenarios.
 
-- [ ] **Step 1: Write failing explicit-application and no-silent-mixing tests**
+- [x] **Step 1: Write failing explicit-application and no-silent-mixing tests**
 
 ```js
 import test from 'node:test'
@@ -1293,12 +1293,12 @@ test('missing, conflicting, or cross-model values cannot silently combine', asyn
 
 Add stale-after-input-edit, mixed-by-explicit-action, catalog-conflict, digest-corruption, missing-fact-preserves-manual-value, explicit-zero, and manual-override-retained-separately cases. Browser scenarios must apply a synthetic exact current by candela/horn/waveform setting, show the source/revision/setting before application, save/reload the selection snapshot, and leave an unrelated manual field unchanged. A second scenario proves a missing catalog fact leaves a manual input blank rather than zero and a conflicting fact blocks application. Drive a complete synthetic panel, appliance, G3 assertion and rule package through the real UI before any real acceptance work. Assert Issues shows separate counts and detail for all five outcomes, including a checked selection, an unresolved item and a known Fail together. Test that a source, settings, override, rule revision, assignment or calibration change marks affected runs stale even with identical numeric inputs.
 
-- [ ] **Step 2: Run focused tests and confirm selection behavior is absent**
+- [x] **Step 2: Run focused tests and confirm selection behavior is absent**
 
 Run: `node --test tests/engineering-actions.test.mjs && npm run build && npx playwright test tests/catalog-worksheet.spec.ts tests/worksheet.spec.ts`
 Expected: FAIL because `engineeringActions.ts` and **From catalog** do not exist; existing worksheet tests establish the unchanged baseline.
 
-- [ ] **Step 3: Implement immutable selection and explicit field application**
+- [x] **Step 3: Implement immutable selection and explicit field application**
 
 Use these exact signatures:
 
@@ -1323,13 +1323,13 @@ export async function calculationStaleness(run: SnapshotEnvelope<CalculationRun>
 
 `createCalculationRun` computes `inputDigest` with `runInputDigest` from Task 6, invokes the exact rule definitions, and stores outputs/findings and source/rule snapshots. `calculationStaleness` asynchronously verifies the envelope and saved `inputDigest`, compares the full current dependency digest using the same projection, and returns `integrity-finding` if either saved digest fails. In `server/engineering.ts`, replace the Task 6 empty-run restriction for newly appended runs: strict-parse each new run, resolve its definitions, facts, settings and selections against the exact pinned packages and current project dependencies, verify `inputDigest`, call `evaluateRulePackage` with only those snapshots, and require canonical outputs/findings to match before the project transaction can commit. Unchanged historical runs retain their original digests and need no global catalog. Derive the actor at the server. Keep the original decimal strings authoritative when a numeric worksheet field merely mirrors them. Detect an explicit manual replacement and preserve both values. Include `decimal.js` in the server `ssr.noExternal` list in `scripts/package.mjs` when introducing server-side calculation imports.
 
-- [ ] **Step 4: Integrate catalog choice and provenance into Calculations**
+- [x] **Step 4: Integrate catalog choice and provenance into Calculations**
 
 Add **From catalog** beside the existing manual worksheet controls. The chooser requires exact model, intended use, and all operating settings before listing values; there is no automatic best model or favorable candela/horn/waveform default. The preview shows model revision, fact values, units, conditions, source pinpoints, compatibility outcome, original-cache availability, and every field that will change. **Apply selected values** performs the explicit action; Cancel changes no project bytes.
 
 Keep manual source/revision fields and all existing tabs. Label results **Manual**, **Catalog-derived**, **Mixed by explicit user action**, **Stale after input edit**, or **Blocked by conflict** as applicable. Applying changes appends an immutable saved calculation run rather than editing a prior run. Pass the authenticated account ID from `main.tsx` through `Editor.tsx` to `Calculations.tsx` for snapshot attribution; the existing `readOnly` and editor lease continue to authorize mutation. Replace the unconditional catalog and profile messages in `shared/design.ts#findings` with evidence-aware findings. Merge those with current per-rule outcomes and counts in the Editor Issues panel. Preserve generic-symbol warnings, uncovered models, stale runs and unresolved professional review. A historical Pass never hides an active failure.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `npm run check && node --test tests/engineering-actions.test.mjs tests/electrical-typed.test.mjs && npm run build && npx playwright test tests/catalog-worksheet.spec.ts tests/worksheet.spec.ts`
 Expected: explicit application and both original worksheet scenarios PASS; no missing value becomes zero.

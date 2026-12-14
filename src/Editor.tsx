@@ -3,6 +3,9 @@ import { History } from './History.tsx'
 import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
 import { calculate } from '../shared/electrical.ts'
+import type { Engineering } from '../shared/engineering.ts'
+import { calculationStaleness, currentRunBasis } from './engineeringActions.ts'
+import { ruleOutcomeCountsSchema, type RuleOutcome } from '../shared/rules.ts'
 import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
 import { Identification } from './Identification.tsx'
 import { ComparePlans } from './ComparePlans.tsx'
@@ -63,6 +66,7 @@ import { Modal, download } from './ui.tsx'
 type Props = {
   snapshot: Snapshot
   advanced: boolean
+  actor: string
   dirty: (value: boolean) => void
   door: string
   setDoor: (value: string) => void
@@ -76,7 +80,7 @@ const initialLayers = {
   restrictions: true,
 }
 const isRoute = (item: Device | Route): item is Route => 'points' in item
-export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
+export function Editor({ snapshot, advanced, actor, dirty, door, setDoor }: Props) {
   const store = useProject(snapshot, dirty)
   const { project: p, edit, rev, readOnly, access } = store
   const [floorId, go] = useState(p.floors[0].id)
@@ -129,6 +133,32 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
   }, [readOnly, access])
   const item: Device | Route | undefined = [...f.devices, ...f.routes].find((i) => i.id === selected)
   const electrical = calculate(p)
+  const engineering = p.engineering as Engineering | undefined
+  const runs = engineering?.calculationRuns ?? []
+  const latestRun = runs.at(-1)?.content
+  const [runStates, setRunStates] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const states: Record<string, string> = {}
+      for (const run of runs) {
+        try {
+          states[run.content.runId] = await calculationStaleness(run, await currentRunBasis(p, run))
+        } catch {
+          states[run.content.runId] = 'integrity-finding'
+        }
+      }
+      if (active) setRunStates(states)
+    })()
+    return () => { active = false }
+  }, [p])
+  const outcomeCounts = ruleOutcomeCountsSchema.parse({
+    Pass: 0, Fail: 0, 'Not Applicable': 0, 'Insufficient Information': 0,
+    'Requires Professional Review': 0,
+    ...Object.fromEntries(Object.keys(ruleOutcomeCountsSchema.shape).map((outcome) => [
+      outcome, latestRun?.findings.filter((finding) => finding.outcome === outcome).length ?? 0,
+    ])),
+  })
   const issues = [
     ...findings(p),
     {
@@ -141,7 +171,26 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
         electrical.issues.filter((i) => i.exceeded).length +
         ' limits exceeded. Open Calculations for details.',
     },
+    ...runs.filter((run) => runStates[run.content.runId] === 'stale').map((run) => ({
+      code: 'stale-run',
+      title: 'Stale after input edit',
+      status: 'Requires Professional Review',
+      detail: `Calculation run ${run.content.runId} depends on inputs or evidence that have changed.`,
+    })),
+    ...runs.filter((run) => runStates[run.content.runId] === 'integrity-finding').map((run) => ({
+      code: 'integrity-run',
+      title: 'Calculation integrity finding',
+      status: 'Requires Professional Review',
+      detail: `Calculation run ${run.content.runId} failed digest verification.`,
+    })),
+    ...(latestRun?.findings ?? []).map((finding) => ({
+      code: 'rule-finding',
+      title: finding.ruleId,
+      status: finding.outcome as string,
+      detail: [finding.explanation, ...finding.missing, ...finding.conflicts, ...finding.reviewReferences].join(' '),
+    })),
   ]
+  const unresolved = issues.filter((issue) => !['Pass', 'Not Applicable'].includes(issue.status)).length
   const source = p.sources.find((s) => s.id === f.source)
   const plan = usePlan(source, f.page)
   const file = useRef<HTMLInputElement>(null)
@@ -874,6 +923,7 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
           saving={store.saving}
           readOnly={readOnly}
           advanced={advanced}
+          actor={actor}
           close={() => show('')}
           apply={edit}
         />
@@ -882,8 +932,15 @@ export function Editor({ snapshot, advanced, dirty, door, setDoor }: Props) {
         <Modal title="Review issues" close={() => show('')}>
           <p className="notice">
             <TriangleAlert />
-            Submission blocked · {issues.length} unresolved
+            Submission blocked · {unresolved} unresolved
           </p>
+          {latestRun && (
+            <div className="ruleCounts" aria-label="Rule outcome counts">
+              {(Object.keys(outcomeCounts) as RuleOutcome[]).map((outcome) => (
+                <span key={outcome}>{outcome} <b>{outcomeCounts[outcome]}</b></span>
+              ))}
+            </div>
+          )}
           {issues.map((i, n) => (
             <div className="issue" key={n}>
               <strong>{i.title}</strong>

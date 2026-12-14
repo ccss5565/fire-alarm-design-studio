@@ -165,6 +165,7 @@ function App({ user }: { user: Account }) {
           key={snapshot.project.id}
           snapshot={snapshot}
           advanced={advanced}
+          actor={user.id}
           dirty={setDirty}
         />
       ) : (
