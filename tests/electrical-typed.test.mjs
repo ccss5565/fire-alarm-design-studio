@@ -116,6 +116,22 @@ test('discrete reserve uses integer ceiling at exact and adjacent boundaries', (
   finding(missing, 'missing-input', 'used')
 })
 
+test('longer radial runs recalculate voltage margin with the supplied conductor resistance', () => {
+  // Synthetic resistances only. No AWG rating or fixed distance cutoff is implied.
+  const input = {
+    planFt: '200', extraFt: '50', ohmsPer1000Ft: '4', loadmA: '700',
+    sourceV: '22', minimumV: '20', radialConfirmed: true, assignmentsResolved: true,
+  }
+  assert.equal(radialNacDrop(input).values.marginV, '0.6')
+  const longer = { ...input, planFt: '450' }
+  assert.equal(radialNacDrop(longer).values.marginV, '-0.8')
+  const alternative = radialNacDrop({ ...longer, ohmsPer1000Ft: '2.5' })
+  assert.deepEqual(alternative.values, {
+    oneWayFt: '500', loopOhms: '2.5', dropV: '1.75', endV: '20.25', marginV: '0.25',
+  })
+  assert.equal(radialNacDrop({ ...longer, ohmsPer1000Ft: null }).values.marginV, null)
+})
+
 test('radial boundaries, zero extra length and dependent missing inputs are exact', () => {
   const exact = radialNacDrop({ ...radial(), minimumV: '20.04' })
   assert.equal(exact.values.marginV, '0')

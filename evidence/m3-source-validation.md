@@ -292,3 +292,9 @@ Josh confirmed an intentional OnGuard calculation allowance of 70 mA per HS-24WR
 Josh confirmed 24 hours standby, 5 minutes alarm and one 20% additive battery allowance for standard non-voice comparisons, subject to applicable code, listing and manufacturer requirements. Select the smallest available compatible size meeting or exceeding the final target, including the separate Studio expansion policy (FAS-263). Check charger and enclosure limits. If no eligible size fits, flag for review. These preferences do not resolve the §9 source conflict or establish project-specific code compliance.
 
 Synthetic example in tests/electrical-typed.test.mjs uses 0.4 A × 24 h plus 4.8 A × 5/60 h = 10 Ah. The workbook comparison target is 12 Ah. Studio adds 1.2 Ah for expansion, giving 13.2 Ah. This example isolates the two margins. Workbook rounding parity remains unverified. No automatic battery selection or production default changes.
+
+## 18. NAC conductor preference · December 14, 2026
+
+Josh normally starts with 16 AWG and moves to 14 AWG for longer runs. No fixed distance threshold specified. Compare each route with actual cable resistance, one-way length including allowances, assigned load, source and appliance limits and applicable manufacturer constraints. Obtain cable manufacturer, part numbers and resistance basis for both sizes. Preserve unresolved inputs. No automatic gauge selection or installation approval.
+
+Synthetic regression only. With 700 mA, 22 V source and 20 V minimum, 4 Ω per 1,000 ft gives +0.6 V margin at 250 ft one way and −0.8 V at 500 ft. At 500 ft, 2.5 Ω per 1,000 ft gives +0.25 V. Neither resistance represents a verified cable. Missing resistance yields no margin.

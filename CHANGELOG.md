@@ -2,6 +2,8 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 13 recorded OnGuard’s 16 AWG and 14 AWG NAC preferences and tested longer routes with synthetic resistance values. No automatic cutoff or cable rating added.
+
 - Task 13 added a non-voice battery regression case separating the confirmed 20% allowance from the Studio 10% expansion reserve. Worksheet behavior remains unchanged.
 
 - Task 13 recorded OnGuard’s 70 mA allowance for both high Temporal 3 tones at 15 cd on regulated 24 VDC. Manufacturer values and production behavior remain unchanged.
