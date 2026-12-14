@@ -683,7 +683,7 @@ Import first recalculates the digest; identical ID/revision/digest is an idempot
 
 `shared/rules.ts` defines the independent immutable `rulePackageSchema`, the complete `RuleDefinition` and `CodeProfile` contracts used by later saved runs, `RuleOutcome`, `RuleFinding`, and `RuleInput = { value: string | number | boolean | null; unit: string | null; verification: VerificationState; factId?: string }`; Task 8 adds evaluation without renaming these fields. Its content uses the same canonical digest and revision rules and may contain an unresolved code profile without enabling an adopted-code rule.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `node --test tests/catalog-packages.test.mjs tests/catalog-store.test.mjs tests/catalog-recovery.test.mjs && npm run check`
 Expected: all package and storage tests PASS; every published prior digest remains readable.

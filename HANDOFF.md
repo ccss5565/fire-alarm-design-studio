@@ -1,12 +1,12 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
-## M3 Task 4 implemented; full verification blocked by Windows clipboard · December 14, 2026
+## M3 Task 4 verified; Task 5 authorized catalog APIs next · December 14, 2026
 
-Task 4 above `12346b80d5d90f37ea01c89bdd410793fde06206` adds strict rule contracts, optimistic drafts, immutable publication, source/attachment evidence checks, separate G3/G4 history, import review drafts, audit and rollback. Nine new tests and all eight Task 3 storage/recovery tests pass (17 focused total), and TypeScript passes. Application/specification/schema remain 0.4.0/0.1.0/1.
+Task 4 above `12346b80d5d90f37ea01c89bdd410793fde06206` adds strict rule contracts, optimistic drafts, immutable publication, source/attachment evidence checks, separate G3/G4 history, import review drafts, audit and rollback. Application/specification/schema remain 0.4.0/0.1.0/1. Implementation checkpoint `6d08dbe386a26c617ddfb3b04dc0d41c8933fa7f` was privately pushed with the verification blocker recorded.
 
-Full verification is incomplete: 87 of 88 Node tests passed; only `launcher setup code supports selection, button copy and secure clearing` failed with `ExternalException`. It failed three times in total. A separate non-content PowerShell clipboard read succeeded, and the launcher shutdown test passed. Production build and all 21 Chromium scenarios passed separately. No unrelated launcher code was changed and no full-verification pass is claimed.
+All 17 focused package/storage/recovery tests and TypeScript pass. The initial full run passed 87 of 88 Node tests and the clipboard harness failed three times; after the owner paused competing clipboard activity, the complete rerun passed TypeScript, all 88 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
 
-Next - Preserve the private incomplete checkpoint. Resolve the Windows clipboard condition, then rerun complete status/verify/diff checks. Do not mark Task 4 complete or begin Task 5 until all 88 Node tests and the complete verification pass. All real-source and independent review gates remain open. No migration, installation, merge or release.
+Next - Privately checkpoint the verified documentation, then begin Task 5 authorized versioned catalog APIs and independent catalog lifecycle test-first. All real-source and independent review gates remain open. No migration, installation, merge or release.
 
 ## M3 Task 3 verified; private checkpoint and Task 4 next · December 14, 2026
 
