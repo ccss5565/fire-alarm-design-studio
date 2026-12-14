@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - Task 2 exact compatibility and the complete durable coverage registry are implemented above verified Task 1 checkpoint cc67a7b. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+**Current** - Task 3 separate catalog storage, attachment recovery and verified backup/restore are implemented above verified Task 2 checkpoint 64cb1c5. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
 
-**Next** - Commit and privately push fully verified Task 2, then begin Task 3 separate catalog storage and recovery tests. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
+**Next** - Commit and privately push fully verified Task 3, then begin Task 4 immutable drafts, publication, corrections, exact review attestations and rollback. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
 
-**Verification** - The recovered baseline at remote 0162abe passed TypeScript, all 50 Node tests, production build and 21 Chromium scenarios with zero failures or skips after the workspace-local PowerShell runtime was supplied. The initial run had one `spawnSync pwsh ENOENT` environmental failure and otherwise passed 49 Node tests, TypeScript, build and all browser scenarios. Clean installation added 83 packages with zero reported vulnerabilities. Rerun verification after tracked edits and confirm newer hosted runs against the actual branch SHA.
+**Verification** - Task 3 focused verification passed all 19 catalog/store/recovery tests and TypeScript. Full verification passed TypeScript, all 79 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. The first implementation run exposed missing source-directory initialization and PDF-validation wording; both were corrected. One initial restore error did not recur in ten isolated repetitions or subsequent focused/full runs. Run status/diff checks and confirm the private remote SHA at the checkpoint.
 
 **Review gates** - All five candidates remain disabled and all 25 coverage rows remain visible. The preferred IPA-4000 and HS-24WR pairing needs independent model-specific panel-key and exact appliance-suffix evidence. G3, G4 and independent source review remain open. Preserve project profiles and installations.
 

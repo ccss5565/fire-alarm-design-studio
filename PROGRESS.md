@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 3 separate catalog storage and verified recovery
+
+Implemented Task 3 above verified Task 2 checkpoint `64cb1c5076c61a09aa4b540c03cb1e072543b475`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Added `server/catalog.ts`, `server/catalogRecovery.ts` and `scripts/catalog-recovery.mjs` with five catalog tables in a separate version-1 SQLite store, WAL, FULL synchronous operation, busy timeout, foreign keys and integrity/schema validation. Existing `studio.sqlite` bytes and its schema remain untouched.
+
+PDF attachments accept only calculated SHA-256-verified bytes up to 16 MiB with generated UUID filenames and a `%PDF-` signature. Staging uses exclusive restricted pending files, a staging row, final rename and transactional ready publication. Startup and explicit recovery reconsider staging/unavailable rows; exact final bytes become ready while missing or truncated bytes remain unavailable and no packages are published. Unknown files and ready published attachments are not deleted.
+
+Backup exclusively creates a new destination, uses Node SQLite backup, validates catalog version/integrity and copies only ready attachments. Its strict manifest records database and attachment SHA-256 and byte counts. Restore validates source and copied digests, uses pending destinations, never overwrites, restores attachments beside `studio.catalog.sqlite`, reopens the store and rechecks every ready attachment. Metadata-only catalogs need no attachment. The initial implementation run exposed source-directory initialization and PDF-validation message defects; after correction, an initial non-repeating restore error was checked with ten isolated passing repetitions. Final focused verification passed all 19 tests and TypeScript; full verification passed TypeScript, all 79 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.
+
+Next - Privately checkpoint Task 3, then begin Task 4 immutable drafts, publication, exact review attestations and rollback. No real-source approval, compatibility enablement, migration, installation, merge or release.
+
 ## December 14, 2026 · M3 Task 2 exact compatibility and durable coverage
 
 Implemented Task 2 above verified Task 1 checkpoint `cc67a7b78bec6d2699aacd0b8adfe0055a15f831`. Application 0.4.0, specification 0.1.0 and schema 1 remain unchanged. Added strict equipment model and compatibility assertion schemas, exact model-revision/role/settings/module/EOL matching, safe integer counts, Decimal current comparisons, explicit conflict/prohibition/unknown handling, and model/assertion gates with exact-scope optional review attestations. Updated catalog package envelopes to use the strict nested records.

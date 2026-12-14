@@ -1,5 +1,15 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Task 3 verified; private checkpoint and Task 4 next · December 14, 2026
+
+Task 3 above `64cb1c5076c61a09aa4b540c03cb1e072543b475` adds separate catalog SQLite storage, recoverable PDF attachment staging and verified non-overwriting backup/restore. Red tests confirmed the store and recovery modules were absent. All 19 focused tests and TypeScript pass; full verification passed TypeScript, 79 Node tests, production build and 21 Chromium scenarios with zero failures or skips.
+
+`studio.catalog.sqlite` initializes five tables at catalog user version 1 without changing `studio.sqlite`. Attachment IDs and filenames are generated UUIDs; only PDF signatures and at most 16 MiB are accepted. Recovery promotes exact final bytes and leaves missing/truncated files unavailable. Backup manifests and restore verify database/attachment SHA-256 and byte counts, including metadata-only catalogs and tamper rejection. Destinations are exclusively created and never overwritten. The CLI is `node scripts/catalog-recovery.mjs backup <catalog> <new-directory>` or `restore <backup> <new-directory>`.
+
+The first implementation run exposed missing source-directory initialization and PDF-validation wording, both corrected. One initial restore error did not recur in ten isolated repetitions or subsequent focused/full runs. Final status/diff checks and private push remain to be recorded at the checkpoint.
+
+Next - Commit/push Task 3, then implement Task 4 immutable drafts, publication, corrections, exact review attestations and rollback test-first. Application/specification/schema remain 0.4.0/0.1.0/1. All real candidates and the preferred pairing remain disabled; G3/G4, independent source review, Indiana adoption and lawful NFPA access remain open. No migration, installation, merge, release or independent approval.
+
 ## M3 Task 2 verified; private checkpoint and Task 3 next · December 14, 2026
 
 Task 2 above `cc67a7b78bec6d2699aacd0b8adfe0055a15f831` adds strict model/compatibility schemas, exact scope and limit evaluation, and the complete coverage registry. Red tests confirmed missing exports/module and caught a real prohibition fall-through, now corrected. All 21 focused tests and TypeScript pass. Exact participants/revisions/settings/modules/EOL are mandatory; missing data and unsupported units return unknown, while documented prohibitions and opposing checked rows remain explicit.

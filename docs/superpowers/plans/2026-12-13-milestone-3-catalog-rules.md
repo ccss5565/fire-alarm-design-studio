@@ -456,7 +456,7 @@ git commit -m "feat: gate exact equipment compatibility"
 - Produces: `CatalogStore.stageAttachment(input): Promise<Attachment>`, `CatalogStore.recoverAttachments(): void`, and `CatalogStore.attachmentPath(id): string`.
 - Produces: `backupCatalog(store, destination): Promise<CatalogBackup>` and `restoreCatalog(source, destination): Promise<void>`; restore never overwrites an existing destination.
 
-- [ ] **Step 1: Write failing isolation, interruption, and recovery tests**
+- [x] **Step 1: Write failing isolation, interruption, and recovery tests**
 
 Use temporary directories and synthetic bytes beginning `%PDF-1.7\n`:
 
@@ -516,12 +516,12 @@ test('backup verifies database and attachments and restore never overwrites', as
 
 Add cases that insert a synthetic `staging` attachment with a matching final file and prove `recoverAttachments()` marks it ready; a missing/truncated file remains unavailable and no published package changes. Corrupt a disposable catalog copy and prove `openCatalog` reports a specific integrity error without deleting or renaming it. Prove an empty interrupted initialization leaves either a valid version-1 store or no published packages.
 
-- [ ] **Step 2: Run the tests and confirm the store is absent**
+- [x] **Step 2: Run the tests and confirm the store is absent**
 
 Run: `node --test tests/catalog-store.test.mjs tests/catalog-recovery.test.mjs`
 Expected: FAIL with `ERR_MODULE_NOT_FOUND` for the catalog modules.
 
-- [ ] **Step 3: Implement transactional store initialization and attachment recovery**
+- [x] **Step 3: Implement transactional store initialization and attachment recovery**
 
 `openCatalog` opens only the supplied catalog path, sets `PRAGMA journal_mode=WAL`, `synchronous=FULL`, `busy_timeout=3000`, and `foreign_keys=ON`, then runs `PRAGMA integrity_check`. Accept catalog user versions 0 and 1 only. Initialize version 0 in one `BEGIN IMMEDIATE` transaction:
 
@@ -561,7 +561,7 @@ Attachments live under `<catalog-path>.sources` using `<uuid>.pdf`, never user-s
 
 Expose typed `CatalogError` codes `validation-failed`, `source-unavailable`, `storage-unavailable`, `revision-conflict`, `digest-conflict`, and `not-found` for Task 5. Keep database paths and restricted source text out of audit detail.
 
-- [ ] **Step 4: Implement non-overwriting catalog backup and restore**
+- [x] **Step 4: Implement non-overwriting catalog backup and restore**
 
 `backupCatalog` exclusively creates the destination directory, uses Node SQLite `backup()` to write `studio.catalog.sqlite`, runs integrity/user-version checks, copies only ready attachments to `sources/<uuid>.pdf`, and writes `manifest.json` containing each database/attachment SHA-256 and byte count. `restoreCatalog` requires a nonexistent destination, copies into `.pending` files, validates every manifest digest and the restored database before rename, and cleans only its own pending files on failure. Use the attachment list from the backed-up database. Restore `sources/<uuid>.pdf` to `studio.catalog.sqlite.sources/<uuid>.pdf` beside the restored database. Verify every ready row against those bytes and reopen the store before declaring success. A lawful metadata-only reference has no attachment requirement. Test both paths. The command interface is
 
@@ -572,7 +572,7 @@ node scripts/catalog-recovery.mjs restore "verified-backup-directory" "new-resto
 
 Add `CatalogBackups/` and `*.pending` to `.gitignore`. Do not add automatic retention or synchronization of the live catalog store.
 
-- [ ] **Step 5: Run focused verification and commit**
+- [x] **Step 5: Run focused verification and commit**
 
 Run: `node --test tests/catalog-store.test.mjs tests/catalog-recovery.test.mjs tests/catalog.test.mjs && npm run check`
 Expected: all storage/recovery tests PASS; existing project schema and bytes are unchanged.
