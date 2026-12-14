@@ -2,6 +2,8 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 13 recorded the matching HS-24WR model and suffix reading separately from the numeric ordering code.
+
 - Task 13 recorded Josh’s matching panel key, current and count. Full compatibility review remains open.
 
 - Task 13 recorded Josh’s assignment as independent reader and his preference for the latest supported IPA-4000 firmware. Review and exact board-specific revision remain pending.
