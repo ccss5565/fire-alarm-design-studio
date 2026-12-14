@@ -1,14 +1,14 @@
 # Build order and dependencies
 
-**Current** - Review the corrected [M3 implementation plan](docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md) and [source checklist](docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md) on dev/0.4.0-incomplete, draft PR #6. Documentation only. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+**Current** - The owner approved the [M3 implementation plan](docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md). The pre-Task 1 [source and identity register](evidence/m3-source-validation.md) is opened on dev/0.4.0-incomplete, draft PR #6. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
 
-**Next** - Obtain separate owner approval for implementation. Then complete the pre-Task 1 document register, record exact identity and access gaps and begin the synthetic contract tests. Preserve G3 source comparison and separate G4 review.
+**Next** - Verify and checkpoint the register, then begin Task 1 synthetic canonical/source-fact contract tests. Preserve G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
 
-**Verification** - The clean December 14 baseline at 8c810ba passed TypeScript, all 50 Node tests including the earlier clipboard case, production build and 21 Edge scenarios with zero failures or skips. Both hosted jobs on that checkpoint passed. Confirm newer runs against the actual branch SHA.
+**Verification** - The recovered baseline at remote 0162abe passed TypeScript, all 50 Node tests, production build and 21 Chromium scenarios with zero failures or skips after the workspace-local PowerShell runtime was supplied. The initial run had one `spawnSync pwsh ENOENT` environmental failure and otherwise passed 49 Node tests, TypeScript, build and all browser scenarios. Clean installation added 83 packages with zero reported vulnerabilities. Rerun verification after tracked edits and confirm newer hosted runs against the actual branch SHA.
 
-**Review gates** - The written design is approved. All five candidates remain gated. The preferred IPA-4000 and HS-24WR pairing needs independent evidence, including the panel key and exact appliance suffix. The new document observations confer no approval. Preserve project profiles and installations.
+**Review gates** - All five candidates remain disabled and all 25 coverage rows remain visible. The preferred IPA-4000 and HS-24WR pairing needs independent model-specific panel-key and exact appliance-suffix evidence. G3, G4 and independent source review remain open. Preserve project profiles and installations.
 
-**Blockers** - Implementation approval, authoritative applicability and professional mapping remain open. Independent review, office-workstation, security and release decisions are separate. No project migration, installation, merge or release.
+**Blockers** - Authoritative currentness/retention/applicability, exact identity links, Indiana adoption and professional mappings remain open. Independent engineering, source, office-workstation, security and release decisions are separate. No project migration, installation, merge or release.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).

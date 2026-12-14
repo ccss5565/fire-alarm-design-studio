@@ -1,6 +1,6 @@
 # Milestone 3 Source-First Catalog, Rules and Electrical Implementation Plan
 
-**Revised December 14, 2026** · Implementation awaits separate owner approval. The [source checklist](2026-12-13-milestone-3-source-checklist.md) is part of this plan.
+**Revised December 14, 2026** · The owner approved implementation on December 14, 2026. The [source checklist](2026-12-13-milestone-3-source-checklist.md) is part of this plan.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. This repository requires inline execution; do not dispatch subagents.
 
@@ -62,8 +62,8 @@ Tasks 1–2 establish shared identities; Tasks 3–5 make them durable and autho
 
 ### Before Task 1 · Document access and exact model identity
 
-- [ ] After plan approval, use checklist §§1–4 to record lead access, revision history, lawful retention, missing evidence and reviewer availability for all five candidates. Start `evidence/m3-source-validation.md` with the date, blockers and next action for each row. Keep the actual data entry and acceptance exercise in Task 13.
-- [ ] Reconcile the observed Rev Q of Potter 5403592 and Rev F of 5403638 with the earlier leads. Require separate citations for IPA-4000 coverage in the panel key and HS-24WR coverage in the manufacturer's appliance table. An unresolved identity or unavailable independent reviewer blocks that real assertion. Continue with synthetic tests.
+- [x] After plan approval, use checklist §§1–4 to record lead access, revision history, lawful retention, missing evidence and reviewer availability for all five candidates. Start `evidence/m3-source-validation.md` with the date, blockers and next action for each row. Keep the actual data entry and acceptance exercise in Task 13.
+- [x] Reconcile the observed Rev Q of Potter 5403592 and Rev F of 5403638 with the earlier leads. Require separate citations for IPA-4000 coverage in the panel key and HS-24WR coverage in the manufacturer's appliance table. An unresolved identity or unavailable independent reviewer blocks that real assertion. Continue with synthetic tests.
 - [ ] Confirm the clean baseline, branch and version. Preserve all 14 panel/system and 11 device/accessory targets. Checkpoint this research before starting shared contracts.
 
 ### Task 1: Canonical content, source facts, and verification precedence

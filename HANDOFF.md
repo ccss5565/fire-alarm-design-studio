@@ -1,5 +1,15 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 source register complete; Task 1 next · December 14, 2026
+
+The owner approved the M3 implementation plan. Use the isolated worktree `artifacts/worktrees/m3-0.4.0` on `dev/0.4.0-incomplete`, recovered from remote `0162abe11018635ed86dc32ff8fb9a50bd58d510` (tree `bf7d73f1c593601c6fb72afe3c8d671fb6570af4`). Application 0.4.0, specification 0.1.0 and project schema 1 are unchanged. Do not edit or reset the stale original OneDrive checkout.
+
+The recovered clean baseline is green with workspace-local Node 24.19.0 and PowerShell 7.5.4: TypeScript, 50 Node tests, production build and 21 Chromium scenarios passed with zero failures or skips. The first run had one environmental failure, `spawnSync pwsh ENOENT` in `tests/office.test.mjs`, before PowerShell was supplied; clean installation added 83 packages with zero reported vulnerabilities.
+
+Read `evidence/m3-source-validation.md` before real-source work. It records ten HTTP 200 official-byte retrievals, exact revisions/hashes, unresolved documents and retention/currentness/applicability limits, all five candidates and all 25 coverage rows. Direct bytes show Potter 5403592 Rev Q (4/26) and 5403638 Rev F (07/24); earlier Rev L/E are history. The IPA-4000 panel-key and HS-24WR suffix links are unresolved. All real candidates remain disabled, IPA-4000 + HS-24WR has `compatibilityClaim: false`, G3/G4 and independent source review remain Pending, and Indiana adoption/NFPA access remain Incomplete.
+
+Next - Checkpoint this documentation, then execute Task 1 test-first: create synthetic catalog fixtures/tests, confirm the missing-module failures, implement strict canonical/source/fact/package-pin contracts, and run focused and full verification. Real-source entry and acceptance stay in Task 13. No migration, installation, merge, release or independent engineering/security/office approval is authorized or claimed.
+
 ## M3 plan corrections · December 14, 2026
 
 The private `dev/0.4.0-incomplete` branch starts at `574a2e47cdecf353ef19e626c2db8d1e2d824d2e`. This documentation revision builds on `8c810bacc259fb281219f11eb13b7fe02738e9ec` in draft PR #6. Application 0.4.0, source specification 0.1.0 and project schema 1 remain unchanged.

@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 pre-Task 1 source and identity register
+
+The owner approved the M3 implementation plan. Recovered `origin/dev/0.4.0-incomplete` at `0162abe11018635ed86dc32ff8fb9a50bd58d510`, tree `bf7d73f1c593601c6fb72afe3c8d671fb6570af4`, into the isolated worktree `artifacts/worktrees/m3-0.4.0`; application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. The stale original OneDrive checkout and its uncommitted work were preserved.
+
+Clean installation added 83 packages with zero reported vulnerabilities. The initial recovered run passed TypeScript, 49 of 50 Node tests, production build and all 21 Chromium scenarios; `tests/office.test.mjs` alone failed with `spawnSync pwsh ENOENT` before the workspace-local PowerShell runtime was supplied. The complete rerun with Node 24.19.0 and PowerShell 7.5.4 passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.
+
+Opened `evidence/m3-source-validation.md` with official retrieval outcomes, exact revisions, original-byte hashes, missing documents, retention/currentness limits, all five disabled candidates, the preferred pairing and all 25 production coverage rows. Direct official-byte inspection found Potter 5403592 Rev Q (4/26) and 5403638 Rev F (07/24), superseding the earlier Rev L/Rev E research leads for future transcription without establishing currentness. The IPA-4000 model-specific panel-key link and HS-24WR suffix mapping remain unresolved. IPA-4000 + HS-24WR stays `compatibilityClaim: false`; G3 and G4 are separately open. Indiana adoption remains Incomplete and no NFPA edition is inferred. No independent source reviewer is identified.
+
+Next - Verify and privately checkpoint this research, then begin Task 1 synthetic canonical/source-fact tests. Real-source entry and end-to-end acceptance remain Task 13 work. No real candidate, compatibility assertion, project migration, installation, merge, release, engineering/security/office review or professional approval is claimed.
+
 ## December 14, 2026 · M3 plan corrections
 
 Updated both December 13 plans on `dev/0.4.0-incomplete` from verified remote 8c810bacc259fb281219f11eb13b7fe02738e9ec (main parent `574a2e4`). Application 0.4.0, source specification 0.1.0, project schema 1. The design note records revised document leads. Changed the plan, checklist, design note, changelog, queue, handoff, progress, `evidence/current.json` and generated status. FAS-040–042, 047–051, 106–108, 115, 136–156, 263, 276–279 and 282–283 remain subject to their existing gates.

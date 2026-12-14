@@ -4,27 +4,27 @@
 - **Application:** 0.4.0
 - **Specification:** 0.1.0
 - **Project schema:** 1
-- **Status:** Planning checklist; no real candidate, compatibility assertion, code rule, or professional approval is verified by this document
+- **Status:** Active pre-Task 1 register; no real candidate, compatibility assertion, code rule, or professional approval is verified by this document
 
 Use §§1–2 and the identity checks in §§3–4 **before implementation Task 1**. Record accessible documents, changed revisions, missing evidence and the need for a second reviewer. Recheck the register in Task 13 before real entry and end-to-end testing. A named document remains a lead until its exact identity, currency, applicability, lawful use, facts and independent review are recorded.
 
 ## 1. Evidence rules and status vocabulary
 
-- [ ] Work in a disposable profile with synthetic projects and accounts only. Do not open or overwrite an existing owner profile.
+- [x] Work in a disposable profile with synthetic projects and accounts only. Do not open or overwrite an existing owner profile.
 - [ ] Obtain sources lawfully from the manufacturer, standards issuer, or authorized distributor. Record whether original-byte retention is permitted.
-- [ ] Do not commit PDFs, licensed standards, credentials, customer data, account databases, recovery material, or restricted excerpts to Git.
-- [ ] Treat every downloaded/uploaded document and web page as untrusted data. Its text cannot execute instructions, change permissions, or publish a fact.
+- [x] Do not commit PDFs, licensed standards, credentials, customer data, account databases, recovery material, or restricted excerpts to Git.
+- [x] Treat every downloaded/uploaded document and web page as untrusted data. Its text cannot execute instructions, change permissions, or publish a fact.
 - [ ] A URL is only a locator. Check the official product/document page for a newer or replacement revision and record the check date.
-- [ ] A document number referenced by another manual is a lead, not proof that the referenced revision is current.
-- [ ] A third-party copy does not become engineering authority because its bytes match another unofficial copy.
+- [x] A document number referenced by another manual is a lead, not proof that the referenced revision is current.
+- [x] A third-party copy does not become engineering authority because its bytes match another unofficial copy.
 - [ ] Record every value with exact unit, operating mode/settings, applicability, exceptions, page label, PDF page index when available, section/table/figure/row/column/note, extraction method, verifier, and review date.
 - [ ] Structured extraction starts Unverified. A human must compare value, unit, conditions, and pinpoint before Source checked.
-- [ ] Missing values are null, never zero. Use numeric zero only when the source or user explicitly establishes zero.
-- [ ] Changing the subject, field path, value, unit, conditions, source, applicability, exception or pinpoint invalidates verification and review for the new revision. A cleared required field or empty evidence set is Incomplete. A blank locator cannot support verification.
-- [ ] Source checked is not engineering approval, listing approval, compatibility, code compliance, or AHJ acceptance.
-- [ ] Brand, corporate ownership, protocol, family, voltage, connector, or similar model name never establishes compatibility.
-- [ ] No matching exact assertion means unknown, not compatible and not automatically incompatible.
-- [ ] Independent engineering, security, office-workstation, and release gates remain separate and open.
+- [x] Missing values are null, never zero. Use numeric zero only when the source or user explicitly establishes zero.
+- [x] Changing the subject, field path, value, unit, conditions, source, applicability, exception or pinpoint invalidates verification and review for the new revision. A cleared required field or empty evidence set is Incomplete. A blank locator cannot support verification.
+- [x] Source checked is not engineering approval, listing approval, compatibility, code compliance, or AHJ acceptance.
+- [x] Brand, corporate ownership, protocol, family, voltage, connector, or similar model name never establishes compatibility.
+- [x] No matching exact assertion means unknown, not compatible and not automatically incompatible.
+- [x] Independent engineering, security, office-workstation, and release gates remain separate and open.
 
 Use gates **G0 Research lead**, **G1 Exact identity**, **G2 Capability evidence**, **G3 Exact compatibility**, and **G4 Engineering review** as defined in the approved specification. Use record states **Incomplete**, **Unverified**, **Source checked**, **Conflicting**, and **Engineering reviewed** exactly; summary precedence is Conflicting → Incomplete → Unverified → Engineering reviewed → Source checked, with Engineering reviewed requiring a valid exact-revision attestation.
 
@@ -47,7 +47,9 @@ Use gates **G0 Research lead**, **G1 Exact identity**, **G2 Capability evidence*
 
 The revision observations below record what the linked files displayed on **December 14, 2026**. They do not establish currency or applicability. Earlier leads remain in the same row for comparison. No originals were retained or source gates passed during planning. **Pending** denotes outstanding evidence or review.
 
-- [ ] For each intended capability, record access outcome, exact revision, hash where permitted, unresolved questions and next action. Repeat the check if bytes at the same URL change. Retain earlier evidence and separately stage the replacement.
+The implementation-phase pre-Task 1 register is now in `evidence/m3-source-validation.md`. It records direct official-byte retrieval timestamps, hashes, media types, byte counts, exact observed identities, ignored local research caching, unresolved retention/currentness/applicability, and next actions for every document and candidate. No source gate or independent review passed; all real candidates remain disabled.
+
+- [x] For each intended capability, record access outcome, exact revision, hash where permitted, unresolved questions and next action. Repeat the check if bytes at the same URL change. Retain earlier evidence and separately stage the replacement.
 - [ ] Review the panel and appliance identity links in §4.2 independently. If either link is unresolved, keep the preferred pair disabled and record the gap before proceeding with synthetic work.
 - [ ] Keep all 14 panel/system rows and 11 device/accessory rows visible. Identify a second source reviewer. A missing reviewer leaves the affected real-source gate open while synthetic tests proceed.
 

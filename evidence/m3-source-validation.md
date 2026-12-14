@@ -1,0 +1,135 @@
+# Milestone 3 source and identity validation register
+
+**Register opened:** December 14, 2026  
+**Application / specification / project schema:** 0.4.0 / 0.1.0 / 1  
+**Recovered base:** `0162abe11018635ed86dc32ff8fb9a50bd58d510` on `dev/0.4.0-incomplete`  
+**Status:** Pre-Task 1 research register only. Every real candidate is disabled; no real catalog fact, compatibility assertion, code rule, professional approval, or release is enabled.
+
+## 1. Scope, method, and limits
+
+- Work is isolated in `artifacts/worktrees/m3-0.4.0`; the stale original OneDrive checkout and its uncommitted work were not edited or reset. Tests use synthetic projects/accounts and no owner profile was opened.
+- The recovered base matched the remote branch and tree `bf7d73f1c593601c6fb72afe3c8d671fb6570af4` (152 files). Clean `npm ci --ignore-scripts` added 83 packages and reported zero vulnerabilities.
+- The first recovered verification run passed TypeScript, 49 of 50 Node tests, the production build, and all 21 Chromium scenarios. The sole failure was `spawnSync pwsh ENOENT` in `tests/office.test.mjs`, because the copied PowerShell runtime was not yet available. After supplying the workspace-local PowerShell 7.5.4 runtime and rerunning with Node 24.19.0, TypeScript, all 50 Node tests, the build, and all 21 Chromium scenarios passed with zero failures or skips. This is a recovered software baseline, not engineering approval.
+- Official public bytes were retrieved over HTTPS on December 14, 2026 at the UTC timestamps below. No access control was bypassed. Node fetched the bytes; SHA-256 and byte counts were calculated locally; PDF text was inspected with `pypdf`. These structured extractions remain **Unverified** until a human compares each intended value, unit, condition, applicability statement, exception, and pinpoint.
+- Originals and inspection scripts exist only in the ignored `artifacts/source-research/` research cache and are excluded from Git. Public retrieval does not establish permission for redistribution or durable attachment retention. Lawful-cache and derived-fact retention bases remain **Pending** for each real source; no restricted text, licensed standard, customer data, credential, account database, or recovery material may be committed.
+- Currentness is **unknown** unless separately established. A successful download and an official product-page link do not prove that a document is current, applicable to exact hardware/firmware/region, or approved for the intended use.
+- No independent source reviewer has been identified. Every reviewer below is **Pending**. AI transcription is not independent human verification or professional review. G3 exact compatibility and G4 engineering review are separately open.
+- Missing values remain null. The observations below are research leads, not production `Fact` records or electrical inputs. Actual real-source data entry and end-to-end acceptance remain Task 13 work.
+
+## 2. Retrieved-byte register
+
+All retrieved documents in this table returned HTTP 200 from the listed official locator. `pdfPageIndex` is one-based in this register. “Official-byte inspection” means retrieval and structured transcription only, not Source checked.
+
+| ID | Official locator, retrieval, and exact observed identity | Original-byte metadata | Open applicability/currentness/lawful-use work and next action | Gate / review |
+| --- | --- | --- | --- | --- |
+| DOC-IPA-PRODUCT | Potter **IPA-4000 Fire Alarm Control Panel** product page. `https://www.pottersignal.com/ipa-fire-alarm/fire-control-panels/fire-control-panel-ipa-4000`; retrieved `2026-12-14T13:21:26.277Z`, HTML. The page identifies IPA-4000, links the datasheet and NAC Compatibility document, and restricts product access to authorized IPA ESDs. No installation/programming manual link was exposed in the extracted public links. | 113,028 bytes; `text/html; charset=UTF-8`; SHA-256 `b486efb2659318e8f25b260bcf1f84796109f38f997190ecade7346dfd95a07a`. | Confirm region, exact hardware/firmware applicability, authorized access requirements, and official installation/programming/SLC/listing resources. Next: use authorized IPA resources to identify the exact manual and independently compare model identity. | G0 / Unverified; reviewer Pending. |
+| DOC-IPA-DS | Potter **IPA-4000 Fire Alarm Control Panel**, document `8830102-K`, `08/26`, 5 pages. `https://www.pottersignal.com/product/datasheet/8830102-K-IPA-4000_DATASHEET.pdf`; retrieved `2026-12-14T13:21:26.307Z`. | 534,332 bytes; `application/pdf`; SHA-256 `d4925bb49727c4601470a4b22fda3cd2e3493debb98f3a770480dd42787dd6e2`. | Datasheet identity and summary ratings are not installation-manual authority. Next: check replacement/current revision and reconcile each intended rating, condition, exception, and exact circuit role against the exact manual. | G0 / Unverified; reviewer Pending. |
+| DOC-POTTER-NAC | Potter **Notification Compatibility Document**, `5403592 Rev Q`, `4/26`, 9 pages. `https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf`; retrieved `2026-12-14T13:21:26.308Z`. Earlier lead: Rev L, 2/22. | 441,320 bytes; `application/pdf`; SHA-256 `5d7463f77ac7f675b86527efc1bd81d348d40aea5d15a24b463281b1d63769ae`. | Check currentness/companion bulletins and independently resolve both identity links in §4. PFC-4064 has its own panel-key row, but that does not enable any pairing. Next: obtain model-specific IPA-4000 and exact HS-24WR evidence, two transcriptions, and reconciliation. | G0 / Unverified; reviewer Pending. |
+| DOC-PFC-MANUAL | Potter **PFC-4064 Conventional Fire Alarm Panel — Installation, Operations & Programming Manual**, `5403638 Rev F`, `07/24`, 71 pages. `https://www.pottersignal.com/product/manual/5403638_PFC-4064.pdf`; retrieved `2026-12-14T13:21:26.309Z`. Earlier lead: Rev E, 1/22. | 7,641,424 bytes; `application/pdf`; SHA-256 `3adeefa27a28d6654495ee59ed1ce4819edfe0a2356d92f8b7bbc8d461f6d425`. | Exact PFC-4064 title identity observed; currentness, regional/hardware applicability, and intended electrical facts are not checked. Next: check the official product/document page and transcribe required facts with human comparison. | G0 / Unverified; reviewer Pending. |
+| DOC-HS-DS | Potter **S-24 & HS-24 Selectable Candela Strobe & Horn/Strobes**, `8830054 Rev D`, `5/24`, 4 pages. `https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf`; retrieved `2026-12-14T13:21:26.309Z`. | 933,593 bytes; `application/pdf`; SHA-256 `50b8aa14294ceed8dfc6baf97a5acdd907730afe2c38f61f7e790fbfea3306f7`. | Page label 3 / PDF page index 3 identifies `HS-24WR`, part `4890030`, nominal 24 VDC, and 15/30/60/75/110 cd. Horn-current rows and the filtered-DC/FWR manual note remain separate conditions. Next: check revision/currentness and transcribe every intended setting combination without selecting a preferred current. | G0 / Unverified; reviewer Pending. |
+| DOC-HS-MANUAL | Potter EH/HS/S/CHS/CS visible/audible appliance installation manual, `550-0593`, issue date `02/01/13`, 12 pages. `https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf`; retrieved `2026-12-14T13:21:26.310Z`. | 1,036,354 bytes; `application/pdf`; SHA-256 `50300fa809bb4bd0f42674ba0714ff42b8b5ba4f38124c74e93a64a9d9abd357`. | Exact family coverage does not by itself prove an orderable suffix or panel pairing. Next: check current revision and verify HS-24WR wiring, filtered-DC/FWR current by voltage, tone/candela/AV/sync modes, mounting/environment, separate-circuit and EOL restrictions. | G0 / Unverified; reviewer Pending. |
+| DOC-FL-MANUAL | Fire-Lite **ES-200X / ES-200XC / ES-200XI Addressable Fire Alarm Control Panel Manual**, `LS10131-000FL-E Rev F`, `5/23/2022`, ECN `00009520`, 172 pages. Official Honeywell EDAM URL in the source checklist; retrieved `2026-12-14T13:21:26.311Z`. | 3,951,609 bytes; `application/pdf`; SHA-256 `712e11d7a412fc40f8b021ef08e3ec402d2e0e4888731af6209960aa56187ba9`. | Distinguish ES-200X from XC/XI/XP statements and establish currentness, hardware/firmware/region. Next: inspect the current product page and ES-200XP supplement separately; transcribe only exact ES-200X capabilities. | G0 / Unverified; reviewer Pending. |
+| DOC-FL-COMPAT | Fire-Lite **Device Compatibility Document**, `15384 Rev BR`, `1/25/2022`, ECN `151532`, 21 pages. Official Honeywell EDAM URL in the source checklist; retrieved `2026-12-14T13:21:26.311Z`. | 399,922 bytes; `application/pdf`; SHA-256 `6496dbaa44ffccb7c50e57662b0de20d3fd46ab280876718aa95a7d2446bfa2c`. | No exact ES-200X column/device pairing has been verified. Next: check current revision, exact rows/columns, device classes, settings, notes, and exceptions before any compatibility assertion. | G0 / Unverified; reviewer Pending. |
+| DOC-SK-MANUAL | Silent Knight **6700 Addressable Fire Alarm Control Panel Manual**, `LS10148-001SK-E Rev F`, `8/29/2022`, ECN `00021453`, 126 pages. Official Honeywell EDAM URL in the source checklist; retrieved `2026-12-14T13:21:26.312Z`. | 1,778,949 bytes; `application/pdf`; SHA-256 `e9e1d274a9dd8571ebc0e6c0423abff3a2d1ae9a47247d5dfb5803068a0c84eb`. | Exact 6700 title identity observed; currentness, regional lifecycle, and intended facts remain unresolved. Next: check official current resources and reconcile US/GB statements without global inference. | G0 / Unverified; reviewer Pending. |
+| DOC-IN-ADOPTION | Indiana Register URL `https://iar.iga.in.gov/code/2026/675/28`; retrieved `2026-12-14T13:21:26.312Z`. The returned application shell says JavaScript is required; it did not expose `675 IAC 28-1-28` or an adopted NFPA edition. | 735 bytes; `text/html`; SHA-256 `f91bd4e755d1cdd991a3c6c49cafcb41ce95c73c936848728f71d2abb611c17b`. | No adoption fact was obtained. Next: retrieve the official rule text/API or other lawful official record, establish project-date effective edition/amendments/exceptions, and obtain qualified professional mapping. Never infer the latest national edition. | G0 / Incomplete; reviewer Pending. |
+
+### Revision reconciliation
+
+The earlier extracted-text leads for Potter `5403592` and `5403638` were Rev L and Rev E respectively. Direct official-byte inspection on December 14, 2026 found Rev Q (`4/26`) and Rev F (`07/24`). These are successive research observations at the same locators, not competing applicable sources. Retain the earlier revisions as history; do not merge their facts into the newer revisions. Neither observation establishes that no later replacement exists.
+
+Original-byte hashes identify retrieved files only. A separate source-revision content digest will be required by the Task 1 catalog contract. No local attachment ID exists, and no original is guaranteed available offline in a restored package.
+
+## 3. Missing document and evidence leads
+
+No bytes were accepted for the following rows during this pre-Task 1 pass. Each remains visible and has a concrete next action.
+
+| ID | Current evidence position | Next lawful action | Gate / review |
+| --- | --- | --- | --- |
+| DOC-IPA-MANUAL | No exact current IPA-4000 installation/programming manual identified in the extracted public product links. | Use authorized IPA resources to record document number, revision, date, bytes/hash, panel settings, NAC/SLC/battery/charger/conductor/topology limits and conditions. Do not substitute the datasheet. | G0 / Incomplete; Pending. |
+| DOC-IPA-SLC | No current exact SLC/listing companion accepted. | Identify official exact companions. Disable only dependent SLC/address/topology/listing capabilities while absent. | G0 / Incomplete; Pending. |
+| DOC-FL-SLC | Fire-Lite SLC Wiring Manual `51309` is a lead; current official bytes/revision unresolved. | Locate official bytes and exact ES-200X applicability before dependent claims. | G0 / Incomplete; Pending. |
+| DOC-FL-XP | ES-200XP Supplement `LS10387-000FL-E Rev B`, `4/21/2025` is a planning lead; not retrieved in this pass. | Obtain current official bytes and decide separately whether each statement supplements, changes, or does not apply to exact ES-200X hardware/firmware. | G0 / Unverified; Pending. |
+| DOC-SK-COMPAT | Silent Knight `LS10167-004SK-E` is a lead; official current file unresolved. | Obtain official current bytes and exact 6700/region/device rows before compatibility claims. | G0 / Incomplete; Pending. |
+| DOC-SK-SLC | Silent Knight `LS10179-000SK-E` is a lead; official current file unresolved. | Obtain official current bytes before dependent SLC/address/topology claims. | G0 / Incomplete; Pending. |
+| DOC-SK-LIFECYCLE | Prior design research found conflicting US/GB availability statements; no reconciliation or new source fact was established here. | Record dated regional text and request manufacturer clarification; do not infer global lifecycle. | G0 / Conflicting; Pending. |
+| DOC-NFPA-72 | No project-date adopted edition selected and no lawful standard text accessed. | Complete DOC-IN-ADOPTION first, then record authorized exact-edition access and section/exception mappings. No substantive NFPA Pass/Fail rule is enabled. | G0 / Incomplete; Pending. |
+
+## 4. Candidate gate sheets
+
+All five first-slice candidates remain `enabled: false`, G0 research leads. Exact title/part observations do not pass G1, and no intended G2 fact set is Source checked.
+
+| Candidate | Observed identity lead | Missing evidence and owner-visible impact | Next action | G4 |
+| --- | --- | --- | --- | --- |
+| Potter IPA-4000 | Official product page and `8830102-K`, `08/26` name IPA-4000. | Installation/programming manual, exact hardware/firmware/region, model-specific panel-key/circuit-role link, required fact set, SLC/listing companions. No capacity or pairing is enabled. | Obtain authorized manual and independent identity/fact comparisons; record each required fact ID and disabled capability. | Pending. |
+| Potter PFC-4064 | `5403638 Rev F`, `07/24` title names PFC-4064; Rev Q panel key has a separate PFC-4064 row. | Currentness, exact electrical ratings/conditions, intended capabilities, compatibility rows, SLC/listing companions. | Human-check exact manual and NAC rows independently; do not infer any device pairing. | Pending. |
+| Fire-Lite ES-200X | `LS10131-000FL-E Rev F` names ES-200X among three models. | Model-specific applicability, XP separation, current compatibility/SLC documents, electrical facts and settings. | Check current official documents and exact ES-200X columns/rows; leave dependent capabilities disabled. | Pending. |
+| Silent Knight 6700 | `LS10148-001SK-E Rev F` names 6700. | Regional lifecycle is Conflicting; compatibility/SLC companions and intended facts are missing. | Reconcile region/date with manufacturer and obtain companions; no global lifecycle claim. | Pending. |
+| Potter HS-24WR | `8830054 Rev D`, page label/PDF index 3 names HS-24WR and part `4890030`. | Every intended tone/candela/AV/sync/voltage/waveform combination and all restrictions need manual/datasheet reconciliation. No single current is selected. | Independently transcribe and compare exact combinations, values, units, conditions, exceptions, and pinpoints. | Pending. |
+
+## 5. Preferred IPA-4000 + HS-24WR pairing
+
+**`compatibilityClaim: false`; G3 open; G4 separately open; pairing disabled.**
+
+Direct-byte observations from `5403592 Rev Q`:
+
+- Page label/PDF index 3, Panel Key: the addressable-panel grouping includes “PFC-6006 … P100-P400R Addressable Fire Panel, IPA Addressable Panels, AFC and ARC Addressable Panels, JFS Addressable Panels.” NAC circuits use column D, 3 A; I/O circuits use column A, 1 A. This family wording does **not** independently establish the exact IPA-4000 model/revision/circuit-role link.
+- Page label/PDF index 5 lists `HS-24W` as Strobe/Horn with column D count 27. Page label/PDF index 6 separately lists Wheelock `HS-24` as Horn with column D count 110. Neither row independently establishes the exact `HS-24WR` suffix mapping; the horn-only row cannot be substituted for the horn/strobe candidate.
+- DOC-HS-DS page label/PDF index 3 identifies the exact orderable model and part number, but that does not connect the suffix to either compatibility row.
+
+Reader A and independent Reader B transcriptions are not complete. The following all remain Pending: exact participants and revisions; circuit roles/type; waveform/voltage; candela/horn/AV modes; synchronization; count/current limits; modules/EOL/separate-circuit restrictions; notes/exceptions/prohibitions; reconciled G3 evidence digest; and G4 attestation against the final immutable package digest. Silence is unknown, not compatible and not automatically incompatible. Any documented prohibition applies only to its exact covered conditions.
+
+No end-to-end electrical acceptance has started. It remains blocked until an exact G3 pair passes; a substitute pair would require the same gates and separate owner notice.
+
+## 6. Durable production coverage
+
+These are research requirements, not enabled models. No row may be removed because it is outside the first slice. Status for every row is Research gap / reviewer Pending / last checked December 14, 2026 unless a more specific candidate register above applies.
+
+### Panel and system families — 14 rows
+
+| Manufacturer | Required families | First-slice position / next action |
+| --- | --- | --- |
+| Potter | IPA Series; AFC Series; PFC Series | IPA-4000 and PFC-4064 candidate gates above; identify exact AFC models/documents and other family models. |
+| Fire-Lite | ES; MS | ES-200X gate above; identify MS/other ES exact models and documents. |
+| Silent Knight | 6000 series | 6700 gate above; identify other exact models and resolve regional lifecycle. |
+| NOTIFIER | INSPIRE; ONYX | Identify exact models, manuals, listings, compatibility, electrical/conductor/topology evidence. |
+| Edwards | EST4; EST3; iO | Identify exact models and complete authoritative evidence. |
+| Simplex | 4007ES; 4010ES; 4100ES | Identify exact models and complete authoritative evidence. |
+| Siemens | Cerberus PRO; Desigo Fire Safety | Identify exact models, regional applicability, and complete authoritative evidence. |
+| Bosch | FPA; FPD | Identify exact models and complete authoritative evidence. |
+| Mircom | FX; FleX-Net | Identify exact models and complete authoritative evidence. |
+| Kidde | VS series | Identify exact models and complete authoritative evidence. |
+| Fike | CyberCat | Identify exact models and complete authoritative evidence. |
+| Hochiki | FireNET | Identify exact models and complete authoritative evidence. |
+| Gamewell-FCI | E3; S3 | Identify exact models and complete authoritative evidence. |
+| Honeywell | Farenhyt | Identify exact models and complete authoritative evidence. |
+
+### Notification, detection, accessories, power, and communications — 11 rows
+
+| Target | Required research / next action |
+| --- | --- |
+| System Sensor | Exact notification/detection/base/module models, listed applications, sync/settings, and panel-pair evidence. |
+| Eaton Wheelock | Exact notification models, currents/settings, sync, circuit/listing evidence, and panel compatibility. |
+| Gentex | Exact notification models, audible/visual modes, sync/settings, and panel compatibility. |
+| Potter | HS-24WR is the only first-slice appliance candidate; research all other notification/detection/module/power/communication models separately. |
+| Space Age Electronics | Exact accessory/power/control/circuit hardware, listed applications, and use evidence. |
+| Altronix | Exact power supply/charger/distribution/accessory ratings, settings, listings, battery inputs, and system applicability. |
+| DMP | Exact detection/module/communication/accessory models and listed system compatibility. |
+| AES | Exact communication/network/accessory models, regional/listing evidence, and system compatibility. |
+| Telguard | Exact communicators/interfaces, power/settings, services/listings, and panel compatibility. |
+| Napco StarLink | Exact communicators/interfaces, power/settings, services/listings, and panel compatibility. |
+| Honeywell CLSS | Exact service/interface applicability, evidence, permissions, and offline limits; no enabled integration. |
+
+## 7. Rules, electrical evidence, and acceptance status
+
+- Indiana adoption and NFPA 72 lawful access are Incomplete. No adopted edition, substantive code mapping, or NFPA Pass/Fail rule is established.
+- Independent electrical fixtures remain planned Task 7 work. No expected-value ledger row is human-reviewed or Engineering reviewed. Missing information is never zero; explicit numeric zero must come from a source or user.
+- Real catalog entry, preferred-pair selection/application, saved calculation snapshots, encrypted archive/fresh-directory restoration, historical `.fads` import, and stale-input acceptance are not performed. Task 13 must record actual outcomes and limitations.
+- Independent engineering review: **Pending**.
+- Independent security review: **Pending**.
+- Separate office-workstation review: **Pending**.
+- Owner source/implementation acceptance: **Pending**.
+- Release gate: **Blocked**. Draft PR #6 remains draft and unmerged; no owner-PC installation, project migration, or release occurred.
+
+## 8. Immediate next action
+
+Checkpoint this register, then implement Task 1 using synthetic canonical/source-fact contracts and failing tests. Synthetic implementation may proceed while every unresolved real identity, currentness, retention, applicability, G3, G4, and independent-review item above remains open.
