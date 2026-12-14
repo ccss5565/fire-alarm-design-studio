@@ -227,3 +227,29 @@ Josh directly confirmed switches 1–6 ON for the §12 HS-24WR at 15 cd. This re
 [Potter 550-0593 p. 3 §IV](https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf#page=3) maps 1–2 ON to a shared horn/strobe feed, 3–5 ON to mechanical Temporal 3 and 6 ON to high output. Panel synchronization and actual circuit programming remain unknown.
 
 [Page 2 current tables](https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf#page=2) give separate component maxima. For comparison, regulated DC sums to 42 + 25 = 67 mA and regulated FWR to 77 + 44 = 121 mA. Device Database D33 in the §9 workbook gives 0.070 A for generic high at 15 cd, 3 mA above the DC sum. Josh confirmed that OnGuard historically used 70 mA per horn/strobe. Retain 70 mA as the comparison baseline for this 15 cd DC case only. No 70% circuit loading rule was requested. Apply the workbook’s 20% battery allowance once to the combined Ah subtotal, separately from device current. The reason for the 3 mA difference remains unconfirmed. Neither arithmetic sum is a measured or approved combined rating. Reconcile the exact load basis and panel waveform before use. Independent review and real NAC acceptance remain open.
+
+## 14. Official product and listing recheck · December 14, 2026
+
+HTTPS GET, HTTP 200, SHA-256 over response content. The three Potter product pages collectively link the five Potter PDFs in §2. All five PDF hashes and DOC-IPA-PRODUCT still matched. The public IPA links did not establish the current revision of the owner’s manual or calculator. New leads follow. No source originals retained in Git. All rows await independent review.
+
+| Lead | Type | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| [DOC-HS-PRODUCT](https://www.pottersignal.com/fire-alarm/horn-strobe/selectable-candela-horn-strobe) | text/html | 102498 | `dc02da8290deecdd2638cc4b66e707fc5c0230193c5e44feee610dfcde460e41` |
+| [DOC-PFC-PRODUCT](https://www.pottersignal.com/conventional-fire-alarm/fire-panels/conventional-fire-alarm-control) | text/html | 124352 | `5cf97081264bc3a010ee1c525c6b478340f865f45de44d494e751c4208cbe15a` |
+| [DOC-HS-CSFM-2025](https://www.pottersignal.com/product/csfm/0328-0225.pdf) | application/pdf | 985939 | `e1ca5ab9d498d5ce12c34c6ce570129bfbb0ef465026dca13b5c7d9d66eba02f` |
+| [DOC-IPA-CSFM](https://www.pottersignal.com/product/csfm/0328-0500.pdf) | application/pdf | 975098 | `7720490abf6805319bc14508f57ecc0079d9418b15b8c936a66ff44482ad17e8` |
+| [DOC-PFC-CSFM](https://www.pottersignal.com/product/csfm/0328-0511.pdf) | application/pdf | 973716 | `9187b8740d41784e144ef14ced7a93d1f34c68d5fec43df6881eecdc1979daa3` |
+| [DOC-PFC-DS](https://www.pottersignal.com/product/datasheet/8830139_PFC-4064.pdf) | application/pdf | 611307 | `4c5d23775bc96555dd8c2030cb85baa8b59c070ac5a033688f788b07c27c0776` |
+| [DOC-SK-US](https://buildings.honeywell.com/us/en/products/by-category/control-panels/fire-control-panels/fire-alarm-control-panels/6700-addressable-fire-alarm-control-panel) | text/html | 254049 | `1e7a86b71bc5b255af3a584e91d3ab72fd7a64ca6ec773c0aa7fb9ac47803898` |
+| [DOC-SK-GB](https://buildings.honeywell.com/gb/en/products/by-category/control-panels/fire-control-panels/fire-alarm-control-panels/6700-addressable-fire-alarm-control-panel) | text/html | 253211 | `f6493badc89a068175714bbd4c1c1677eb3e8b0d380b63e2508ce23949ba1659` |
+| [DOC-FL-US](https://buildings.honeywell.com/us/en/products/by-category/fire-life-safety/control-panels/fire-alarm-control-panels/es-200x-fire-alarm-control-panel-with-communicator) | text/html | 245740 | `3a146eee51b3259f7b01cff4e57a9e42fbb6ced6209a4db9927d1dd607dc77a6` |
+
+**HS-24WR.** California listing 7135-0328:0225 p. 1 Design identifies the wall and faceplate suffixes separately for HS24. This corroborates §10. Page 2 dates the copy June 19, 2025 through June 30, 2026. Treat it as historical only. Its expiration does not establish current product status. No California listing is used as project code or as pair-specific approval. The source checklist §4.1 now distinguishes all five strobe settings and seven high horn modes.
+
+**Panel scope.** California records 7165-0328:0500 p. 2 and 7165-0328:0511 p. 1 name IPA-4000 and PFC-4064 respectively. Both copies show March 27, 2026 through June 30, 2027. Verify status separately where relevant. PFC datasheet 8830139 Rev F (09/25) p. 1 Features and manual 5403638 Rev F §1 distinguish four 3 A NACs from the shared 5 A supply. Rev Q 5403592 p. 3 gives PFC-4064 its own column D entry. Do not multiply individual limits to infer available supply or transfer the IPA assertion.
+
+**Honeywell lifecycle.** Both 6700 regions and the US ES-200X page contain a hidden discontinuation badge immediately after the product heading. Text extraction alone cannot determine whether the badge applies. Retain the prior 6700 conflict and ES-200X unknown pending dated manufacturer evidence by region and SKU. ES-200XP remains separate.
+
+**Decision.** All candidates remain disabled. No production package, G3 comparison, G4 attestation or real acceptance run. Obtain the exact IPA board, firmware and NAC programming, independent reader entries and resolution of the current basis in §13 before evaluating the preferred pair.
+
+Repeat retrieval reproduced all six new Potter hashes. The three Honeywell HTML hashes changed on repeat retrieval. Both 6700 page sizes also changed. The table records the first responses only. Do not use these dynamic page hashes as stable revision identifiers. TypeScript, build, 24 targeted Node tests and nine isolated catalog and offline browser tests passed on Node 24.19.0.

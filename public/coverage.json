@@ -295,6 +295,7 @@
       "verification": "incomplete",
       "missingEvidence": ["Confirm 5403641 Rev T applicability and current programming guidance", "Owner selected BatteryCalc_IPA-4000 I155. Confirm manufacturer reconciliation with Appendix A p. 58", "Exact hardware, firmware and regional applicability", "Model-specific panel key and circuit-role evidence", "Source-checked capability facts"],
       "documentLeads": [
+        { "id": "DOC-IPA-CSFM", "url": "https://www.pottersignal.com/product/csfm/0328-0500.pdf" },
         { "id": "DOC-IPA-PRODUCT", "url": "https://www.pottersignal.com/ipa-fire-alarm/fire-control-panels/fire-control-panel-ipa-4000" },
         { "id": "DOC-IPA-DS", "url": "https://www.pottersignal.com/product/datasheet/8830102-K-IPA-4000_DATASHEET.pdf" },
         { "id": "DOC-IPA-MANUAL", "url": null },
@@ -316,6 +317,9 @@
       "verification": "unverified",
       "missingEvidence": ["Currentness and exact applicability", "Source-checked electrical and circuit facts", "Exact device compatibility and companion evidence"],
       "documentLeads": [
+        { "id": "DOC-PFC-PRODUCT", "url": "https://www.pottersignal.com/conventional-fire-alarm/fire-panels/conventional-fire-alarm-control" },
+        { "id": "DOC-PFC-DS", "url": "https://www.pottersignal.com/product/datasheet/8830139_PFC-4064.pdf" },
+        { "id": "DOC-PFC-CSFM", "url": "https://www.pottersignal.com/product/csfm/0328-0511.pdf" },
         { "id": "DOC-PFC-MANUAL", "url": "https://www.pottersignal.com/product/manual/5403638_PFC-4064.pdf" },
         { "id": "DOC-POTTER-NAC", "url": "https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf" }
       ],
@@ -334,6 +338,7 @@
       "verification": "incomplete",
       "missingEvidence": ["Exact ES-200X applicability separated from ES-200XP", "Current compatibility and SLC documents", "Source-checked electrical and circuit facts"],
       "documentLeads": [
+        { "id": "DOC-FL-US", "url": "https://buildings.honeywell.com/us/en/products/by-category/fire-life-safety/control-panels/fire-alarm-control-panels/es-200x-fire-alarm-control-panel-with-communicator" },
         { "id": "DOC-FL-MANUAL", "url": "https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/ba-fire-ES-200X-Manual-LS10131-000FL-E-F.pdf" },
         { "id": "DOC-FL-COMPAT", "url": "https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/device-compatibility-manuals/hbt-fire-15384-BR.pdf" },
         { "id": "DOC-FL-SLC", "url": null },
@@ -354,6 +359,8 @@
       "verification": "conflicting",
       "missingEvidence": ["Regional lifecycle reconciliation", "Current compatibility and SLC companions", "Source-checked electrical and circuit facts"],
       "documentLeads": [
+        { "id": "DOC-SK-US", "url": "https://buildings.honeywell.com/us/en/products/by-category/control-panels/fire-control-panels/fire-alarm-control-panels/6700-addressable-fire-alarm-control-panel" },
+        { "id": "DOC-SK-GB", "url": "https://buildings.honeywell.com/gb/en/products/by-category/control-panels/fire-control-panels/fire-alarm-control-panels/6700-addressable-fire-alarm-control-panel" },
         { "id": "DOC-SK-MANUAL", "url": "https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/Hbt-Fire-Hbt-Fire-Ls10148-001sk-E-F-6700.pdf" },
         { "id": "DOC-SK-COMPAT", "url": null },
         { "id": "DOC-SK-SLC", "url": null },
@@ -372,8 +379,10 @@
       "enabled": false,
       "gate": 0,
       "verification": "unverified",
-      "missingEvidence": ["Exact compatibility-row suffix mapping", "Every intended candela, tone, mode, waveform, voltage and synchronization combination", "Source-checked current, wiring, mounting, environmental and circuit restrictions"],
+      "missingEvidence": ["Confirm current suffix applicability. Historical CSFM 7135-0328:0225 copy expired June 30, 2026.", "Every intended candela, tone, mode, waveform, voltage and synchronization combination", "Source-checked current, wiring, mounting, environmental and circuit restrictions"],
       "documentLeads": [
+        { "id": "DOC-HS-PRODUCT", "url": "https://www.pottersignal.com/fire-alarm/horn-strobe/selectable-candela-horn-strobe" },
+        { "id": "DOC-HS-CSFM-2025", "url": "https://www.pottersignal.com/product/csfm/0328-0225.pdf" },
         { "id": "DOC-HS-DS", "url": "https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf" },
         { "id": "DOC-HS-MANUAL", "url": "https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf" },
         { "id": "DOC-POTTER-NAC", "url": "https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf" }

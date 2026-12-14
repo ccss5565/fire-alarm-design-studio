@@ -118,6 +118,8 @@ The implementation-phase pre-Task 1 register is now in `evidence/m3-source-valid
 
 **Initial status:** G0 research lead; `enabled: false`.
 
+First reading, register §14. PFC-4064 has a separate key in 5403592 p. 3. G1 and G2 remain pending.
+
 - [ ] G1 exact identity established from DOC-PFC-MANUAL and official product resources.
 - [ ] G2 intended electrical/capacity facts have exact units, settings, and pinpoints in the current manual.
 - [ ] DOC-POTTER-NAC applicability and exact PFC-4064 column checked; no pairing enabled without a separate exact assertion.
@@ -191,19 +193,26 @@ For each supported combination, record a single row with the exact named setting
 
 | HS-24WR fact/condition | Exact value/unit | Document revision/digest | Page/table/row/column/note | Verifier/status | Independent review |
 | --- | --- | --- | --- | --- | --- |
-| Exact model and part number | Pending | DOC-HS-DS / DOC-HS-MANUAL Pending | Pending | Pending | Pending |
-| Candela setting 1 | Pending | Pending | Pending | Pending | Pending |
-| Candela setting 2 | Pending | Pending | Pending | Pending | Pending |
-| Additional candela settings | Pending / enumerate every offered setting | Pending | Pending | Pending | Pending |
-| Horn tone 1 current | Pending | Pending | Pending | Pending | Pending |
-| Horn tone 2 current | Pending | Pending | Pending | Pending | Pending |
-| Additional horn tones | Pending / enumerate every offered setting | Pending | Pending | Pending | Pending |
-| Filtered-DC current by voltage | Pending | Pending | Pending | Pending | Pending |
-| FWR current by voltage | Pending | Pending | Pending | Pending | Pending |
-| Audible/visual operating modes | Pending | Pending | Pending | Pending | Pending |
-| Synchronization requirements | Pending | Pending | Pending | Pending | Pending |
-| Separate-circuit/setting restrictions | Pending | Pending | Pending | Pending | Pending |
-| Wiring/mounting/environmental restrictions | Pending | Pending | Pending | Pending | Pending |
+| Orderable model | HS-24WR, 4890030 | DOC-HS-DS Rev D | p. 3 order table and suffix key, register §§10, 14 | Unverified | Pending |
+| Clear indoor strobe 15 cd | 42 / 77 mA | DOC-HS-MANUAL 550-0593 | p. 2 clear indoor, 15 cd, DC / FWR maxima | Unverified | Pending |
+| Clear indoor strobe 30 cd | 58 / 102 mA | DOC-HS-MANUAL 550-0593 | p. 2 clear indoor, 30 cd, DC / FWR maxima | Unverified | Pending |
+| Clear indoor strobe 60 cd | 97 / 161 mA | DOC-HS-MANUAL 550-0593 | p. 2 clear indoor, 60 cd, DC / FWR maxima | Unverified | Pending |
+| Clear indoor strobe 75 cd | 116 / 225 mA | DOC-HS-MANUAL 550-0593 | p. 2 clear indoor, 75 cd, DC / FWR maxima | Unverified | Pending |
+| Clear indoor strobe 110 cd | 161 / 256 mA | DOC-HS-MANUAL 550-0593 | p. 2 clear indoor, 110 cd, DC / FWR maxima | Unverified | Pending |
+| 2400 Hz Temporal 3 high | 28 / 48 mA | DOC-HS-MANUAL 550-0593 | p. 2 horn table, DC / FWR maxima, see notes | Unverified | Pending |
+| 2400 Hz continuous high | 28 / 48 mA | DOC-HS-MANUAL 550-0593 | p. 2 horn table, DC / FWR maxima, see notes | Unverified | Pending |
+| Mechanical Temporal 3 high | 25 / 44 mA | DOC-HS-MANUAL 550-0593 | p. 2 horn table, DC / FWR maxima, see notes | Unverified | Pending |
+| Mechanical continuous high | 25 / 44 mA | DOC-HS-MANUAL 550-0593 | p. 2 horn table, DC / FWR maxima, see notes | Unverified | Pending |
+| Chime Temporal 3 high | 15 / 30 mA | DOC-HS-MANUAL 550-0593 | p. 2 horn table, DC / FWR maxima, see notes | Unverified | Pending |
+| Chime continuous high | 15 / 30 mA | DOC-HS-MANUAL 550-0593 | p. 2 horn table, DC / FWR maxima, see notes | Unverified | Pending |
+| Whoop high | 56 / 62 mA | DOC-HS-MANUAL 550-0593 | p. 2 horn table, DC / FWR maxima, see notes | Unverified | Pending |
+| Voltage basis | 16–33 V range, regulated 24 V DC and FWR columns separate | DOC-HS-MANUAL | p. 2 ratings and range notice. Nominal values excluded | Unverified | Pending |
+| Audible and visual | Sample 15 cd, mechanical Temporal 3 high, shared feed | DOC-HS-MANUAL | pp. 2–3 and register §§12–13. Check private-mode stars and temporal use | Unverified | Pending |
+| Synchronization | Panel protocol and module requirement pending | DOC-HS-MANUAL | p. 3 §IV synchronized and conventional alternatives | Unverified | Pending |
+| Separate circuits | Independent feeds require isolation. Excluded from shared-feed comparison | DOC-HS-MANUAL | p. 3 §IV parallel method and switch notes | Unverified | Pending |
+| Mounting and environment | Wall, indoor, 0–49 °C | DOC-HS-DS Rev D | pp. 1 and 3. Verify installation-specific limitations | Unverified | Pending |
+
+First reading only. See [register §2](../../../evidence/m3-source-validation.md) for immutable document hashes and §14 for listing limitations. The columns show separate component maxima. Do not combine ratings from different waveforms or apply high-volume data to low volume. Chime is private mode only. No low-volume load inferred.
 
 ### 4.2 Preferred IPA-4000 + HS-24WR compatibility assertion
 

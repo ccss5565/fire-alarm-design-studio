@@ -2,6 +2,8 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Task 13 added nine official research leads and populated the HS-24WR component tables. The historical suffix listing and hidden lifecycle labels confer no approval.
+
 - Task 13 clarified the historical 70 mA per device comparison baseline for the 15 cd sample. No circuit loading or production calculation changes.
 
 - Task 13 recorded Josh’s all-ON confirmation and the sample’s 3 mA difference from the generic calculator row. Production settings remain unchanged.
