@@ -1,5 +1,15 @@
 # Milestones
 
+## 0.4.0 M3 source-first catalog, rules and electrical design
+
+December 13, 2026. Created dev/0.4.0-incomplete at verified main parent 574a2e47cdecf353ef19e626c2db8d1e2d824d2e. Application 0.4.0, specification 0.1.0, project schema 1. The pre-branch clean baseline installed 83 packages with zero reported vulnerabilities and passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.
+
+The owner approved the source-first direction. The written specification is docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md and is awaiting owner review. It defines separate versioned catalog/rule packages, fact-level source verification, exact documented compatibility, immutable corrections and rollback, optional schema-1 project pins and selected evidence snapshots, staged project upgrades, offline archive reproducibility, bounded Decimal electrical functions and five explicit rule outcomes. Initial Potter, Fire-Lite and Silent Knight models remain research leads until their exact source gates pass; no compatibility or engineering approval is claimed.
+
+This checkpoint changes design, version and continuity documentation only. Design-checkpoint verification passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. No catalog/rules implementation, SQLite project migration, owner-PC installation, merge or release. PRs 4 and 5 are merged into main; their independent reviews and the aggregate engineering, security and office-workstation gates remain open.
+
+Next - Owner reviews the written M3 specification. After approval, create the detailed test-first implementation plan and separate authoritative-source checklist, then obtain separate plan approval before implementation.
+
 ## 0.3.1 Known Issues
 
 December 13, 2026. Created dev/0.3.1-incomplete at verified parent ffef781e4ee58eb3cb74bd15fcfcb0f2afc6830b. Application 0.3.1, specification 0.1.0, schema 1. No migration, owner-PC installation, merge or release.

@@ -1,6 +1,6 @@
 {
-  "checkpoint": "5063b45966b369ffa4cec9de0eb0fa7335d33755",
-  "tests": "0.3.1 NEXT-10 clean local verification passed TypeScript, all 50 Node tests including the synthetic native launcher shutdown harness, production build and all 21 Chromium scenarios with zero failures or skips. Hosted push run 49176949406 and PR run 49176954948 each passed all 50 Node tests, 21 Edge scenarios and 16 retention combinations with zero failures or skips, plus packaged startup/persistence and disposable installer verification covering both scopes, four shortcut choices, populated 0.1.0 upgrade, reinstall and silent uninstall. The selected unsigned installer artifacts/0.3.1-5063b45/Studio-0.3.1-unsigned-dev-x64.exe matches the job log, its sidecar and two independent local SHA-256 calculations: F19202148C6E59263E993E06E414288B421A9A31325CABE6861E64EBA32B6453. The installer supplies a default-on interactive finish-page launch option and suppresses automatic launch during silent setup. On December 13, 2026 the owner reported that all interactive NEXT-10 checks passed: installer checkbox default, selected launch, cleared opt-out, delayed close with stopped status and disabled Open workspace, canceled close, and normal restart with project persistence. NEXT-10 is now Verified; NEXT-07, NEXT-08 and NEXT-09 remain Verified. The independent-review checklist is prepared at evidence/0.3.1-review.md; reviewer findings and decision remain Pending, with aggregate-PR, M2, security, engineering, office-workstation and release gates separate. No secrets, codes, screenshots, clipboard captures, recovery material or account databases were retained. Schema remains 1 with no migration, owner-PC installation, merge or release.",
+  "checkpoint": "574a2e47cdecf353ef19e626c2db8d1e2d824d2e",
+  "tests": "Pre-M3 clean baseline on verified main checkpoint 574a2e47cdecf353ef19e626c2db8d1e2d824d2e: npm ci --ignore-scripts installed 83 packages with zero reported vulnerabilities; TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios passed with zero failures or skips. The 0.4.0 design checkpoint adds the source-first M3 specification and aligned version/continuity records only; its verification passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. The source-first direction is approved; the written specification and subsequent implementation plan require separate owner approvals. No catalog/rules behavior, project-store migration, engineering approval, owner-PC installation, merge or release is implemented or claimed. Earlier PRs 4 and 5 are merged into main; independent review and aggregate release gates remain open.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -83,10 +83,45 @@
       "shared/revisions.ts, src/comparePlans.ts, ComparePlans.tsx, Editor.tsx and Sheet.tsx",
       "tests/revisions.test.mjs, tests/revisions.spec.ts and evidence/m2.md. Raster differences require visual review; no automatic engineering edits."
     ],
+    "40": [
+      "In progress",
+      "M3 source-first code-profile and rule-package design",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Written specification awaiting owner review; no adopted-code rule enabled."
+    ],
+    "41": [
+      "In progress",
+      "Indiana project-date and lawful-source research gate",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Adoption and professional mappings unresolved."
+    ],
     "42": [
       "In progress",
-      "shared/design.ts and server",
-      "tests/projects.test.mjs"
+      "M3 five-outcome rule contracts and separated evidence kinds",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only; implementation pending approvals."
+    ],
+    "47": [
+      "In progress",
+      "Manufacturer-agnostic catalog architecture and gated initial research",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. No selectable model enabled."
+    ],
+    "48": [
+      "In progress",
+      "Versioned equipment, typed facts and source-provenance contracts",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only."
+    ],
+    "49": [
+      "In progress",
+      "Exact documented compatibility assertions and independent selection",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. No compatibility claim enabled."
+    ],
+    "50": [
+      "In progress",
+      "Source attachments, offline derived facts and staged project upgrades",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only."
+    ],
+    "51": [
+      "In progress",
+      "Potter, Fire-Lite and Silent Knight source gates",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. All candidate facts remain research leads pending verification."
     ],
     "57": [
       "In progress",
@@ -132,6 +167,36 @@
       "Awaiting verification",
       "M2 import, identification, calibration, geometry, revisions and print implementation",
       "tests/import.spec.ts, geometry.spec.ts, revisions.spec.ts, workspace.spec.ts and evidence/m2.md. Hosted Windows checks passed; independent review pending."
+    ],
+    "115": [
+      "In progress",
+      "M3 source-first catalog, deterministic electrical and rules design",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Written specification awaiting owner review; implementation not started."
+    ],
+    "136": [
+      "In progress",
+      "M3 initial candidate and production-coverage gap matrix",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Only three prioritized exact models are research candidates; all production targets remain in scope."
+    ],
+    "139": [
+      "In progress",
+      "Potter PFC-4064 source gate; IPA/AFC remain coverage gaps",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. No verified catalog record yet."
+    ],
+    "140": [
+      "In progress",
+      "Fire-Lite ES-200X source gate; ES-200XP applicability separate",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. No verified catalog record yet."
+    ],
+    "141": [
+      "In progress",
+      "Silent Knight 6700 source and regional-lifecycle gates",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Companion documents and regional status unresolved."
+    ],
+    "156": [
+      "In progress",
+      "Source-gated enabled-model evidence and administrator correction design",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Implementation and source validation pending."
     ],
     "192": [
       "In progress",
@@ -245,8 +310,23 @@
     ],
     "263": [
       "In progress",
-      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
-      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
+      "Existing Decimal reserve calculations and M3 separated-policy design",
+      "tests/electrical.test.mjs, tests/worksheet.spec.ts and docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Existing arithmetic verified; M3 implementation and professional review pending."
+    ],
+    "276": [
+      "In progress",
+      "Pinned historical equipment and project evidence-snapshot design",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only; legacy library not implemented."
+    ],
+    "277": [
+      "In progress",
+      "Immutable source/package comparison and staged-impact design",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only."
+    ],
+    "279": [
+      "In progress",
+      "Administrator correction, custom-record, audit and rollback design",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Design only."
     ],
     "310": [
       "Verified",

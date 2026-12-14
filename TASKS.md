@@ -1,14 +1,14 @@
 # Build order and dependencies
 
-**Current** - 0.3.1 NEXT-07 through NEXT-10 are Verified on dev/0.3.1-incomplete. On December 13, 2026 the owner reported that all NEXT-10 interactive checks passed: installer default, selected launch, cleared opt-out, delayed close, canceled close, and normal restart with project persistence. No secrets, screenshots, credentials, recovery material or account databases were retained in evidence.
+**Current** - 0.4.0 M3 source-first specification on dev/0.4.0-incomplete, based on verified main checkpoint 574a2e4. The source-first direction is owner approved; the written specification at docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md awaits owner review. Application 0.4.0, specification 0.1.0, project schema 1. Design and metadata only; no M3 implementation or migration.
 
-**NEXT-07** - Verified on December 13, 2026. The owner confirmed the Windows clipboard checklist after native, local and hosted automated checks passed. No codes, clipboard captures, credentials, screenshots or account databases were retained.
+**Next** - After written-specification approval, create the detailed TDD implementation plan and authoritative-source checklist. Obtain separate plan approval before implementing source/fact contracts, exact compatibility, immutable revisions, project snapshots, bounded electrical rules and offline archive/upgrade behavior.
 
-**NEXT-10** - Verified on December 13, 2026. The owner reported that the installer checkbox default, selected launch, cleared opt-out, delayed close, canceled close, and normal restart with project persistence all passed. Local and hosted automated checks also passed.
+**Verification** - The pre-branch clean baseline installed 83 packages with zero reported vulnerabilities and passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. The design checkpoint also passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. This does not verify unimplemented M3 behavior or provide engineering approval.
 
-**Next** - Independent reviewer to complete evidence/0.3.1-review.md against the recorded 0.3.1 scope, source, tests and artifact hashes. Reviewer findings and decision remain Pending. Preserve draft PR 4 unmerged; owner acceptance or completion of the checklist alone is not merge or release approval.
+**Review gates** - PRs 4 and 5 are merged into main. Their independent reviews and the aggregate M2, security, professional-engineering, separate-office-workstation and release gates remain open. Owner acceptance of earlier fixes does not close those gates.
 
-**Blockers** - No merge or release. Preserve the restored synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. M2 independent review, professional engineering approval and the separate office test remain open.
+**Blockers** - Written M3 specification and subsequent implementation plan require separate owner approvals. Exact manufacturer sources, lawful code access and professional mappings remain gated. Preserve every profile and installation. No project-store migration, owner-PC installation, merge or release.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).

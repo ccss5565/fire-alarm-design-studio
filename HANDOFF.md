@@ -1,6 +1,16 @@
-# Resume 0.3.1 on dev/0.3.1-incomplete
+# Resume 0.4.0 on dev/0.4.0-incomplete
 
-## NEXT-10 launcher shutdown and installer launch implementation
+## M3 source-first specification review
+
+December 13, 2026. Branch dev/0.4.0-incomplete starts at verified origin/main parent 574a2e47cdecf353ef19e626c2db8d1e2d824d2e. Application 0.4.0, specification 0.1.0 and project schema 1 are independent. PRs 4 and 5 are merged; do not repeat older instructions to preserve them unmerged. Independent review and release gates remain open.
+
+The owner approved the source-first direction, not yet the written specification or implementation. Read docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. It preserves the manual worksheet and existing project store, adds separate source-gated catalog/rule contracts, retains selected evidence in schema-1 archives and prohibits inferred compatibility or unsupported NFPA Pass/Fail rules. Candidate manufacturer documents are research leads pending exact source validation.
+
+The pre-branch clean baseline installed 83 packages with zero reported vulnerabilities and passed TypeScript, 50 Node tests, production build and 21 Chromium scenarios, with zero failures or skips. The subsequent design checkpoint also passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. These results verify the existing application and documentation consistency only. No M3 behavior exists yet.
+
+Next - Obtain owner approval of the written specification. Then invoke superpowers:writing-plans and create docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md plus docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. Obtain separate owner approval of the completed plan before implementing. Keep all profiles and installations unchanged; no project-store migration, merge or release is authorized.
+
+## 0.3.1 NEXT-10 launcher shutdown and installer launch implementation
 
 December 13, 2026. The owner-approved plan is docs/superpowers/plans/2026-12-13-launcher-shutdown-installer-launch.md. Red checkpoint 8fe3690 reproduced the original delayed-event defect with Service exit left the stale waiting message. Checkpoint ecdb553 extracts named CloseService and ServiceStopped transitions: delayed exit now clears the waiting state, disables Open workspace and reports that the local service stopped. Canceled confirmation preserves the workspace; repeated closes do not close service input again; production retains graceful five-second waiting without forced termination. Both launcher tests and TypeScript pass.
 

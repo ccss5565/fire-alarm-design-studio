@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 - In development - December 13, 2026
+
+- M3 source-first design checkpoint on dev/0.4.0-incomplete, based on verified main checkpoint 574a2e47cdecf353ef19e626c2db8d1e2d824d2e. The owner approved the source-first direction. Added docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md for written-specification review, covering fact-level provenance, exact compatibility, immutable packages, schema-1 project snapshots, staged upgrades, offline evidence, bounded Decimal electrical operations and five rule outcomes. Potter PFC-4064, Fire-Lite ES-200X and Silent Knight 6700 remain gated research candidates, not enabled records. Documentation and version metadata only; no catalog/rules implementation, project-store migration, engineering approval, installation, merge or release. Design-checkpoint verification passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Written specification and subsequent plan require separate owner approvals.
+
 ## 0.3.1 - In development - December 13, 2026
 
 - Prepared evidence/0.3.1-review.md for independent review of draft PR 4. The checklist fixes the incremental review base and tested source, maps NEXT-07 through NEXT-10 to their approved contracts and source/tests, separates owner acceptance from independent approval, supplies reproduction and artifact-hash steps, and leaves reviewer findings and decision pending. It expressly does not close aggregate-PR, M2, security, engineering, office-workstation or release gates. Documentation only; no review approval, merge or release is claimed.
