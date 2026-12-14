@@ -12,14 +12,14 @@ Application 0.4.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [eabef4b](https://github.com/ccss5565/fire-alarm-design-studio/commit/eabef4bf538d419f0b54679cac63944973643bcc). Newer work needs separate verification.
+Last confirmed remote checkpoint [45ac5b8](https://github.com/ccss5565/fire-alarm-design-studio/commit/45ac5b807cee6f9726d5059067765c8a45d9372d). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Earlier or different build) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 | [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Earlier or different build) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 
-M3 Task 14 is in progress from remote-matched eabef4b. The clean pre-edit baseline with Node 24.19.0 and PowerShell 7.5.4 passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios with zero failures or skips; npm ci reported zero vulnerabilities. Task 13 is closed under Josh’s owner decision, with real-equipment acceptance field-only and not performed. Final candidate, packaged-backend, catalog-retention, Windows installer and hosted evidence remain pending.
+M3 Task 14 documentation is durable at remote-matched 45ac5b8. The pre-edit baseline passed all 148 Node tests and 33 Chromium scenarios. Local isolated packaged publication/calculation/restart replay, upgrade/reinstall without the catalog, all 16 extended retention combinations and 12 focused recovery/office tests pass. Fresh-checkout totals, actual disposable installer and hosted push/PR evidence remain pending. Task 13 real-equipment acceptance remains field-only and was not performed.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
@@ -27,9 +27,9 @@ High and critical issue counts unknown. Scan date unavailable. No completed secu
 
 **Current** - M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed.
 
-**Next** - M3 Task 14 Step 1 is complete. Extend packaged replay and independent catalog retention, then run fresh-checkout verification, Windows packaging and disposable installer checks in docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md. Keep draft PR #6 unmerged. Preserve synthetic calculation, compatibility, export, restore and offline replay tests.
+**Next** - Commit the Task 14 packaged/retention implementation, then run fresh-checkout verification and obtain hosted push/PR Windows and disposable-installer evidence in docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md. Keep draft PR #6 unmerged. Independent review and release gates remain pending.
 
-**Verification** - The pre-edit baseline at eabef4b passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios with zero failures or skips. Final candidate and Windows evidence remain pending in Task 14.
+**Verification** - The pre-edit baseline at eabef4b passed all 148 Node tests and 33 Chromium scenarios. Task 14 local isolated packaged/restart replay, upgrade/reinstall without the catalog, all 16 extended retention combinations and 12 focused recovery/office tests pass. Fresh-checkout totals and actual hosted installer evidence remain pending.
 
 **Review gates** - See evidence/m3-source-validation.md §21. No signed package-level G3 or professional G4 attestation was created. All five real candidates remain disabled. Preserve original source limitations, firmware applicability and the battery discrepancy. No production release or migration.
 

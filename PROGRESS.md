@@ -4,7 +4,7 @@
 
 M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed.
 
-Task 14 Step 1 documentation and traceability alignment is complete at remote-matched `eabef4bf538d419f0b54679cac63944973643bcc`. The clean pre-edit baseline passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios with zero failures or skips. Next extend packaged replay and independent catalog retention, then run final fresh-checkout verification and Windows checks. Keep draft PR #6 unmerged. Preserve synthetic calculation, compatibility, export, restore and offline replay tests.
+Task 14 Step 1 is durable at remote-matched `45ac5b807cee6f9726d5059067765c8a45d9372d`. Local isolated packaged publication/calculation/restart replay, upgrade/reinstall without the catalog, all 16 extended retention combinations and 12 focused recovery/office tests pass. Next commit the implementation, run fresh-checkout verification, and obtain hosted push/PR Windows and disposable-installer evidence. Independent review and release gates remain pending. Keep draft PR #6 unmerged.
 
 Use C:/Users/ccss5/dev/PlanDesk on dev/0.4.0-incomplete or a fresh clone of that branch. Fetch and verify origin before editing. The OneDrive drawing folder and earlier worktree instructions below are historical. Use Node 24.19.0 (local binary in C:/Users/ccss5/dev/m3node/node_modules/node-win-x64/bin). Application 0.4.0, spec 0.1.0, schema 1. Pre-handoff base b111a55b56e6ede9f70c63e6ef1c73ba16766624.
 

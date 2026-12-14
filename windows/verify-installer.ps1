@@ -65,8 +65,31 @@ foreach($choice in @('startmenu,desktopicon','desktopicon','startmenu','!desktop
     $env:STUDIO_LEGACY=''
   }
 }
+# Reinstall into the retained disposable project profile with only the catalog removed.
+Invoke-FixtureSetup $uninstaller @()
+if ((Test-Path -LiteralPath (Join-Path $target 'Studio.exe')) -or !(Test-Path -LiteralPath (Join-Path $profile 'studio.sqlite'))) { throw 'Catalog-removal uninstall fixture failed' }
+$catalog = Join-Path $profile 'studio.catalog.sqlite'
+if (!(Test-Path -LiteralPath $catalog)) { throw 'Packaged upgrade did not create its disposable catalog' }
+$sources = "$catalog.sources"
+$managedPdf = Join-Path $sources ([guid]::NewGuid().ToString() + '.pdf')
+$managedPending = Join-Path $sources ([guid]::NewGuid().ToString() + '.pending')
+$unrelatedSource = Join-Path $sources 'unrelated.txt'
+New-Item -ItemType Directory -Path $sources -Force | Out-Null
+Set-Content -LiteralPath $managedPdf -Value 'synthetic managed source' -NoNewline
+Set-Content -LiteralPath $managedPending -Value 'synthetic pending source' -NoNewline
+Set-Content -LiteralPath $unrelatedSource -Value 'retain unrelated content' -NoNewline
+$catalogFiles = @($catalog, "$catalog-journal", "$catalog-wal", "$catalog-shm")
+foreach ($path in $catalogFiles) {
+  if (!(Test-Path -LiteralPath $path)) { Set-Content -LiteralPath $path -Value 'synthetic catalog sidecar' -NoNewline }
+}
+Remove-Item -LiteralPath ($catalogFiles + $managedPdf + $managedPending) -Force
+foreach ($path in $catalogFiles + $managedPdf + $managedPending) {
+  if (Test-Path -LiteralPath $path) { throw "Catalog fixture was not removed: $path" }
+}
+if (!(Test-Path -LiteralPath $unrelatedSource)) { throw 'Unrelated catalog source content was removed' }
+Invoke-FixtureSetup $installer $mode
 node tests/package.mjs "$target" "$profile" reinstall
-if ($LASTEXITCODE -ne 0) { throw 'Reinstallation failed' }
+if ($LASTEXITCODE -ne 0) { throw 'Reinstallation or catalog-independent historical replay failed' }
 Invoke-FixtureSetup $uninstaller @()
 if((Test-Path (Join-Path $target 'Studio.exe')) -or !(Test-Path (Join-Path $profile 'studio.sqlite'))){throw 'Uninstall verification failed'}
 foreach($scope in @('/CURRENTUSER','/ALLUSERS')){

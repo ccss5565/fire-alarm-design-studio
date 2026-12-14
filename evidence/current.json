@@ -1,6 +1,6 @@
 {
-  "checkpoint": "eabef4bf538d419f0b54679cac63944973643bcc",
-  "tests": "M3 Task 14 is in progress from remote-matched eabef4b. The clean pre-edit baseline with Node 24.19.0 and PowerShell 7.5.4 passed TypeScript, production build, all 148 Node tests and all 33 Chromium scenarios with zero failures or skips; npm ci reported zero vulnerabilities. Task 13 is closed under Josh’s owner decision, with real-equipment acceptance field-only and not performed. Final candidate, packaged-backend, catalog-retention, Windows installer and hosted evidence remain pending.",
+  "checkpoint": "45ac5b807cee6f9726d5059067765c8a45d9372d",
+  "tests": "M3 Task 14 documentation is durable at remote-matched 45ac5b8. The pre-edit baseline passed all 148 Node tests and 33 Chromium scenarios. Local isolated packaged publication/calculation/restart replay, upgrade/reinstall without the catalog, all 16 extended retention combinations and 12 focused recovery/office tests pass. Fresh-checkout totals, actual disposable installer and hosted push/PR evidence remain pending. Task 13 real-equipment acceptance remains field-only and was not performed.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
