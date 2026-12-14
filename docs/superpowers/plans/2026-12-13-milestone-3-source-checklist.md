@@ -239,7 +239,7 @@ First reading only. See [register §2](../../../evidence/m3-source-validation.md
 | IPA-4000 → panel key and circuit role | 5403641 pp. 4, 22, 46 | — | Rev Q p. 3 NAC D | Independent reading pending |
 | HS-24WR → manufacturer, class, row and suffix | See register §§2, 10 | Potter/Gentex HS-24W Strobe/Horn, Rev Q p. 5. 8830054 Rev D p. 3, 4890030 red | Pending | Owner confirms pairing. Independent comparison pending |
 | Reader A transcription and date | Register §11 | §§10–11 | December 14, 2026 | Automated first reading only |
-| Independent reader B transcription and date | Pending | Pending | Pending | Pending |
+| Independent reader B transcription and date | D, 3 A | HS-24W count 27 | pp. 3, 5 | Josh, December 14, 2026. Three values match. See register §16 for open items. |
 | Circuit roles/type | Onboard NAC | Wall horn/strobe | pp. 3, 5 | Topology pending |
 | Waveform/voltage | p. 4 regulated 24 VDC | p. 2 DC and FWR distinct | §11 | Waveform pending |
 | Candela/horn/AV modes | Programming pending | §11 five-row comparison | No default inferred | §§12–13 sample 15 cd, all ON, mechanical Temporal 3 high, shared feed |

@@ -270,3 +270,7 @@ Do not infer a universal preset, physical board revision, firmware, waveform or 
 ### Owner selection · December 14, 2026
 
 Josh selected **Conv NAC Sync Gentex** (option 1) as OnGuard’s usual IPA-4000 NAC function for the HS-24WR and the intended Task 13 comparison. Exclude the T4 and AUX variants from this case. Preserve the observed General Purpose value above as a separate offline observation. No panel or software settings changed. Confirm the protocol against the exact board, firmware and appliance documentation during independent review before enabling the pairing.
+
+## 16. Reader B partial comparison · December 14, 2026
+
+Josh answered the IPA onboard NAC and Potter/Gentex HS-24W questions with “Column D, 3 amps, 27 devices”. This clarifies the preceding shorthand and counts as one reading. All three values agree with §11. The re-fetched 5403592 Rev Q (04/26), p. 3 Panel Key and p. 5 Strobe/Horn row, matches the §2 SHA-256. Josh did not separately specify a revision. The table ceiling does not establish an allowable project load. Verify exact model and suffix links, conditions, notes, current basis and board-specific firmware before G3. G4 remains separate.
