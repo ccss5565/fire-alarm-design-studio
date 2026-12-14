@@ -1,5 +1,13 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Tasks 9–10 verified; Task 11 staged upgrades next · December 14, 2026
+
+Use the isolated `artifacts/worktrees/m3-0.4.0` worktree. Task 10 implementation `fe98c2002c2dbf698e4a4f40213c262a9d0bf8c3` is privately pushed above Task 9 documentation `aba76ae88790821060f557a0376a1ce35ff527ab` and matches the remote branch. Application/specification/schema remain 0.4.0/0.1.0/1.
+
+Exact catalog preview/application, previous manual value/source retention, explicit mixed provenance, immutable attributed calculation runs, server canonical recomputation, five-outcome Issues and dependency staleness/integrity findings are implemented. Missing values remain blank, explicit zero and conflicts remain distinct, and controlled worksheet fields immediately show catalog replacements. Red missing-module/UI failures were observed; the stale-run fixture was completed after tracing an unavailable supply input, and a real uncontrolled-input display defect was corrected. Complete verification passed TypeScript, all 131 Node tests, production build and all 29 Chromium scenarios with zero failures or skips. The unchanged native clipboard harness passed, so Task 9's external verification blocker is cleared.
+
+Next - Implement Task 11 read-only package impact comparison, explicit staged project upgrades and independent rollback test-first. Preserve immutable historical runs and pins, draft PR #6 unmerged and every real-source/review gate. No migration, installation, merge, release or independent approval.
+
 ## M3 Task 9 implemented; Task 10 next with clipboard verification open · December 14, 2026
 
 Use the isolated `artifacts/worktrees/m3-0.4.0` worktree. Task 9 implementation `5c704e63cf287d6bc930407e5455920edb32a4be` and browser-fixture correction `d62b4fbb86028f8c2ed9f671b4e482ee1938bf91` are privately pushed above verified Task 8 documentation `80da6565e97a0d3150396b4870235d6e4a3ed39d` and matched the remote branch. Application/specification/schema remain 0.4.0/0.1.0/1.

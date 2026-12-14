@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 10 explicit catalog application verified
+
+Implemented Task 10 above Task 9 documentation checkpoint `aba76ae88790821060f557a0376a1ce35ff527ab`; implementation `fe98c2002c2dbf698e4a4f40213c262a9d0bf8c3` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added exact package/model/intended-use/settings selection, full source/condition/compatibility previews, explicit sourced-value application, previous manual value/source records, controlled worksheet replacement display, manual/catalog/mixed provenance, immutable attributed calculation runs, canonical server recomputation for new runs, evidence-aware Issues with all five outcomes, and stale/integrity findings. Unchanged historical runs remain byte-for-byte immutable. Missing facts do not fill values, explicit zero remains valid, and conflicting/cross-model evidence is blocked.
+
+Red tests confirmed the missing action module and **From catalog** UI. The stale-run failure was traced to a blank auxiliary input in the synthetic fixture, not rendering; the completed fixture proves a 1.500 A saved run remains unchanged and becomes stale at 1.501 A. The missing-fact scenario exposed and now covers a real uncontrolled-input display defect. Focused verification passed TypeScript, 21 Node tests, production build and all four catalog/original worksheet scenarios. Complete verification passed TypeScript, all 131 Node tests, production build and all 29 Chromium scenarios with zero failures or skips. The unchanged native clipboard harness passed, clearing Task 9's verification blocker.
+
+Next - Begin Task 11 read-only impact comparison, explicit staged project upgrades and independent rollback test-first. No real-source approval, compatibility enablement, migration, installation, merge, release or independent engineering/security/source/office approval.
+
 ## December 14, 2026 · M3 Task 9 catalog administration implemented; full verification pending
 
 Implemented Task 9 above verified Task 8 documentation checkpoint `80da6565e97a0d3150396b4870235d6e4a3ed39d`. Implementation `5c704e63cf287d6bc930407e5455920edb32a4be` and browser-fixture correction `d62b4fbb86028f8c2ed9f671b4e482ee1938bf91` were privately pushed and each matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.

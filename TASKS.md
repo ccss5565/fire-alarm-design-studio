@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - Task 9 source-first catalog administration is implemented at 5c704e6, with browser-fixture correction d62b4fb privately pushed and remote-matched. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Complete local verification remains open because the unchanged native clipboard harness raises an external Windows exception.
+**Current** - Task 10 explicit catalog selections and preserved manual worksheets is implemented at fe98c20, privately pushed and remote-matched. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Tasks 1–10 have complete local verification.
 
-**Next** - Begin Task 10 explicit catalog selections, preserved manual worksheets, immutable calculation runs and staleness test-first. Preserve exact package pins, G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work. Rerun full verification after clipboard recovery.
+**Next** - Begin Task 11 read-only impact comparison, explicit staged project upgrades and independent rollback test-first. Preserve immutable package pins and historical runs, G3 source comparison and separate G4 review; real-source entry and acceptance remain Task 13 work.
 
-**Verification** - The initial six-scenario red run failed for the absent Catalog command. A focused regression reproduced conflict loss before correction. TypeScript, production build and all six catalog scenarios pass. Reusable synthetic administrator sessions corrected recovery-code exhaustion in the browser fixture; all 27 Chromium scenarios pass. Two full runs each passed 121 of 122 Node tests before the unchanged clipboard harness failed, and the original focused retry failed identically. Full verification is not claimed.
+**Verification** - Red tests confirmed the absent engineering-action module and **From catalog** UI. Focused verification passed TypeScript, 21 Node tests, production build and all four catalog/original worksheet scenarios. Complete verification passed TypeScript, all 131 Node tests, production build and all 29 Chromium scenarios with zero failures or skips. The unchanged native clipboard harness passed, clearing Task 9's external blocker.
 
 **Review gates** - All five candidates remain disabled and all 25 coverage rows remain visible. The preferred IPA-4000 and HS-24WR pairing needs independent model-specific panel-key and exact appliance-suffix evidence. G3, G4 and independent source review remain open. Preserve project profiles and installations.
 
