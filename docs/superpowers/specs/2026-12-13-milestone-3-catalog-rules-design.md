@@ -67,7 +67,7 @@ This vertical slice does not implement:
 - a complete production manufacturer library; or
 - a merge, production release, engineering approval or owner-PC installation.
 
-Potter IPA/AFC, other Fire-Lite and Silent Knight families, and every other target in FAS-136 through FAS-154 remain visible coverage gaps. They are not removed from scope and must not be represented as verified, unavailable or incompatible merely because this slice does not enable them.
+Other Potter IPA/AFC models, other Fire-Lite and Silent Knight families, and every other target in FAS-136 through FAS-154 remain visible coverage gaps. They are not removed from scope and must not be represented as verified, unavailable or incompatible merely because this slice does not enable them.
 
 ## 5. Source and evidence model
 
@@ -165,7 +165,7 @@ Manual model selection is respected. Studio may validate and explain the selecti
 
 ## 7. Candidate source gates and initial coverage
 
-The first implementation may seed selectable Potter PFC-4064, Fire-Lite ES-200X and Silent Knight 6700 records only after their applicable source gates pass. Research leads and source-matrix entries are not selectable equipment records.
+The first implementation includes four owner-prioritized panel candidates—**Potter IPA-4000**, Potter PFC-4064, Fire-Lite ES-200X and Silent Knight 6700—and one exact notification-appliance candidate, **Potter HS-24WR**. It also includes one exact source-checked panel/NAC-appliance compatibility assertion, with **IPA-4000 + HS-24WR** as the preferred candidate pairing. Every model and the pairing may become selectable only after their applicable source gates pass. Research leads and source-matrix entries are not selectable equipment records, and naming the pairing here is not a compatibility claim.
 
 ### 7.1 Gates
 
@@ -183,14 +183,15 @@ The following are document leads found during design research, not validated cat
 
 | Target | Primary document lead | Companion/evidence lead | Current design status |
 | --- | --- | --- | --- |
-| Potter IPA Series | No exact-model authoritative document set has been validated in this design | Identify current exact IPA models, installation/programming manuals, device/NAC compatibility documents, SLC wiring guidance and listing evidence from official Potter sources | Explicit prioritized research target; no IPA model, capacity or compatibility fact is enabled |
+| Potter IPA-4000 | Official product page `https://www.pottersignal.com/ipa-fire-alarm/fire-control-panels/fire-control-panel-ipa-4000`; datasheet `8830102-K`, `08/26`, `https://www.pottersignal.com/product/datasheet/8830102-K-IPA-4000_DATASHEET.pdf`; current installation/programming manual linked from the official IPA resources must be identified and lawfully obtained | NAC Compatibility Document `5403592`, Rev L, `2/22`, `https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf`; verify currentness, exact IPA panel column and each intended capability; SLC and listing companions remain required for those capabilities | **Owner-requested first-slice candidate**; document leads only, with no capacity, current or compatibility fact enabled |
 | Potter AFC Series | No exact-model authoritative document set has been validated in this design | Identify exact AFC models and applicable official manuals and compatibility/listing documents | Explicit production-coverage research target; no AFC model or engineering fact is enabled |
-| Potter PFC-4064 | Installation, Operations & Programming Manual `5403638`, Rev E, `1/22`, `https://www.pottersignal.com/product/manual/5403638_PFC-4064.pdf` | NAC Compatibility Document `5403592`; exact current official revision/download unresolved | Research lead only; no capacity or compatibility fact enabled |
+| Potter PFC-4064 | Installation, Operations & Programming Manual `5403638`, Rev E, `1/22`, `https://www.pottersignal.com/product/manual/5403638_PFC-4064.pdf` | NAC Compatibility Document `5403592`, Rev L, `2/22`, official URL recorded in the IPA-4000 row; currentness and exact applicability still require verification | First-slice candidate; no capacity or compatibility fact enabled |
+| Potter HS-24WR | S-24/HS-24 datasheet `8830054`, `https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf`, identifying exact orderable model HS-24WR and part number `4890030`; official installation manual `https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf` | NAC Compatibility Document `5403592`, Rev L, `2/22`; verify exact appliance row, IPA panel column, candela/horn settings, synchronization conditions, current table and other applicable notes | **Owner-approved first-slice NAC candidate and preferred IPA-4000 pairing**; no electrical or compatibility fact enabled |
 | Fire-Lite ES-200X | Series Manual `LS10131-000FL-E`, Rev F, `5/23/2022`, ECN `00009520`, `https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/ba-fire-ES-200X-Manual-LS10131-000FL-E-F.pdf` | Device Compatibility Document `15384`, Rev BR, `1/25/2022`, ECN `151532`, `https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/device-compatibility-manuals/hbt-fire-15384-BR.pdf`; current official SLC Wiring Manual `51309` unresolved | Manual leads identified; each intended capability remains gated |
 | Fire-Lite ES-200XP | Supplement `LS10387-000FL-E`, Rev B, `4/21/2025` | Must be evaluated separately from ES-200X | Separate applicability case; must not silently alter ES-200X facts |
 | Silent Knight 6700 | Manual `LS10148-001SK-E`, Rev F, `8/29/2022`, ECN `00021453`, `https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/Hbt-Fire-Hbt-Fire-Ls10148-001sk-E-F-6700.pdf` | Device Compatibility Document `LS10167-004SK-E` and SLC Wiring Manual `LS10179-000SK-E`; official current files unresolved | Companion evidence and region-specific lifecycle remain unresolved |
 
-Official Potter and Honeywell product/document pages are preferred for currentness checks. A guessed `5403592` PDF URL returned 404 during research and is not an official download source. Another manual's reference to `5403592-C` does not establish that C is current. US and GB Silent Knight product-page availability statements conflict; region-specific lifecycle must remain unresolved rather than inferred.
+Official Potter and Honeywell product/document pages are preferred for currentness checks. An earlier guessed `5403592` PDF URL returned 404; subsequent research located the official Rev L document URL recorded above. Availability of that official file does not by itself prove that L is current, and another manual's reference to `5403592-C` remains an unverified historical reference rather than a currentness claim. US and GB Silent Knight product-page availability statements conflict; region-specific lifecycle must remain unresolved rather than inferred.
 
 ### 7.3 Coverage matrix
 
@@ -200,7 +201,7 @@ The specification and eventual in-app coverage view must include at least the fo
 
 | Manufacturer | Required panel/system families | First-slice position | Production-coverage status |
 | --- | --- | --- | --- |
-| Potter | **IPA Series**, **AFC Series**, **PFC Series** | PFC-4064 is a source-gated candidate; IPA and AFC remain explicit research targets with their own source-matrix rows | IPA/AFC research gaps; PFC not enabled until its gates pass |
+| Potter | **IPA Series**, **AFC Series**, **PFC Series** | **IPA-4000** and PFC-4064 are source-gated panel candidates; HS-24WR is the source-gated NAC candidate and preferred IPA pairing; AFC remains an explicit research target | Other IPA/AFC models remain research gaps; no candidate is enabled until its gates pass |
 | Fire-Lite | ES, MS | ES-200X is a source-gated candidate; ES-200XP is a separate applicability case | MS and other exact models remain research gaps |
 | Silent Knight | 6000 series | 6700 is a source-gated candidate | Other exact models and unresolved regional lifecycle remain research gaps |
 | NOTIFIER | INSPIRE, ONYX | No implementation candidate in this slice | Research gaps; not removed from scope |
@@ -218,6 +219,23 @@ The specification and eventual in-app coverage view must include at least the fo
 Notification, detection, accessories, power and communications coverage must separately list **System Sensor, Eaton Wheelock, Gentex, Potter, Space Age Electronics, Altronix, DMP, AES, Telguard, Napco StarLink and Honeywell CLSS**. Their exact product categories, models, listed applications and evidence remain research gaps until validated. A panel-family row never substitutes for these device and accessory rows.
 
 The implementation plan's source checklist must carry these rows forward with owner-visible status, exact document leads, missing evidence, reviewer and last-checked date. No later cleanup may drop a row merely because it is not part of the first vertical slice.
+
+### 7.4 First-slice NAC appliance and pairing
+
+The first slice includes **Potter HS-24WR** so the source → exact appliance → exact panel compatibility → electrical calculation path can be exercised with a real, independently checked candidate rather than only synthetic fixtures. The preferred compatibility pair is **IPA-4000 + HS-24WR**. This is a research and acceptance target, not a declaration that the pair is compatible.
+
+Before either the appliance or pair is enabled, the source checklist must verify:
+
+- exact HS-24WR identity, orderable part number, manual and datasheet revisions;
+- alarm current by candela, horn tone and applicable filtered-DC/FWR and voltage conditions, without silently choosing a favorable setting;
+- synchronization, audible/visual operating modes and any separate-circuit or setting restrictions;
+- the exact IPA-4000 panel/circuit role, compatibility-document column and HS-24 row;
+- device-count/current limits and all table notes, exceptions and required modules or end-of-line conditions; and
+- an independent reviewer's source pinpoints and approval status for the recorded facts.
+
+If the preferred pairing cannot be source checked, it remains Conflicting, Incomplete or Unverified as appropriate and cannot be offered as compatible. The implementation plan may propose another exact pairing only through the same evidence gate and must report the substitution to the owner rather than silently changing scope. Failure to establish any exact pairing leaves the end-to-end NAC compatibility acceptance gate open.
+
+Additional horn/strobe and other notification-appliance models are follow-on M3 catalog work, not M4 device-placement work. The first slice does not claim broad NAC-device coverage, audible/visible coverage, synchronization validation beyond the exact documented conditions, distributed-load analysis or automatic appliance placement. The manual NAC worksheet remains available with explicit unknowns.
 
 ## 8. Immutable packages, corrections and rollback
 
@@ -434,8 +452,8 @@ Run the complete existing verification suite, packaged startup/persistence and d
 | --- | --- | --- |
 | M3-001 | Separate typed, versioned catalog and rule packages | FAS-048, FAS-115, FAS-156 |
 | M3-002 | Fact-level provenance, attachments, verification states and conflicts | FAS-050, FAS-051, FAS-156, FAS-276 |
-| M3-003 | Exact documented compatibility only | FAS-049, FAS-108 |
-| M3-004 | Gated initial candidates and visible coverage gaps | FAS-047, FAS-136, FAS-139–141 |
+| M3-003 | Exact documented compatibility and one source-checked IPA-4000/HS-24WR candidate pairing | FAS-049, FAS-108 |
+| M3-004 | Four gated panel candidates, one gated NAC candidate and visible coverage gaps | FAS-047, FAS-136, FAS-139–141, FAS-154–156 |
 | M3-005 | Immutable corrections, review, audit and rollback | FAS-277, FAS-279 |
 | M3-006 | Schema-1 project pins, snapshots and explicit impact upgrades | FAS-050, FAS-276–277 |
 | M3-007 | Offline derived facts and graceful missing-source behavior | FAS-050, FAS-115, FAS-125, FAS-283 |
@@ -457,16 +475,17 @@ The implementation is ready for owner testing only when all applicable items bel
 1. Approved written specification and separately approved implementation plan exist.
 2. No existing profile, installation, project revision or published package was overwritten during testing.
 3. All typed contracts, state precedence, compatibility and immutability tests pass.
-4. Every enabled seed model and fact passes its source gate; unresolved source leads remain visibly disabled.
-5. Every electrical expected value has an independent derivation and reviewer status; no self-generated golden answer is used.
-6. Existing manual worksheets and old schema-1 projects survive unchanged unless the user explicitly applies catalog values.
-7. Offline archive/restore reproduces pinned calculations without the global catalog or original PDFs.
-8. Staged upgrade cancellation is non-mutating; authorized upgrade and global rollback are atomic and audited.
-9. Direct API authorization, stale-digest, lease and malformed-input tests pass in standalone and office modes.
-10. Complete local verification, private checkpoint push and hosted Windows verification pass with actual totals recorded.
-11. Interactive offline, source-review, upgrade and archive checks pass with synthetic data.
-12. Independent engineering, security and office-workstation reviews are either completed with evidence or remain explicitly open. Software verification never substitutes for them.
-13. No substantive unsupported code rule, broad compatibility assertion, professional approval, merge or release is claimed.
+4. IPA-4000, PFC-4064, ES-200X, 6700 and HS-24WR remain visible candidates; every enabled seed model and fact passes its source gate, and unresolved source leads remain visibly disabled.
+5. At least one exact panel/NAC compatibility assertion passes G3, with IPA-4000 + HS-24WR as the preferred candidate, and catalog-derived HS-24WR currents retain their exact settings and source conditions; otherwise end-to-end NAC acceptance remains blocked.
+6. Every electrical expected value has an independent derivation and reviewer status; no self-generated golden answer is used.
+7. Existing manual worksheets and old schema-1 projects survive unchanged unless the user explicitly applies catalog values.
+8. Offline archive/restore reproduces pinned calculations without the global catalog or original PDFs.
+9. Staged upgrade cancellation is non-mutating; authorized upgrade and global rollback are atomic and audited.
+10. Direct API authorization, stale-digest, lease and malformed-input tests pass in standalone and office modes.
+11. Complete local verification, private checkpoint push and hosted Windows verification pass with actual totals recorded.
+12. Interactive offline, source-review, upgrade and archive checks pass with synthetic data.
+13. Independent engineering, security and office-workstation reviews are either completed with evidence or remain explicitly open. Software verification never substitutes for them.
+14. No substantive unsupported code rule, broad compatibility assertion, professional approval, merge or release is claimed.
 
 ## 16. Documentation and next gate
 

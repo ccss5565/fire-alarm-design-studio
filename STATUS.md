@@ -4,8 +4,8 @@ Application 0.4.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 5 of 223 source requirements verified (2.2%). Scope includes compound requirements. This count does not measure effort or approval.
 
-- Not started — 149
-- In progress — 63
+- Not started — 148
+- In progress — 64
 - Awaiting verification — 6
 - Verified — 5
 - Blocked — 0

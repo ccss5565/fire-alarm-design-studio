@@ -176,12 +176,12 @@
     "136": [
       "In progress",
       "M3 initial candidate and production-coverage gap matrix",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Only three prioritized exact models are research candidates; all production targets remain in scope."
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Four panel candidates and one exact NAC candidate are source gated; all production targets remain in scope."
     ],
     "139": [
       "In progress",
-      "Potter PFC-4064 source gate; IPA/AFC remain coverage gaps",
-      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. No verified catalog record yet."
+      "Owner-requested Potter IPA-4000 and PFC-4064 source gates; AFC remains a coverage gap",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Official IPA-4000 document leads found; no verified catalog record or NAC pairing yet."
     ],
     "140": [
       "In progress",
@@ -192,6 +192,11 @@
       "In progress",
       "Silent Knight 6700 source and regional-lifecycle gates",
       "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Companion documents and regional status unresolved."
+    ],
+    "154": [
+      "In progress",
+      "Potter HS-24WR exact NAC candidate and preferred IPA-4000 pairing",
+      "docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. Official appliance and compatibility-document leads found; all facts and pairing remain gated."
     ],
     "156": [
       "In progress",

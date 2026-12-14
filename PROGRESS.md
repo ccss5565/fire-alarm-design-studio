@@ -10,7 +10,9 @@ This checkpoint changes design, version and continuity documentation only. Desig
 
 Owner review identified that Potter IPA Series was not visibly represented. The specification now gives IPA and AFC explicit source-research rows and enumerates every required production panel/system family and device/accessory target in its coverage matrix. IPA and AFC remain research gaps; no exact model, document, capacity or compatibility fact has been invented or enabled.
 
-Next - Owner reviews the corrected written M3 specification. After approval, create the detailed test-first implementation plan and separate authoritative-source checklist, then obtain separate plan approval before implementation.
+The owner subsequently required Potter IPA-4000 in the first build and approved including an exact NAC device. The specification now names IPA-4000 and Potter HS-24WR as first-slice candidates and IPA-4000 + HS-24WR as the preferred pairing. Official Potter document leads are recorded, including NAC Compatibility Document 5403592 Rev L, but no electrical or compatibility fact is enabled before exact source verification. The end-to-end NAC acceptance gate remains blocked until a real pairing passes G3.
+
+Next - Owner reviews the expanded written M3 specification. After approval, create the detailed test-first implementation plan and separate authoritative-source checklist, then obtain separate plan approval before implementation.
 
 ## 0.3.1 Known Issues
 
