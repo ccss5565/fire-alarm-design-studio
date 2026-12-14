@@ -1,5 +1,13 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## M3 Task 7 verified; Task 8 five-outcome rules next · December 14, 2026
+
+Task 7 implementation `573d7c2be0dafdf88247d5b919ae03a86637bde6` is privately pushed above verified Task 6 checkpoints `e70525f5aa072109d587e71ce45d64206d337412` and `32fb2ff4662b6764b102e5bd90d8251cb6cfe49f`. Application/specification/schema remain 0.4.0/0.1.0/1.
+
+Four pure typed electrical operations and independent hand-derived JSON fixtures now cover exact Decimal outputs, integer reserve ceiling, missing/invalid inputs, explicit zero and radial conditions. The existing worksheet uses numeric-boundary adapters and all original tests remain green. The plan's zero-extra radial expectation was corrected from 0.36 V to the independently derived 0.4 V. Red missing-export failures were observed. All 13 focused tests and TypeScript pass; full verification passed TypeScript, all 111 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.
+
+Next - Privately checkpoint this documentation, then implement Task 8 versioned applicability and rule evaluation with all five outcomes test-first. Preserve draft PR #6 unmerged and every real-source/review gate. No migration, installation, merge, release or independent approval.
+
 ## M3 Task 6 verified; Task 7 typed Decimal calculations next · December 14, 2026
 
 Use the isolated `artifacts/worktrees/m3-0.4.0` worktree on `dev/0.4.0-incomplete`. Task 6 implementation `629e04ffa795bb89a7b3c42094198a45ff0e21d7` is above verified Task 5 documentation `57a97ce5e73008aa57731417f199d95b4d25e182` and matches the private remote. Application/specification/schema remain 0.4.0/0.1.0/1.

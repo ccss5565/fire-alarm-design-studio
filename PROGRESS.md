@@ -1,5 +1,15 @@
 # Milestones
 
+## December 14, 2026 · M3 Task 7 typed Decimal electrical operations verified
+
+Implemented Task 7 above verified Task 6 documentation and generated-index checkpoints `e70525f5aa072109d587e71ce45d64206d337412`/`32fb2ff4662b6764b102e5bd90d8251cb6cfe49f`; implementation checkpoint `573d7c2be0dafdf88247d5b919ae03a86637bde6` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added `tests/fixtures/electrical.json` and `tests/electrical-typed.test.mjs` with four independently derived operation fixtures, exact outputs, boundaries, explicit zero/missing cases, invalid inputs, unsupported conditions and pending reviewer identities. `shared/electrical.ts` now exports pure battery, continuous, discrete and radial operations using 40-digit Decimal arithmetic for decimal values and safe integer arithmetic for counts. Existing worksheet signatures and issue messages remain intact through numeric-boundary adapters. The red run confirmed the typed exports were absent.
+
+The plan's zero-extra radial example was arithmetically inconsistent: 200 ft, 18 Ω/1000 ft, 500 mA and 24 V with a 20 V minimum produce 0.4 V, not 0.36 V. Corrected the example and test without changing the formula. All 13 focused electrical tests and TypeScript pass; complete verification passed TypeScript, all 111 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
+
+Next - Privately checkpoint this verified Task 7 documentation, then begin Task 8 versioned rule evaluation and five-outcome precedence test-first. No real product rating, professional approval, migration, installation, merge or release.
+
 ## December 14, 2026 · M3 Task 6 schema-1 evidence pins verified
 
 Implemented Task 6 above verified Task 5 documentation checkpoint `57a97ce5e73008aa57731417f199d95b4d25e182`; implementation checkpoint `629e04ffa795bb89a7b3c42094198a45ff0e21d7` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Changed files are `shared/engineering.ts`, `server/engineering.ts`, `shared/design.ts`, `server/api.ts`, `tests/engineering.test.mjs`, `tests/projects.test.mjs`, the changelog and Task 6 plan checkboxes.
