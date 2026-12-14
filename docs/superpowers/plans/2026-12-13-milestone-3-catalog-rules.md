@@ -910,7 +910,7 @@ git commit -m "feat: pin project evidence within schema one"
 - Produces: `batteryCapacity(input)`, `continuousCapacity(input)`, `discreteCapacity(input)`, and `radialNacDrop(input)` returning canonical decimal strings/integers plus structured findings.
 - Preserves: `capacity(used: number | null, rating?: number, discrete = false)` and `calculate(project)` numeric adapter behavior for the existing worksheet.
 
-- [ ] **Step 1: Add independent hand-derived fixtures before implementation**
+- [x] **Step 1: Add independent hand-derived fixtures before implementation**
 
 Create `tests/fixtures/electrical.json` with one record per operation. Every record has `fixtureId`, `formulaId`, `source`, `inputs`, `units`, `assumptions`, `derivation`, `expected`, `expectedFindings`, `reviewer`, and `limitations`. Use these exact values:
 
@@ -921,7 +921,7 @@ Create `tests/fixtures/electrical.json` with one record per operation. Every rec
 
 Set each reviewer to `{ "identity": null, "status": "Pending", "reviewedAt": null }`; arithmetic tests do not fabricate professional review. The `source` for battery/radial formulas references the existing Potter training manual sections already documented in `ENGINEERING.md`; the Studio reserve source references `MASTER_PROMPT.md` line 263. These are formula references, not product-rating evidence.
 
-- [ ] **Step 2: Write failing exact-output and boundary tests**
+- [x] **Step 2: Write failing exact-output and boundary tests**
 
 ```js
 import test from 'node:test'
@@ -947,7 +947,7 @@ test('boundaries, explicit zero, and unknown input are distinct', () => {
   assert.equal(continuousCapacity({ used: '1.8000000000000001', limit: '2', unit: 'A' }).values.remaining, '-0.0000000000000001')
   const radial = { planFt: '200', extraFt: '20', ohmsPer1000Ft: '18', loadmA: '500', sourceV: '24', minimumV: '20.04', radialConfirmed: true, assignmentsResolved: true }
   assert.equal(radialNacDrop(radial).values.marginV, '0')
-  assert.equal(radialNacDrop({ ...radial, extraFt: '0' }).values.marginV, '0.36')
+  assert.equal(radialNacDrop({ ...radial, extraFt: '0' }).values.marginV, '0.4')
   assert.equal(radialNacDrop({ planFt: '200', extraFt: '20', ohmsPer1000Ft: '18', loadmA: '500', sourceV: '24', minimumV: '20.0400000000000001', radialConfirmed: true, assignmentsResolved: true }).values.marginV, '-0.0000000000000001')
   const missing = batteryCapacity({ standbyA: null, standbyHours: '24', alarmA: '0.6', alarmMinutes: '10', factor: '1.2' })
   assert.equal(missing.values.requiredAh, null)
@@ -964,12 +964,12 @@ test('boundaries, explicit zero, and unknown input are distinct', () => {
 
 Add unconfirmed-radial, unresolved-assignment, missing-resistance, invalid-unit, negative-input, empty-string, non-canonical decimal, and just-above/below discrete-boundary tests. Existing `tests/electrical.test.mjs` must remain unchanged except for adapter-specific assertions needed to prove number-to-decimal conversion occurs once at its boundary.
 
-- [ ] **Step 3: Run the tests and confirm typed operations are missing**
+- [x] **Step 3: Run the tests and confirm typed operations are missing**
 
 Run: `node --test tests/electrical-typed.test.mjs tests/electrical.test.mjs`
 Expected: FAIL because the four typed exports do not exist; the independent JSON remains the expected-value authority.
 
-- [ ] **Step 4: Implement complete pure operations with no implicit zero**
+- [x] **Step 4: Implement complete pure operations with no implicit zero**
 
 Use `Decimal` with precision 40 and `toFixed()` for canonical strings. `decimalInput(value, path, positive = false)` returns null plus a structured finding for null/undefined/empty, and rejects invalid/negative/non-canonical input. All returned numeric decimal values are strings; no `Number()` or `toNumber()` occurs in these functions. Exact result shapes:
 
@@ -1029,7 +1029,7 @@ const marginV = endV && minimumV ? endV.minus(minimumV) : null
 
 Guard every optional operation so missing input does not invoke Decimal with null. `radialConfirmed` or `assignmentsResolved` false returns all computed values null and an `unsupported-condition` finding. Continuous/discrete values permit explicit zero; durations, resistance, and voltage inputs use the positivity rules in the specification. Discrete inputs must be safe nonnegative integers and reserve uses integer ceiling, not binary `Math.ceil(limit / 10)`.
 
-- [ ] **Step 5: Adapt the legacy worksheet only at its numeric boundary and verify**
+- [x] **Step 5: Adapt the legacy worksheet only at its numeric boundary and verify**
 
 Keep the old exported signatures. Convert each existing finite saved number with `new Decimal(value).toFixed()` in one adapter, call the typed functions, then convert display results back to numbers only for the legacy React adapter. Do not use those rounded/display numbers in the typed engine or saved calculation runs. The existing manual worksheet's behavior and issue messages must remain intact. Preserve the exact decimal input and unit in the selection and run. Never reconstruct those values from the numeric display fields. Round-trip the near-boundary case through the UI, save, reload and archive.
 

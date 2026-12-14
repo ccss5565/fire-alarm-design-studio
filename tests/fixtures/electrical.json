@@ -1,0 +1,195 @@
+[
+  {
+    "fixtureId": "battery-hand-derived-example",
+    "formulaId": "battery-capacity@1",
+    "source": "Potter Advanced Fire Training Manual, 8700055 Rev H, section 7, pp. 7-52–7-54; Studio reserve: MASTER_PROMPT.md line 263. Formula references only, not product-rating evidence.",
+    "inputs": {
+      "standbyA": "0.2",
+      "standbyHours": "24",
+      "alarmA": "0.6",
+      "alarmMinutes": "10",
+      "factor": "1.2"
+    },
+    "units": {
+      "standbyA": "A",
+      "standbyHours": "h",
+      "alarmA": "A",
+      "alarmMinutes": "min",
+      "standbyAh": "Ah",
+      "alarmAh": "Ah",
+      "rawAh": "Ah",
+      "adjustedAh": "Ah",
+      "studioReserveAh": "Ah",
+      "requiredAh": "Ah"
+    },
+    "assumptions": [
+      "Synthetic arithmetic only; the operator supplies all currents, durations and adjustment.",
+      "The separate Studio reserve is 10% of adjusted battery demand, not a legal or manufacturer margin."
+    ],
+    "derivation": [
+      "0.2 A × 24 h = 4.8 Ah",
+      "0.6 A × 10 min ÷ 60 = 0.1 Ah",
+      "4.8 Ah + 0.1 Ah = 4.9 Ah",
+      "4.9 Ah × 1.2 = 5.88 Ah",
+      "5.88 Ah × 0.1 = 0.588 Ah separate Studio reserve",
+      "5.88 Ah + 0.588 Ah = 6.468 Ah required"
+    ],
+    "expected": {
+      "standbyAh": "4.8",
+      "alarmAh": "0.1",
+      "rawAh": "4.9",
+      "adjustedAh": "5.88",
+      "studioReserveAh": "0.588",
+      "requiredAh": "6.468"
+    },
+    "expectedFindings": [],
+    "reviewer": { "identity": null, "status": "Pending", "reviewedAt": null },
+    "limitations": [
+      "No professional reviewer has approved this arithmetic fixture.",
+      "No battery, charger, duration, load or adjustment is recommended or verified for a real product."
+    ]
+  },
+  {
+    "fixtureId": "continuous-hand-derived-example",
+    "formulaId": "continuous-capacity@1",
+    "source": "Studio reserve policy: MASTER_PROMPT.md line 263. This is an application policy, not law or a manufacturer limit.",
+    "inputs": { "used": "1.5", "limit": "2", "unit": "A" },
+    "units": {
+      "used": "A",
+      "limit": "A",
+      "reserve": "A",
+      "usable": "A",
+      "remaining": "A"
+    },
+    "assumptions": [
+      "Synthetic arithmetic only.",
+      "The Studio policy reserves 10% of the entered continuous limit."
+    ],
+    "derivation": [
+      "2 A × 0.1 = 0.2 A reserved",
+      "2 A - 0.2 A = 1.8 A usable",
+      "1.8 A - 1.5 A = 0.3 A remaining"
+    ],
+    "expected": {
+      "used": "1.5",
+      "limit": "2",
+      "reserve": "0.2",
+      "usable": "1.8",
+      "remaining": "0.3",
+      "unit": "A"
+    },
+    "expectedFindings": [
+      {
+        "ruleId": "studio.continuous",
+        "outcome": "Pass",
+        "outputs": {
+          "used": "1.5",
+          "limit": "2",
+          "reserve": "0.2",
+          "usable": "1.8",
+          "remaining": "0.3"
+        },
+        "missing": [],
+        "conflicts": [],
+        "applicabilityBasis": true,
+        "explanation": "Studio policy, not law or a manufacturer limit.",
+        "sourceReferences": [],
+        "reviewReferences": []
+      }
+    ],
+    "reviewer": { "identity": null, "status": "Pending", "reviewedAt": null },
+    "limitations": [
+      "This hand-authored expected finding did not come from the evaluator.",
+      "The fixture does not establish any product capacity or professional approval."
+    ]
+  },
+  {
+    "fixtureId": "discrete-hand-derived-example",
+    "formulaId": "discrete-capacity@1",
+    "source": "Studio discrete reserve policy: MASTER_PROMPT.md line 263. Reserved units round upward.",
+    "inputs": { "used": 143, "limit": 159 },
+    "units": {
+      "used": "count",
+      "limit": "count",
+      "reserve": "count",
+      "usable": "count",
+      "remaining": "count"
+    },
+    "assumptions": [
+      "Synthetic integer counts only.",
+      "The Studio policy reserves 10% of the entered discrete limit, rounded upward."
+    ],
+    "derivation": [
+      "159 ÷ 10 = 15.9; integer ceiling = 16 reserved",
+      "159 - 16 = 143 usable",
+      "143 - 143 = 0 remaining"
+    ],
+    "expected": {
+      "used": 143,
+      "limit": 159,
+      "reserve": 16,
+      "usable": 143,
+      "remaining": 0,
+      "unit": "count"
+    },
+    "expectedFindings": [],
+    "reviewer": { "identity": null, "status": "Pending", "reviewedAt": null },
+    "limitations": [
+      "No actual address capacity or manufacturer requirement is established.",
+      "No professional reviewer has approved this arithmetic fixture."
+    ]
+  },
+  {
+    "fixtureId": "radial-hand-derived-example",
+    "formulaId": "radial-nac-drop@1",
+    "source": "Potter Advanced Fire Training Manual, 8700055 Rev H, lump-sum voltage-drop example on p. 7-53. Formula reference only, not product-rating evidence.",
+    "inputs": {
+      "planFt": "200",
+      "extraFt": "20",
+      "ohmsPer1000Ft": "18",
+      "loadmA": "500",
+      "sourceV": "24",
+      "minimumV": "20",
+      "radialConfirmed": true,
+      "assignmentsResolved": true
+    },
+    "units": {
+      "planFt": "ft",
+      "extraFt": "ft",
+      "ohmsPer1000Ft": "Ω/1000 ft",
+      "loadmA": "mA",
+      "sourceV": "V",
+      "minimumV": "V",
+      "oneWayFt": "ft",
+      "loopOhms": "Ω",
+      "dropV": "V",
+      "endV": "V",
+      "marginV": "V"
+    },
+    "assumptions": [
+      "Synthetic DC radial pair with the entire load at the far end.",
+      "Plan scale and all device assignments are confirmed.",
+      "Loop resistance uses twice the one-way length."
+    ],
+    "derivation": [
+      "200 ft + 20 ft = 220 ft one-way",
+      "220 ft × 18 Ω/1000 ft ÷ 500 = 7.92 Ω loop",
+      "7.92 Ω × 500 mA ÷ 1000 = 3.96 V drop",
+      "24 V - 3.96 V = 20.04 V end",
+      "20.04 V - 20 V = 0.04 V margin"
+    ],
+    "expected": {
+      "oneWayFt": "220",
+      "loopOhms": "7.92",
+      "dropV": "3.96",
+      "endV": "20.04",
+      "marginV": "0.04"
+    },
+    "expectedFindings": [],
+    "reviewer": { "identity": null, "status": "Pending", "reviewedAt": null },
+    "limitations": [
+      "Temperature, waveform, shared returns, separate supplies and routing constraints are outside this fixture.",
+      "No conductor, source, appliance or installation condition is approved."
+    ]
+  }
+]
