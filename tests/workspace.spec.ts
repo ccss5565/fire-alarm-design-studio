@@ -137,3 +137,63 @@ test('the existing-system sample reopens from Recent projects with edits isolate
   await expect(page.getByTestId('device')).toHaveCount(before)
   await expect(page).not.toHaveURL(original)
 })
+
+test('the Juniper Office battery sample persists and each opened copy stays isolated', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Sample Juniper Office/ }).click()
+  await expect(page.getByTestId('sheet')).toBeVisible()
+  await expect(page.getByTestId('device')).toHaveCount(21)
+  await expect(page.getByTestId('route')).toHaveCount(5)
+  const original = page.url()
+
+  await btn(page, 'Calculations').click()
+  const inputs = [
+    ['Base standby (mA)', '200'],
+    ['Base alarm (mA)', '600'],
+    ['Standby (hours)', '24'],
+    ['Alarm (minutes)', '10'],
+    ['Adjustment factor', '1.2'],
+    ['Selected battery (Ah)', '7'],
+    ['Charger maximum (Ah)', '8'],
+    [
+      'Basis for durations, adjustment and ratings · document, revision and page',
+      'Synthetic battery arithmetic fixture; not equipment documentation.',
+    ],
+  ] as const
+  for (const [label, value] of inputs) {
+    await expect(page.getByLabel(label, { exact: true })).toHaveValue(value)
+  }
+  await expect(page.getByTestId('estimate')).toHaveText('6.468 Ah')
+  await expect(page.locator('.calcReadout')).toContainText('0.532 Ah')
+  await page.keyboard.press('Escape')
+
+  await page.reload()
+  await btn(page, 'Calculations').click()
+  await expect(page.getByTestId('estimate')).toHaveText('6.468 Ah')
+  await expect(page.getByLabel('Selected battery (Ah)', { exact: true })).toHaveValue('7')
+  await page.getByLabel('Selected battery (Ah)', { exact: true }).fill('9')
+  await expect(page.getByTestId('estimate')).toHaveText('6.468 Ah')
+  await expect(page.locator('.calcReadout')).toContainText('2.532 Ah')
+  await btn(page, 'Apply changes').click()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+
+  await page.reload()
+  await btn(page, 'Calculations').click()
+  await expect(page.getByLabel('Selected battery (Ah)', { exact: true })).toHaveValue('9')
+  await expect(page.locator('.calcReadout')).toContainText('2.532 Ah')
+  await page.keyboard.press('Escape')
+
+  await btn(page, 'Projects').click()
+  await expect(page.getByRole('button', { name: /Sample Meridian Commons/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Sample Oakwood Clinic/ })).toBeVisible()
+  await page.getByRole('button', { name: /Sample Juniper Office/ }).click()
+  await expect(page).not.toHaveURL(original)
+  await expect(page.getByTestId('device')).toHaveCount(21)
+  await expect(page.getByTestId('route')).toHaveCount(5)
+  await btn(page, 'Calculations').click()
+  await expect(page.getByLabel('Selected battery (Ah)', { exact: true })).toHaveValue('7')
+  await expect(page.getByTestId('estimate')).toHaveText('6.468 Ah')
+  await expect(page.locator('.calcReadout')).toContainText('0.532 Ah')
+})

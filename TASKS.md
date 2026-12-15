@@ -1,14 +1,12 @@
 # Build order and dependencies
 
-**Current** - 0.3.1 NEXT-07 through NEXT-10 are Verified on dev/0.3.1-incomplete. On December 13, 2026 the owner reported that all NEXT-10 interactive checks passed: installer default, selected launch, cleared opt-out, delayed close, canceled close, and normal restart with project persistence. No secrets, screenshots, credentials, recovery material or account databases were retained in evidence.
+**Current** - The owner-requested Juniper Office third sample is implemented at remote-matched `558541c8cbf14c15396f882a06f311c4d1207f93`; complete verification passed 149 Node tests and 34 Chromium scenarios with zero failures/skips. See `evidence/juniper-office-sample.md`. Application/specification/schema remain 0.4.0/0.1.0/1. The prior M3 Task 13 scope decision and Task 14 verification gates remain unchanged.
 
-**NEXT-07** - Verified on December 13, 2026. The owner confirmed the Windows clipboard checklist after native, local and hosted automated checks passed. No codes, clipboard captures, credentials, screenshots or account databases were retained.
+**Next** - Interactively open Juniper Office, check 6.468 Ah required and 0.532 Ah remaining, change the selected battery, apply and reload, then open a fresh sample copy and confirm 7 Ah remains unchanged. Continue with the separate owner synthetic acceptance and independent software, security, professional and office review in `evidence/m3-review.md`. Real-equipment acceptance remains field-only per job. Keep draft PR #6 draft/unmerged; no release or migration is authorized.
 
-**NEXT-10** - Verified on December 13, 2026. The owner reported that the installer checkbox default, selected launch, cleared opt-out, delayed close, canceled close, and normal restart with project persistence all passed. Local and hosted automated checks also passed.
+**Verification** - Fresh clone 2979194 and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Chromium scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Local focused recovery/office suites passed 12 tests. Installer hashes are recorded in `evidence/m3.md`.
 
-**Next** - Independent reviewer to complete evidence/0.3.1-review.md against the recorded 0.3.1 scope, source, tests and artifact hashes. Reviewer findings and decision remain Pending. Preserve draft PR 4 unmerged; owner acceptance or completion of the checklist alone is not merge or release approval.
-
-**Blockers** - No merge or release. Preserve the restored synthetic profile and all existing profiles. Preserve draft PRs 1, 2 and 4 unmerged. M2 independent review, professional engineering approval and the separate office test remain open.
+**Review gates** - See evidence/m3-source-validation.md §21. No signed package-level G3 or professional G4 attestation was created. All five real candidates remain disabled. Preserve original source limitations, firmware applicability and the battery discrepancy. No production release or migration.
 
 1. M1 foundation verified on Node 24 and hosted Windows. Keep running CI on PRs and verifying recovery before migrations.
 2. M2 needs M1. Preserve originals, import and calibrate images, PDFs and DXFs, trace geometry on multiple floors (FAS-034–037, 114).

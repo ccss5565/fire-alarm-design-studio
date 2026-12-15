@@ -1,0 +1,296 @@
+import { canonicalize } from '../shared/canonical.ts'
+import {
+  engineeringSchema,
+  verifyEngineeringIntegrity,
+  type CalculationRun,
+  type Engineering,
+  type SnapshotEnvelope,
+  type SelectionContent,
+} from '../shared/engineering.ts'
+import type { CatalogPackage, PackagePin } from '../shared/catalog.ts'
+import type { Project } from '../shared/design.ts'
+import { type RuleDefinition, type RulePackage } from '../shared/rules.ts'
+import { contentDigest } from '../shared/canonical.ts'
+import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
+import { CatalogError, type CatalogStore, type PackageKind, type PublishedPackage } from './catalog.ts'
+
+export type EngineeringCatalog = Pick<CatalogStore, 'getPackage'>
+
+const emptyEngineering = (): Engineering => ({
+  catalogPackages: [],
+  rulePackages: [],
+  selections: [],
+  calculationRuns: [],
+})
+
+function validation(message: string): never {
+  throw new CatalogError('validation-failed', 'validation-failed: ' + message)
+}
+
+function parse(value: unknown): Engineering {
+  if (value === undefined) return emptyEngineering()
+  const parsed = engineeringSchema.safeParse(value)
+  if (!parsed.success) return validation('Engineering evidence is malformed')
+  return parsed.data
+}
+
+function same(left: unknown, right: unknown): boolean {
+  return canonicalize(left) === canonicalize(right)
+}
+
+function pinKey(pin: PackagePin): string {
+  return `${pin.packageId}:${pin.revision}:${pin.digest}`
+}
+
+export async function validateEngineeringTransition(
+  beforeValue: unknown,
+  afterValue: unknown,
+  catalog: EngineeringCatalog,
+  authority?: {
+    project: Project
+    actor: string
+    replacementSelections?: string[]
+    historicalRestore?: boolean
+  },
+): Promise<boolean> {
+  if (beforeValue === undefined && afterValue === undefined) return false
+  if (beforeValue !== undefined && afterValue === undefined) {
+    return validation('Engineering evidence cannot be removed by a normal save')
+  }
+  const before = parse(beforeValue)
+  const after = parse(afterValue)
+  const integrity = await verifyEngineeringIntegrity(after)
+  if (integrity.length) return validation(integrity[0].code)
+  if (same(before, after)) return false
+  if (authority?.historicalRestore) return true
+  for (const [index, run] of before.calculationRuns.entries()) {
+    if (!same(after.calculationRuns[index], run)) {
+      return validation('Historical calculation runs are immutable and cannot be edited, removed, or reordered')
+    }
+  }
+  const newRuns = after.calculationRuns.slice(before.calculationRuns.length)
+  if (newRuns.length && !authority) return validation('Server project authority and actor are required for new runs')
+  const afterSelections = new Map(after.selections.map((selection) => [selection.content.selectionId, selection]))
+  for (const selection of before.selections) {
+    if (!same(afterSelections.get(selection.content.selectionId), selection) &&
+        !authority?.replacementSelections?.includes(selection.content.selectionId)) {
+      return validation('Existing selections cannot be edited or removed by a normal save')
+    }
+  }
+
+  const packages = new Map<string, PublishedPackage>()
+  async function load(kind: PackageKind, pin: PackagePin): Promise<PublishedPackage> {
+    const key = `${kind}:${pinKey(pin)}`
+    const cached = packages.get(key)
+    if (cached) return cached
+    let published: PublishedPackage
+    try {
+      published = catalog.getPackage(kind, pin.packageId, pin.revision)
+    } catch {
+      throw new CatalogError('source-unavailable', 'source-unavailable: Exact package revision is unavailable')
+    }
+    if (published.kind !== kind || published.id !== pin.packageId || published.revision !== pin.revision) {
+      throw new CatalogError('source-unavailable', 'source-unavailable: Exact package identity is unavailable')
+    }
+    if (published.digest !== pin.digest) {
+      throw new CatalogError('digest-conflict', 'digest-conflict: Package pin does not match the installed package')
+    }
+    packages.set(key, published)
+    return published
+  }
+
+  const previousPins = new Set([...before.catalogPackages, ...before.rulePackages].map(pinKey))
+  for (const [kind, pins] of [
+    ['catalog', after.catalogPackages],
+    ['rules', after.rulePackages],
+  ] as const) {
+    for (const pin of pins) {
+      if (!previousPins.has(pinKey(pin))) await load(kind, pin)
+    }
+  }
+
+  const beforeSelections = new Map(before.selections.map((selection) => [selection.digest, selection]))
+  for (const selection of after.selections) {
+    if (beforeSelections.has(selection.digest)) continue
+    await validateSelection(selection, after.catalogPackages, load)
+  }
+  for (const run of newRuns) {
+    await validateCalculationRun(run, after, load, authority!)
+  }
+  return true
+}
+
+async function validateSelection(
+  selection: SnapshotEnvelope<SelectionContent>,
+  pins: PackagePin[],
+  load: (kind: PackageKind, pin: PackagePin) => Promise<PublishedPackage>,
+): Promise<void> {
+  const pin = pins.find((candidate) => same(candidate, selection.content.package))
+  if (!pin) return validation('Selection package is not pinned by the project')
+  const published = await load('catalog', pin)
+  if (published.kind !== 'catalog') return validation('Selection package is not a catalog package')
+  const content = selection.content
+  const model = published.models.find((candidate) =>
+    candidate.id === content.model.id && candidate.revision === content.model.revision)
+  if (!model || !same(model, content.model)) {
+    throw new CatalogError('digest-conflict', 'digest-conflict: Selected model revision differs from the pinned package')
+  }
+  for (const source of content.sources) {
+    const exact = published.sources.find((candidate) =>
+      candidate.id === source.id && candidate.revision === source.revision)
+    if (!exact || !same(exact, source)) {
+      throw new CatalogError('digest-conflict', 'digest-conflict: Selected source differs from the pinned package')
+    }
+  }
+  for (const assertion of content.compatibility) {
+    const exact = published.compatibility.find((candidate) =>
+      candidate.id === assertion.id && candidate.revision === assertion.revision)
+    if (!exact || !same(exact, assertion)) {
+      throw new CatalogError('digest-conflict', 'digest-conflict: Selected compatibility assertion differs from the pinned package')
+    }
+  }
+}
+
+type LoadPackage = (kind: PackageKind, pin: PackagePin) => Promise<PublishedPackage>
+
+function sameSet(left: unknown[], right: unknown[]): boolean {
+  return same(left.map(canonicalize).sort(), right.map(canonicalize).sort())
+}
+
+async function validateCalculationRun(
+  envelope: SnapshotEnvelope<CalculationRun>,
+  engineering: Engineering,
+  load: LoadPackage,
+  authority: { project: Project; actor: string },
+): Promise<void> {
+  const run = envelope.content
+  if (run.createdBy !== authority.actor) return validation('Calculation run actor does not match the authenticated account')
+  if (!run.ruleDefinitions.length) return validation('A calculation run requires at least one exact rule definition')
+
+  const ruleDefinitions: RuleDefinition[] = []
+  for (const pin of run.context.rulePackages) {
+    if (!engineering.rulePackages.some((candidate) => same(candidate, pin))) {
+      return validation('Calculation rule package is not pinned by the project')
+    }
+    const published = await load('rules', pin)
+    if (published.kind !== 'rules') return validation('Calculation pin is not a rule package')
+    ruleDefinitions.push(...(published as RulePackage).definitions)
+  }
+  for (const definition of run.ruleDefinitions) {
+    const exact = ruleDefinitions.find((candidate) => candidate.id === definition.id &&
+      candidate.revision === definition.revision && candidate.packageId === definition.packageId)
+    if (!exact || !same(exact, definition) || await contentDigest(definition) !== definition.digest) {
+      return validation('Calculation rule definition differs from its exact pinned package')
+    }
+  }
+  const formulas = run.ruleDefinitions.map((definition) => `${definition.operation}@${definition.operationVersion}`)
+  if (!same(run.formulaIds, formulas) || !sameSet(run.context.operationVersions, [...new Set(formulas)])) {
+    return validation('Calculation operation versions do not match the pinned definitions')
+  }
+
+  const catalogPackages: CatalogPackage[] = []
+  for (const pin of run.context.catalogPackages) {
+    if (!engineering.catalogPackages.some((candidate) => same(candidate, pin))) {
+      return validation('Calculation catalog package is not pinned by the project')
+    }
+    const published = await load('catalog', pin)
+    if (published.kind !== 'catalog') return validation('Calculation pin is not a catalog package')
+    catalogPackages.push(published)
+  }
+  const models = catalogPackages.flatMap((published) => published.models)
+  const facts = models.flatMap((model) => model.facts)
+  const sources = catalogPackages.flatMap((published) => published.sources)
+  const assertions = catalogPackages.flatMap((published) => published.compatibility)
+  for (const fact of run.sourceFacts) {
+    const exact = facts.find((candidate) => candidate.id === fact.id && candidate.revision === fact.revision)
+    if (!exact || !same(exact, fact)) return validation('Calculation source fact differs from its exact pinned package')
+  }
+  if (!sameSet(run.context.facts, run.sourceFacts.map((fact) => ({ id: fact.id, revision: fact.revision })))) {
+    return validation('Calculation fact references do not match the saved source snapshots')
+  }
+  const expectedModels = run.sourceFacts.map((fact) => {
+    const model = models.find((candidate) => candidate.id === fact.subjectId &&
+      candidate.facts.some((candidateFact) => candidateFact.id === fact.id && candidateFact.revision === fact.revision))
+    if (!model) return validation('Calculation model reference is unavailable')
+    return { id: model.id, revision: model.revision }
+  })
+  const distinctModels = expectedModels.filter((model, index) => expectedModels.findIndex((candidate) =>
+    same(candidate, model)) === index)
+  if (!sameSet(run.context.models, distinctModels)) {
+    return validation('Calculation model references do not match the source snapshots')
+  }
+  const expectedSources: string[] = []
+  for (const fact of run.sourceFacts) {
+    if (!fact.source) return validation('Calculation source fact has no source')
+    const source = sources.find((candidate) => candidate.id === fact.source!.documentId &&
+      candidate.revision === fact.source!.revision)
+    if (!source || await contentDigest(source) !== fact.source.digest) {
+      return validation('Calculation source document differs from the fact reference')
+    }
+    if (!expectedSources.includes(fact.source.digest)) expectedSources.push(fact.source.digest)
+  }
+  if (!sameSet(run.context.sources, expectedSources)) {
+    return validation('Calculation source references do not match the source snapshots')
+  }
+  for (const reference of run.context.assertions) {
+    if (!assertions.some((assertion) => assertion.id === reference.id && assertion.revision === reference.revision)) {
+      return validation('Calculation compatibility assertion is unavailable')
+    }
+  }
+  for (const reference of run.context.selections) {
+    const selection = engineering.selections.find((candidate) => candidate.content.selectionId === reference.selectionId)
+    if (!selection || selection.digest !== reference.digest) {
+      return validation('Calculation selection reference does not match saved evidence')
+    }
+    await load('catalog', selection.content.package)
+  }
+  for (const input of Object.values(run.inputs)) {
+    if (input.factId && !run.sourceFacts.some((fact) => fact.id === input.factId)) {
+      return validation('Calculation input source is not included in the source snapshots')
+    }
+  }
+  for (const definition of run.ruleDefinitions) {
+    if (definition.sourceFactIds.some((id) => !run.sourceFacts.some((fact) => fact.id === id))) {
+      return validation('Calculation rule source is not included in the source snapshots')
+    }
+  }
+  for (const fact of run.sourceFacts) {
+    for (const [key, value] of Object.entries(fact.conditions ?? {})) {
+      if (run.context.settings[key] !== value) return validation('Calculation settings do not match source-fact conditions')
+    }
+  }
+
+  const projectEngineering = authority.project.engineering as Engineering | undefined
+  if (!same(run.context.codeProfile, projectEngineering?.codeProfile ?? null)) {
+    return validation('Calculation code profile differs from the current project')
+  }
+  for (const reference of run.context.assignments) {
+    const device = authority.project.floors.flatMap((floor) => floor.devices).find((candidate) => candidate.id === reference.id)
+    if (!device || await contentDigest(device) !== reference.digest) {
+      return validation('Calculation device assignment is not current')
+    }
+  }
+  for (const reference of run.context.routes) {
+    const route = authority.project.floors.flatMap((floor) => floor.routes).find((candidate) => candidate.id === reference.id)
+    if (!route || await contentDigest(route) !== reference.digest) {
+      return validation('Calculation route is not current')
+    }
+  }
+  for (const reference of run.context.calibration) {
+    const floor = authority.project.floors.find((candidate) => candidate.id === reference.id)
+    const projection = floor && { id: floor.id, scale: floor.scale, details: floor.details ?? [] }
+    if (!projection || await contentDigest(projection) !== reference.digest) {
+      return validation('Calculation calibration is not current')
+    }
+  }
+
+  const replayed = await reproduceCalculationRun(envelope)
+  if (replayed.inputDigest !== run.inputDigest ||
+      !same(run.outputs, replayed.outputs) || !same(run.findings, replayed.findings)) {
+    return validation('Calculation inputs, outputs or findings do not match canonical reproduction')
+  }
+  const reviewReferences = [...new Set(replayed.findings.flatMap((finding) => finding.reviewReferences))]
+  if (!same(run.reviewReferences, reviewReferences)) {
+    return validation('Calculation review references do not match canonical findings')
+  }
+}

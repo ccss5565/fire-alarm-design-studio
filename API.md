@@ -18,3 +18,36 @@ Setup and login return 202 and a short-lived ticket. POST factor with ticket and
 GET projects/{id}/history returns the latest 100 saved summaries and authors where available, subject to read permission. Recovery uses normal revision and lease enforcement. GET backups returns schedule and last result to Admin. POST backups accepts integer hours (0 to pause, up to 720), keep (1 to 90) and now (boolean). A positive failure timestamp indicates a failed run.
 
 PUT projects/{id}/draft accepts an existing revision and project under the active lease plus a positive X-Studio-Sequence. The latest project GET includes interrupted data only for its editor account. DELETE the draft with the lease to discard. A normal save clears it. Session termination invalidates associated locks at next acquisition.
+
+## M3 engineering projects
+
+The schema-1 project may include strict `engineering` pins, selection envelopes, and calculation-run envelopes. Ordinary existing projects remain valid without it. Existing-project writes require the usual account, origin, lease, and expected-revision checks; new or changed package pins and selections additionally require Admin or Manager authority and exact installed immutable package revisions. Unchanged evidence can be saved while the catalog is offline. Newly appended runs are attributed and canonically recomputed on the server; previous runs cannot be edited or removed by a normal append. Stored malformed or digest-corrupted evidence returns `engineeringIntegrity` findings and `engineeringReadOnly: true` for diagnosis/export rather than being silently repaired.
+
+`POST /api/v1/catalog/compare` is an authenticated read-only comparison. Its strict JSON body contains `projectId`, current `projectRevision`, `kind`, `packageId`, `fromRevision`, and `toRevision`. The caller must be able to read the project. The service checks the current revision, exact packages/digests, project evidence integrity, and existing pins without requiring an editor lease or changing the project. A normal project PUT may include an `upgrade` intent with the exact kind, package ID, source/target revisions, and source/target digests. Acceptance requires the usual write authority and lease and permits only the validated staged upgrade; stale or unrelated changes fail without automatic retry.
+
+`POST /api/v1/projects/import` imports an engineering `.fads` project as a historical copy. It requires an authenticated creator, exact Origin, `application/json`, and a strict project body within the existing project request limit. The service validates seals and snapshot-only replay before persistence, assigns a fresh project UUID, retains prior-ID aliases and design IDs, inserts revision 1, and installs no global package or approval. Invalid imports create no project. Ordinary non-engineering backup opening retains the legacy flow.
+
+## Catalog and rule API
+
+All routes below require authentication. GET package, coverage, and status routes are available to every authenticated role. Draft reads, attachment reads, attestations, and every mutation are Admin only. Mutations require the exact service Origin and `Content-Type: application/json`; comparison has the same origin/content requirements but is read-only. Source JSON is limited to 23 MiB, other catalog JSON to 2 MiB, comparison JSON to 4 KiB, and decoded PDF bytes to 16 MiB. Each account may make 60 accepted catalog mutations per fixed one-minute window; the 61st returns 429 while GET and comparison remain available. Supplied URLs are metadata only and are never fetched by the service.
+
+| Method | Route | Behavior |
+| --- | --- | --- |
+| GET | `/api/v1/catalog/status` | Reports availability, integrity, check time, and a sanitized failure. |
+| GET | `/api/v1/catalog/coverage` | Returns built research coverage plus capabilities derived only from installed validated packages. |
+| GET | `/api/v1/catalog/packages?kind=catalog\|rules` | Lists immutable package summaries; `kind` is the only optional query key. |
+| GET | `/api/v1/catalog/packages/{kind}/{id}/{revision}` | Returns the exact immutable package. |
+| GET | `/api/v1/catalog/drafts/{id}` | Returns the exact Admin draft and optimistic revision. |
+| GET | `/api/v1/catalog/attachments/{id}` | Returns verified ready PDF bytes with a generated UUID filename, `no-store`, and `nosniff`. |
+| GET | `/api/v1/catalog/packages/{kind}/{id}/{revision}/attestations` | Returns separate G3 comparisons and G4 reviews. |
+| POST | `/api/v1/catalog/sources` | Prepares strict source metadata and optionally stages a digest-checked PDF. |
+| POST | `/api/v1/catalog/drafts` | Creates a new or correction draft at an explicit base revision. |
+| PUT | `/api/v1/catalog/drafts/{id}` | Updates strict content using the expected optimistic draft revision. |
+| POST | `/api/v1/catalog/drafts/{id}/verify` | Records a human source comparison for one complete fact. |
+| POST | `/api/v1/catalog/drafts/{id}/publish` | Publishes immutable eligible content and preserves incomplete remainder work. |
+| POST | `/api/v1/catalog/packages/import` | Imports a strict immutable package with digest and conflict checks. |
+| POST | `/api/v1/catalog/packages/{kind}/{id}/{revision}/rollback` | Copies the target content into a new revision without transferring reviews or project pins. |
+| POST | `/api/v1/catalog/packages/{kind}/{id}/{revision}/attestations` | Records exact-digest G3 or G4 evidence separately from package content. |
+| POST | `/api/v1/catalog/compare` | Returns the read-only project/package impact comparison described above. |
+
+Errors use `{ "error": { "code", "message" } }` without stack traces, paths, source excerpts, credentials, or account details. Defined mappings are 400 `validation-failed`, 401 `unauthenticated`, 403 `forbidden`, 404 `not-found`, 405 `method`, 409 `revision-conflict` or `digest-conflict`, 413 `source-too-large`, 415 `content-type`, 423 `lease-required`, 429 `rate-limited`, and 503 `source-unavailable` or `storage-unavailable`. Unlisted catalog paths return 404 and unsupported methods return 405.

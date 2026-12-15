@@ -25,13 +25,14 @@ import {
   type Snapshot,
 } from '../shared/design.ts'
 import { Preview } from './Plan.tsx'
-import { sample } from './sample.ts'
+import { batterySample, sample } from './sample.ts'
 import { api, Modal, save } from './ui.tsx'
 import { Gate, AccountButton, type Account } from './Accounts.tsx'
 import { Editor } from './Editor.tsx'
+import { Catalog } from './Catalog.tsx'
 
 const office = location.protocol === 'https:'
-const examples = [sample(), sample(true)]
+const examples = [sample(), sample(true), batterySample()]
 function App({ user }: { user: Account }) {
   const [prefs, setPrefs] = useState({
     advanced: user.role === 'Admin' && localStorage.getItem('studio-mode') === 'advanced',
@@ -109,6 +110,22 @@ function App({ user }: { user: Account }) {
       setBusy(false)
     }
   }
+  async function importHistorical(project: Project) {
+    if (busy || !user.create) return
+    setBusy(true)
+    setError('')
+    try {
+      open(await api('/import', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ project }),
+      }))
+    } catch {
+      setError('Unable to import historical evidence. Check the file, connection and evidence integrity.')
+    } finally {
+      setBusy(false)
+    }
+  }
   const shown = saved.filter((s) =>
     (s.name + ' ' + s.address).toLowerCase().includes(query.toLowerCase()),
   )
@@ -151,6 +168,7 @@ function App({ user }: { user: Account }) {
             </button>
           ))}
         </div>
+        <button className="box" onClick={() => setDialog('catalog')}>Catalog</button>
         <AccountButton user={user} dirty={dirty} />
         <button title="Help & about" aria-label="Help" onClick={() => setDialog('help')}>
           <CircleHelp />
@@ -163,6 +181,8 @@ function App({ user }: { user: Account }) {
           key={snapshot.project.id}
           snapshot={snapshot}
           advanced={advanced}
+          actor={user.id}
+          role={user.role}
           dirty={setDirty}
         />
       ) : (
@@ -191,7 +211,9 @@ function App({ user }: { user: Account }) {
                       try {
                         if (f.size > 24 * 1024 * 1024) throw Error()
                         const data = projectSchema.parse(JSON.parse(await f.text()))
-                        await create({ ...data, name: data.name.slice(0, 90) + ' (copy)' })
+                        const copy = { ...data, name: data.name.slice(0, 90) + ' (copy)' }
+                        if (data.engineering) await importHistorical(copy)
+                        else await create(copy)
                       } catch {
                         setError('Choose a valid .fads backup up to 24 MiB.')
                       }
@@ -357,6 +379,7 @@ function App({ user }: { user: Account }) {
           </form>
         </Modal>
       )}
+      {dialog === 'catalog' && <Catalog user={user} close={() => setDialog('')} />}
       {dialog === 'help' && (
         <Modal title="Fire Alarm Design Studio" close={() => setDialog('')}>
           <p>

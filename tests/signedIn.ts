@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import { independentOtp } from './totpFixture.ts'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 export async function confirmFactor(page: Page, enroll: boolean, owner = false) {
   const scratch = join(process.env.STUDIO_TEST_FOLDER!, 'fixture.tmp')
@@ -23,7 +23,35 @@ export async function confirmFactor(page: Page, enroll: boolean, owner = false) 
   }
 }
 export { expect, type Page }
+
+const sessionScratch = () => join(process.env.STUDIO_TEST_FOLDER!, 'session.tmp')
+
+async function saveAdminSession(page: Page) {
+  try {
+    const session = await (await page.request.get('/api/v1/session')).json()
+    if (session.user?.username === 'StudioAdmin' && session.user.role === 'Admin') {
+      writeFileSync(sessionScratch(), JSON.stringify(await page.context().cookies()), { mode: 0o600 })
+    }
+  } catch {
+    // Offline scenarios retain the last valid synthetic session without reading page secrets.
+  }
+}
+
+async function restoreAdminSession(page: Page) {
+  if (!existsSync(sessionScratch())) return false
+  await page.context().addCookies(JSON.parse(readFileSync(sessionScratch(), 'utf8')))
+  const session = await (await page.request.get('/api/v1/session')).json()
+  if (session.user?.username !== 'StudioAdmin' || session.user.role !== 'Admin') {
+    await page.context().clearCookies()
+    return false
+  }
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'New project' })).toBeEnabled()
+  return true
+}
+
 export async function enter(page: Page) {
+  if (await restoreAdminSession(page)) return
   await page.goto('/')
   const setup = (await (await page.request.get('/api/v1/session')).json()).setup
   if (setup) await page.getByLabel('Setup code').fill(process.env.STUDIO_TEST_CODE!)
@@ -36,6 +64,7 @@ export async function enter(page: Page) {
     .click()
   await confirmFactor(page, setup, true)
   await expect(page.getByRole('button', { name: 'New project' })).toBeEnabled()
+  await saveAdminSession(page)
 }
 export const test = base.extend({
   baseURL: async ({}, use) => {
@@ -46,5 +75,6 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     await enter(page)
     await use(page)
+    await saveAdminSession(page)
   },
 })

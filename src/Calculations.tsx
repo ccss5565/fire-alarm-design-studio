@@ -4,6 +4,8 @@ import { BatteryMedium, ChevronRight, TriangleAlert, Check } from 'lucide-react'
 import { type Project, type Floor, type Device, type Route, symbols } from '../shared/design.ts'
 import { calculate, type Capacity } from '../shared/electrical.ts'
 import { Modal } from './ui.tsx'
+import { CatalogSelection } from './CatalogSelection.tsx'
+import type { Engineering } from '../shared/engineering.ts'
 import './calculations.css'
 
 const fmt = (n: number | null | undefined, u = '') => {
@@ -53,7 +55,7 @@ function fields<T extends object>(obj: T, set: (next: T) => void) {
           step={integer ? 1 : 'any'}
           min={min}
           max={key === 'factor' ? 10000 : 1e8}
-          defaultValue={obj[key] as number | undefined}
+          value={(obj[key] as number | undefined) ?? ''}
           placeholder="Unknown"
           onChange={(e) =>
             update(
@@ -71,7 +73,7 @@ function fields<T extends object>(obj: T, set: (next: T) => void) {
         {label}
         <input
           maxLength={240}
-          defaultValue={obj[key] as string | undefined}
+          value={(obj[key] as string | undefined) ?? ''}
           onChange={(e) => update(key, e.target.value)}
         />
       </label>
@@ -85,11 +87,13 @@ type Props = {
   saving: boolean
   readOnly: boolean
   advanced: boolean
+  actor: string
   close: () => void
   apply: (p: Project) => boolean
 }
-export function Calculations({ project, rev, saving, readOnly, advanced, close, apply }: Props) {
+export function Calculations({ project, rev, saving, readOnly, advanced, actor, close, apply }: Props) {
   const [p, set] = useState(project)
+  const [catalogFor, setCatalogFor] = useState('')
   const [tab, select] = useState('battery')
   const [invalid, setInvalid] = useState(false)
   const body = useRef<HTMLDivElement>(null)
@@ -105,6 +109,23 @@ export function Calculations({ project, rev, saving, readOnly, advanced, close, 
   const routes = p.floors.flatMap((f) =>
     f.routes.filter(isCircuit).map((r) => ({ r, f })),
   )
+  const engineering = p.engineering as Engineering | undefined
+  const selections = engineering?.selections ?? []
+  function deviceProvenance(device: Device) {
+    const relevant = selections.filter((selection) => selection.content.target.kind === 'device' &&
+      selection.content.target.id === device.id && selection.content.appliedFields.length)
+    if (relevant.some((selection) => selection.content.model.verification === 'conflicting' ||
+      selection.content.model.facts.some((fact) => fact.verification === 'conflicting'))) return 'Blocked by conflict'
+    if (!relevant.length) return 'Manual'
+    const sourced = new Set(relevant.flatMap((selection) => selection.content.appliedFields.map((field) => field.path)))
+    const manual = Object.entries(device.load ?? {}).some(([key, value]) =>
+      typeof value === 'number' && !sourced.has(key))
+    return manual ? 'Mixed by explicit user action' : 'Catalog-derived'
+  }
+  const provenance = devices.map(({ d }) => deviceProvenance(d))
+  const worksheetProvenance = provenance.includes('Blocked by conflict') ? 'Blocked by conflict'
+    : provenance.includes('Mixed by explicit user action') ? 'Mixed by explicit user action'
+      : provenance.includes('Catalog-derived') ? 'Catalog-derived' : 'Manual'
   function change(f: Floor, next: Floor) {
     set({ ...p, floors: p.floors.map((v) => (v === f ? next : v)) })
   }
@@ -276,7 +297,8 @@ export function Calculations({ project, rev, saving, readOnly, advanced, close, 
                     <strong>
                       {f.name} · {d.label}
                     </strong>{' '}
-                    <small>{symbols[d.kind]}</small>
+                    <small>{symbols[d.kind]} · {deviceProvenance(d)}</small>
+                    <button type="button" className="box" onClick={() => setCatalogFor(d.id)}>From catalog</button>
                     <div className="calcFields">
                       {field.number('standby', 'Device standby (mA)')}
                       {field.number('alarm', 'Device alarm (mA)')}
@@ -289,6 +311,23 @@ export function Calculations({ project, rev, saving, readOnly, advanced, close, 
                       {field.number('addresses', 'SLC addresses', 0, true)}
                       {field.text('source', 'Model, source, revision and page')}
                     </div>
+                    {selections.filter((selection) => selection.content.target.kind === 'device' &&
+                      selection.content.target.id === d.id).at(-1)?.content.appliedFields.map((field) => (
+                        <small className="catalogPrevious" key={field.factId}>
+                          {field.previousValue !== null && <>Previous manual value: {field.previousValue} · </>}
+                          {field.previousSource && <>Previous source: {field.previousSource} · </>}
+                          Source fact: {field.factId}
+                        </small>
+                      ))}
+                    {catalogFor === d.id && (
+                      <CatalogSelection
+                        project={p}
+                        target={{ kind: 'device', id: d.id }}
+                        actor={actor}
+                        close={() => setCatalogFor('')}
+                        applied={set}
+                      />
+                    )}
                   </div>
                 )
               })}
@@ -419,7 +458,7 @@ export function Calculations({ project, rev, saving, readOnly, advanced, close, 
               ? 'Read-only. Close to check editing access.'
               : invalid
                 ? 'Correct the highlighted inputs before applying.'
-                : 'Manual estimates only · Professional review required'}
+                : `${worksheetProvenance} · Professional review required`}
           </small>
           <button
             className="primary"

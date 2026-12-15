@@ -1,0 +1,412 @@
+{
+  "version": 1,
+  "panelTargets": [
+    {
+      "id": "potter-panels",
+      "manufacturer": "Potter",
+      "families": ["IPA Series", "AFC Series", "PFC Series"],
+      "position": "IPA-4000 and PFC-4064 are disabled first-slice candidates; AFC and other exact models remain research work.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact AFC and other family models, current manuals, capability evidence, listings and compatibility documents"],
+      "documentLeads": [
+        { "id": "DOC-IPA-PRODUCT", "url": "https://www.pottersignal.com/ipa-fire-alarm/fire-control-panels/fire-control-panel-ipa-4000" },
+        { "id": "DOC-PFC-MANUAL", "url": "https://www.pottersignal.com/product/manual/5403638_PFC-4064.pdf" }
+      ],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "fire-lite-panels",
+      "manufacturer": "Fire-Lite",
+      "families": ["ES", "MS"],
+      "position": "ES-200X is a disabled candidate; ES-200XP applicability is separate.",
+      "status": "research-gap",
+      "missingEvidence": ["MS and other exact ES models, current SLC/compatibility evidence and exact capabilities"],
+      "documentLeads": [{ "id": "DOC-FL-MANUAL", "url": "https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/ba-fire-ES-200X-Manual-LS10131-000FL-E-F.pdf" }],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "silent-knight-panels",
+      "manufacturer": "Silent Knight",
+      "families": ["6000 series"],
+      "position": "6700 is a disabled candidate with unresolved regional lifecycle evidence.",
+      "status": "research-gap",
+      "missingEvidence": ["Other exact models, official companion documents and regional lifecycle reconciliation"],
+      "documentLeads": [{ "id": "DOC-SK-MANUAL", "url": "https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/Hbt-Fire-Hbt-Fire-Ls10148-001sk-E-F-6700.pdf" }],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "notifier-panels",
+      "manufacturer": "NOTIFIER",
+      "families": ["INSPIRE", "ONYX"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models, official manuals, listings, compatibility, electrical, conductor and topology evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "edwards-panels",
+      "manufacturer": "Edwards",
+      "families": ["EST4", "EST3", "iO"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "simplex-panels",
+      "manufacturer": "Simplex",
+      "families": ["4007ES", "4010ES", "4100ES"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "siemens-panels",
+      "manufacturer": "Siemens",
+      "families": ["Cerberus PRO", "Desigo Fire Safety"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models, regional applicability and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "bosch-panels",
+      "manufacturer": "Bosch",
+      "families": ["FPA", "FPD"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "mircom-panels",
+      "manufacturer": "Mircom",
+      "families": ["FX", "FleX-Net"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "kidde-panels",
+      "manufacturer": "Kidde",
+      "families": ["VS series"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "fike-panels",
+      "manufacturer": "Fike",
+      "families": ["CyberCat"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "hochiki-panels",
+      "manufacturer": "Hochiki",
+      "families": ["FireNET"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "gamewell-fci-panels",
+      "manufacturer": "Gamewell-FCI",
+      "families": ["E3", "S3"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "honeywell-panels",
+      "manufacturer": "Honeywell",
+      "families": ["Farenhyt"],
+      "position": "No implementation candidate in this slice.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models and complete authoritative evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    }
+  ],
+  "deviceTargets": [
+    {
+      "id": "system-sensor-devices",
+      "target": "System Sensor",
+      "categories": ["Notification", "Detection", "Bases and modules", "Listed applications", "Synchronization and settings"],
+      "position": "No enabled model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact categories, models, documents and panel-pair evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "eaton-wheelock-devices",
+      "target": "Eaton Wheelock",
+      "categories": ["Notification appliances", "Synchronization and settings", "Circuit and listing evidence"],
+      "position": "No enabled model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models, currents, settings and exact panel compatibility"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "gentex-devices",
+      "target": "Gentex",
+      "categories": ["Notification appliances", "Audible and visual modes", "Synchronization and settings"],
+      "position": "No enabled model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models, documents and panel-pair evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "potter-devices",
+      "target": "Potter",
+      "categories": ["Notification", "Detection", "Modules and accessories", "Power and communications"],
+      "position": "HS-24WR is the only disabled first-slice NAC appliance candidate.",
+      "status": "research-gap",
+      "missingEvidence": ["All other exact models and the HS-24WR evidence gates"],
+      "documentLeads": [{ "id": "DOC-HS-DS", "url": "https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf" }],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "space-age-devices",
+      "target": "Space Age Electronics",
+      "categories": ["Accessories", "Power, control and circuit hardware", "Listed applications"],
+      "position": "No enabled model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact product categories, models, listings and use evidence"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "altronix-devices",
+      "target": "Altronix",
+      "categories": ["Power supplies", "Chargers", "Distribution and accessories", "Battery inputs"],
+      "position": "No enabled model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact ratings, settings, listings and panel/system applicability"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "dmp-devices",
+      "target": "DMP",
+      "categories": ["Detection", "Modules", "Communications", "Accessories"],
+      "position": "No enabled model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact categories, models and listed system compatibility"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "aes-devices",
+      "target": "AES",
+      "categories": ["Communications", "Network and accessory products", "Listed applications"],
+      "position": "No enabled model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models, regional/listing evidence and system compatibility"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "telguard-devices",
+      "target": "Telguard",
+      "categories": ["Communicators", "Interfaces", "Power and settings", "Listed applications"],
+      "position": "No enabled model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models, services, listings and panel compatibility"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "napco-starlink-devices",
+      "target": "Napco StarLink",
+      "categories": ["Communicators", "Interfaces", "Power and settings", "Listed applications"],
+      "position": "No enabled model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact models, services, listings and panel compatibility"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "honeywell-clss-devices",
+      "target": "Honeywell CLSS",
+      "categories": ["Communications", "Services and interfaces", "Listed applications"],
+      "position": "No enabled integration or model.",
+      "status": "research-gap",
+      "missingEvidence": ["Exact service applicability, evidence, permissions and offline limits"],
+      "documentLeads": [],
+      "lastChecked": null,
+      "reviewer": null
+    }
+  ],
+  "candidates": [
+    {
+      "id": "potter-ipa-4000",
+      "manufacturer": "Potter",
+      "family": "IPA Series",
+      "model": "IPA-4000",
+      "deviceClass": "panel",
+      "lifecycle": "unknown",
+      "enabled": false,
+      "gate": 0,
+      "verification": "incomplete",
+      "missingEvidence": ["Confirm 5403641 Rev T applicability and current programming guidance", "Owner selected BatteryCalc_IPA-4000 I155. Confirm manufacturer reconciliation with Appendix A p. 58", "Exact hardware, firmware and regional applicability", "Model-specific panel key and circuit-role evidence", "Source-checked capability facts"],
+      "documentLeads": [
+        { "id": "DOC-IPA-CSFM", "url": "https://www.pottersignal.com/product/csfm/0328-0500.pdf" },
+        { "id": "DOC-IPA-PRODUCT", "url": "https://www.pottersignal.com/ipa-fire-alarm/fire-control-panels/fire-control-panel-ipa-4000" },
+        { "id": "DOC-IPA-DS", "url": "https://www.pottersignal.com/product/datasheet/8830102-K-IPA-4000_DATASHEET.pdf" },
+        { "id": "DOC-IPA-MANUAL", "url": null },
+        { "id": "DOC-POTTER-NAC", "url": "https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf" },
+        { "id": "DOC-IPA-SLC", "url": null }
+      ],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "potter-pfc-4064",
+      "manufacturer": "Potter",
+      "family": "PFC Series",
+      "model": "PFC-4064",
+      "deviceClass": "panel",
+      "lifecycle": "unknown",
+      "enabled": false,
+      "gate": 0,
+      "verification": "unverified",
+      "missingEvidence": ["Currentness and exact applicability", "Source-checked electrical and circuit facts", "Exact device compatibility and companion evidence"],
+      "documentLeads": [
+        { "id": "DOC-PFC-PRODUCT", "url": "https://www.pottersignal.com/conventional-fire-alarm/fire-panels/conventional-fire-alarm-control" },
+        { "id": "DOC-PFC-DS", "url": "https://www.pottersignal.com/product/datasheet/8830139_PFC-4064.pdf" },
+        { "id": "DOC-PFC-CSFM", "url": "https://www.pottersignal.com/product/csfm/0328-0511.pdf" },
+        { "id": "DOC-PFC-MANUAL", "url": "https://www.pottersignal.com/product/manual/5403638_PFC-4064.pdf" },
+        { "id": "DOC-POTTER-NAC", "url": "https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf" }
+      ],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "fire-lite-es-200x",
+      "manufacturer": "Fire-Lite",
+      "family": "ES",
+      "model": "ES-200X",
+      "deviceClass": "panel",
+      "lifecycle": "unknown",
+      "enabled": false,
+      "gate": 0,
+      "verification": "incomplete",
+      "missingEvidence": ["Exact ES-200X applicability separated from ES-200XP", "Current compatibility and SLC documents", "Source-checked electrical and circuit facts"],
+      "documentLeads": [
+        { "id": "DOC-FL-US", "url": "https://buildings.honeywell.com/us/en/products/by-category/fire-life-safety/control-panels/fire-alarm-control-panels/es-200x-fire-alarm-control-panel-with-communicator" },
+        { "id": "DOC-FL-MANUAL", "url": "https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/ba-fire-ES-200X-Manual-LS10131-000FL-E-F.pdf" },
+        { "id": "DOC-FL-COMPAT", "url": "https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/device-compatibility-manuals/hbt-fire-15384-BR.pdf" },
+        { "id": "DOC-FL-SLC", "url": null },
+        { "id": "DOC-FL-XP", "url": null }
+      ],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "silent-knight-6700",
+      "manufacturer": "Silent Knight",
+      "family": "6000 series",
+      "model": "6700",
+      "deviceClass": "panel",
+      "lifecycle": "conflicting",
+      "enabled": false,
+      "gate": 0,
+      "verification": "conflicting",
+      "missingEvidence": ["Regional lifecycle reconciliation", "Current compatibility and SLC companions", "Source-checked electrical and circuit facts"],
+      "documentLeads": [
+        { "id": "DOC-SK-US", "url": "https://buildings.honeywell.com/us/en/products/by-category/control-panels/fire-control-panels/fire-alarm-control-panels/6700-addressable-fire-alarm-control-panel" },
+        { "id": "DOC-SK-GB", "url": "https://buildings.honeywell.com/gb/en/products/by-category/control-panels/fire-control-panels/fire-alarm-control-panels/6700-addressable-fire-alarm-control-panel" },
+        { "id": "DOC-SK-MANUAL", "url": "https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/installation-guides/Hbt-Fire-Hbt-Fire-Ls10148-001sk-E-F-6700.pdf" },
+        { "id": "DOC-SK-COMPAT", "url": null },
+        { "id": "DOC-SK-SLC", "url": null },
+        { "id": "DOC-SK-LIFECYCLE", "url": null }
+      ],
+      "lastChecked": null,
+      "reviewer": null
+    },
+    {
+      "id": "potter-hs-24wr",
+      "manufacturer": "Potter",
+      "family": "HS-24",
+      "model": "HS-24WR",
+      "deviceClass": "notification-appliance",
+      "lifecycle": "unknown",
+      "enabled": false,
+      "gate": 0,
+      "verification": "unverified",
+      "missingEvidence": ["Confirm current suffix applicability. Historical CSFM 7135-0328:0225 copy expired June 30, 2026.", "Every intended candela, tone, mode, waveform, voltage and synchronization combination", "Source-checked current, wiring, mounting, environmental and circuit restrictions"],
+      "documentLeads": [
+        { "id": "DOC-HS-PRODUCT", "url": "https://www.pottersignal.com/fire-alarm/horn-strobe/selectable-candela-horn-strobe" },
+        { "id": "DOC-HS-CSFM-2025", "url": "https://www.pottersignal.com/product/csfm/0328-0225.pdf" },
+        { "id": "DOC-HS-DS", "url": "https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf" },
+        { "id": "DOC-HS-MANUAL", "url": "https://www.pottersignal.com/product/manual/InstallationManual_EH-HS-S-CHS-CS-Series.pdf" },
+        { "id": "DOC-POTTER-NAC", "url": "https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf" }
+      ],
+      "lastChecked": null,
+      "reviewer": null
+    }
+  ],
+  "pairings": [
+    {
+      "id": "potter-ipa-4000-hs-24wr",
+      "panelCandidateId": "potter-ipa-4000",
+      "applianceCandidateId": "potter-hs-24wr",
+      "researchTarget": true,
+      "compatibilityClaim": false,
+      "gate": 0,
+      "missingEvidence": ["Exact IPA-4000 model-specific panel key and circuit-role link", "Confirm that 5403592 Rev Q p. 5 Potter/Gentex HS-24W Strobe/Horn covers the HS-24WR suffix in 8830054 Rev D p. 3. Exclude the p. 6 horn-only row.", "Two independent transcriptions and reconciled G3 decision", "Separate G4 professional attestation"],
+      "documentLeads": [
+        { "id": "DOC-IPA-DS", "url": "https://www.pottersignal.com/product/datasheet/8830102-K-IPA-4000_DATASHEET.pdf" },
+        { "id": "DOC-HS-DS", "url": "https://www.pottersignal.com/product/datasheet/8830054_HS_S-24.pdf" },
+        { "id": "DOC-POTTER-NAC", "url": "https://www.pottersignal.com/product/tool/5403592_NAC_Compatibility.pdf" }
+      ],
+      "lastChecked": null,
+      "reviewer": null
+    }
+  ]
+}

@@ -123,6 +123,15 @@ test('discrete capacity rounds reserve up, continuous capacity limits to 90% per
   device.load.addresses = 1.2
   assert.equal(projectSchema.safeParse(p).success, false)
 })
+test('legacy capacity converts finite saved numbers once at its numeric adapter boundary', () => {
+  const used = 0.1 + 0.2
+  const result = capacity(used, 2)
+  assert.equal(result.used, used)
+  assert.equal(result.remaining, 1.5)
+  assert.deepEqual(capacity(144, 161, true), {
+    used: 144, limit: 161, reserve: 17, usable: 144, remaining: 0,
+  })
+})
 test('recompute route drop on scale, wire, topology, assignment and source changes', () => {
   const p = fixture(),
     f = p.floors[0],

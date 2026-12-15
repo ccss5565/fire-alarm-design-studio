@@ -14,6 +14,7 @@ const app = await start(
   Date.now,
   process.env.STUDIO_SETUP_CODE,
   office,
+  resolve(dir, 'studio.catalog.sqlite'),
 )
 delete process.env.STUDIO_SETUP_CODE
 if (app.setupCode && process.stdout.isTTY && !process.argv.includes('--desktop'))

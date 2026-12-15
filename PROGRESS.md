@@ -1,5 +1,169 @@
 # Milestones
 
+## December 14, 2026 · Juniper Office battery sample verified
+
+The owner-requested Juniper Office sample is implemented and privately checkpointed at remote-matched `558541c8cbf14c15396f882a06f311c4d1207f93`. `src/sample.ts` supplies independent synthetic office data with 21 devices, five routes, populated base battery inputs and owner-approved explicit zero-load device contributions; `src/main.tsx` exposes it as the third editable sample card.
+
+Focused factory and browser scenarios pass. Complete verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips. Exact red/green results and the corrected device count and build-order diagnosis are in `evidence/juniper-office-sample.md`. Application/specification/schema remain 0.4.0/0.1.0/1; Meridian Commons and Oakwood Clinic remain unchanged.
+
+Next - Open Juniper Office, check 6.468 Ah required and 0.532 Ah remaining, change and apply the selected battery, reload, then open a fresh sample copy and confirm 7 Ah remains unchanged. Draft PR #6 remains draft/unmerged. Existing M3 interactive, independent review, office, field and release gates remain separate.
+
+## December 14, 2026 · Task 14 in progress
+
+M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed.
+
+Task 14 software verification is complete at remote-matched `29791944005f35f1cafda3ae7d67e57bf1e667d0`. Fresh-clone verification and both hosted Windows runs passed all 148 Node tests, 33 Chromium scenarios and 16 retention combinations with zero failures/skips, plus packaged replay and disposable installation. Installer SHA-256 values are recorded in `evidence/m3.md`. Next obtain owner interactive synthetic acceptance and separate independent software, security, professional and office review using `evidence/m3-review.md`; the documentation closeout records the verified implementation and its private checkpoint. Owner interactive acceptance, independent software/security/professional review, office review, field acceptance and release remain separate pending gates. Keep draft PR #6 draft and unmerged.
+
+Use C:/Users/ccss5/dev/PlanDesk on dev/0.4.0-incomplete or a fresh clone of that branch. Fetch and verify origin before editing. The OneDrive drawing folder and earlier worktree instructions below are historical. Use Node 24.19.0 (local binary in C:/Users/ccss5/dev/m3node/node_modules/node-win-x64/bin). Application 0.4.0, spec 0.1.0, schema 1. Pre-handoff base b111a55b56e6ede9f70c63e6ef1c73ba16766624.
+
+At handoff, 33 targeted Node tests passed with zero skips or failures across coverage, compatibility, electrical, electrical-typed, saved-calculations and upgrades. Full clean verification and Windows evidence belong to Task 14.
+
+See evidence/m3-source-validation.md §21. No signed package-level G3 or professional G4 attestation was created. All five real candidates remain disabled. Preserve original source limitations, firmware applicability and the battery discrepancy. No production release or migration.
+
+### Earlier checkpoint
+
+## December 14, 2026 · M3 Task 12 snapshot-only saved-run recovery verified
+
+Implemented Task 12 above Task 11 documentation checkpoint `bd48a057393ca25b827cec90dbe616f98f2f04a0`; implementation `0f50a0880c1674910ace42c5a0794aaf444f4de7` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added strict sealed-run replay using only embedded evidence and versioned shared operations, with no catalog/PDF/URL/network/current-package dependency. Envelope/input digests, unsupported versions and canonical output/finding comparisons are verified; corruption and mismatches yield no numeric passing output. New project runs use the same replay before save, and a resealed mismatch inserts no revision. Encrypted restore preserves saved runs, selected evidence, project revisions and original plan bytes with global catalog and manufacturer originals absent.
+
+Added authenticated historical-copy import with fresh server-side project IDs, persistent prior-ID aliases, preserved device/route IDs and sealed bytes, strict schema/seal/replay validation and no global package or approval creation. Engineering backups open as read-only historical copies with origin and review limitations; ordinary projects retain their legacy import flow. Invalid imports create nothing, while corrupted evidence already in storage remains exportable/read-only for diagnosis. Standalone and private HTTPS produce byte-identical replay results, and offline Chromium scenarios cover recalculation/save, unavailable local service and repeated historical imports without external requests.
+
+Red tests confirmed missing replay, import and UI behavior. One archive test was corrected to damage the run snapshot itself instead of expecting a valid run to fail replay solely because its containing project was malformed. Final complete verification passed TypeScript, all 146 Node tests, production build and all 33 Chromium scenarios with zero failures or skips. Status, repository and diff checks passed.
+
+Next - Privately checkpoint this documentation, then begin Task 13 real-source validation and end-to-end NAC acceptance. Preserve all exact-source, G3/G4, independent engineering/source/office/security/release gates. No real-source approval, compatibility enablement, migration, installation, merge or release.
+
+## December 14, 2026 · M3 Task 10 explicit catalog application verified
+
+Implemented Task 10 above Task 9 documentation checkpoint `aba76ae88790821060f557a0376a1ce35ff527ab`; implementation `fe98c2002c2dbf698e4a4f40213c262a9d0bf8c3` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added exact package/model/intended-use/settings selection, full source/condition/compatibility previews, explicit sourced-value application, previous manual value/source records, controlled worksheet replacement display, manual/catalog/mixed provenance, immutable attributed calculation runs, canonical server recomputation for new runs, evidence-aware Issues with all five outcomes, and stale/integrity findings. Unchanged historical runs remain byte-for-byte immutable. Missing facts do not fill values, explicit zero remains valid, and conflicting/cross-model evidence is blocked.
+
+Red tests confirmed the missing action module and **From catalog** UI. The stale-run failure was traced to a blank auxiliary input in the synthetic fixture, not rendering; the completed fixture proves a 1.500 A saved run remains unchanged and becomes stale at 1.501 A. The missing-fact scenario exposed and now covers a real uncontrolled-input display defect. Focused verification passed TypeScript, 21 Node tests, production build and all four catalog/original worksheet scenarios. Complete verification passed TypeScript, all 131 Node tests, production build and all 29 Chromium scenarios with zero failures or skips. The unchanged native clipboard harness passed, clearing Task 9's verification blocker.
+
+Next - Begin Task 11 read-only impact comparison, explicit staged project upgrades and independent rollback test-first. No real-source approval, compatibility enablement, migration, installation, merge, release or independent engineering/security/source/office approval.
+
+## December 14, 2026 · M3 Task 9 catalog administration implemented; full verification pending
+
+Implemented Task 9 above verified Task 8 documentation checkpoint `80da6565e97a0d3150396b4870235d6e4a3ed39d`. Implementation `5c704e63cf287d6bc930407e5455920edb32a4be` and browser-fixture correction `d62b4fbb86028f8c2ed9f671b4e482ee1938bf91` were privately pushed and each matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added read-only coverage/package inspection, administrator source/reference attachment, strict draft editing and recovery, browser PDF hashes, human source comparison, immutable catalog/rule publication, digest-checked imports, rollback and separate G3/G4 review history. URLs remain metadata only. Source edits invalidate comparisons; conflicting facts remain blocked through server normalization. Package and review views refresh exact revisions published elsewhere.
+
+The initial red run failed all six scenarios for the absent Catalog command. The first implementation run passed one and failed five; a focused server regression reproduced conflict loss before correction, three test assumptions were corrected against actual behavior, and stale package-list state was fixed. Focused TypeScript, build and all six catalog scenarios pass. The first complete browser run exhausted 24 single-use fixture recovery codes; reusable synthetic administrator sessions corrected that fixture without production authentication changes, and all 27 Chromium scenarios now pass. Two full verification attempts each passed 121 of 122 Node tests before the unchanged native clipboard harness raised ExternalException; the original focused retry also failed. Complete verification remains incomplete.
+
+Next - Begin Task 10 explicit catalog selections and preserved manual worksheets test-first while carrying the external clipboard verification blocker. Rerun complete verification after clipboard recovery. No real-source approval, migration, installation, merge, release or independent engineering/security/source/office approval.
+
+## December 14, 2026 · M3 Task 8 five-outcome rule evaluation verified
+
+Implemented Task 8 above verified Task 7 documentation checkpoint `bf88323558ea999e5eda1ee9d2e71cb8e7d45b63`; implementation checkpoint `7660378dcc7f496b4b7ed2eca095005c30b063a9` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added recursive tri-state applicability, strict typed input/unit validation, source-snapshot conflicts, named operation-version dispatch, exact Decimal thresholds, raw manufacturer/Studio policy separation, deterministic package outputs and counts for Pass, Fail, Not Applicable, Insufficient Information and Requires Professional Review. Unresolved code profiles produce explicit adoption, lawful-source and professional-mapping findings without an Indiana edition or substantive NFPA rule. Known failures remain visible beside unrelated missing information and mandatory review.
+
+The red run confirmed missing evaluator exports. The first implementation run exposed a project-schema/electrical import cycle; pure operations moved to `shared/electricalOperations.ts`, with existing worksheet exports preserved. All 26 focused rule/electrical/package tests and TypeScript pass. The first full run passed 120 of 121 Node tests before the unchanged native clipboard harness raised an ExternalException and stopped later stages. The original harness passed unchanged on focused retry; complete rerun passed TypeScript, all 121 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
+
+Next - Privately checkpoint this verified Task 8 documentation, then begin Task 9 catalog coverage, source verification and administrator package UI test-first. No real-source approval, migration, installation, merge, release or independent engineering/security/source/office approval.
+
+## December 14, 2026 · M3 Task 7 typed Decimal electrical operations verified
+
+Implemented Task 7 above verified Task 6 documentation and generated-index checkpoints `e70525f5aa072109d587e71ce45d64206d337412`/`32fb2ff4662b6764b102e5bd90d8251cb6cfe49f`; implementation checkpoint `573d7c2be0dafdf88247d5b919ae03a86637bde6` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged.
+
+Added `tests/fixtures/electrical.json` and `tests/electrical-typed.test.mjs` with four independently derived operation fixtures, exact outputs, boundaries, explicit zero/missing cases, invalid inputs, unsupported conditions and pending reviewer identities. `shared/electrical.ts` now exports pure battery, continuous, discrete and radial operations using 40-digit Decimal arithmetic for decimal values and safe integer arithmetic for counts. Existing worksheet signatures and issue messages remain intact through numeric-boundary adapters. The red run confirmed the typed exports were absent.
+
+The plan's zero-extra radial example was arithmetically inconsistent: 200 ft, 18 Ω/1000 ft, 500 mA and 24 V with a 20 V minimum produce 0.4 V, not 0.36 V. Corrected the example and test without changing the formula. All 13 focused electrical tests and TypeScript pass; complete verification passed TypeScript, all 111 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
+
+Next - Privately checkpoint this verified Task 7 documentation, then begin Task 8 versioned rule evaluation and five-outcome precedence test-first. No real product rating, professional approval, migration, installation, merge or release.
+
+## December 14, 2026 · M3 Task 6 schema-1 evidence pins verified
+
+Implemented Task 6 above verified Task 5 documentation checkpoint `57a97ce5e73008aa57731417f199d95b4d25e182`; implementation checkpoint `629e04ffa795bb89a7b3c42094198a45ff0e21d7` was privately pushed and matched the remote branch. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Changed files are `shared/engineering.ts`, `server/engineering.ts`, `shared/design.ts`, `server/api.ts`, `tests/engineering.test.mjs`, `tests/projects.test.mjs`, the changelog and Task 6 plan checkboxes.
+
+The implementation adds strict selection/run envelopes, snapshot and input-digest findings, exact changed-pin/selection validation, Admin/Manager and active-lease gates, unchanged-evidence offline saves, and read-only diagnosis/export for malformed or corrupted stored engineering. Normal writes remain strict and existing schema-1 projects and `makeProject()` remain unchanged. Red tests failed on the absent engineering module. Focused verification passed all 16 engineering/project/archive tests and TypeScript after correcting a generic envelope type.
+
+The first complete run passed TypeScript and 102 of 103 Node tests, then stopped before build/browser verification when the pre-existing native clipboard harness raised `System.Runtime.InteropServices.ExternalException`; a focused retry failed at Windows `Clipboard.GetDataObject()`. Task 6 changed no launcher files and no clipboard contents were retained. A later read-only probe succeeded, the unmodified original clipboard test passed, and the complete rerun passed TypeScript, all 103 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed.
+
+Next - Privately checkpoint this verified Task 6 documentation, then begin Task 7 typed Decimal calculations test-first. No real-source approval, migration, installation, merge, release or independent engineering/security/source/office approval.
+
+## December 14, 2026 · M3 Task 5 authorized catalog APIs and lifecycle verified
+
+Implemented Task 5 above verified Task 4 documentation checkpoint `b4ec78597fe64b9f7b4e058bb96a2f004501bc14`; implementation checkpoint is `4d973bf86e9fa7155457a69cf71f0ee1da40849e`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Added `server/catalogApi.ts` and integrated the separate `studio.catalog.sqlite` lifecycle into `server/api.ts` and `server/start.ts`. Authenticated reads cover status, static-plus-derived coverage, immutable package summaries and exact pins. Administrator-only APIs cover source references/PDF staging, drafts, fact comparisons, publication, imports, G3/G4 history, attestations, attachments and rollback.
+
+All mutations require exact service Origin and `application/json`; source JSON is limited to 23 MiB, other JSON to 2 MiB and PDF bytes to 16 MiB. Verified PDF downloads use generated UUID filenames, no-store and nosniff. Accepted mutations use per-account fixed 60-per-minute windows, including office mode, while GETs remain available. Structured errors and audit metadata omit paths, stacks, credentials, account details and source excerpts. Supplied URLs are metadata only. A failed catalog open leaves project APIs working, reports sanitized unavailable status and returns 503 for package reads; catalog close follows pending HTTP shutdown and remains separate from project archives.
+
+Extended `tests/local-user.mjs` with real read-only account password, independent-TOTP and recovery-kit enrollment. Added six catalog API scenarios and private-HTTPS pinned-read, denied-mutation and rate-limit coverage. The red run failed on absent catalog routes with expected 404/405 results. The first implementation run exposed a strip-only TypeScript parameter-property syntax error, corrected without changing behavior. All 22 focused tests and TypeScript pass. Complete verification passed TypeScript, all 94 Node tests, production build and all 21 Chromium scenarios with zero failures or skips; status and diff checks passed.
+
+Next - Privately checkpoint the verified Task 5 documentation, then begin Task 6 schema-1 evidence pins and project snapshots test-first. No real-source approval, compatibility enablement, migration, installation, merge, release or independent engineering/security/source/office approval.
+
+## December 14, 2026 · M3 Task 4 immutable packages and reviews verified
+
+Implemented Task 4 application changes above verified Task 3 checkpoint `12346b80d5d90f37ea01c89bdd410793fde06206`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Added independent rule-package, rule-definition, code-profile, input and finding contracts; optimistic catalog/rule drafts; non-mutating fact revision invalidation; human source comparison; immutable package publication and database update/delete triggers; eligible-capability filtering with fresh remainder drafts; exact source/digest/attachment checks; import conflicts and review drafts; separate G3 comparison/G4 review history; audit evidence and rollback-as-new-revision.
+
+Nine new tests cover publication immutability, idempotent/conflicting import, corrections, exact-digest review rejection, audit, rollback history, two-draft optimistic concurrency, incomplete capability carryover, metadata-only publication, missing/ready attachments, two distinct G3 reviewers, unresolved code metadata and unsupported imported labels. Red runs confirmed missing `shared/rules.ts` and then missing store methods. The first implementation run exposed error-code message mismatches and a SQLite null-prototype test comparison; those were corrected without weakening production validation. All 17 focused package/storage/recovery tests and TypeScript pass.
+
+The first full Node run passed 87 of 88 tests; only the pre-existing launcher clipboard harness failed with `System.Runtime.InteropServices.ExternalException`. Two focused retries failed the same way, while the other launcher shutdown test passed and a separate PowerShell clipboard read without retaining contents succeeded. No unrelated launcher/test production change was made. After the owner paused competing clipboard activity, the complete rerun passed TypeScript, all 88 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Status and diff checks passed. No real-source approval, compatibility enablement, migration, installation, merge or release.
+
+Next - Privately checkpoint the verified Task 4 documentation at implementation commit `6d08dbe386a26c617ddfb3b04dc0d41c8933fa7f`, then begin Task 5 authorized versioned catalog APIs and independent catalog lifecycle test-first.
+
+## December 14, 2026 · M3 Task 3 separate catalog storage and verified recovery
+
+Implemented Task 3 above verified Task 2 checkpoint `64cb1c5076c61a09aa4b540c03cb1e072543b475`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. Added `server/catalog.ts`, `server/catalogRecovery.ts` and `scripts/catalog-recovery.mjs` with five catalog tables in a separate version-1 SQLite store, WAL, FULL synchronous operation, busy timeout, foreign keys and integrity/schema validation. Existing `studio.sqlite` bytes and its schema remain untouched.
+
+PDF attachments accept only calculated SHA-256-verified bytes up to 16 MiB with generated UUID filenames and a `%PDF-` signature. Staging uses exclusive restricted pending files, a staging row, final rename and transactional ready publication. Startup and explicit recovery reconsider staging/unavailable rows; exact final bytes become ready while missing or truncated bytes remain unavailable and no packages are published. Unknown files and ready published attachments are not deleted.
+
+Backup exclusively creates a new destination, uses Node SQLite backup, validates catalog version/integrity and copies only ready attachments. Its strict manifest records database and attachment SHA-256 and byte counts. Restore validates source and copied digests, uses pending destinations, never overwrites, restores attachments beside `studio.catalog.sqlite`, reopens the store and rechecks every ready attachment. Metadata-only catalogs need no attachment. The initial implementation run exposed source-directory initialization and PDF-validation message defects; after correction, an initial non-repeating restore error was checked with ten isolated passing repetitions. Final focused verification passed all 19 tests and TypeScript; full verification passed TypeScript, all 79 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.
+
+Next - Privately checkpoint Task 3, then begin Task 4 immutable drafts, publication, exact review attestations and rollback. No real-source approval, compatibility enablement, migration, installation, merge or release.
+
+## December 14, 2026 · M3 Task 2 exact compatibility and durable coverage
+
+Implemented Task 2 above verified Task 1 checkpoint `cc67a7b78bec6d2699aacd0b8adfe0055a15f831`. Application 0.4.0, specification 0.1.0 and schema 1 remain unchanged. Added strict equipment model and compatibility assertion schemas, exact model-revision/role/settings/module/EOL matching, safe integer counts, Decimal current comparisons, explicit conflict/prohibition/unknown handling, and model/assertion gates with exact-scope optional review attestations. Updated catalog package envelopes to use the strict nested records.
+
+The initial red run confirmed missing `assertionGate` and `shared/coverage.ts`. The first implementation run then caught an actual prohibition fall-through: an exact prohibited row could return compatible when its limits were satisfied. Added the explicit prohibition branch and reran successfully. Exact zero remains valid; missing count/current/settings/modules/EOL information stays unknown; unit mismatches and malformed queries cannot infer compatibility.
+
+Added `shared/coverage.ts` and `public/coverage.json` with exactly 14 panel/system rows, 11 device/accessory rows, five disabled G0 candidates and one preferred pairing with `researchTarget: true` and `compatibilityClaim: false`. The registry carries research metadata and official locators only. All 21 focused tests and TypeScript pass. Full verification passed TypeScript, all 71 Node tests, production build and all 21 Chromium scenarios with zero failures or skips; status and diff checks passed. Private checkpoint is next, followed by Task 3 separate catalog storage and recovery. No real-source approval, migration, installation, merge or release.
+
+## December 14, 2026 · M3 Task 1 canonical source evidence contracts
+
+Implemented `shared/canonical.ts`, `shared/catalog.ts`, `tests/catalog.test.mjs` and `tests/fixtures/catalog.mjs` on the privately checkpointed source register at `38610f2f48c296bfc2254607fac1cb5a50b96f9c`. Application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. All fixtures are synthetic; no manufacturer fact was entered.
+
+The first red run failed with `ERR_MODULE_NOT_FOUND` for `shared/canonical.ts`; after implementing canonicalization, the next failed for `shared/catalog.ts`. A later red test confirmed omitted incomplete-draft fields were not yet normalized to null. The first green attempt also exposed two incorrect test fixtures—a residual table pinpoint and a valid package ID incorrectly listed as invalid—which were corrected without weakening production validation.
+
+Canonicalization preserves decimal strings, rejects binary fractions/non-finite and unsafe numbers, undefined and ill-formed Unicode, sorts record keys and excludes only the top-level `digest` from SHA-256. The independent `{"literal":"€","number":1}` vector asserts digest `09c03bcd3882a53c9dff4dd35dae9ca7f2ec480c8652b79ad2830509f5576f4d`. Strict source/fact/package-pin contracts preserve original-byte metadata without an attachment, require real pinpoints for verification, reject unknown keys and distinguish null from explicit zero. `reviseFact` does not mutate its input; engineering edits invalidate verification, while note-only edits retain source checking but not professional review. Verification summary precedence and incomplete-draft null normalization are covered.
+
+All 11 focused catalog tests and TypeScript pass. Full task-boundary verification passed TypeScript, all 61 Node tests, production build and all 21 Chromium scenarios with zero failures or skips; `npm run status` and `git diff --check` also passed. Private checkpoint is next. Then begin Task 2 exact compatibility and durable coverage contracts. No migration, installation, merge, release, real compatibility claim or independent engineering/security/office approval.
+
+## December 14, 2026 · M3 pre-Task 1 source and identity register
+
+The owner approved the M3 implementation plan. Recovered `origin/dev/0.4.0-incomplete` at `0162abe11018635ed86dc32ff8fb9a50bd58d510`, tree `bf7d73f1c593601c6fb72afe3c8d671fb6570af4`, into the isolated worktree `artifacts/worktrees/m3-0.4.0`; application 0.4.0, specification 0.1.0 and project schema 1 remain unchanged. The stale original OneDrive checkout and its uncommitted work were preserved.
+
+Clean installation added 83 packages with zero reported vulnerabilities. The initial recovered run passed TypeScript, 49 of 50 Node tests, production build and all 21 Chromium scenarios; `tests/office.test.mjs` alone failed with `spawnSync pwsh ENOENT` before the workspace-local PowerShell runtime was supplied. The complete rerun with Node 24.19.0 and PowerShell 7.5.4 passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.
+
+Opened `evidence/m3-source-validation.md` with official retrieval outcomes, exact revisions, original-byte hashes, missing documents, retention/currentness limits, all five disabled candidates, the preferred pairing and all 25 production coverage rows. Direct official-byte inspection found Potter 5403592 Rev Q (4/26) and 5403638 Rev F (07/24), superseding the earlier Rev L/Rev E research leads for future transcription without establishing currentness. The IPA-4000 model-specific panel-key link and HS-24WR suffix mapping remain unresolved. IPA-4000 + HS-24WR stays `compatibilityClaim: false`; G3 and G4 are separately open. Indiana adoption remains Incomplete and no NFPA edition is inferred. No independent source reviewer is identified.
+
+Next - Verify and privately checkpoint this research, then begin Task 1 synthetic canonical/source-fact tests. Real-source entry and end-to-end acceptance remain Task 13 work. No real candidate, compatibility assertion, project migration, installation, merge, release, engineering/security/office review or professional approval is claimed.
+
+## December 14, 2026 · M3 plan corrections
+
+Updated both December 13 plans on `dev/0.4.0-incomplete` from verified remote 8c810bacc259fb281219f11eb13b7fe02738e9ec (main parent `574a2e4`). Application 0.4.0, source specification 0.1.0, project schema 1. The design note records revised document leads. Changed the plan, checklist, design note, changelog, queue, handoff, progress, `evidence/current.json` and generated status. FAS-040–042, 047–051, 106–108, 115, 136–156, 263, 276–279 and 282–283 remain subject to their existing gates.
+
+The baseline clean install added 83 packages. TypeScript, 50 Node tests including the native clipboard case, build and all 21 Edge tests passed. The previous local clipboard failure did not recur. Both Windows jobs on 8c810ba passed 50 Node, 21 Edge and 16 retention checks, plus packaging and disposable installation. After revising the plans, `npm run status`, `npm run verify` and `git diff --check origin/main` passed. The local rerun passed TypeScript, 50 Node tests, the build and 21 Edge scenarios with zero failures or skips. The documentation checks covered 14 tasks, 25 coverage rows, 12 JavaScript examples, selected TypeScript examples, the hash vector and three synthetic margins.
+
+The revised plan requires exact, independently evidenced settings, staged upgrades, original decimal preservation and separate catalog, archive and historical import tests. No project migration, executable changes or real pairing approval. Next, obtain separate plan approval and record source access and identity blockers before Task 1. Keep the same draft PR #6 and preserve all earlier checkpoints.
+
+## 0.4.0 M3 source-first catalog, rules and electrical implementation planning
+
+December 13, 2026. Created dev/0.4.0-incomplete at verified main parent 574a2e47cdecf353ef19e626c2db8d1e2d824d2e. Application 0.4.0, specification 0.1.0, project schema 1. The pre-branch clean baseline installed 83 packages with zero reported vulnerabilities and passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips.
+
+The owner approved the written specification at docs/superpowers/specs/2026-12-13-milestone-3-catalog-rules-design.md. The completed implementation plan is docs/superpowers/plans/2026-12-13-milestone-3-catalog-rules.md and its authoritative-source workbook is docs/superpowers/plans/2026-12-13-milestone-3-source-checklist.md. The plan contains 14 test-first tasks for source/fact contracts, exact compatibility, separate recoverable catalog storage, immutable publication, authorized APIs, schema-1 project snapshots, Decimal operations, five rule outcomes, administrator and worksheet UI, staged upgrades, offline reproduction, real-source validation and Windows evidence.
+
+Self-review mapped specification sections 5–15 to independently testable tasks and corrected cross-task interfaces, draft revision handling, saved-run evidence inputs, canonical test vectors, package import and comparison fixtures. The source checklist retains all five first-slice candidates, the preferred IPA-4000 + HS-24WR pairing and every deferred production manufacturer/device/accessory coverage row. All real candidates remain source gated; no compatibility, professional review or engineering approval is claimed.
+
+This checkpoint changes planning and continuity documentation only. Verification on the preceding design checkpoint 636e4ec91f77268f8028a34299168853b2f822a6 passed TypeScript, all 50 Node tests, production build and all 21 Chromium scenarios with zero failures or skips. Current planning-checkpoint verification is incomplete: TypeScript, 49 of 50 Node tests, production build and all 21 Chromium scenarios passed, while the existing native clipboard harness failed twice with Windows ExternalException 'Requested Clipboard operation did not succeed'. Standalone PowerShell clipboard reads also failed repeatedly, and no clipboard/application code changed. No full-verification pass is claimed.
+
+No catalog/rules implementation, real-source validation, SQLite project migration, owner-PC installation, merge or release. PRs 4 and 5 are merged into main; their independent reviews and the aggregate engineering, security and office-workstation gates remain open.
+
+Next - Restore normal Windows clipboard access and rerun npm run status && npm run verify && git diff --check. After a clean full run, obtain separate owner approval of the completed implementation plan. Implementation remains unauthorized until that approval; then execute inline, task by task, beginning with the canonical content and source/fact contracts.
+
 ## 0.3.1 Known Issues
 
 December 13, 2026. Created dev/0.3.1-incomplete at verified parent ffef781e4ee58eb3cb74bd15fcfcb0f2afc6830b. Application 0.3.1, specification 0.1.0, schema 1. No migration, owner-PC installation, merge or release.
