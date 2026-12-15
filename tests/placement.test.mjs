@@ -9,6 +9,9 @@ import {
   rectangleFrame,
   geometryConfirmationDigest,
   PlacementEvidenceError,
+  generateSmokeGrid,
+  modifySmokeGrid,
+  placementInputDigest,
   validatePlacementPackage,
 } from '../shared/placement.ts'
 import {
@@ -297,4 +300,314 @@ test('placement package loading uses exact same-origin catalog reads in determin
   assert.deepEqual(loaded.map((row) => row.package.id), ['a.first', 'z.last'])
   assert.equal(calls.filter(({ url }) => url.endsWith('/placement-evidence')).length, 2)
   assert.equal(calls.some(({ url }) => url.includes('electrical.only') && url.endsWith('/placement-evidence')), false)
+})
+
+
+async function definitionWithLimits(limits) {
+  const definition = await syntheticPlacementDefinition()
+  for (const axis of ['spacingU', 'spacingV', 'wallU', 'wallV']) {
+    definition.constraints[axis].value = limits[axis]
+    definition.constraints[axis].fact.value = limits[axis]
+  }
+  return sealPlacementDefinition(definition)
+}
+
+async function replaceEvidenceDefinition(evidence, definition) {
+  evidence.package = await sealPlacementPackage({ ...evidence.package, placementDefinitions: [definition] })
+  for (const row of [...evidence.comparisons, ...evidence.reviews]) {
+    row.digest = evidence.package.digest
+    row.subjectDigest = evidence.package.digest
+  }
+  return evidence
+}
+
+async function generationInput(fixtureId = 'two-by-one-hand-derived') {
+  const row = fixture(fixtureId)
+  const evidence = await syntheticPlacementEvidence({
+    package: await syntheticPlacementPackage({ placementDefinitions: [await definitionWithLimits(row.limits)] }),
+  })
+  const points = row.polygon.map((point) => ({ ...point }))
+  const room = {
+    id: crypto.randomUUID(), label: row.fixtureId, locked: false, kind: 'Room', points,
+    geometryConfirmation: {
+      polygonDigest: await geometryConfirmationDigest(points),
+      confirmedAt: '2026-12-15T02:00:00.000Z', confirmedBy: 'Synthetic administrator',
+    },
+  }
+  const floor = {
+    id: crypto.randomUUID(), name: 'Synthetic floor', base: 'blank', width: 10000, height: 10000,
+    scale: { ...row.scale, a: { ...row.scale.a }, b: { ...row.scale.b } }, devices: [], routes: [room],
+  }
+  return {
+    baseRevision: 7, floor, room, evidence, codeProfile: syntheticPlacementCodeProfile(),
+    ceiling: 'flat-smooth-unobstructed', proposalId: `proposal-${fixtureId}`,
+    generatedAt: '2026-12-15T03:00:00.000Z', generatedBy: 'Synthetic administrator',
+  }
+}
+
+function assertGridProposal(result) {
+  assert.equal(result.kind, 'proposal', JSON.stringify(result.findings))
+  return result
+}
+
+test('every independent hand-derived grid fixture matches exact counts, coordinates, pitches, and wall gaps', async () => {
+  for (const row of fixtures.filter((candidate) => candidate.caseType === 'grid')) {
+    const result = assertGridProposal(await generateSmokeGrid(await generationInput(row.fixtureId)))
+    assert.equal(result.outputs.countU, row.expected.countU, row.fixtureId)
+    assert.equal(result.outputs.countV, row.expected.countV, row.fixtureId)
+    assert.equal(result.outputs.count, row.expected.countU * row.expected.countV, row.fixtureId)
+    assert.equal(result.outputs.pitchU, row.expected.pitchU, row.fixtureId)
+    assert.equal(result.outputs.pitchV, row.expected.pitchV, row.fixtureId)
+    assert.equal(result.outputs.wallUStart, row.expected.edgeU, row.fixtureId)
+    assert.equal(result.outputs.wallUEnd, row.expected.edgeU, row.fixtureId)
+    assert.equal(result.outputs.wallVStart, row.expected.edgeV, row.fixtureId)
+    assert.equal(result.outputs.wallVEnd, row.expected.edgeV, row.fixtureId)
+    assert.deepEqual(result.outputs.points.map((point) => point.local), row.expected.local, row.fixtureId)
+    assert.deepEqual(result.outputs.points.map((point) => point.plan), row.expected.plan, row.fixtureId)
+    assert.deepEqual(result.outputs.points.map((point) => point.proposalPointId),
+      row.expected.local.map((_, index) => `point-${index + 1}`), row.fixtureId)
+    assert.equal(result.geometry.lengthU, row.expected.lengthU, row.fixtureId)
+    assert.equal(result.geometry.lengthV, row.expected.lengthV, row.fixtureId)
+    assert.equal(result.inputDigest, await placementInputDigest({
+      floorId: result.floorId, roomId: result.roomId, geometry: result.geometry, scale: result.scale,
+      package: result.package, reviewEvidence: result.reviewEvidence, codeProfile: result.codeProfile,
+      constraints: result.constraints, existingSmokeDetectors: [], ceiling: result.ceiling,
+      operation: result.operation, operationVersion: result.operationVersion,
+      algorithmVersion: result.algorithmVersion, assumptions: result.assumptions,
+    }), row.fixtureId)
+  }
+})
+
+test('generation is deterministic, network-independent, and excludes session attribution from its input digest', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('Network is forbidden for generation') })
+  const input = await generationInput()
+  const first = assertGridProposal(await generateSmokeGrid(input))
+  const second = assertGridProposal(await generateSmokeGrid({
+    ...input, proposalId: 'different-session', generatedAt: '2027-01-01T00:00:00.000Z', generatedBy: 'Another actor',
+  }))
+  assert.equal(first.inputDigest, second.inputDigest)
+  assert.deepEqual(first.outputs, second.outputs)
+  assert.deepEqual(first.generatedOutputs, second.generatedOutputs)
+  assert.notEqual(first.proposalId, second.proposalId)
+  assert.equal(first.acceptable, true)
+})
+
+test('invalid or missing constraint values return no coordinates', async () => {
+  const cases = [
+    ['zero', (definition) => {
+      definition.constraints.spacingU.value = '0'
+      definition.constraints.spacingU.fact.value = '0'
+    }],
+    ['negative', (definition) => {
+      definition.constraints.spacingU.value = '-1'
+      definition.constraints.spacingU.fact.value = '-1'
+    }],
+    ['missing', (definition) => { delete definition.constraints.wallV }],
+    ['non-finite', (definition) => {
+      definition.constraints.spacingV.value = 'Infinity'
+      definition.constraints.spacingV.fact.value = 'Infinity'
+    }],
+    ['wrong-unit', (definition) => {
+      definition.constraints.wallU.unit = 'm'
+      definition.constraints.wallU.fact.unit = 'm'
+    }],
+  ]
+  for (const [name, mutate] of cases) {
+    const input = await generationInput()
+    const definition = structuredClone(input.evidence.package.placementDefinitions[0])
+    mutate(definition)
+    await replaceEvidenceDefinition(input.evidence, await sealPlacementDefinition(definition))
+    const result = await generateSmokeGrid(input)
+    assert.equal(result.kind, 'failure', name)
+    assert.equal(Object.hasOwn(result, 'outputs'), false, name)
+    assert.ok(result.findings.length > 0, name)
+  }
+})
+
+test('unconfirmed geometry, stale polygon digests, and unresolved scales return no coordinates', async () => {
+  const unconfirmed = await generationInput()
+  delete unconfirmed.room.geometryConfirmation
+  assert.equal((await generateSmokeGrid(unconfirmed)).kind, 'failure')
+
+  const mismatched = await generationInput()
+  mismatched.room.geometryConfirmation.polygonDigest = '0'.repeat(64)
+  assert.equal((await generateSmokeGrid(mismatched)).kind, 'failure')
+
+  const scaleUnconfirmed = await generationInput()
+  scaleUnconfirmed.floor.scale.confirmed = false
+  assert.equal((await generateSmokeGrid(scaleUnconfirmed)).kind, 'failure')
+
+  const inapplicableDetail = await generationInput()
+  inapplicableDetail.floor.details = [{ a: { x: 0, y: 0 }, b: { x: 500, y: 300 }, scale: null }]
+  assert.equal((await generateSmokeGrid(inapplicableDetail)).kind, 'failure')
+
+  const crossingDetail = await generationInput()
+  crossingDetail.floor.details = [{
+    a: { x: 350, y: 150 }, b: { x: 500, y: 300 },
+    scale: { a: { x: 350, y: 150 }, b: { x: 450, y: 150 }, feet: 10, confirmed: true },
+  }]
+  assert.equal((await generateSmokeGrid(crossingDetail)).kind, 'failure')
+})
+
+test('unsupported rooms, shapes, and ceiling conditions return no coordinates', async () => {
+  const nonRoom = await generationInput()
+  nonRoom.room.kind = 'Boundary'
+  assert.equal((await generateSmokeGrid(nonRoom)).kind, 'failure')
+
+  for (const points of [
+    [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 0, y: 200 }],
+    [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }],
+    [{ x: 0, y: 0 }, { x: 400, y: 200 }, { x: 0, y: 200 }, { x: 400, y: 0 }],
+    [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 200 }, { x: 10, y: 200 }],
+    fixture('near-rectangle-outside-relative-tolerance').polygon,
+  ]) {
+    const input = await generationInput()
+    input.room.points = points
+    input.room.geometryConfirmation.polygonDigest = await geometryConfirmationDigest(points)
+    const result = await generateSmokeGrid(input)
+    assert.equal(result.kind, 'failure')
+    assert.equal(Object.hasOwn(result, 'outputs'), false)
+  }
+
+  for (const ceiling of ['unknown', 'unsupported']) {
+    const input = await generationInput()
+    input.ceiling = ceiling
+    assert.equal((await generateSmokeGrid(input)).kind, 'failure')
+  }
+})
+
+test('existing smoke detectors inside or on the boundary block generation without non-smoke false positives', async () => {
+  for (const row of fixtureDocument.existingDetectorFixtures) {
+    const input = await generationInput(row.roomFixtureId)
+    input.floor.devices = [{ id: crypto.randomUUID(), label: 'Existing device', locked: false, angle: 0, ...row.device }]
+    const result = await generateSmokeGrid(input)
+    if (row.expectedFinding) {
+      assert.equal(result.kind, 'failure', row.fixtureId)
+      assert.equal(result.findings[0].code, row.expectedFinding, row.fixtureId)
+    } else {
+      assert.equal(result.kind, 'proposal', row.fixtureId)
+    }
+  }
+})
+
+test('axis and total-count resource bounds return no partial coordinates', async () => {
+  const axis = await generationInput()
+  axis.floor.scale.feet = 750.025
+  const axisResult = await generateSmokeGrid(axis)
+  assert.equal(axisResult.kind, 'failure')
+  assert.equal(axisResult.findings[0].code, 'placement-count-bound')
+  assert.equal(Object.hasOwn(axisResult, 'outputs'), false)
+
+  const total = await generationInput()
+  total.room.points = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 400 }, { x: 0, y: 400 }]
+  total.room.geometryConfirmation.polygonDigest = await geometryConfirmationDigest(total.room.points)
+  total.floor.scale.feet = 250
+  const totalResult = await generateSmokeGrid(total)
+  assert.equal(totalResult.kind, 'failure')
+  assert.equal(totalResult.findings[0].code, 'placement-count-bound')
+  assert.equal(Object.hasOwn(totalResult, 'outputs'), false)
+})
+
+
+function moveModification(proposal, proposalPointId, local, plan) {
+  const original = proposal.outputs.points.find((point) => point.proposalPointId === proposalPointId)
+  assert.ok(original, `Missing active proposal point ${proposalPointId}`)
+  return {
+    proposalPointId, action: 'move', original: { local: original.local, plan: original.plan },
+    revised: { local, plan }, actor: 'Synthetic modifier', at: '2026-12-15T04:00:00.000Z',
+  }
+}
+
+function removeModification(proposal, proposalPointId) {
+  const original = proposal.outputs.points.find((point) => point.proposalPointId === proposalPointId)
+  assert.ok(original, `Missing active proposal point ${proposalPointId}`)
+  return {
+    proposalPointId, action: 'remove', original: { local: original.local, plan: original.plan },
+    revised: null, actor: 'Synthetic modifier', at: '2026-12-15T04:00:00.000Z',
+  }
+}
+
+test('independent arbitrary valid and invalid move fixtures preserve history and recalculate coverage', async () => {
+  for (const row of fixtureDocument.modifiedLayoutFixtures) {
+    const proposal = assertGridProposal(await generateSmokeGrid(await generationInput(row.roomFixtureId)))
+    const modifications = row.moves.map((move) => moveModification(proposal, move.proposalPointId, move.local, move.plan))
+    const modified = modifySmokeGrid(proposal, modifications)
+    assert.equal(modified.acceptable, row.expectedAcceptable, row.fixtureId)
+    assert.equal(modified.modifications.length, modifications.length, row.fixtureId)
+    assert.deepEqual(modified.generatedOutputs, proposal.generatedOutputs, row.fixtureId)
+    assert.deepEqual(proposal.modifications, [], row.fixtureId)
+    assert.equal(modified.inputDigest, proposal.inputDigest, row.fixtureId)
+    if (row.expectedFindings) {
+      assert.ok(row.expectedFindings.every((code) => modified.findings.some((finding) => finding.code === code)), row.fixtureId)
+    }
+    if (!row.expectedAcceptable) {
+      assert.equal(modified.outputs.points.length, proposal.outputs.points.length, row.fixtureId)
+      assert.deepEqual(modified.outputs.points[0].local, row.moves[0].local, row.fixtureId)
+    }
+  }
+})
+
+test('out-of-room, wall, and relevant-neighbor violations remain visible and block acceptance', async () => {
+  const outsideProposal = assertGridProposal(await generateSmokeGrid(await generationInput()))
+  const outside = modifySmokeGrid(outsideProposal, [
+    moveModification(outsideProposal, 'point-1', { u: '50', v: '10' }, { x: '500', y: '100' }),
+  ])
+  assert.equal(outside.acceptable, false)
+  assert.ok(outside.findings.some((finding) => finding.code === 'placement-containment'))
+  assert.deepEqual(outside.outputs.points[0].local, { u: '50', v: '10' })
+
+  const wallProposal = assertGridProposal(await generateSmokeGrid(await generationInput()))
+  const wall = modifySmokeGrid(wallProposal, [
+    moveModification(wallProposal, 'point-1', { u: '20', v: '10' }, { x: '200', y: '100' }),
+  ])
+  assert.equal(wall.acceptable, false)
+  assert.ok(wall.findings.some((finding) => finding.code === 'placement-wall-clearance'))
+
+  const neighborInput = await generationInput()
+  await replaceEvidenceDefinition(neighborInput.evidence, await definitionWithLimits({
+    spacingU: '30', spacingV: '30', wallU: '20', wallV: '15',
+  }))
+  const neighborProposal = assertGridProposal(await generateSmokeGrid(neighborInput))
+  const neighbor = modifySmokeGrid(neighborProposal, [
+    moveModification(neighborProposal, 'point-1', { u: '0', v: '10' }, { x: '0', y: '100' }),
+    moveModification(neighborProposal, 'point-2', { u: '40', v: '10' }, { x: '400', y: '100' }),
+  ])
+  assert.equal(neighbor.acceptable, false)
+  assert.ok(neighbor.findings.some((finding) => finding.code === 'placement-neighbor-spacing'))
+  assert.ok(neighbor.findings.some((finding) => finding.code === 'placement-pairwise-measurement'))
+})
+
+test('removal reports reduced count and uncovered cells without deleting diagnostic output history', async () => {
+  const proposal = assertGridProposal(await generateSmokeGrid(await generationInput()))
+  const modified = modifySmokeGrid(proposal, [removeModification(proposal, 'point-1')])
+  assert.equal(modified.acceptable, false)
+  assert.equal(modified.outputs.count, 1)
+  assert.deepEqual(modified.generatedOutputs, proposal.generatedOutputs)
+  assert.equal(modified.modifications[0].action, 'remove')
+  assert.equal(modified.modifications[0].revised, null)
+  assert.ok(modified.findings.some((finding) => finding.code === 'placement-count-reduced'))
+  assert.ok(modified.findings.some((finding) => finding.code === 'placement-uncovered-region'))
+})
+
+test('exact room and touching coverage boundaries remain acceptable', async () => {
+  const proposal = assertGridProposal(await generateSmokeGrid(await generationInput()))
+  const modified = modifySmokeGrid(proposal, [
+    moveModification(proposal, 'point-1', { u: '0', v: '10' }, { x: '0', y: '100' }),
+  ])
+  assert.equal(modified.acceptable, true, JSON.stringify(modified.findings))
+  assert.deepEqual(modified.outputs.points[0].local, { u: '0', v: '10' })
+  assert.equal(modified.outputs.wallUStart, '0')
+})
+
+test('moving two points can expose an uncovered elementary cell without repairing either point', async () => {
+  const proposal = assertGridProposal(await generateSmokeGrid(await generationInput()))
+  const modified = modifySmokeGrid(proposal, [
+    moveModification(proposal, 'point-1', { u: '4', v: '10' }, { x: '40', y: '100' }),
+    moveModification(proposal, 'point-2', { u: '36', v: '10' }, { x: '360', y: '100' }),
+  ])
+  assert.equal(modified.acceptable, false)
+  assert.deepEqual(modified.outputs.points.map((point) => point.local.u), ['4', '36'])
+  const uncovered = modified.findings.filter((finding) => finding.code === 'placement-uncovered-region')
+  assert.ok(uncovered.length > 0)
+  assert.ok(uncovered.every((finding) => finding.details?.uStart && finding.details?.uEnd))
 })

@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 Task 3 grid and Modify checks verified
+
+Task 3 adds deterministic offline Decimal generation for all eight independent hand-derived grid fixtures, canonical geometry/scale/package/review inputs, ordered plan/local points, resource bounds, explicit no-coordinate findings, and final converted-coordinate postconditions. Modify supports only exact-original move/remove actions, preserves generated outputs and history, retains invalid moved points, and recalculates containment, minimum count, four extreme-wall gaps, all pairwise measurements, relevant-neighbor spacing, and complete elementary-cell coverage without repairing coordinates.
+
+Generation and Modify red failures were observed before implementation. A real feet-versus-pixel conversion defect was caught and corrected. Focused green verification passed 28/28 placement tests, TypeScript, and `git diff --check` with zero failures/skips. Complete verification passed TypeScript, production build, 181/181 Node tests, and 34/34 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-task3-local.log`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no UI or accepted devices have been added.
+
+Next - Privately checkpoint Task 3, then begin Task 4 sealed decisions and snapshot-only offline replay. The plan's “removal at/above count” phrase has no ordinary public-input case because generation starts at the exact minimum and Modify cannot add points; at-minimum uncovered coverage after moves is tested, and explicit contract closure remains assigned to Task 7. Draft PR #7 remains draft/unmerged; no migration, release, production NFPA content, or professional approval.
+
 ## December 15, 2026 · M4 Task 2 placement rule evidence implemented
 
 Task 2 adds optional strict placement definitions to rule drafts/packages, independent four-constraint synthetic fixtures, exact package/definition/source digests, resolved matching code profiles, applicability/condition gates, and exact G3/G4 package review evidence. All catalog lifecycle paths preserve placement content; eligible placement-only packages publish, unresolved definitions remain in fresh remainder drafts, and rollback retains historical definition bytes/self-digests without transferring reviews. A same-origin authenticated read-only evidence endpoint and deterministic client loader are covered for viewer access and denied mutation.

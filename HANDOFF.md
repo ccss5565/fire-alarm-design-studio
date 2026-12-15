@@ -1,12 +1,12 @@
 # Resume 0.5.0 on dev/0.5.0-incomplete
 
-## December 15, 2026 · M4 Task 2 implemented; Task 3 next
+## December 15, 2026 · M4 Task 3 verified; private checkpoint next
 
-The owner approved `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`. Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 1 checkpoint `1bba01d1f45d314981e56e70dd8bd2e1917fffe4`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
+The owner approved `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`. Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 2 checkpoint `b9bdb93c6a6246c135595616aacaaadc44af5cc7`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
 
-Task 2 adds optional strict placement definitions, independent synthetic source/fact/package/review fixtures, exact digest/profile/applicability/G3/G4 gates, complete catalog lifecycle preservation, a read-only authenticated placement-evidence endpoint, and deterministic same-origin package loading. Red logs are `artifacts/diagnostics/m4-task2-schema-red.log` and `m4-task2-api-red.log`. Focused verification passed 35/35 placement/catalog/API tests and TypeScript. Complete verification passed TypeScript, production build, 169/169 Node tests, and 34/34 Chromium scenarios with zero failures/skips; see `artifacts/diagnostics/m4-task2-local.log`. The private Task 2 checkpoint is being created at this record boundary.
+Task 3 adds deterministic Decimal generation and conservative Modify checks in `shared/placement.ts` and `tests/placement.test.mjs`, plus continuity/evidence records. Generation covers all eight independent grid fixtures and explicit no-coordinate gates. Modify covers exact-original moves/removals, containment, count, wall gaps, pairwise/relevant-neighbor measurements, and continuous uncovered cells while preserving invalid points and history. Red logs are `artifacts/diagnostics/m4-task3-generation-red.log` and `m4-task3-modify-red.log`. Focused verification passed 28/28 placement tests and TypeScript; a feet-versus-pixel defect was caught and fixed. Complete verification passed TypeScript, production build, 181/181 Node tests, and 34/34 Chromium scenarios with zero failures/skips; see `artifacts/diagnostics/m4-task3-local.log`.
 
-Next - Finish the Task 2 private checkpoint, then implement Task 3 deterministic Decimal grid generation and conservative Modify checks test-first. No generation/UI proposal, migration, merge, release, production NFPA package, or professional approval.
+Next - Commit as `feat: calculate reviewable rectangular smoke grids`, push normally, fetch and compare exact SHAs. Then begin Task 4 sealed additive decisions, integrity, offline replay, archives, and legacy compatibility. The impossible ordinary “removal at/above count” wording remains explicitly assigned to Task 7 contract closure; no such scenario is claimed. No UI proposal, accepted devices, migration, merge, release, production NFPA package, or professional approval.
 
 ## December 15, 2026 · M4 implementation plan awaiting separate approval
 

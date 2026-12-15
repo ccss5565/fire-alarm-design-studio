@@ -6,7 +6,7 @@
 
 **Approved specification:** `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`
 
-**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–2 are implemented and Task 3 is next.
+**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–2 are privately checkpointed, Task 3 is completely verified with its private checkpoint pending, and Task 4 is next afterward.
 
 **Architecture:** Keep electrical rules and replay unchanged. Add a separate `placementDefinitions` collection to rule drafts/packages, pure placement schemas/geometry in `shared/placement.ts`, and sealing/replay/candidate construction in `shared/placementDecisions.ts`. Keep proposal state in React only. Accept through the existing authenticated project PUT with a mutually exclusive placement intent; the server independently validates the exact package, reviews, room, geometry, deterministic replay, device diff, and appended decision before the normal transactional revision insert.
 
@@ -388,7 +388,7 @@ export async function placementInputDigest(input: PlacementCanonicalInput): Prom
 
 `PlacementProposal` contains base revision evidence supplied by the caller, canonical geometry/scale, exact package/review evidence, resolved constraints, algorithm `rectangular-smoke-grid@1`, counts/pitches/clearances, ordered proposal-point IDs, canonical local/plan points, assumptions, modifications, findings, and input digest. Proposal ID/timestamps/actor are session/attribution metadata and excluded from geometric input digest.
 
-- [ ] **Step 1: Add red-first generation and no-coordinate tests**
+- [x] **Step 1: Add red-first generation and no-coordinate tests**
 
 Import every hand-derived fixture and assert exact counts, ordered local/plan coordinates, pitches, wall clearances, canonical input digest, and repeated-output equality. Include:
 
@@ -405,7 +405,7 @@ Import every hand-derived fixture and assert exact counts, ordered local/plan co
 
 Run `node --test tests/placement.test.mjs`; confirm the new assertions fail because generation is absent, not because Task 1/2 behavior regressed.
 
-- [ ] **Step 2: Implement generation with Decimal and final postconditions**
+- [x] **Step 2: Implement generation with Decimal and final postconditions**
 
 Use `activeScale(floor, [...room.points, room.points[0]])`; require non-null confirmed/applicable scale and exact current `geometryConfirmation.polygonDigest`. Compute scaled `lengthU/lengthV` using Decimal pixel lengths and `Decimal(String(scale.feet)).div(pixelDistance)`. Never use `lengthFeet` for rule dimensions.
 
@@ -433,7 +433,7 @@ Map local to plan using canonical origin and orthonormal axes. Convert each fina
 
 The input digest covers canonical room/floor IDs, polygon/confirmation digest, applicable scale snapshot, exact package and review evidence, resolved four constraints, the empty accepted-input `existingSmokeDetectors` snapshot, ceiling confirmation, operation/algorithm versions, and scope assumptions. A successful proposal and its decision therefore record explicitly that no smoke detector was inside or on the Room boundary at generation/acceptance. It excludes proposal ID and wall-clock attribution.
 
-- [ ] **Step 3: Implement complete modified-layout verification**
+- [x] **Step 3: Implement complete modified-layout verification**
 
 Represent each modification as a strict record with proposal-point ID, action `move`/`remove`, original and revised canonical local/plan points for moves, actor, and timestamp. Preserve generated points and append modifications; never overwrite history.
 
@@ -453,7 +453,7 @@ Run:
 node --test tests/placement.test.mjs && npm run check && git diff --check
 ```
 
-- [ ] **Step 4: Commit and privately checkpoint**
+- [x] **Step 4: Commit and privately checkpoint**
 
 Update the changelog with deterministic generation and conservative modification checks, including actual focused totals. Commit as `feat: calculate reviewable rectangular smoke grids`, push privately, and verify the remote SHA.
 
