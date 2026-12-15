@@ -7,7 +7,7 @@
 - **Branch:** `dev/0.4.1-incomplete`
 - **Verified base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`
 - **Written specification:** `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`
-- **Status:** Owner-approved design, written specification and implementation plan; Task 1 additive inputs/persistence fully verified; Tasks 2-5 pending
+- **Status:** Owner-approved design, written specification and implementation plan; Task 1 privately checkpointed; Task 2 pure operation fully verified; Tasks 3-5 pending
 
 This is a separate M3 patch before M4 implementation. It covers explicit ordered radial NAC paths, stable device/segment records, minimum-voltage provenance, a separate Decimal operation and an inspectable shared result. It does not establish a code requirement, manufacturer rating, professional conclusion or production readiness.
 
@@ -55,7 +55,18 @@ The diff contained no launcher, production or test-code changes. A read-only Win
 - **Changed implementation/tests:** `shared/design.ts`, `tests/fixtures/device-voltage.mjs`, `tests/projects.test.mjs`, and `tests/archives.test.mjs`.
 - **Observed contract:** schema remains 1; older projects still parse; entry order, device/segment UUIDs, lengths and minimum provenance survive save/reload and encrypted archive/restore; zero segment length is rejected; no derived `deviceVoltage` field is persisted.
 - **Full checkpoint:** `npm run verify` passed TypeScript, production build, 150/150 Node tests and 34/34 Chromium scenarios with zero failures/skips; generated-status and diff checks passed. Log: `artifacts/diagnostics/m3-0.4.1-task1-full.log`.
-- **Next:** privately checkpoint Task 1, then start Task 2 with the independent operation fixture and failing tests.
+- **Commit / remote:** `330b7fcdacd1c891f121f7f330508c3342da1ecf`, privately pushed and matched to `origin/dev/0.4.1-incomplete` before Task 2 started.
+- **Next:** start Task 2 with the independent operation fixture and failing tests.
+
+## Task 2: independent Decimal point-to-point operation
+
+- **Red:** `node --test tests/electrical-typed.test.mjs` failed during import because `radialNacDeviceDrop` was not exported. Log: `artifacts/diagnostics/m3-0.4.1-task2-red.log`.
+- **Green:** `node --test tests/electrical-typed.test.mjs tests/electrical.test.mjs` passed 22/22 with zero failures/skips, followed by a passing TypeScript check. Log: `artifacts/diagnostics/m3-0.4.1-task2-green.log`.
+- **Changed implementation/tests:** `shared/electricalOperations.ts`, `tests/fixtures/electrical.json`, and `tests/electrical-typed.test.mjs`. No existing operation or fixture expectation changed.
+- **Independent reference:** exact D1 `23.4 V / 3.4 V`, D2 `23.15 V / 3.15 V`, and final D3 `22.55 V / 2.55 V`; D3 is the sole lowest-margin device. At 23 V, D3 is `-0.45 V` and failing. Exact 22.55 V is zero/not failing; 22.5500000000000001 V produces `-0.0000000000000001 V` and fails.
+- **Boundaries:** explicit zero loads, multiple failures, lowest-margin ties, independent segment-load/drop dependencies, cumulative-voltage suppression, missing minimum/provenance, non-permutations, invalid UUIDs, unsupported topology and invalid decimals remain visible without NaN/Infinity or implicit zero.
+- **Full checkpoint:** `npm run verify` passed TypeScript, production build, 157/157 Node tests and 34/34 Chromium scenarios with zero failures/skips; generated-status and diff checks passed. Log: `artifacts/diagnostics/m3-0.4.1-task2-full.log`.
+- **Next:** privately checkpoint Task 2, then expose the shared project result in Task 3.
 
 ## Implementation trace
 
@@ -113,4 +124,4 @@ None of those later-milestone behaviors is implemented in this patch.
 
 ## Next action
 
-The owner approved the implementation plan on December 15, 2026. Commit and privately checkpoint fully verified Task 1, then execute Task 2's independent fixture and operation tests red-first. Continue inline without subagents; do not begin M4 implementation before 0.4.1 is complete and reviewed.
+The owner approved the implementation plan on December 15, 2026. Complete and privately checkpoint Task 2's independent Decimal operation, then execute Task 3's shared-result tests red-first. Continue inline without subagents; do not begin M4 implementation before 0.4.1 is complete and reviewed.

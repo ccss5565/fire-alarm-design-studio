@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 7, React 19, Zod 4, Decimal.js 10 with 40-digit precision, Node 24 test runner, Playwright/Chromium, existing schema-1 SQLite/archive persistence.
 
-**Status:** Owner approved the implementation plan on December 15, 2026; Task 1 is in progress. Execute inline without subagents.
+**Status:** Owner approved the implementation plan on December 15, 2026; Task 1 is complete and Task 2 is in progress. Execute inline without subagents.
 
 ## Global Constraints
 

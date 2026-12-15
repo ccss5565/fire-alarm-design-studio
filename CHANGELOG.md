@@ -2,6 +2,8 @@
 
 ## 0.4.1 - In development - December 15, 2026
 
+- Task 2 added the separate pure `radial-nac-device-drop@1` Decimal operation and an independent literal three-device fixture. The new tests failed at the missing export before implementation, then passed 22/22 alongside legacy electrical tests plus TypeScript. The full Task 2 run passed 157/157 Node and 34/34 Chromium scenarios with zero failures/skips. Exact D1/D2/D3 rows, final-device lowest margin, ties, failures, dependencies and invalid/unsupported identities are covered without changing `radial-nac-drop@1`.
+
 - Task 1 added optional schema-1 `devicePath` and `minimumSource` circuit inputs with stable device/segment UUIDs and no derived-result persistence. The new schema/save/archive tests failed before implementation for the expected strict-input rejection, then passed 17/17 with TypeScript after the additive schema change. The full Task 1 run passed 150/150 Node and 34/34 Chromium scenarios with zero failures/skips. No schema version or migration changed.
 
 - Final implementation-plan verification passed TypeScript, production build, 149/149 Node tests and 34/34 Chromium scenarios with zero failures/skips, plus generated-status and diff checks. Two initial full runs and one focused retry failed at the unchanged native clipboard call; read-only diagnosis observed the remote-desktop clipboard owner, a later focused 2/2 run and the complete final run passed. No launcher or production code changed. Logs are retained under `artifacts/diagnostics/`.
