@@ -6,7 +6,7 @@
 **Project schema:** 1  
 **Branch:** `dev/0.4.1-incomplete`  
 **Base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`  
-**Status:** Owner-approved design, written specification and implementation plan; Tasks 1–4 implemented and locally verified; Task 5 final verification, hosted checks, recovery and acceptance handoff next
+**Status:** Owner-approved design, written specification and implementation plan; Tasks 1–4 implemented and final local verification passed; Task 5 hosted checks, recovery and acceptance handoff next
 
 ## 1. Purpose
 
@@ -14,7 +14,7 @@ Add an inspectable, device-by-device voltage-drop breakdown for supported notifi
 
 This is a deterministic calculation and review feature. It does not infer actual wiring from drawing proximity, distribute an aggregate circuit drop across devices, create code or manufacturer requirements, or constitute professional approval.
 
-The owner approved the separate-operation approach, the design, this written specification and the subsequent implementation plan on December 15, 2026. Tasks 1–4 are implemented and locally verified; Task 5 final verification, hosted checks, recovery and acceptance handoff are next.
+The owner approved the separate-operation approach, the design, this written specification and the subsequent implementation plan on December 15, 2026. Tasks 1–4 are implemented and final local verification passed; Task 5 hosted checks, recovery and acceptance handoff are next.
 
 ## 2. Existing architecture and observed limits
 

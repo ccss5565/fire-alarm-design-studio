@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 7, React 19, Zod 4, Decimal.js 10 with 40-digit precision, Node 24 test runner, Playwright/Chromium, existing schema-1 SQLite/archive persistence.
 
-**Status:** Owner approved the implementation plan on December 15, 2026; Tasks 1–4 are complete and locally verified. Task 5 final verification, hosted checks, recovery and acceptance handoff are next. Execute inline without subagents.
+**Status:** Owner approved the implementation plan on December 15, 2026; Tasks 1–4 and final local verification are complete. Task 5 hosted checks, recovery and acceptance handoff are next. Execute inline without subagents.
 
 ## Global Constraints
 
@@ -1438,7 +1438,7 @@ git commit -m "feat: inspect and edit ordered NAC voltage paths"
 - Consumes: all preceding task commits, focused red/green logs and the approved specification.
 - Produces: an exact implementation candidate SHA, actual local/hosted/fresh-clone results, retained diagnostics and a separate owner/independent review checklist. This task does not merge or release the patch.
 
-- [ ] **Step 1: Reconcile the implementation records with observed behavior**
+- [x] **Step 1: Reconcile the implementation records with observed behavior**
 
 In the specification, change its status to record owner written-specification approval and the actual implementation state; replace the obsolete “next gate” paragraph with the implementation-plan state. Do not rewrite its approved formulas or scope.
 
@@ -1452,7 +1452,7 @@ In `evidence/m3-device-voltage-breakdown.md`, record for every task:
 
 Update `CHANGELOG.md` with the implemented schema input, pure operation, shared result and UI separately from verification. Keep FAS-056/FAS-115 and the overall milestone **In progress** until their separate acceptance gates actually complete. Set only genuinely observed evidence to Complete; leave hosted, owner interactive, independent software/security/professional, office, field, merge and release gates explicitly pending or not authorized as applicable.
 
-- [ ] **Step 2: Regenerate status and run the complete local candidate verification**
+- [x] **Step 2: Regenerate status and run the complete local candidate verification**
 
 Use the established tools and retain the complete output:
 

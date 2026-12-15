@@ -7,7 +7,7 @@
 - **Branch:** `dev/0.4.1-incomplete`
 - **Verified base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`
 - **Written specification:** `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`
-- **Status:** Owner-approved design, written specification and implementation plan; Tasks 1–4 fully verified locally; Task 4 private checkpoint next; Task 5 pending
+- **Status:** Owner-approved design, written specification and implementation plan; Tasks 1–4 fully verified locally and privately checkpointed through `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`; Task 5 in progress
 
 This is a separate M3 patch before M4 implementation. It covers explicit ordered radial NAC paths, stable device/segment records, minimum-voltage provenance, a separate Decimal operation and an inspectable shared result. It does not establish a code requirement, manufacturer rating, professional conclusion or production readiness.
 
@@ -90,8 +90,15 @@ The diff contained no launcher, production or test-code changes. A read-only Win
 - **Observed inspection contract:** exact D1/D2/D3 rows show 100/50/200 ft, 600/500/300 mA segment loads, 0.6/0.25/0.6 V segment drops, 23.4/23.15/22.55 V device voltages and 3.4/3.15/2.55 V margins. D3 is sole lowest at 22.55 V / 2.55 V. Apply/reload preserves rows and identity; a read-only account can select and inspect them while editing/Apply remain disabled. The 390 px dialog does not overflow and the table remains visible with bounded horizontal scrolling.
 - **Boundaries:** a documented 23 V minimum gives D3 `-0.45 V` and failing status; exact 22.55 V gives `0 V` and no failure; 22.550000000000004 V displays `-4.00e-15 V` and fails. Blank minimum provenance retains device voltage but removes margin/classification and exposes a finding. Branched/other and device reassignment retain explicit rows/identities with unresolved values/findings. Aggregate-only projects retain old totals/issues and zero inferred rows; the far-end result remains unchanged where its own inputs remain resolved.
 - **Full checkpoint:** `npm run verify` passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips. Existing nonfatal chunk-size/Lucide warnings remained. Log: `artifacts/diagnostics/m3-0.4.1-task4-full.log`.
-- **Commit / remote:** pending the Task 4 private checkpoint.
-- **Next:** checkpoint Task 4, then perform Task 5 final candidate verification, hosted Windows checks, fresh-clone recovery and separate acceptance handoff.
+- **Commit / remote:** `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`, privately pushed, fetched and matched to `origin/dev/0.4.1-incomplete`; the worktree was clean.
+- **Next:** perform Task 5 final candidate verification, hosted Windows checks, fresh-clone recovery and separate acceptance handoff.
+
+## Task 5: final local candidate verification
+
+- `npm run status` regenerated the requirement/status records from the reconciled evidence.
+- The complete logged `npm run verify` passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips. Existing nonfatal chunk-size and Lucide `use client` warnings remained. Log: `artifacts/diagnostics/m3-0.4.1-implementation.log`.
+- `npm run status -- --check` and `git diff --check` passed after the run.
+- This verifies implementation `9f37bcc3b51501ec797f3b4bf4bca61662de0de2` together with the final documentation edits. The documentation commit is pushed next and becomes the exact SHA for hosted and fresh-clone verification; no hosted, recovery or acceptance result is claimed yet.
 
 ## Implementation trace
 
@@ -130,7 +137,7 @@ D3 is the final and sole lowest-margin device. At a 23 V documented minimum, the
 | Red-first independent fixture/unit tests | Complete through Task 4 | Task 1–4 red/green evidence and logs are recorded above; full Task 4 result is 162/162 Node and 36/36 Chromium |
 | Browser/UI tests | Complete locally in Task 4 | Two scenarios cover selection, explicit ordering, every result column, stable identity, save/reload, read-only, narrow layout, unresolved/unsupported states and reassignment; zero failures/skips |
 | Complete local verification after edits | Complete through Task 4 | Task 4 passed TypeScript/build, 162/162 Node and 36/36 Chromium scenarios with zero failures/skips; earlier clipboard history is retained above |
-| Private remote checkpoint / draft PR | Tasks 1–3 remote-matched; Task 4 pending | Task 3 is `517bf5a59c669a30731911ceb6495b93bf185f36`. Read back `origin/dev/0.4.1-incomplete` and separate draft PR #8 after the Task 4 push. Base remains `main`; the PR remains draft and unmerged |
+| Private remote checkpoint / draft PR | Tasks 1–4 remote-matched | Task 4 is `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`; local/remote matched after fetch and the worktree was clean. Read back draft PR #8 on the final candidate. Base remains `main`; the PR remains draft and unmerged |
 | Hosted Windows / fresh-clone verification | Pending | Required for the completed implementation candidate |
 | Owner interactive acceptance | Pending | Use synthetic projects only |
 | Independent software review | Pending | Record exact reviewed commit and findings separately |
@@ -149,4 +156,4 @@ None of those later-milestone behaviors is implemented in this patch.
 
 ## Next action
 
-Privately checkpoint Task 4's path editor and inspection UI, then execute Task 5 final candidate verification, exact-SHA hosted Windows checks, fresh-clone recovery and separate owner synthetic interactive acceptance. Continue inline without subagents; do not begin M4 implementation before 0.4.1 is complete and reviewed.
+Task 4 is privately checkpointed at remote-matched `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`. Execute Task 5 final candidate verification, exact-SHA hosted Windows checks, fresh-clone recovery and separate owner synthetic interactive acceptance. Continue inline without subagents; do not begin M4 implementation before 0.4.1 is complete and reviewed.
