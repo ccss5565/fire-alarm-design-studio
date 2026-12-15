@@ -1,5 +1,13 @@
 # Resume 0.5.0 on dev/0.5.0-incomplete
 
+## December 15, 2026 · M4 verified; final evidence checkpoint and owner acceptance next
+
+All eight M4 tasks are complete in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`. Exact implementation candidate `8607a0a10132482e67834bb4eb6ac07766a68b7e`, tree `6ae281697e28bd3f173550bdffcd04887ff64f9c`, passed local clean, hosted Windows push 49659766625, hosted PR 49659776937, and fresh-clone recovery verification. Each software run passed 198/198 Node and 44/44 Chromium scenarios with zero failures/skips; hosted runs also passed all 16 retention combinations and disposable packaged install/upgrade/reinstall/uninstall checks.
+
+Changed final evidence files are `evidence/m4.md`, `evidence/recovery.md`, `evidence/current.json`, `PROGRESS.md`, `HANDOFF.md`, `TASKS.md`, `CHANGELOG.md`, generated status/requirements, and Task 8 plan checkboxes. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration. PR #7 remains draft/open/unmerged.
+
+Next - Run final status/verification/status/diff checks, commit as `docs: record M4 placement verification`, push normally, fetch and compare exact SHAs. Owner should then perform the **Pending** synthetic checklist in `evidence/m4.md`: Simple/Advanced, independent 40 × 20 ft points `(10,10)` and `(30,10)`, invalid Modify, byte-stable Reject, Accept/Undo/reload, rationale/staleness and offline reopen. Independent software/security review, qualified professional review, office/field acceptance and release remain separate. Do not merge, release, install on owner/office machines, or enable production NFPA content.
+
 ## December 15, 2026 · M4 Task 7 verified; private checkpoint next
 
 Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 6 checkpoint `12f36ca07b7e8aefc87c7643cf932cff2336e1f`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.

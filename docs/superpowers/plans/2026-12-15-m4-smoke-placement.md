@@ -6,7 +6,7 @@
 
 **Approved specification:** `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`
 
-**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–6 are privately checkpointed, Task 7 contract closure and clean full verification are complete, and its private checkpoint is in progress.
+**Plan status:** Owner-approved December 15, 2026. All eight inline implementation/verification tasks are complete. Final evidence checkpoint is in progress; owner synthetic acceptance and independent review/release gates remain separate.
 
 **Architecture:** Keep electrical rules and replay unchanged. Add a separate `placementDefinitions` collection to rule drafts/packages, pure placement schemas/geometry in `shared/placement.ts`, and sealing/replay/candidate construction in `shared/placementDecisions.ts`. Keep proposal state in React only. Accept through the existing authenticated project PUT with a mutually exclusive placement intent; the server independently validates the exact package, reviews, room, geometry, deterministic replay, device diff, and appended decision before the normal transactional revision insert.
 
@@ -822,7 +822,7 @@ Regenerate status, inspect the diff, and commit all implementation and evidence 
 - Modify: `CHANGELOG.md`
 - Modify: this plan's checkboxes
 
-- [ ] **Step 1: Verify hosted Windows on the exact candidate**
+- [x] **Step 1: Verify hosted Windows on the exact candidate**
 
 With the implementation commit pushed, use the existing GitHub CLI authentication:
 
@@ -834,7 +834,7 @@ gh pr checks 7
 
 Record actual run IDs/URLs, exact commit, Node/build/test/browser/retention/package results, failures/skips, and unrun jobs. If a job fails, reproduce and diagnose before changing code; keep the same version branch and PR. A retry must identify the corrected cause or environmental evidence. Do not claim hosted success from a queued/in-progress run.
 
-- [ ] **Step 2: Recover from a fresh clone inside the workspace**
+- [x] **Step 2: Recover from a fresh clone inside the workspace**
 
 Clone `origin/dev/0.5.0-incomplete` into a new ignored directory under `artifacts/recovery/` named with the exact candidate SHA. Independently obtain GitHub commit/tree IDs, then run:
 
@@ -847,7 +847,7 @@ git status --short
 
 Use Node `24.19.0` and PowerShell `7.5.4`. Compare the recovered tree and remote head, record actual totals, and confirm no untracked recovery artifacts are committed. Rehearse interrupted-checkpoint and disconnected-fetch preservation separately in disposable repositories without destructive resets; update `evidence/recovery.md` only with observed outcomes.
 
-- [ ] **Step 3: Final self-review and evidence checkpoint**
+- [x] **Step 3: Final self-review and evidence checkpoint**
 
 Before handoff, verify:
 
@@ -861,7 +861,7 @@ Before handoff, verify:
 
 Run final `npm run status`, `npm run verify`, `npm run status`, and `git diff --check`; update continuity documents with changed files, base, final SHA/tree, test totals, warnings, failures, migration state, and next actions. Commit as `docs: record M4 placement verification`, push privately, fetch, and compare final local/remote SHAs.
 
-- [ ] **Step 4: Request separate acceptance, not release**
+- [x] **Step 4: Request separate acceptance, not release**
 
 Hand off the exact private checkpoint and owner checklist. Explicitly request owner interactive synthetic acceptance and independent software/security review as separate next gates. Do not merge PR #7, publish a release, install on owner/office machines, enable a production NFPA package, or claim qualified professional, AHJ, field, or engineering approval.
 

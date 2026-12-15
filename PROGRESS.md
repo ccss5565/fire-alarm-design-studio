@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 implementation and verification complete
+
+All eight M4 tasks are complete. Exact implementation candidate `8607a0a10132482e67834bb4eb6ac07766a68b7e`, tree `6ae281697e28bd3f173550bdffcd04887ff64f9c`, is privately pushed and remote-matched. Local clean and fresh-clone verification each passed TypeScript, production build, 198/198 Node tests and 44/44 Chromium scenarios with zero failures/skips. Hosted Windows push 49659766625 and PR 49659776937 passed the same totals, all 16 retention combinations, packaged replay and disposable install/upgrade/reinstall/uninstall checks.
+
+Fresh recovery matched independent GitHub commit/tree IDs and a clean file tree; interrupted and disconnected synthetic recovery tests passed separately. Evidence is in `evidence/m4.md`, `evidence/recovery.md`, and the retained diagnostics. Existing nonfatal chunk/Lucide/placementDecisions import/color warnings remain. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration.
+
+Next - Privately checkpoint final evidence as `docs: record M4 placement verification`, push/fetch/compare exact SHAs, then request owner interactive synthetic acceptance and independent software/security review. PR #7 remains draft/open/unmerged. Qualified professional, office, field and release gates remain pending; no production NFPA content, release, installation on owner machines, or engineering approval.
+
 ## December 15, 2026 · M4 Task 7 contract closure and focused verification
 
 Task 7 maps specification §5–12 to observed contract/browser evidence and closes exact geometry/scale/ceiling/code-profile/constraint diagnostics, replay operation/algorithm/name rejection, stale/failed Accept byte stability, and complete preview/historical rationale. Preview and accepted-device rationale now expose G3/G4 reviewers/scope, source identities/digests/locators, exact constraints and grid inputs, with explicit no-manufacturer wording. A new failed-Accept scenario exposed and fixed a real guard defect: informational pairwise measurements no longer block an otherwise acceptable modified proposal.
