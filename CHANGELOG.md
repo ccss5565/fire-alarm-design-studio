@@ -2,6 +2,8 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
+- Owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`; the merge tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches reviewed development head `ae5713cccecbff79818d738522e739951b6d6a0b`, and the version branch is retained. Codex completed code review on that head with no findings/unresolved findings; no security review was recorded. Owner interactive, independent manual software/security/professional, office, field and release gates remain separate. This milestone merge is development history only, not a release.
+
 - Juniper Office complete verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips. Focused red/green evidence, the owner-approved explicit zero-load refinement, the corrected 21-device expectation and the dist build-order diagnosis are recorded in `evidence/juniper-office-sample.md`. Implementation `558541c8cbf14c15396f882a06f311c4d1207f93` was privately pushed and remote-matched; owner interactive worksheet acceptance is next. Draft PR #6 remains draft/unmerged.
 
 - Added Juniper Office as a third built-in editable sample with the native office plan, 21 placed devices, five routes and the approved synthetic battery inputs. Focused Node and browser coverage checks 6.468 Ah required, 0.532 Ah remaining, saved/reloaded edits and fresh-copy isolation. Application/specification/schema remain 0.4.0/0.1.0/1; complete verification and owner interactive acceptance are recorded separately.

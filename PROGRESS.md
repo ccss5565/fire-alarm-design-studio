@@ -6,7 +6,9 @@ The owner-requested Juniper Office sample is implemented and privately checkpoin
 
 Focused factory and browser scenarios pass. Complete verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips. Exact red/green results and the corrected device count and build-order diagnosis are in `evidence/juniper-office-sample.md`. Application/specification/schema remain 0.4.0/0.1.0/1; Meridian Commons and Oakwood Clinic remain unchanged.
 
-Next - Open Juniper Office, check 6.468 Ah required and 0.532 Ah remaining, change and apply the selected battery, reload, then open a fresh sample copy and confirm 7 Ah remains unchanged. Draft PR #6 remains draft/unmerged. Existing M3 interactive, independent review, office, field and release gates remain separate.
+The owner merged PR #6 on December 14, 2026. Merge commit `3270a5ac1eec27bf640c31ea87d9c5e383266068` has parents `574a2e47cdecf353ef19e626c2db8d1e2d824d2e` and `ae5713cccecbff79818d738522e739951b6d6a0b`; its tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches the development head. The development branch is retained. Codex completed code review on `ae5713c` with no findings or unresolved findings; its summary records no security review.
+
+Next - Open Juniper Office, check 6.468 Ah required and 0.532 Ah remaining, change and apply the selected battery, reload, then open a fresh sample copy and confirm 7 Ah remains unchanged. Existing M3 interactive, independent manual software/security/professional, office, field and release gates remain separate. The merge is development history only, not a release.
 
 ## December 14, 2026 · Task 14 in progress
 

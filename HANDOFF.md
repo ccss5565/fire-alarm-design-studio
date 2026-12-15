@@ -6,7 +6,9 @@ Use the isolated `artifacts/worktrees/m3-0.4.0` worktree on `dev/0.4.0-incomplet
 
 `src/sample.ts` exports `batterySample()` with fresh native office geometry, 21 devices, five routes, the approved base battery worksheet and explicit synthetic zero-load device contributions. `src/main.tsx` adds the third sample card without changing Meridian Commons or Oakwood Clinic. Focused and complete results, including 149 Node tests and 34 Chromium scenarios with zero failures/skips, are recorded in `evidence/juniper-office-sample.md`.
 
-Next - The owner opens Juniper Office, checks 6.468 Ah required and 0.532 Ah remaining, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Keep draft PR #6 draft/unmerged. Existing M3 interactive, independent review, office, field and release gates remain separate.
+The owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`. Its tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches development head `ae5713cccecbff79818d738522e739951b6d6a0b`; the development branch is retained. Codex completed code review on that head with no findings; no security review was recorded by its summary.
+
+Next - The owner opens Juniper Office, checks 6.468 Ah required and 0.532 Ah remaining, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Existing M3 interactive, independent manual software/security/professional, office, field and release gates remain separate. The merge is development history only, not a release.
 
 ## December 14, 2026 · Task 14 in progress
 
