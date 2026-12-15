@@ -1,6 +1,6 @@
 {
-  "checkpoint": "29791944005f35f1cafda3ae7d67e57bf1e667d0",
-  "tests": "M3 Task 14 software verification is complete at remote-matched 2979194. Fresh-clone verification and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Edge scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Installer hashes are recorded in evidence/m3.md. Owner interactive, independent software/security/professional, office, field and release gates remain separate. Task 13 real-equipment acceptance remains field-only and was not performed.",
+  "checkpoint": "b2fae59760988e0973be2c6c8ee30e93e8fa5c69",
+  "tests": "Both the clean M4 base b2fae59 and the design-checkpoint source passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Node 24.21.0 lacked Argon2 and a separate invocation lacked pwsh; no application fix was made. Hosted M4 verification, implementation and all review gates remain separate. See evidence/m4.md and the retained M3 evidence.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -123,10 +123,20 @@
       "evidence/m3-source-validation.md owner closeout and disabled real candidates",
       "evidence/m3-source-validation.md §21 and public/coverage.json. Task 13 owner review is closed; all five real candidates remain disabled and no production fact or pairing is enabled."
     ],
+    "55": [
+      "In progress",
+      "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md. Approved first slice: one confirmed rectangular room, smoke detectors, reviewed exact rules and deterministic offline grid; no implementation yet.",
+      "Written-specification and implementation-plan reviews pending; independent synthetic geometry and browser tests required."
+    ],
     "57": [
       "In progress",
-      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
-      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
+      "shared/electrical.ts, src/Calculations.tsx, ENGINEERING.md and docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts. M4 Modify recalculation is designed but not implemented."
+    ],
+    "60": [
+      "In progress",
+      "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md. Smoke-placement ghost preview and transactional Accept/Modify/Reject/Undo only; routes and other devices deferred.",
+      "Written-specification and implementation-plan reviews pending; browser, persistence and hosted Windows tests required."
     ],
     "70": [
       "In progress",

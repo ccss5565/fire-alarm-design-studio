@@ -1,5 +1,13 @@
 # Milestones
 
+## December 14, 2026 · M4 smoke-placement design checkpoint
+
+Created `dev/0.5.0-incomplete` at remote-matched `b2fae59760988e0973be2c6c8ee30e93e8fa5c69` and wrote `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`. The approved direction is a deterministic offline analytic grid for smoke detectors in one confirmed rectangular room with confirmed scale, supported ceiling conditions, and exact reviewer-verified rule evidence. Proposals remain unsaved until Accept; Modify/Reject/Undo, per-device rationale, and additive schema-1 evidence are specified. No placement implementation, production rule values, migration, or engineering approval is claimed.
+
+Clean installation added 83 packages with zero reported vulnerabilities. Both the clean baseline and final design-checkpoint verification passed TypeScript, production build, 149 Node tests and 34 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4. The active Node 24.21.0 lacked Argon2 and a separate invocation lacked `pwsh`; these environment issues required no application fix. See `evidence/m4.md`.
+
+Next - Obtain written-specification review, then prepare and separately approve the implementation plan. Application metadata is 0.5.0; specification/schema remain 0.1.0/1.
+
 ## December 14, 2026 · Juniper Office battery sample verified
 
 The owner-requested Juniper Office sample is implemented and privately checkpointed at remote-matched `558541c8cbf14c15396f882a06f311c4d1207f93`. `src/sample.ts` supplies independent synthetic office data with 21 devices, five routes, populated base battery inputs and owner-approved explicit zero-load device contributions; `src/main.tsx` exposes it as the third editable sample card.

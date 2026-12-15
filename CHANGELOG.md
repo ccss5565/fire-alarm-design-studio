@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 - In development - December 14, 2026
+
+- M4 smoke-detector placement design checkpoint on `dev/0.5.0-incomplete`, based on remote-matched `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Added `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md` for written owner review: one confirmed rectangular room and confirmed scale, flat/smooth/unobstructed ceilings, exact reviewer-verified adopted-code and manufacturer evidence, a deterministic offline Decimal grid, ghost preview, Accept/Modify/Reject/Undo, per-device rationale, and additive schema-1 decision evidence. No generic spacing default, production rule package, placement implementation, migration, merge, release, or engineering approval is included. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. Design-checkpoint verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4; nonfatal chunk-size and Lucide `use client` warnings remain. Written-specification and implementation-plan approvals remain separate.
+
 ## 0.4.0 - In development - December 14, 2026
 
 - Owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`; the merge tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches reviewed development head `ae5713cccecbff79818d738522e739951b6d6a0b`, and the version branch is retained. Codex completed code review on that head with no findings/unresolved findings; no security review was recorded. Owner interactive, independent manual software/security/professional, office, field and release gates remain separate. This milestone merge is development history only, not a release.

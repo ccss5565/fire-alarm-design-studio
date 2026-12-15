@@ -1,4 +1,14 @@
-# Resume 0.4.0 on dev/0.4.0-incomplete
+# Resume 0.5.0 on dev/0.5.0-incomplete
+
+## December 14, 2026 · M4 smoke-placement specification awaiting written review
+
+Use the isolated `artifacts/worktrees/m4-0.5.0` worktree on `dev/0.5.0-incomplete`, based on remote-matched `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. No migration is planned.
+
+The owner approved the design direction in sections. The written specification is `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`: smoke detectors only; one confirmed rectangular room and confirmed scale; flat/smooth/unobstructed ceilings; exact reviewed adopted-code/manufacturer evidence; deterministic offline Decimal grids; ghost preview and Accept/Modify/Reject/Undo; per-device rationale; and additive sealed schema-1 decision records. No generic spacing default, AI coordinates, routing/circuits, production NFPA package, or placement implementation is included.
+
+The clean baseline and subsequent design-checkpoint verification each passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4 from the existing local M3 toolset. The active Node 24.21.0 lacked Argon2; another invocation lacked `pwsh`. No production code changed. See `evidence/m4.md` and the retained diagnostic logs.
+
+Next - Review the written M4 specification. After explicit written-spec approval, prepare a separate test-first implementation plan and obtain its approval before implementation. Documentation/version metadata only; no merge, release, professional approval, or production use.
 
 ## December 14, 2026 · Juniper Office battery sample verified
 
