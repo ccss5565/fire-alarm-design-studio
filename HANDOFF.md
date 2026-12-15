@@ -1,5 +1,13 @@
 # Resume 0.5.0 on dev/0.5.0-incomplete
 
+## December 15, 2026 · M4 implementation plan awaiting separate approval
+
+The completed test-first plan is `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`. It contains eight inline tasks and 36 unchecked steps covering explicit Room-geometry confirmation, additive placement packages with exact G3/G4 evidence, independent Decimal grid fixtures, conservative Modify coverage checks, sealed offline decisions, atomic server Accept, Simple/Advanced ghost UI and rationale, complete local/hosted Windows verification, and fresh-clone recovery.
+
+Self-review corrected the canonical numeric boundary, replay profile/input snapshots, Accept intent flow, and modified-grid wall/neighbor checks. Planning-source verification passed TypeScript, production build, all 149 Node tests, and all 34 Chromium scenarios with zero failures/skips; see `artifacts/diagnostics/m4-plan-initial.log`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no M4 production code or tests have been implemented. Continue above remote-matched specification-approval checkpoint `f977743ade60840ced95e04e8de85cc2c720e19d`; draft PR #7 remains draft/unmerged.
+
+Next - Obtain explicit owner approval of the implementation plan. Only then load `superpowers:executing-plans` and execute inline from Task 1; no subagents. No merge, release, migration, production NFPA package, or professional approval.
+
 ## December 15, 2026 · M4 written specification owner-approved
 
 The owner explicitly approved `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md` with “approve m4 specification.” This records written-specification approval only. No M4 application behavior, production rule package, migration, merge, release, professional approval, or implementation is authorized by that approval.

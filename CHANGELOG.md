@@ -2,6 +2,8 @@
 
 ## 0.5.0 - In development - December 15, 2026
 
+- Completed and self-reviewed `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`: eight inline test-first tasks and 36 tracked steps for explicit Room confirmation, additive exact-reviewed placement packages, independent Decimal grid fixtures, conservative Modify checks, sealed offline decisions, atomic server Accept, Simple/Advanced ghost review and rationale, and local/hosted/recovery evidence. The plan awaits separate owner approval; no M4 implementation, migration, merge, release, or professional approval is included. Planning-source verification passed TypeScript, production build, all 149 Node tests, and all 34 Chromium scenarios with zero failures/skips.
+
 - Owner explicitly approved the M4 smoke-detector placement written specification. Recorded the approval and a clean Node `24.19.0` / PowerShell `7.5.4` baseline: TypeScript, production build, all 149 Node tests, and all 34 Chromium scenarios passed with zero failures/skips. Preparing a separate test-first implementation plan is authorized; implementation still requires explicit plan approval. No application behavior, production rule package, migration, merge, release, or professional approval is included.
 
 ## 0.5.0 - In development - December 14, 2026

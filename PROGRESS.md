@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 test-first implementation plan completed
+
+Created `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md` above remote-matched specification-approval checkpoint `f977743ade60840ced95e04e8de85cc2c720e19d`. The plan maps every approved specification section to eight inline red-first tasks and 36 tracked steps. It preserves electrical rule/replay behavior, adds explicit Room geometry confirmation and optional placement definitions/decisions, uses canonical Decimal snapshots, validates arbitrary Modify actions conservatively, independently replays Accept on the server, and requires real Chromium plus hosted/recovery evidence.
+
+Self-review addressed module-cycle avoidance, old-package compatibility, exact G3/G4 matching, no-coordinate replay inputs, canonical numeric conversion, proposal retention on failed Accept, and Undo only after success. No implementation is authorized or claimed. Planning-source verification passed TypeScript, production build, all 149 Node tests, and all 34 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4; output is retained in `artifacts/diagnostics/m4-plan-initial.log`.
+
+Next - Obtain separate owner implementation-plan approval before Task 1. Draft PR #7 remains draft/unmerged; application/specification/project schema remain `0.5.0` / `0.1.0` / `1`.
+
 ## December 15, 2026 · M4 written specification owner-approved
 
 The owner explicitly approved the M4 smoke-detector placement specification. The approved scope remains one confirmed rectangular Room with confirmed applicable scale and flat/smooth/unobstructed ceiling, exact reviewer-verified rule evidence, deterministic offline Decimal grids, unsaved ghost preview and Modify/Reject/Accept/Undo, per-device rationale, and additive sealed schema-1 `engineering.placementDecisions`. This approval does not authorize implementation or expand scope.
