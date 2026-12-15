@@ -2,7 +2,7 @@
 
 ## December 15, 2026 · Device-voltage breakdown written specification
 
-Use the isolated `artifacts/worktrees/m3-0.4.1` worktree on `dev/0.4.1-incomplete`, based on verified M3 checkpoint `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application/specification/project schema are 0.4.1/0.1.0/1. The branch is local until the private checkpoint is pushed; no separate 0.4.1 draft PR exists yet.
+Use the isolated `artifacts/worktrees/m3-0.4.1` worktree on `dev/0.4.1-incomplete`, based on verified M3 checkpoint `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application/specification/project schema are 0.4.1/0.1.0/1. The written-specification commit `ae181a09877661b312be2a7aed1d616bdc5a5517` is privately pushed and matches the remote branch. Separate draft PR #8 is open and unmerged at https://github.com/ccss5565/fire-alarm-design-studio/pull/8, with base `main` and head `dev/0.4.1-incomplete`.
 
 The owner approved the separate-operation design. Read `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md` and `evidence/m3-device-voltage-breakdown.md`. The design adds explicit ordered NAC path/segment inputs and minimum-voltage provenance, a separate Decimal point-to-point operation, and a shared live device result while preserving `radial-nac-drop@1`, older projects and sealed scalar-run replay. No implementation has started.
 

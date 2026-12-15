@@ -79,7 +79,7 @@ D3 is the final and sole lowest-margin device. At a 23 V documented minimum, the
 | Red-first independent fixture/unit tests | Not run | Implement only under the approved plan |
 | Browser/UI tests | Not run | Cover selection, ordering, all columns, unresolved/unsupported states, save/reload and legacy projects |
 | Complete local verification after edits | Complete | Full rerun passed 149 Node and 34 Chromium scenarios; final status/repository/diff checks are run before commit |
-| Private remote checkpoint / draft PR | Pending | Push `dev/0.4.1-incomplete`; never reuse the 0.4.0 or 0.5.0 PR |
+| Private remote checkpoint / draft PR | Complete | Specification `ae181a09877661b312be2a7aed1d616bdc5a5517` matches `origin/dev/0.4.1-incomplete`; separate draft PR #8 is open/unmerged with base `main` and the same verified head |
 | Hosted Windows / fresh-clone verification | Pending | Required for the completed implementation candidate |
 | Owner interactive acceptance | Pending | Use synthetic projects only |
 | Independent software review | Pending | Record exact reviewed commit and findings separately |

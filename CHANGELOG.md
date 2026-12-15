@@ -2,6 +2,8 @@
 
 ## 0.4.1 - In development - December 15, 2026
 
+- Privately checkpointed the written specification at remote-matched `ae181a09877661b312be2a7aed1d616bdc5a5517` on `dev/0.4.1-incomplete` and opened separate draft PR #8 against `main`. The PR remains draft and unmerged; owner written-specification review is pending and no implementation has started.
+
 - Design-checkpoint verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips. The first run passed TypeScript/build and 148 Node tests before the unchanged Windows clipboard harness raised `ExternalException`; that focused harness then passed 2/2 and the complete rerun passed. Logs are retained under `artifacts/diagnostics/`. Documentation and version metadata only; no breakdown implementation or new behavioral test is claimed.
 
 - Owner approved the separate-operation design for an inspectable device-by-device NAC voltage-drop breakdown. The written specification is `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`; it preserves `radial-nac-drop@1`, adds optional schema-1 ordered path/minimum-provenance inputs, defines exact Decimal row calculations and comparison behavior, and records M4/M5/M6 dependencies without implementing them. Written-specification review, implementation planning, implementation and all acceptance gates remain pending. M4 specification and branch are unchanged.

@@ -1,6 +1,6 @@
 # Build order and dependencies
 
-**Current** - The 0.4.1 M3 addendum has an owner-approved design and self-reviewed written specification at `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`. It defines explicit ordered NAC path inputs, minimum-voltage provenance, a separate point-to-point Decimal operation, an inspectable shared device result, independent references and compatibility coverage. Application/specification/schema are 0.4.1/0.1.0/1. No implementation has started.
+**Current** - The 0.4.1 M3 addendum has an owner-approved design and self-reviewed written specification at `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`. It defines explicit ordered NAC path inputs, minimum-voltage provenance, a separate point-to-point Decimal operation, an inspectable shared device result, independent references and compatibility coverage. Specification commit `ae181a09877661b312be2a7aed1d616bdc5a5517` is privately pushed and remote-matched on `dev/0.4.1-incomplete`; separate draft PR #8 is open/unmerged with base `main`. Application/specification/schema are 0.4.1/0.1.0/1. No implementation has started.
 
 **Next** - Obtain owner review of the written 0.4.1 specification, then prepare and separately approve its test-first implementation plan. Implement, fully verify and review the patch before any M4 implementation. Preserve M4 branch `dev/0.5.0-incomplete` at `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`, its existing specification and draft PR #7 unchanged.
 
