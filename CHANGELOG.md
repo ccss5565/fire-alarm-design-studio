@@ -2,6 +2,10 @@
 
 ## 0.4.1 - In development - December 15, 2026
 
+- Final implementation-plan verification passed TypeScript, production build, 149/149 Node tests and 34/34 Chromium scenarios with zero failures/skips, plus generated-status and diff checks. Two initial full runs and one focused retry failed at the unchanged native clipboard call; read-only diagnosis observed the remote-desktop clipboard owner, a later focused 2/2 run and the complete final run passed. No launcher or production code changed. Logs are retained under `artifacts/diagnostics/`.
+
+- Owner approved the written device-by-device NAC voltage-drop specification. Completed and self-reviewed the five-task test-first implementation plan at `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`, covering additive persistence, exact Decimal arithmetic, shared results, accessible browser workflows, hosted Windows and fresh-clone recovery. The plan awaits separate owner approval; no implementation has started.
+
 - Privately checkpointed the written specification at remote-matched `ae181a09877661b312be2a7aed1d616bdc5a5517` on `dev/0.4.1-incomplete` and opened separate draft PR #8 against `main`. The PR remains draft and unmerged; owner written-specification review is pending and no implementation has started.
 
 - Design-checkpoint verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips. The first run passed TypeScript/build and 148 Node tests before the unchanged Windows clipboard harness raised `ExternalException`; that focused harness then passed 2/2 and the complete rerun passed. Logs are retained under `artifacts/diagnostics/`. Documentation and version metadata only; no breakdown implementation or new behavioral test is claimed.

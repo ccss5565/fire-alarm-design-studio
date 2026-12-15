@@ -7,7 +7,7 @@
 - **Branch:** `dev/0.4.1-incomplete`
 - **Verified base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`
 - **Written specification:** `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`
-- **Status:** Owner-approved design; written specification awaiting owner review; no implementation has started
+- **Status:** Owner-approved design and written specification; implementation plan awaiting owner review; no implementation has started
 
 This is a separate M3 patch before M4 implementation. It covers explicit ordered radial NAC paths, stable device/segment records, minimum-voltage provenance, a separate Decimal operation and an inspectable shared result. It does not establish a code requirement, manufacturer rating, professional conclusion or production readiness.
 
@@ -42,6 +42,12 @@ The focused `node --test tests/launcher.test.mjs` rerun passed both launcher tes
 
 No code fix was made for the external clipboard failure, and no new breakdown behavior was tested. The passing suite contains only the pre-existing 149 Node and 34 Chromium cases.
 
+## Implementation-plan checkpoint verification
+
+The first planning run and its first complete rerun each passed TypeScript and production build, then passed 148 of 149 Node tests before the unchanged `tests/launcher.test.mjs` native clipboard case raised `System.Runtime.InteropServices.ExternalException` at `Clipboard.GetText()`; neither browser stage ran. The first focused launcher retry also failed at that call. Logs: `artifacts/diagnostics/m3-0.4.1-plan.log`, `m3-0.4.1-plan-rerun.log`, and `m3-0.4.1-plan-launcher-retry.log`.
+
+The diff contained no launcher, production or test-code changes. A read-only Windows diagnostic observed `remoting_desktop.exe` as clipboard owner; it did not read clipboard contents or alter the process. A subsequent focused run passed 2/2 (`m3-0.4.1-plan-launcher-after-diagnosis.log`). The complete final run then passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips; `npm run status -- --check` and `git diff --check` also passed. Final log: `artifacts/diagnostics/m3-0.4.1-plan-final.log`. Existing nonfatal chunk-size and Lucide warnings remained. These are planning-documentation results only; no device-breakdown behavior or new test exists yet.
+
 ## Implementation trace
 
 The following was inspected before design approval:
@@ -74,12 +80,12 @@ D3 is the final and sole lowest-margin device. At a 23 V documented minimum, the
 | Existing implementation trace | Complete | Modules, fixtures, saved-run boundaries and UI listed above |
 | Owner approach/design approval | Approved December 15, 2026 | Separate operation, explicit path inputs and shared live result |
 | Specification self-review | Complete | Required fields, formulas, precision, final device, compatibility and M4/M5/M6 dependencies checked; minimum provenance made an explicit operation input |
-| Owner written-specification review | Pending | Review the exact committed specification and checkpoint |
-| Implementation plan | Not started | Prepare only after written-specification approval; separate approval required |
+| Owner written-specification review | Approved December 15, 2026 | Owner explicitly approved the exact written specification |
+| Implementation plan | Complete; awaiting owner approval | `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`; five test-first tasks; no implementation authorized |
 | Red-first independent fixture/unit tests | Not run | Implement only under the approved plan |
 | Browser/UI tests | Not run | Cover selection, ordering, all columns, unresolved/unsupported states, save/reload and legacy projects |
-| Complete local verification after edits | Complete | Full rerun passed 149 Node and 34 Chromium scenarios; final status/repository/diff checks are run before commit |
-| Private remote checkpoint / draft PR | Complete | Specification `ae181a09877661b312be2a7aed1d616bdc5a5517` matches `origin/dev/0.4.1-incomplete`; separate draft PR #8 is open/unmerged with base `main` and the same verified head |
+| Complete local verification after edits | Complete for design and planning documentation | Final planning run passed TypeScript/build, 149 Node and 34 Chromium scenarios with zero failures/skips; status/diff checks passed. Earlier clipboard failures and focused/final recovery are recorded above |
+| Private remote checkpoint / draft PR | Specification and planning checkpoint | Specification `ae181a09877661b312be2a7aed1d616bdc5a5517` was remote-matched at its checkpoint. The planning documentation is separately committed and pushed with a distinct final SHA; read back `origin/dev/0.4.1-incomplete` and separate draft PR #8 after that push rather than treating the specification SHA as current. Base remains `main`; the PR remains draft and unmerged |
 | Hosted Windows / fresh-clone verification | Pending | Required for the completed implementation candidate |
 | Owner interactive acceptance | Pending | Use synthetic projects only |
 | Independent software review | Pending | Record exact reviewed commit and findings separately |
@@ -98,4 +104,4 @@ None of those later-milestone behaviors is implemented in this patch.
 
 ## Next action
 
-Obtain owner review of the exact written specification. After approval, prepare and separately review the implementation plan, then execute the patch test-first. Do not begin M4 implementation before 0.4.1 is complete and reviewed.
+Obtain separate owner approval of the completed implementation plan at `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`. After that approval, execute the five tasks inline and test-first, preserving each red/green result and task commit. No implementation is authorized before plan approval; do not begin M4 implementation before 0.4.1 is complete and reviewed.
