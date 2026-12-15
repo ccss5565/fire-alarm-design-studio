@@ -337,8 +337,17 @@ test('Simple and Advanced previews expose the complete deterministic grid and ev
     await expect(panel(page)).toContainText(/amendments/i)
     await expect(panel(page)).toContainText(/assumptions/i)
     await expect(panel(page)).toContainText(/routing, circuit assignment, and other devices are excluded/i)
+    await expect(panel(page)).toContainText(/G3 reconciled.*Synthetic source reviewer.*rectangular-smoke-grid@1/i)
+    await expect(panel(page)).toContainText(/G4 reviewed.*Synthetic professional reviewer.*rectangular-smoke-grid@1/i)
+    await expect(panel(page)).toContainText('Synthetic constraints')
+    await expect(panel(page)).toContainText('Grid inputs')
+    await expect(panel(page)).toContainText('synthetic-spacing-u')
+    await expect(panel(page)).toContainText('No manufacturer or model was selected; no manufacturer placement constraint was applied.')
     await expect(page.getByTestId('placement-point')).toHaveCount(2)
-    await expect(page.getByTestId('placement-point').first()).toContainText(/10(\.0+)? ft/)
+    const firstPoint = page.getByTestId('placement-point').first()
+    await expect(firstPoint).toContainText(/10(\.0+)? ft/)
+    await firstPoint.getByRole('button', { name: 'Why is this here?', exact: true }).click()
+    await expect(button(page, 'Remove selected')).toBeEnabled()
     await button(page, 'Reject proposal').click()
   }
 })
@@ -446,6 +455,7 @@ test('stale Accept preserves the proposal and never retries until explicit regen
   const editor = await openProject(page, fixture.project.id)
   await review(page)
   let attempts = 0
+  let storedAfterExternal = ''
   await page.route(`**/api/v1/projects/${fixture.project.id}`, async (route) => {
     const req = route.request()
     if (req.method() !== 'PUT' || !req.postData()?.includes('"placement"')) return route.continue()
@@ -456,16 +466,53 @@ test('stale Accept preserves the proposal and never retries until explicit regen
       revision: current.revision, project: changed,
     }, editor)
     expect(response.status()).toBe(200)
+    storedAfterExternal = JSON.stringify(await savedProject(page, fixture.project.id))
     await route.continue()
   })
+  const staleResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && response.url().endsWith(`/api/v1/projects/${fixture.project.id}`) &&
+    !!response.request().postData()?.includes('"placement"'))
   await button(page, 'Accept placement').click()
-  await expect(panel(page)).toContainText(/stale|revision|current/i)
+  expect((await staleResponse).status()).toBe(409)
+  await expect(panel(page)).toContainText(/current proposal and modifications remain open/i)
   await expect(page.getByTestId('placement-ghost')).toHaveCount(2)
   expect(attempts).toBe(1)
+  expect(storedAfterExternal).not.toBe('')
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(storedAfterExternal)
   expect((await savedProject(page, fixture.project.id)).project.floors[0].devices).toHaveLength(0)
   await button(page, 'Regenerate grid').click()
   await expect(page.getByTestId('placement-ghost')).toHaveCount(2)
   expect(attempts).toBe(1)
+})
+
+test('failed Accept preserves modified ghosts and exact stored project bytes', async ({ page }) => {
+  const fixture = await createProject(page)
+  await openProject(page, fixture.project.id)
+  await review(page)
+  await button(page, 'Move detectors').click()
+  await dragGhost(page, 0, -4, 0)
+  await expect(panel(page)).toContainText(/Moved point-1/i)
+  await expect(button(page, 'Accept placement')).toBeEnabled()
+  const before = JSON.stringify(await savedProject(page, fixture.project.id))
+  let attempts = 0
+  await page.route(`**/api/v1/projects/${fixture.project.id}`, async (route) => {
+    if (route.request().method() !== 'PUT' || !route.request().postData()?.includes('"placement"')) {
+      return route.continue()
+    }
+    attempts += 1
+    await route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: { code: 'synthetic-failed-accept', message: 'Synthetic failed Accept' } }),
+    })
+  })
+  await button(page, 'Accept placement').click()
+  await expect(panel(page)).toContainText(/Could not access this project|Placement save failed|Synthetic failed Accept/i)
+  await expect(panel(page)).toContainText(/Moved point-1/i)
+  await expect(page.getByTestId('placement-ghost')).toHaveCount(2)
+  expect(attempts).toBe(1)
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
+  await button(page, 'Reject proposal').click()
 })
 
 test('Why is this here explains sealed rationale and reports later coordinate mismatch', async ({ page }) => {
@@ -479,6 +526,12 @@ test('Why is this here explains sealed rationale and reports later coordinate mi
   await expect(rationale).toContainText(/Accepted coordinate/i)
   await expect(rationale).toContainText(/Local axes/i)
   await expect(rationale).toContainText(/Sources and reviews/i)
+  await expect(rationale).toContainText(/G3 reconciled.*Synthetic source reviewer.*rectangular-smoke-grid@1/i)
+  await expect(rationale).toContainText(/G4 reviewed.*Synthetic professional reviewer.*rectangular-smoke-grid@1/i)
+  await expect(rationale).toContainText('Synthetic constraints')
+  await expect(rationale).toContainText('Grid inputs')
+  await expect(rationale).toContainText('synthetic-spacing-u')
+  await expect(rationale).toContainText('No manufacturer or model was selected; no manufacturer placement constraint was applied.')
   await expect(rationale).toContainText(/Modifications/i)
   await expect(rationale).toContainText(fixture.actor)
   await expect(rationale).toContainText(fixture.proposal!.inputDigest)

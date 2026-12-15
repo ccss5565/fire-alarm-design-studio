@@ -6,7 +6,7 @@
 
 **Approved specification:** `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`
 
-**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–5 are privately checkpointed, Task 6 is completely verified with its private checkpoint pending, and Task 7 is next afterward.
+**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–6 are privately checkpointed, Task 7 contract closure and clean full verification are complete, and its private checkpoint is in progress.
 
 **Architecture:** Keep electrical rules and replay unchanged. Add a separate `placementDefinitions` collection to rule drafts/packages, pure placement schemas/geometry in `shared/placement.ts`, and sealing/replay/candidate construction in `shared/placementDecisions.ts`. Keep proposal state in React only. Accept through the existing authenticated project PUT with a mutually exclusive placement intent; the server independently validates the exact package, reviews, room, geometry, deterministic replay, device diff, and appended decision before the normal transactional revision insert.
 
@@ -781,11 +781,11 @@ Expected: all focused scenarios pass in real Chromium with zero skips. Update ch
 - Modify: `CHANGELOG.md`
 - Modify: this plan's checkboxes
 
-- [ ] **Step 1: Close any unobserved contract with a focused test first**
+- [x] **Step 1: Close any unobserved contract with a focused test first**
 
 Review specification sections 5–12 against the implemented tests. Add a failing test before any missing behavior, especially exact no-coordinate findings, unsupported geometry/ceiling, all Modify failure classes, failed/stale Accept byte stability, immutable history, offline snapshot-only replay, archive/restore, and legacy compatibility. Do not mark coverage complete from code inspection alone.
 
-- [ ] **Step 2: Run complete clean verification**
+- [x] **Step 2: Run complete clean verification**
 
 Ensure no development server is left running. Run:
 
@@ -800,11 +800,11 @@ git status --short
 
 Record the log as `artifacts/diagnostics/m4-placement-local.log`. Record actual TypeScript/build outcome, Node and Chromium totals, failures/skips, runtime versions, and all warnings. Expected final result: zero failures/skips across the complete existing and new suites; do not predict the new totals in evidence.
 
-- [ ] **Step 3: Perform independent synthetic owner acceptance preparation**
+- [x] **Step 3: Perform independent synthetic owner acceptance preparation**
 
 Prepare an owner checklist in `evidence/m4.md` covering Simple and Advanced workflows, independent hand-derived 40 × 20 ft expectations, Modify invalid diagnostics, Reject byte stability, Accept/Undo/reload, per-device rationale/staleness, and offline reopen. Label it **Pending** until the owner actually performs it. Keep independent software/security/professional/office/field/release gates separate and pending.
 
-- [ ] **Step 4: Privately checkpoint the complete local implementation**
+- [x] **Step 4: Privately checkpoint the complete local implementation**
 
 Regenerate status, inspect the diff, and commit all implementation and evidence changes not already checkpointed as `test: verify M4 smoke placement workflows`. Push without force and compare exact local/remote SHAs. This is an incomplete development checkpoint, not a release or engineering approval.
 

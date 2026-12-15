@@ -1,5 +1,17 @@
 # Resume 0.5.0 on dev/0.5.0-incomplete
 
+## December 15, 2026 · M4 Task 7 verified; private checkpoint next
+
+Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 6 checkpoint `12f36ca07b7e8aefc87c7643cf932cff2336e1f`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
+
+Task 7 changes are `src/Placement.tsx`, `tests/placement.spec.ts`, `tests/placement.test.mjs`, and `tests/placement-decisions.test.mjs`, plus continuity/evidence/changelog/plan records. Exact rationale now includes G3/G4 reviewer/scope, source identity/digest/locator, constraint/grid evidence and explicit no-manufacturer wording. Accept follows `proposal.acceptable`, so informational pairwise findings no longer block valid modified proposals. Failed/stale Accept preserve exact stored bytes; failed Accept retains both modified ghosts and makes one request without retry.
+
+Focused verification passed 62/62 Node contracts and 10/10 placement Chromium scenarios with zero failures/skips; diff checks passed. The impossible at/above-minimum removal phrase and non-public multi-input/version scenarios are explicitly resolved in `evidence/m4.md`; no impossible coverage is claimed. Owner synthetic acceptance checklist is present and Pending.
+
+Complete clean verification passed TypeScript, production build, 198/198 Node tests and 44/44 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4; clean installation added 83 packages and reported zero vulnerabilities. Output is `artifacts/diagnostics/m4-placement-local.log`. Nonfatal chunk-size, Lucide, placementDecisions import and NO_COLOR/FORCE_COLOR warnings remain. No development server was started by this task.
+
+Next - Run `npm run status`, inspect the final diff, complete Task 7 plan checkboxes, commit as `test: verify M4 smoke placement workflows`, push normally, fetch and compare exact SHAs. Then execute Task 8 hosted Windows, exact-candidate fresh-clone recovery, interrupted/disconnected exercises and handoff. No migration, merge, release, production NFPA package, or professional approval.
+
 ## December 15, 2026 · M4 Task 6 verified; private checkpoint next
 
 Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 5 base `87d886f6bd60510a736141510fe9bc9b1158d6b4`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.

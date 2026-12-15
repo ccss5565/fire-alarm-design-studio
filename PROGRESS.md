@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 Task 7 contract closure and focused verification
+
+Task 7 maps specification §5–12 to observed contract/browser evidence and closes exact geometry/scale/ceiling/code-profile/constraint diagnostics, replay operation/algorithm/name rejection, stale/failed Accept byte stability, and complete preview/historical rationale. Preview and accepted-device rationale now expose G3/G4 reviewers/scope, source identities/digests/locators, exact constraints and grid inputs, with explicit no-manufacturer wording. A new failed-Accept scenario exposed and fixed a real guard defect: informational pairwise measurements no longer block an otherwise acceptable modified proposal.
+
+Focused verification passed 62/62 placement/decision/project/archive Node tests and 10/10 placement Chromium scenarios with zero failures/skips; `git diff --check` passed. RED/green logs and exact scenarios are recorded in `evidence/m4.md`. The impossible at/above-minimum removal phrase is closed: generated proposals start at the minimum and Modify cannot add points. Low-count removal and at-minimum uncovered cells after moves remain separately verified; no impossible scenario is claimed.
+
+Task 6 is privately pushed and remote-matched at `12f36ca07b7e8aefc87c7643cf932cff2336e1f`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`. Complete clean verification passed TypeScript, production build, 198/198 Node tests and 44/44 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4; output is `artifacts/diagnostics/m4-placement-local.log`. Next privately checkpoint Task 7, then perform Task 8 hosted Windows and recovery. Owner synthetic acceptance is prepared and pending, as are independent software/security/professional/office/field/release gates. Draft PR #7 remains draft/unmerged; no migration, production NFPA content, release, or engineering approval.
+
 ## December 15, 2026 · M4 Task 6 proposal UI and rationale verified
 
 Task 6 adds the Simple/Advanced three-step proposal workflow above remote-matched Task 5 checkpoint `87d886f6bd60510a736141510fe9bc9b1158d6b4`. It includes separate Room-geometry confirmation/save/reopen, exact ceiling/package evidence, deterministic local generation, non-persisted ghost movement/removal/regeneration, conservative current-digest Accept, failed/stale proposal retention, placement replay/issues, and per-device **Why is this here?** rationale with current-coordinate staleness. Ghost pointer handling is separate from saved-device edits; Reject, Escape and close do not write project or draft state.

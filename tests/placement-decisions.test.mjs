@@ -129,10 +129,16 @@ test('decision integrity failures never return numeric passing outputs', async (
     ...empty(), placementDecisions: [wrongInput],
   })).some((finding) => finding.code === 'input-digest-mismatch'))
 
-  const unsupported = await sealSnapshot({ ...decision.content, operationVersion: 999 })
-  const unsupportedFailure = await reproducePlacementDecision(unsupported)
-  assert.equal(unsupportedFailure.outputs, null)
-  assert.ok(unsupportedFailure.findings.some((finding) => finding.code === 'unsupported-operation-version'))
+  for (const unsupportedContent of [
+    { ...decision.content, operationVersion: 999 },
+    { ...decision.content, algorithmVersion: 999 },
+    { ...decision.content, operation: 'unsupported-synthetic-operation' },
+  ]) {
+    const unsupported = await sealSnapshot(unsupportedContent)
+    const unsupportedFailure = await reproducePlacementDecision(unsupported)
+    assert.equal(unsupportedFailure.outputs, null)
+    assert.ok(unsupportedFailure.findings.some((finding) => finding.code === 'unsupported-operation-version'))
+  }
 
   const mismatch = await sealSnapshot({
     ...decision.content,

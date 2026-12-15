@@ -1,6 +1,6 @@
 {
-  "checkpoint": "87d886f6bd60510a736141510fe9bc9b1158d6b4",
-  "tests": "The owner approved the M4 implementation plan on December 15, 2026. Task 6 RED observed the missing placement command/UI; focused green verification passed 17/17 browser scenarios, TypeScript, production build and diff checks. After test-only isolated-service/session and exact-selector corrections, complete Task 6 verification passed TypeScript, production build, 198/198 Node tests and 43/43 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Initial clipboard and browser integration failures are recorded in evidence/m4.md. Task 6 private checkpoint, hosted M4 verification and all review gates remain separate. See evidence/m4.md.",
+  "checkpoint": "12f36ca07b7e8aefc87c7643cf932cff2336e1f",
+  "tests": "Task 6 is privately pushed and remote-matched at 12f36ca07b7e8aefc87c7643cf932cff2336e1f. Task 7 focused verification passed 62/62 placement/decision/project/archive Node tests and 10/10 placement Chromium scenarios with zero failures/skips; diff checks passed. Exact rationale, failed/stale Accept stored-byte stability and the informational-finding Accept-guard fix are recorded in evidence/m4.md. Complete clean verification passed TypeScript, production build, 198/198 Node tests and 44/44 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Task 7 checkpoint, hosted Windows/recovery and all review gates remain separate. See evidence/m4.md.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -125,8 +125,8 @@
     ],
     "55": [
       "In progress",
-      "shared/placement.ts, shared/placementDecisions.ts, shared/rules.ts, shared/design.ts, src/placementActions.ts, src/useProject.ts, src/Placement.tsx, src/Sheet.tsx, server/engineering.ts, server/catalog.ts, server/catalogApi.ts, server/api.ts and src/Editor.tsx. Tasks 1–5 are privately checkpointed; Task 6 proposal UI and rationale are implemented.",
-      "Implementation plan owner-approved December 15, 2026; Task 6 focused 17/17 and complete 198/198 Node plus 43/43 Chromium checks pass. Task 6 checkpoint, contract closure, hosted verification and review remain required."
+      "shared/placement.ts, shared/placementDecisions.ts, shared/rules.ts, shared/design.ts, src/placementActions.ts, src/useProject.ts, src/Placement.tsx, src/Sheet.tsx, server/engineering.ts, server/catalog.ts, server/catalogApi.ts, server/api.ts and src/Editor.tsx. Tasks 1–6 are privately checkpointed; Task 7 contract closure and complete clean local verification are complete.",
+      "Implementation plan owner-approved December 15, 2026; Task 7 focused 62/62 Node and 10/10 placement Chromium checks pass, followed by clean 198/198 Node and 44/44 Chromium verification. Task 7 checkpoint, hosted verification/recovery and review remain required."
     ],
     "57": [
       "In progress",
@@ -135,8 +135,8 @@
     ],
     "60": [
       "In progress",
-      "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md and docs/superpowers/plans/2026-12-15-m4-smoke-placement.md. Smoke-placement ghost preview and transactional Accept/Modify/Reject/Undo are implemented; routes and other devices remain deferred.",
-      "Implementation plan owner-approved December 15, 2026; Tasks 1–5 are checkpointed and Task 6 passes complete local verification with 198/198 Node and 43/43 Chromium checks. Task 6 checkpoint, final contract/offline/archive closure and hosted Windows tests remain required."
+      "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md and docs/superpowers/plans/2026-12-15-m4-smoke-placement.md. Smoke-placement ghost preview, transactional Accept/Modify/Reject/Undo and complete rationale are implemented; routes and other devices remain deferred.",
+      "Implementation plan owner-approved December 15, 2026; Tasks 1–6 are checkpointed and Task 7 focused 62/62 Node plus 10/10 placement Chromium checks pass. Clean 198/198 Node and 44/44 Chromium verification passed; Task 7 checkpoint and hosted Windows/recovery remain required."
     ],
     "70": [
       "In progress",

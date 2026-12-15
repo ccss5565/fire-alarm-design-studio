@@ -235,6 +235,20 @@ test('missing, wrong, and stale G3/G4 attestations fail closed', async () => {
 test('unresolved profiles, placement conditions, sources, and versions fail closed', async () => {
   const valid = await syntheticPlacementEvidence()
   await expectPlacementFailure(valid, 'placement-code-profile-mismatch', syntheticPlacementCodeProfile({ jurisdiction: 'Other' }))
+  for (const overrides of [
+    { jurisdiction: null },
+    { projectDate: null },
+    { adoptedEdition: null },
+    { effectiveDates: [] },
+    { evidence: [] },
+    { verification: 'unverified' },
+  ]) {
+    await expectPlacementFailure(
+      valid,
+      'placement-code-profile-unresolved',
+      syntheticPlacementCodeProfile(overrides),
+    )
+  }
 
   const unresolvedProfile = await syntheticPlacementPackage({ codeProfile: syntheticPlacementCodeProfile({ verification: 'unverified' }) })
   await expectPlacementFailure(await syntheticPlacementEvidence({ package: unresolvedProfile }), 'placement-code-profile-unresolved')
@@ -253,6 +267,16 @@ test('unresolved profiles, placement conditions, sources, and versions fail clos
   unsupported.operationVersion = 2
   const unsupportedPackage = await syntheticPlacementPackage({ placementDefinitions: [await sealPlacementDefinition(unsupported)] })
   await expectPlacementFailure(await syntheticPlacementEvidence({ package: unsupportedPackage }), 'placement-operation-unsupported')
+
+  const unverified = await syntheticPlacementDefinition({ verification: 'unverified' })
+  await expectPlacementFailure(await syntheticPlacementEvidence({
+    package: await syntheticPlacementPackage({ placementDefinitions: [unverified] }),
+  }), 'placement-definition-unverified')
+
+  const inapplicable = await syntheticPlacementDefinition({ applicability: { op: 'never' } })
+  await expectPlacementFailure(await syntheticPlacementEvidence({
+    package: await syntheticPlacementPackage({ placementDefinitions: [inapplicable] }),
+  }), 'placement-not-applicable')
 })
 
 test('applicable definitions with conflicting axis values cannot be selected', async () => {
@@ -394,25 +418,25 @@ test('generation is deterministic, network-independent, and excludes session att
 
 test('invalid or missing constraint values return no coordinates', async () => {
   const cases = [
-    ['zero', (definition) => {
+    ['zero', 'placement-constraint-invalid', (definition) => {
       definition.constraints.spacingU.value = '0'
       definition.constraints.spacingU.fact.value = '0'
     }],
-    ['negative', (definition) => {
+    ['negative', 'placement-schema-invalid', (definition) => {
       definition.constraints.spacingU.value = '-1'
       definition.constraints.spacingU.fact.value = '-1'
     }],
-    ['missing', (definition) => { delete definition.constraints.wallV }],
-    ['non-finite', (definition) => {
+    ['missing', 'placement-schema-invalid', (definition) => { delete definition.constraints.wallV }],
+    ['non-finite', 'placement-schema-invalid', (definition) => {
       definition.constraints.spacingV.value = 'Infinity'
       definition.constraints.spacingV.fact.value = 'Infinity'
     }],
-    ['wrong-unit', (definition) => {
+    ['wrong-unit', 'placement-schema-invalid', (definition) => {
       definition.constraints.wallU.unit = 'm'
       definition.constraints.wallU.fact.unit = 'm'
     }],
   ]
-  for (const [name, mutate] of cases) {
+  for (const [name, reason, mutate] of cases) {
     const input = await generationInput()
     const definition = structuredClone(input.evidence.package.placementDefinitions[0])
     mutate(definition)
@@ -420,59 +444,97 @@ test('invalid or missing constraint values return no coordinates', async () => {
     const result = await generateSmokeGrid(input)
     assert.equal(result.kind, 'failure', name)
     assert.equal(Object.hasOwn(result, 'outputs'), false, name)
-    assert.ok(result.findings.length > 0, name)
+    assert.equal(result.findings[0].code, 'placement-evidence-invalid', name)
+    assert.equal(result.findings[0].details?.reason, reason, name)
   }
 })
 
 test('unconfirmed geometry, stale polygon digests, and unresolved scales return no coordinates', async () => {
   const unconfirmed = await generationInput()
   delete unconfirmed.room.geometryConfirmation
-  assert.equal((await generateSmokeGrid(unconfirmed)).kind, 'failure')
+  const unconfirmedResult = await generateSmokeGrid(unconfirmed)
+  assert.equal(unconfirmedResult.kind, 'failure')
+  assert.equal(unconfirmedResult.findings[0].code, 'placement-confirmation-required')
+  assert.equal(Object.hasOwn(unconfirmedResult, 'outputs'), false)
 
   const mismatched = await generationInput()
   mismatched.room.geometryConfirmation.polygonDigest = '0'.repeat(64)
-  assert.equal((await generateSmokeGrid(mismatched)).kind, 'failure')
+  const mismatchedResult = await generateSmokeGrid(mismatched)
+  assert.equal(mismatchedResult.kind, 'failure')
+  assert.equal(mismatchedResult.findings[0].code, 'placement-confirmation-stale')
+
+  const missingScale = await generationInput()
+  missingScale.floor.scale = null
+  const missingScaleResult = await generateSmokeGrid(missingScale)
+  assert.equal(missingScaleResult.kind, 'failure')
+  assert.equal(missingScaleResult.findings[0].code, 'placement-scale-unresolved')
 
   const scaleUnconfirmed = await generationInput()
   scaleUnconfirmed.floor.scale.confirmed = false
-  assert.equal((await generateSmokeGrid(scaleUnconfirmed)).kind, 'failure')
+  const unconfirmedScaleResult = await generateSmokeGrid(scaleUnconfirmed)
+  assert.equal(unconfirmedScaleResult.kind, 'failure')
+  assert.equal(unconfirmedScaleResult.findings[0].code, 'placement-scale-unresolved')
 
   const inapplicableDetail = await generationInput()
   inapplicableDetail.floor.details = [{ a: { x: 0, y: 0 }, b: { x: 500, y: 300 }, scale: null }]
-  assert.equal((await generateSmokeGrid(inapplicableDetail)).kind, 'failure')
+  const inapplicableResult = await generateSmokeGrid(inapplicableDetail)
+  assert.equal(inapplicableResult.kind, 'failure')
+  assert.equal(inapplicableResult.findings[0].code, 'placement-scale-unresolved')
+
+  const ambiguousDetail = await generationInput()
+  ambiguousDetail.floor.scale = null
+  ambiguousDetail.floor.details = [
+    { a: { x: 0, y: 0 }, b: { x: 500, y: 300 }, scale: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: 10, confirmed: true } },
+    { a: { x: 0, y: 0 }, b: { x: 400, y: 200 }, scale: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: 10, confirmed: true } },
+  ]
+  const ambiguousResult = await generateSmokeGrid(ambiguousDetail)
+  assert.equal(ambiguousResult.kind, 'failure')
+  assert.equal(ambiguousResult.findings[0].code, 'placement-scale-unresolved')
 
   const crossingDetail = await generationInput()
   crossingDetail.floor.details = [{
     a: { x: 350, y: 150 }, b: { x: 500, y: 300 },
     scale: { a: { x: 350, y: 150 }, b: { x: 450, y: 150 }, feet: 10, confirmed: true },
   }]
-  assert.equal((await generateSmokeGrid(crossingDetail)).kind, 'failure')
+  const crossingResult = await generateSmokeGrid(crossingDetail)
+  assert.equal(crossingResult.kind, 'failure')
+  assert.equal(crossingResult.findings[0].code, 'placement-scale-unresolved')
 })
 
 test('unsupported rooms, shapes, and ceiling conditions return no coordinates', async () => {
   const nonRoom = await generationInput()
   nonRoom.room.kind = 'Boundary'
-  assert.equal((await generateSmokeGrid(nonRoom)).kind, 'failure')
+  const nonRoomResult = await generateSmokeGrid(nonRoom)
+  assert.equal(nonRoomResult.kind, 'failure')
+  assert.equal(nonRoomResult.findings[0].code, 'placement-room-required')
 
-  for (const points of [
-    [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 0, y: 200 }],
-    [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }],
-    [{ x: 0, y: 0 }, { x: 400, y: 200 }, { x: 0, y: 200 }, { x: 400, y: 0 }],
-    [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 200 }, { x: 10, y: 200 }],
-    fixture('near-rectangle-outside-relative-tolerance').polygon,
+  for (const [expectedCode, points] of [
+    ['placement-rectangle-vertices', [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 0, y: 200 }]],
+    ['placement-rectangle-distinct', [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }]],
+    ['placement-rectangle-distinct', [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 200 }, { x: 0, y: 0 }]],
+    ['placement-self-intersecting', [{ x: 0, y: 0 }, { x: 400, y: 200 }, { x: 0, y: 200 }, { x: 400, y: 0 }]],
+    ['placement-not-rectangular', [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 200 }, { x: 10, y: 200 }]],
+    ['placement-not-rectangular', fixture('near-rectangle-outside-relative-tolerance').polygon],
+    ['placement-non-finite-geometry', [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: Infinity, y: 200 }, { x: 0, y: 200 }]],
   ]) {
     const input = await generationInput()
     input.room.points = points
-    input.room.geometryConfirmation.polygonDigest = await geometryConfirmationDigest(points)
+    input.room.geometryConfirmation.polygonDigest = expectedCode === 'placement-non-finite-geometry'
+      ? '0'.repeat(64)
+      : await geometryConfirmationDigest(points)
     const result = await generateSmokeGrid(input)
     assert.equal(result.kind, 'failure')
+    assert.equal(result.findings[0].code, expectedCode)
     assert.equal(Object.hasOwn(result, 'outputs'), false)
   }
 
   for (const ceiling of ['unknown', 'unsupported']) {
     const input = await generationInput()
     input.ceiling = ceiling
-    assert.equal((await generateSmokeGrid(input)).kind, 'failure')
+    const result = await generateSmokeGrid(input)
+    assert.equal(result.kind, 'failure')
+    assert.equal(result.findings[0].code, 'placement-ceiling-unsupported')
+    assert.equal(Object.hasOwn(result, 'outputs'), false)
   }
 })
 
@@ -555,6 +617,14 @@ test('out-of-room, wall, and relevant-neighbor violations remain visible and blo
   assert.equal(outside.acceptable, false)
   assert.ok(outside.findings.some((finding) => finding.code === 'placement-containment'))
   assert.deepEqual(outside.outputs.points[0].local, { u: '50', v: '10' })
+
+  const mismatchProposal = assertGridProposal(await generateSmokeGrid(await generationInput()))
+  const mismatch = modifySmokeGrid(mismatchProposal, [
+    moveModification(mismatchProposal, 'point-1', { u: '16', v: '10' }, { x: '150', y: '100' }),
+  ])
+  assert.equal(mismatch.acceptable, false)
+  assert.ok(mismatch.findings.some((finding) => finding.code === 'placement-coordinate-mismatch'))
+  assert.deepEqual(mismatch.outputs.points[0].local, { u: '15', v: '10' })
 
   const wallProposal = assertGridProposal(await generateSmokeGrid(await generationInput()))
   const wall = modifySmokeGrid(wallProposal, [

@@ -43,6 +43,37 @@ type PlacementProps = {
 
 const feet = (value: string | number) => `${Number(value).toFixed(2).replace(/\.00$/, '')} ft`
 const pointText = (point: { x: string | number; y: string | number }) => `x ${point.x}, y ${point.y}`
+const noManufacturerConstraint = 'No manufacturer or model was selected; no manufacturer placement constraint was applied.'
+
+type PlacementEvidenceSnapshot = Pick<PlacementProposal, 'package' | 'reviewEvidence'>
+type PlacementLocator = NonNullable<PlacementProposal['constraints']['spacingU']['fact']['locator']>
+
+function locatorText(locator: PlacementLocator) {
+  return Object.entries(locator).filter((entry): entry is [string, string | number] => entry[1] !== null)
+    .map(([key, value]) => `${key}=${value}`).join('; ')
+}
+
+function PlacementEvidenceDetails({ snapshot }: { snapshot: PlacementEvidenceSnapshot }) {
+  const definitions = snapshot.package.placementDefinitions ?? []
+  const manufacturerDefinitions = definitions.filter((definition) => definition.kind === 'manufacturer-constraint')
+  return <>
+    {definitions.map((definition) => <div key={definition.digest}>
+      <p>Rule {definition.id}; verification {definition.verification}.</p>
+      {definition.sources.map((source) => <p key={`${source.id}:${source.revision}`}>
+        Source {source.id} revision {source.revision}: {source.title} ({source.documentNumber}).
+      </p>)}
+      {Object.entries(definition.constraints).map(([axis, constraint]) => <p key={axis}>
+        Rule/fact {definition.id}/{constraint.fact.id} ({axis}); source digest <code>{constraint.fact.source?.digest ?? 'missing'}</code>; source locator {constraint.fact.locator ? locatorText(constraint.fact.locator) : 'missing'}.
+      </p>)}
+    </div>)}
+    {[...snapshot.reviewEvidence.comparisons, ...snapshot.reviewEvidence.reviews].map((review) => <p key={review.id}>
+      {review.gate} {review.decision} by {review.reviewer}; scope {review.scope}; review {review.id}; package digest <code>{review.digest}</code>.
+    </p>)}
+    <p>{manufacturerDefinitions.length
+      ? `Manufacturer placement constraints applied from exact reviewed rule definitions: ${manufacturerDefinitions.map((definition) => definition.id).join(', ')}. No manufacturer or model was selected automatically.`
+      : noManufacturerConstraint}</p>
+  </>
+}
 
 export function Placement({
   project,
@@ -204,7 +235,7 @@ export function Placement({
   }
 
   async function acceptProposal() {
-    if (!proposal || !room || !evidence || !proposal.acceptable || proposal.findings.length ||
+    if (!proposal || !room || !evidence || !proposal.acceptable ||
         !proposal.outputs.count || readOnly || saving || busy || proposal.baseRevision !== revision) return
     setBusy(true)
     setError('')
@@ -328,15 +359,18 @@ export function Placement({
                 <p>Adopted edition: {proposal.codeProfile.adoptedEdition}. Amendments: {proposal.codeProfile.amendments.length ? proposal.codeProfile.amendments.join('; ') : 'None recorded'}.</p>
                 <p>Operation {proposal.operation} version {proposal.operationVersion}; algorithm version {proposal.algorithmVersion}.</p>
                 <p>Constraints: U spacing {feet(proposal.constraints.spacingU.value)}, V spacing {feet(proposal.constraints.spacingV.value)}, U wall {feet(proposal.constraints.wallU.value)}, V wall {feet(proposal.constraints.wallV.value)}.</p>
-                <p>Sources and reviews: {proposal.reviewReferences.join(', ')}. {proposal.package.placementDefinitions?.[0]?.sources.map((source) => `${source.title} (${source.documentNumber})`).join('; ')}</p>
+                <PlacementEvidenceDetails snapshot={proposal} />
               </div>
               <div><h4>Assumptions and exclusions</h4>{proposal.assumptions.map((assumption) => <p key={assumption}>{assumption}</p>)}</div>
               <div className="placementPoints">
                 <h4>Per-point evidence</h4>
                 {proposal.outputs.points.map((point) => (
-                  <button key={point.proposalPointId} data-testid="placement-point" className={selectedGhost === point.proposalPointId ? 'selected' : ''} onClick={() => setSelectedGhost(point.proposalPointId)}>
-                    <strong>{point.proposalPointId}</strong> · Local U {feet(point.local.u)}, V {feet(point.local.v)} · Plan {pointText(point.plan)}. Centered from the confirmed origin and local axes; check the displayed wall and neighbor measurements.
-                  </button>
+                  <div key={point.proposalPointId} data-testid="placement-point">
+                    <button className={selectedGhost === point.proposalPointId ? 'selected' : ''} onClick={() => setSelectedGhost(point.proposalPointId)}>
+                      <strong>{point.proposalPointId}</strong> · Local U {feet(point.local.u)}, V {feet(point.local.v)} · Plan {pointText(point.plan)}. Centered from the confirmed origin and local axes; check the displayed wall and neighbor measurements.
+                    </button>
+                    <button className="box wide" onClick={() => setSelectedGhost(point.proposalPointId)}>Why is this here?</button>
+                  </div>
                 ))}
               </div>
               {!!proposal.modifications.length && <div><h4>Modifications</h4>{proposal.modifications.map((modification, index) => <p key={index}>{modification.action === 'remove' ? 'Removed' : 'Moved'} {modification.proposalPointId} by {modification.actor} at {modification.at}.</p>)}</div>}
@@ -347,7 +381,7 @@ export function Placement({
               </div>
               {proposal.baseRevision !== revision && <p role="alert">This proposal is stale. Regenerate it from the current saved revision; the unsaved candidate remains available until discarded.</p>}
               <div className="row placementControls">
-                <button className="primary" disabled={!proposal.acceptable || !!proposal.findings.length || !proposal.outputs.count || readOnly || saving || busy || proposal.baseRevision !== revision} onClick={() => void acceptProposal()}>Accept placement</button>
+                <button className="primary" disabled={!proposal.acceptable || !proposal.outputs.count || readOnly || saving || busy || proposal.baseRevision !== revision} onClick={() => void acceptProposal()}>Accept placement</button>
                 <button className="box" onClick={close}>Reject proposal</button>
               </div>
             </section>
@@ -390,7 +424,7 @@ export function PlacementRationale({ project, deviceId, replayed, close }: {
         <h3>Sources and reviews</h3>
         <p>{decision.package.id} revision {decision.package.revision}; {decision.operation} operation version {decision.operationVersion}; algorithm version {decision.algorithmVersion}.</p>
         <p>Constraints U spacing {feet(decision.constraints.spacingU.value)}, V spacing {feet(decision.constraints.spacingV.value)}, U wall {feet(decision.constraints.wallU.value)}, V wall {feet(decision.constraints.wallV.value)}.</p>
-        <p>{decision.package.placementDefinitions?.[0]?.sources.map((source) => `${source.title} ${source.documentNumber}`).join('; ')}. Reviews {decision.reviewReferences.join(', ')}.</p>
+        <PlacementEvidenceDetails snapshot={decision} />
         <p>Adopted edition {decision.codeProfile.adoptedEdition}; amendments {decision.codeProfile.amendments.join('; ') || 'None recorded'}.</p>
         <h3>Assumptions, findings, and modifications</h3>
         {decision.assumptions.map((assumption) => <p key={assumption}>{assumption}</p>)}
