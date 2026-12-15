@@ -11,6 +11,37 @@ export type TypedResult<T> = {
   findings: CalculationFinding[]
   formulaId: string
 }
+export type RadialNacDeviceDropInput = {
+  sourceV: string | null
+  minimumV: string | null
+  minimumSource: string | null
+  ohmsPer1000Ft: string | null
+  topology: 'radial' | 'branched-or-other'
+  assignedDeviceIds: string[]
+  entries: {
+    deviceId: string
+    segmentId: string
+    lengthFt: string | null
+    loadmA: string | null
+  }[]
+}
+export type RadialNacDeviceDropRow = {
+  deviceId: string
+  segmentId: string
+  segmentLengthFt: string | null
+  segmentLoadmA: string | null
+  segmentDropV: string | null
+  deviceV: string | null
+  minimumV: string | null
+  marginV: string | null
+  belowMinimum: boolean | null
+}
+export type RadialNacDeviceDropValues = {
+  rows: RadialNacDeviceDropRow[]
+  lowestMarginDeviceIds: string[]
+  failingDeviceIds: string[]
+  lowestMarginV: string | null
+}
 
 const CalculationDecimal = Decimal.clone({ precision: 40 })
 const canonicalDecimal = /^(?:0|[1-9]\d*)(?:\.\d+)?$/
@@ -232,3 +263,111 @@ export function radialNacDrop(input: {
   }
 }
 
+
+
+const uuidText = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+export function radialNacDeviceDrop(input: RadialNacDeviceDropInput): TypedResult<RadialNacDeviceDropValues> {
+  const findings: CalculationFinding[] = []
+  const sourceV = decimalInput(input.sourceV, 'sourceV', true)
+  const minimumV = decimalInput(input.minimumV, 'minimumV', true)
+  const ohmsPer1000Ft = decimalInput(input.ohmsPer1000Ft, 'ohmsPer1000Ft', true)
+  findings.push(...collectFindings(sourceV, minimumV, ohmsPer1000Ft))
+  if (typeof input.minimumSource !== 'string' || !input.minimumSource.trim()) {
+    findings.push({ code: 'missing-input', path: 'minimumSource', message: 'minimumSource must identify the document, revision and pinpoint for the device minimum.' })
+  }
+  const entries = input.entries.map((entry, index) => ({
+    ...entry,
+    length: decimalInput(entry.lengthFt, `entries.${index}.lengthFt`, true),
+    load: decimalInput(entry.loadmA, `entries.${index}.loadmA`),
+  }))
+  for (const entry of entries) findings.push(...collectFindings(entry.length, entry.load))
+
+  const emptyRows = () => entries.map((entry) => ({
+    deviceId: entry.deviceId,
+    segmentId: entry.segmentId,
+    segmentLengthFt: fixed(entry.length.value),
+    segmentLoadmA: null,
+    segmentDropV: null,
+    deviceV: null,
+    minimumV: fixed(minimumV.value),
+    marginV: null,
+    belowMinimum: null,
+  }))
+  const emptyValues = () => ({
+    rows: emptyRows(), lowestMarginDeviceIds: [], failingDeviceIds: [], lowestMarginV: null,
+  })
+  if (input.topology !== 'radial') {
+    findings.push({ code: 'unsupported-condition', path: 'topology', message: 'Only an explicit single radial DC-pair path supports device voltage breakdown.' })
+    return { inputs: input, values: emptyValues(), findings, formulaId: 'radial-nac-device-drop@1' }
+  }
+
+  let identitiesValid = input.entries.length > 0 && input.assignedDeviceIds.length === input.entries.length
+  const assigned = new Set(input.assignedDeviceIds)
+  const seenDevices = new Set<string>()
+  const seenSegments = new Set<string>()
+  if (assigned.size !== input.assignedDeviceIds.length) identitiesValid = false
+  entries.forEach((entry, index) => {
+    if (!uuidText.test(entry.deviceId) || seenDevices.has(entry.deviceId) || !assigned.has(entry.deviceId)) {
+      identitiesValid = false
+      findings.push({ code: 'invalid-input', path: `entries.${index}.deviceId`, message: 'Each ordered entry must contain one unique device assigned to this NAC.' })
+    }
+    if (!uuidText.test(entry.segmentId) || seenSegments.has(entry.segmentId)) {
+      identitiesValid = false
+      findings.push({ code: 'invalid-input', path: `entries.${index}.segmentId`, message: 'Each preceding segment requires one unique persisted UUID.' })
+    }
+    seenDevices.add(entry.deviceId)
+    seenSegments.add(entry.segmentId)
+  })
+  if (seenDevices.size !== assigned.size || [...assigned].some((id) => !seenDevices.has(id))) identitiesValid = false
+  if (!identitiesValid) {
+    findings.push({ code: 'invalid-input', path: 'entries', message: 'Ordered entries must be an exact permutation of the resolved devices assigned to this NAC.' })
+    return { inputs: input, values: emptyValues(), findings, formulaId: 'radial-nac-device-drop@1' }
+  }
+
+  const segmentLoads = entries.map((_, index) => {
+    const downstream = entries.slice(index).map((entry) => entry.load.value)
+    return downstream.every((value) => value !== null)
+      ? downstream.reduce((total, value) => total!.plus(value!), new CalculationDecimal(0))
+      : null
+  })
+  let cumulativeDrop: InstanceType<typeof CalculationDecimal> | null = new CalculationDecimal(0)
+  const rows: RadialNacDeviceDropRow[] = entries.map((entry, index) => {
+    const loop = entry.length.value && ohmsPer1000Ft.value
+      ? entry.length.value.times(ohmsPer1000Ft.value).div(500)
+      : null
+    const segmentDrop = loop && segmentLoads[index] ? loop.times(segmentLoads[index]).div(1000) : null
+    cumulativeDrop = cumulativeDrop && segmentDrop ? cumulativeDrop.plus(segmentDrop) : null
+    const deviceV = sourceV.value && cumulativeDrop ? sourceV.value.minus(cumulativeDrop) : null
+    const margin = deviceV && minimumV.value && typeof input.minimumSource === 'string' && input.minimumSource.trim()
+      ? deviceV.minus(minimumV.value)
+      : null
+    return {
+      deviceId: entry.deviceId,
+      segmentId: entry.segmentId,
+      segmentLengthFt: fixed(entry.length.value),
+      segmentLoadmA: fixed(segmentLoads[index]),
+      segmentDropV: fixed(segmentDrop),
+      deviceV: fixed(deviceV),
+      minimumV: fixed(minimumV.value),
+      marginV: fixed(margin),
+      belowMinimum: margin ? margin.isNegative() : null,
+    }
+  })
+  const classificationResolved = rows.length > 0 && rows.every((row) => row.marginV !== null)
+  const margins = rows.map((row) => row.marginV === null ? null : new CalculationDecimal(row.marginV))
+  const lowest = classificationResolved
+    ? margins.reduce((current, value) => current === null || value!.lt(current) ? value : current, null)
+    : null
+  return {
+    inputs: input,
+    values: {
+      rows,
+      lowestMarginDeviceIds: lowest === null ? [] : rows.filter((_, index) => margins[index]!.eq(lowest)).map((row) => row.deviceId),
+      failingDeviceIds: classificationResolved ? rows.filter((row) => row.belowMinimum === true).map((row) => row.deviceId) : [],
+      lowestMarginV: fixed(lowest),
+    },
+    findings,
+    formulaId: 'radial-nac-device-drop@1',
+  }
+}

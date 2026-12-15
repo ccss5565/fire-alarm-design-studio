@@ -11,6 +11,7 @@ import { signedIn } from './local-user.mjs'
 import { makeProject, uid } from '../shared/design.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import { sealedSourcedCalculationRun } from './fixtures/saved-run.mjs'
+import { deviceVoltageProject } from './fixtures/device-voltage.mjs'
 
 test('recover encrypted revisions into a new profile and preserve originals', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'history-'))
@@ -18,7 +19,7 @@ test('recover encrypted revisions into a new profile and preserve originals', as
   const app = await start(0, path)
   t.after(() => app.close())
   const fetch = await signedIn(app)
-  const p = makeProject('Archive proof')
+  const p = deviceVoltageProject({ name: 'Archive proof' })
   const endpoint = app.url + '/api/v1/projects/' + p.id
   const editor = uid()
   const headers = {
@@ -72,6 +73,15 @@ test('recover encrypted revisions into a new profile and preserve originals', as
   const saved = copy.url + '/api/v1/projects/' + p.id
   assert.equal((await (await load(saved + '/1')).json()).project.name, 'Archive proof')
   assert.equal((await (await load(saved)).json()).project.name, 'New title')
+  const restoredProject = (await (await load(saved)).json()).project
+  assert.deepEqual(
+    restoredProject.floors[0].routes[0].circuit.devicePath,
+    p.floors[0].routes[0].circuit.devicePath,
+  )
+  assert.equal(
+    restoredProject.floors[0].routes[0].circuit.minimumSource,
+    p.floors[0].routes[0].circuit.minimumSource,
+  )
   data[24] ^= 1
   const damaged = join(root, 'damaged.fadsenc')
   writeFileSync(damaged, data)

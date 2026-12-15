@@ -1,8 +1,8 @@
 # Fire Alarm Design Studio
 
-Private pre-production development · v0.4.0
+Private pre-production development · v0.4.1
 
-[Development dashboard](STATUS.md) · [Scope](MASTER_PROMPT.md) · [Test evidence](TESTING.md) · [M3 evidence](evidence/m3.md) · [Handoff](HANDOFF.md)
+[Development dashboard](STATUS.md) · [Scope](MASTER_PROMPT.md) · [Test evidence](TESTING.md) · [M3 evidence](evidence/m3.md) · [0.4.1 patch evidence](evidence/m3-device-voltage-breakdown.md) · [Handoff](HANDOFF.md)
 
 Install Node 24.19.0 and run `npm ci --ignore-scripts` and `npm run verify`. Use `git config --local core.hooksPath .githooks` to guard against accidental pushes to main. Open a pull request for review. On GitHub Free, check Windows verification and independent review manually before merging. See [ADR 005](DECISIONS.md).
 

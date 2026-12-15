@@ -1,6 +1,6 @@
 {
-  "checkpoint": "29791944005f35f1cafda3ae7d67e57bf1e667d0",
-  "tests": "M3 Task 14 software verification is complete at remote-matched 2979194. Fresh-clone verification and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Edge scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Installer hashes are recorded in evidence/m3.md. Owner interactive, independent software/security/professional, office, field and release gates remain separate. Task 13 real-equipment acceptance remains field-only and was not performed.",
+  "checkpoint": "acca537baa2c8ba7e4cb20a47b6532baf9549c27",
+  "tests": "0.4.1 Tasks 1–4 are implemented and locally verified. Task 4 red failed both new browser workflows for absent controls/rows; focused green passed TypeScript, production build and 4/4 new-plus-legacy worksheet scenarios. Full verification passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips. The selector, explicit ordered path editor and shared-result table preserve stable segment identity, Apply/reload persistence, read-only inspection, exact comparisons, older projects, aggregate totals/issues and sealed scalar replay; no derived rows persist. Task 4 is privately checkpointed at 9f37bcc3b51501ec797f3b4bf4bca61662de0de2. Exact candidate acca537baa2c8ba7e4cb20a47b6532baf9549c27 passed final local TypeScript/build, 162/162 Node and 36/36 Chromium verification with zero failures/skips. Hosted push run 49598344156 and PR run 49598364142 each passed 162 Node, 36 Chromium and 16/16 retention checks plus packaged replay and disposable installation. Fresh-clone recovery matched independent GitHub IDs, installed 83 packages with zero reported vulnerabilities, passed the same totals and finished clean. Owner and independent acceptance remain pending. M4 is preserved. See evidence/m3-device-voltage-breakdown.md and artifacts/diagnostics/.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -123,6 +123,11 @@
       "evidence/m3-source-validation.md owner closeout and disabled real candidates",
       "evidence/m3-source-validation.md §21 and public/coverage.json. Task 13 owner review is closed; all five real candidates remain disabled and no production fact or pairing is enabled."
     ],
+    "56": [
+      "In progress",
+      "shared/electricalOperations.ts, shared/deviceVoltage.ts, shared/electrical.ts, shared/design.ts, src/DeviceVoltage.tsx and src/Calculations.tsx for the 0.4.1 ordered NAC breakdown",
+      "docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md and evidence/m3-device-voltage-breakdown.md. Owner-approved design, specification and plan; Tasks 1–4 are implemented. Final local/hosted verification passed 162/162 Node and 36/36 Chromium scenarios with zero failures/skips; fresh-clone recovery also passed on acca537baa2c8ba7e4cb20a47b6532baf9549c27. Existing far-end totals, older projects and sealed scalar replay remain unchanged; owner/independent acceptance remain pending."
+    ],
     "57": [
       "In progress",
       "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
@@ -170,8 +175,8 @@
     ],
     "115": [
       "In progress",
-      "shared, server and src M3 catalog, electrical, rules, saved-run and upgrade implementation",
-      "tests/catalog*.test.mjs, engineering.test.mjs, electrical-typed.test.mjs, rules.test.mjs, saved-calculations.test.mjs, upgrades.test.mjs, catalog*.spec.ts and evidence/m3.md. Tasks 1–13 are complete; Task 14 clean and hosted Windows verification passed at 2979194. Interactive, independent and release acceptance remain pending."
+      "shared, server and src M3 catalog, electrical, rules, saved-run and upgrade implementation; 0.4.1 ordered NAC inputs, operation, shared result and path editor/inspection UI",
+      "tests/catalog*.test.mjs, engineering.test.mjs, electrical.test.mjs, electrical-typed.test.mjs, rules.test.mjs, saved-calculations.test.mjs, upgrades.test.mjs, catalog*.spec.ts, device-voltage.spec.ts and evidence/m3-device-voltage-breakdown.md. M3 Tasks 1–14 software verification is recorded separately. The 0.4.1 addendum Tasks 1–4 are implemented; final local/hosted verification and fresh-clone recovery passed 162/162 Node and 36/36 Chromium scenarios with zero failures/skips on acca537baa2c8ba7e4cb20a47b6532baf9549c27. Interactive, independent and release acceptance remain pending."
     ],
     "136": [
       "In progress",
@@ -380,6 +385,28 @@
     ]
   },
   "runs": [
+    {
+      "commit": "acca537baa2c8ba7e4cb20a47b6532baf9549c27",
+      "completed": "2026-12-15T17:13:04Z",
+      "job": 49598344156,
+      "suites": "Push (162 Node, 36 Edge, 16 retention)",
+      "total": 214,
+      "passed": 214,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "acca537baa2c8ba7e4cb20a47b6532baf9549c27",
+      "completed": "2026-12-15T17:13:00Z",
+      "job": 49598364142,
+      "suites": "PR (162 Node, 36 Edge, 16 retention)",
+      "total": 214,
+      "passed": 214,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
     {
       "commit": "29791944005f35f1cafda3ae7d67e57bf1e667d0",
       "completed": "2026-12-14T23:22:17Z",

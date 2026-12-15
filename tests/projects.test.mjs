@@ -12,6 +12,7 @@ import { sealSnapshot } from '../shared/engineering.ts'
 import { signedInAs } from './local-user.mjs'
 import { syntheticHornStrobe, syntheticModel, syntheticPackage, syntheticPin, syntheticSource } from './fixtures/catalog.mjs'
 import { sealedSourcedCalculationRun } from './fixtures/saved-run.mjs'
+import { deviceVoltageProject, minimumEvidence } from './fixtures/device-voltage.mjs'
 
 test('a new floor is unscaled and critical evidence cannot silently pass', () => {
   const p = makeProject('Test')
@@ -125,6 +126,34 @@ async function syntheticSelection(project) {
     appliedAt: '2026-12-13T00:00:00.000Z', appliedBy: 'Fixture',
   })
 }
+
+test('ordered NAC path and minimum provenance are additive and survive save/reload', async (t) => {
+  const oldProject = makeProject('Older aggregate project')
+  assert.equal(projectSchema.safeParse(oldProject).success, true)
+  const project = deviceVoltageProject()
+  const path = project.floors[0].routes[0].circuit.devicePath
+  assert.equal(projectSchema.safeParse(project).success, true)
+  assert.deepEqual(projectSchema.parse(project).floors[0].routes[0].circuit.devicePath, path)
+  assert.equal(project.floors[0].routes[0].circuit.minimumSource, minimumEvidence)
+  assert.equal(project.schema, 1)
+  assert.equal(projectSchema.safeParse({
+    ...project,
+    floors: [{ ...project.floors[0], routes: [{ ...project.floors[0].routes[0], circuit: {
+      ...project.floors[0].routes[0].circuit,
+      devicePath: { topology: 'radial', entries: [{ ...path.entries[0], lengthFt: 0 }] },
+    } }] }],
+  }).success, false)
+
+  const api = await start(0, ':memory:')
+  t.after(() => api.close())
+  const fetch = await signedIn(api)
+  const response = await fetch(api.url + '/api/v1/projects/' + project.id, projectMutation(api, randomUUID(), 0, project))
+  assert.equal(response.status, 200)
+  const saved = await (await fetch(api.url + '/api/v1/projects/' + project.id)).json()
+  assert.deepEqual(saved.project.floors[0].routes[0].circuit.devicePath, path)
+  assert.equal(saved.project.floors[0].routes[0].circuit.minimumSource, minimumEvidence)
+  assert.equal(Object.hasOwn(saved.project.floors[0].routes[0].circuit, 'deviceVoltage'), false)
+})
 
 function projectMutation(app, editor, revision, project) {
   return {

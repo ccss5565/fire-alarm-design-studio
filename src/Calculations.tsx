@@ -5,6 +5,7 @@ import { type Project, type Floor, type Device, type Route, symbols } from '../s
 import { calculate, type Capacity } from '../shared/electrical.ts'
 import { Modal } from './ui.tsx'
 import { CatalogSelection } from './CatalogSelection.tsx'
+import { DeviceVoltage } from './DeviceVoltage.tsx'
 import type { Engineering } from '../shared/engineering.ts'
 import './calculations.css'
 
@@ -422,6 +423,9 @@ export function Calculations({ project, rev, saving, readOnly, advanced, actor, 
               })}
             </div>
           </fieldset>
+          <div hidden={tab !== 'circuits'}>
+            <DeviceVoltage project={p} circuits={circuits} change={change} readOnly={readOnly} />
+          </div>
           <div hidden={tab !== 'issues'}>
             <h3>Review inputs and limits</h3>
             <p>

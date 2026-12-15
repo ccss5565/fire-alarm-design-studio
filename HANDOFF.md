@@ -1,4 +1,16 @@
-# Resume 0.4.0 on dev/0.4.0-incomplete
+# Resume 0.4.1 on dev/0.4.1-incomplete
+
+## December 15, 2026 · Device-voltage implementation, hosted checks and recovery verified
+
+Use the isolated `artifacts/worktrees/m3-0.4.1` worktree on `dev/0.4.1-incomplete`, based on verified M3 checkpoint `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application/specification/project schema are 0.4.1/0.1.0/1. Separate draft PR #8 is open and unmerged at https://github.com/ccss5565/fire-alarm-design-studio/pull/8, with base `main` and head `dev/0.4.1-incomplete`. Read the current branch and PR head back rather than treating an earlier checkpoint as current.
+
+The owner approved the design, written specification and implementation plan on December 15. Read `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`, `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`, and `evidence/m3-device-voltage-breakdown.md`. Tasks 1–3 are remotely checkpointed through `517bf5a59c669a30731911ceb6495b93bf185f36`. Task 4 adds `src/DeviceVoltage.tsx`, mounts it from `src/Calculations.tsx` outside the disabled editing fieldset, adds bounded/narrow table layout, and supplies two real-browser workflows. The UI edits only explicit ordered path/minimum-provenance inputs and renders the shared result without formulas or direct storage writes.
+
+Task 4 red failed both scenarios because the new controls and rows were absent. Final focused verification passed TypeScript, production build and 4/4 new-plus-legacy worksheet scenarios. Complete verification passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips. It covers path creation, exact D1/D2/D3 rows, D3 lowest at 22.55 V / 2.55 V, stable segment identity through reorder, Apply/reload persistence, read-only inspection, 390 px layout, 23 V failure, exact zero, tiny negative `-4.00e-15 V`, missing provenance, unsupported topology and device reassignment. Use Node 24.19.0 and PowerShell 7.5.4 from `artifacts/worktrees/m3-0.4.0/artifacts/tools`; logs are retained under `artifacts/diagnostics/`.
+
+Task 4 is privately checkpointed at `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`; the exact verification candidate is remote-matched `acca537baa2c8ba7e4cb20a47b6532baf9549c27`, tree `74f06837f11bd68f09af650bb8d9786ef34bc75b`. Final local verification passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips; generated-status and diff checks passed. Hosted push run `49598344156` and PR run `49598364142` each passed 162 Node, 36 Chromium and all 16 retention combinations plus packaged restart replay and disposable installation/upgrade/reinstall/uninstall. Fresh-clone recovery matched independent GitHub commit/tree IDs, installed 83 packages with zero reported vulnerabilities, passed the same totals and finished clean.
+
+Next - record this hosted/recovery evidence checkpoint, then obtain separate owner synthetic interactive acceptance using the six-item checklist in the implementation plan and independent software/security/professional review. Do not edit the M4 worktree/specification/branch or draft PR #7; its preserved head is `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`. Owner and independent acceptance are not claimed. No migration, installation, merge, release or engineering approval is authorized.
 
 ## December 14, 2026 · Juniper Office battery sample verified
 
@@ -6,7 +18,9 @@ Use the isolated `artifacts/worktrees/m3-0.4.0` worktree on `dev/0.4.0-incomplet
 
 `src/sample.ts` exports `batterySample()` with fresh native office geometry, 21 devices, five routes, the approved base battery worksheet and explicit synthetic zero-load device contributions. `src/main.tsx` adds the third sample card without changing Meridian Commons or Oakwood Clinic. Focused and complete results, including 149 Node tests and 34 Chromium scenarios with zero failures/skips, are recorded in `evidence/juniper-office-sample.md`.
 
-Next - The owner opens Juniper Office, checks 6.468 Ah required and 0.532 Ah remaining, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Keep draft PR #6 draft/unmerged. Existing M3 interactive, independent review, office, field and release gates remain separate.
+The owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`. Its tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches development head `ae5713cccecbff79818d738522e739951b6d6a0b`; the development branch is retained. Codex completed code review on that head with no findings; no security review was recorded by its summary.
+
+Next - The owner opens Juniper Office, checks 6.468 Ah required and 0.532 Ah remaining, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Existing M3 interactive, independent manual software/security/professional, office, field and release gates remain separate. The merge is development history only, not a release.
 
 ## December 14, 2026 · Task 14 in progress
 

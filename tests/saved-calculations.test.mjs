@@ -56,3 +56,14 @@ test('a resealed but different saved result reports replay mismatch without pass
   assert.deepEqual(replayed.outputs, {})
   assert.ok(!replayed.findings.some((finding) => finding.outcome === 'Pass'))
 })
+
+
+test('device breakdown remains outside the sealed scalar operation union and replay output', async () => {
+  const { run } = await sealedSyntheticCalculationRun()
+  assert.deepEqual(run.content.context.operationVersions, ['continuous-capacity@1'])
+  assert.equal(run.content.formulaIds.includes('radial-nac-device-drop@1'), false)
+  const replay = await reproduceCalculationRun(run)
+  assert.deepEqual(replay.outputs, run.content.outputs)
+  assert.deepEqual(replay.findings, run.content.findings)
+  assert.equal(Object.hasOwn(replay.outputs, 'rows'), false)
+})

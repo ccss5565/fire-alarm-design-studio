@@ -39,4 +39,8 @@ Existing Decimal operations produce 4.8 Ah standby, 0.1 Ah alarm, 4.9 Ah raw, 5.
 
 ## Next acceptance action
 
-The owner opens Juniper Office, reviews the battery worksheet, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Synthetic arithmetic and automated UI checks do not establish code-compliant placement, equipment ratings, professional approval, merge or release. Draft PR #6 remains draft and unmerged.
+The owner opens Juniper Office, reviews the battery worksheet, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Synthetic arithmetic and automated UI checks do not establish code-compliant placement, equipment ratings, professional approval or release.
+
+## Post-implementation repository state
+
+The owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`. The merge tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches development head `ae5713cccecbff79818d738522e739951b6d6a0b`, and the development branch remains available. Codex completed code review on `ae5713c` with no findings or unresolved findings; its summary records no security review. The merge is development history only and does not close interactive, independent manual software/security/professional, office, field or release acceptance.

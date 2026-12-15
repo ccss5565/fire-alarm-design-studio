@@ -191,5 +191,58 @@
       "Temperature, waveform, shared returns, separate supplies and routing constraints are outside this fixture.",
       "No conductor, source, appliance or installation condition is approved."
     ]
+  },
+  {
+    "fixtureId": "radial-device-drop-hand-derived-example",
+    "formulaId": "radial-nac-device-drop@1",
+    "source": "Independent synthetic arithmetic reference; no code or manufacturer requirement.",
+    "inputs": {
+      "sourceV": "24",
+      "minimumV": "20",
+      "minimumSource": "Synthetic appliance schedule Rev 1, device table row D1-D3",
+      "ohmsPer1000Ft": "5",
+      "topology": "radial",
+      "assignedDeviceIds": [
+        "10000000-0000-4000-8000-000000000001",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000003"
+      ],
+      "entries": [
+        { "deviceId": "10000000-0000-4000-8000-000000000001", "segmentId": "20000000-0000-4000-8000-000000000001", "lengthFt": "100", "loadmA": "100" },
+        { "deviceId": "10000000-0000-4000-8000-000000000002", "segmentId": "20000000-0000-4000-8000-000000000002", "lengthFt": "50", "loadmA": "200" },
+        { "deviceId": "10000000-0000-4000-8000-000000000003", "segmentId": "20000000-0000-4000-8000-000000000003", "lengthFt": "200", "loadmA": "300" }
+      ]
+    },
+    "units": {
+      "lengthFt": "ft", "loadmA": "mA", "segmentLoadmA": "mA",
+      "segmentDropV": "V", "deviceV": "V", "minimumV": "V", "marginV": "V"
+    },
+    "assumptions": [
+      "Synthetic single radial DC outgoing/return pair.",
+      "Each segment carries its device and every downstream device.",
+      "Order and preceding one-way lengths are explicit, not inferred from geometry."
+    ],
+    "derivation": [
+      "D1: load 600 mA; loop 1 ohm; drop 0.6 V; device 23.4 V; margin 3.4 V",
+      "D2: load 500 mA; loop 0.5 ohm; drop 0.25 V; device 23.15 V; margin 3.15 V",
+      "D3: load 300 mA; loop 2 ohms; drop 0.6 V; device 22.55 V; margin 2.55 V",
+      "Cumulative point-to-point drop is 1.45 V and does not replace the far-end estimate."
+    ],
+    "expected": {
+      "rows": [
+        { "deviceId": "10000000-0000-4000-8000-000000000001", "segmentId": "20000000-0000-4000-8000-000000000001", "segmentLengthFt": "100", "segmentLoadmA": "600", "segmentDropV": "0.6", "deviceV": "23.4", "minimumV": "20", "marginV": "3.4", "belowMinimum": false },
+        { "deviceId": "10000000-0000-4000-8000-000000000002", "segmentId": "20000000-0000-4000-8000-000000000002", "segmentLengthFt": "50", "segmentLoadmA": "500", "segmentDropV": "0.25", "deviceV": "23.15", "minimumV": "20", "marginV": "3.15", "belowMinimum": false },
+        { "deviceId": "10000000-0000-4000-8000-000000000003", "segmentId": "20000000-0000-4000-8000-000000000003", "segmentLengthFt": "200", "segmentLoadmA": "300", "segmentDropV": "0.6", "deviceV": "22.55", "minimumV": "20", "marginV": "2.55", "belowMinimum": false }
+      ],
+      "lowestMarginDeviceIds": ["10000000-0000-4000-8000-000000000003"],
+      "failingDeviceIds": [],
+      "lowestMarginV": "2.55"
+    },
+    "expectedFindings": [],
+    "reviewer": { "identity": null, "status": "Pending", "reviewedAt": null },
+    "limitations": [
+      "No professional reviewer has approved this arithmetic fixture.",
+      "No conductor, appliance, minimum voltage or installation condition is recommended or verified."
+    ]
   }
 ]
