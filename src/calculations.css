@@ -317,3 +317,125 @@ dialog:has(.calc) header {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+
+.deviceVoltage {
+  margin-top: 18px;
+  padding-top: 4px;
+  border-top: 2px solid var(--line);
+}
+.deviceVoltage > label,
+.deviceVoltageEntry label {
+  display: grid;
+  gap: 5px;
+  max-width: 520px;
+  font-size: 12px;
+}
+.deviceVoltage select,
+.deviceVoltage input {
+  padding: 8px 9px;
+}
+.deviceVoltageFarEnd {
+  padding: 9px 12px;
+  border-left: 3px solid #885314;
+  background: #fff5de;
+}
+.deviceVoltageEditor {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.deviceVoltageEditor button {
+  align-self: end;
+  padding: 8px 10px;
+}
+.deviceVoltageEntry {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr);
+  gap: 6px 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.deviceVoltageEntry small {
+  overflow-wrap: anywhere;
+  color: #53627a;
+}
+.deviceVoltageActions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.deviceVoltageActions button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.deviceVoltageMeta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  font-size: 12px;
+}
+.deviceVoltageMeta div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.deviceVoltageMeta dt {
+  font-weight: 650;
+}
+.deviceVoltageMeta dd {
+  margin: 3px 0 0;
+}
+.deviceVoltageTableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+.deviceVoltage table {
+  border-collapse: collapse;
+  min-width: 980px;
+  width: 100%;
+  font-size: 12px;
+}
+.deviceVoltage caption {
+  text-align: left;
+  padding: 9px;
+  font-weight: 650;
+}
+.deviceVoltage th,
+.deviceVoltage td {
+  padding: 9px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.deviceVoltage th:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  white-space: normal;
+  min-width: 210px;
+  background: #f5f7fa;
+}
+.deviceVoltage th small {
+  display: block;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.deviceVoltageFindings {
+  padding: 10px 10px 10px 28px;
+  background: #fff5de;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .deviceVoltageEntry,
+  .deviceVoltageMeta {
+    grid-template-columns: 1fr;
+  }
+  .deviceVoltageActions {
+    grid-column: 1;
+  }
+}

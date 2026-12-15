@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 7, React 19, Zod 4, Decimal.js 10 with 40-digit precision, Node 24 test runner, Playwright/Chromium, existing schema-1 SQLite/archive persistence.
 
-**Status:** Owner approved the implementation plan on December 15, 2026; Tasks 1–3 are complete and locally verified. Task 4 is next. Execute inline without subagents.
+**Status:** Owner approved the implementation plan on December 15, 2026; Tasks 1–4 are complete and locally verified. Task 5 final verification, hosted checks, recovery and acceptance handoff are next. Execute inline without subagents.
 
 ## Global Constraints
 
@@ -53,7 +53,7 @@
 - Consumes: existing `makeProject()`, `projectSchema`, project PUT/GET and encrypted archive helpers.
 - Produces: optional `circuit.devicePath` with `topology: 'radial' | 'branched-or-other'` and ordered `{ deviceId: UUID, segmentId: UUID, lengthFt?: positive number }`; optional `circuit.minimumSource: string`. `deviceVoltageProject()` supplies a valid synthetic three-device project for later tasks.
 
-- [ ] **Step 1: Write the shared synthetic project and failing schema/persistence tests**
+- [x] **Step 1: Write the shared synthetic project and failing schema/persistence tests**
 
 Create `tests/fixtures/device-voltage.mjs`:
 
@@ -155,12 +155,12 @@ In `tests/archives.test.mjs`, import `deviceVoltageProject`, change only the fir
   )
 ```
 
-- [ ] **Step 2: Run the focused tests and confirm the additive contract is absent**
+- [x] **Step 2: Run the focused tests and confirm the additive contract is absent**
 
 Run: `node --test tests/projects.test.mjs tests/archives.test.mjs`
 Expected: FAIL. The configured project fails strict parsing or its initial PUT returns 400 because `devicePath` and `minimumSource` are unknown; the unmodified older-project assertion remains valid.
 
-- [ ] **Step 3: Implement only the optional project input schema**
+- [x] **Step 3: Implement only the optional project input schema**
 
 In `shared/design.ts`, insert before `route`:
 
@@ -191,12 +191,12 @@ export type DevicePath = z.infer<typeof devicePath>
 
 Do not add a schema version, migration, default path or derived result to `Project`.
 
-- [ ] **Step 4: Rerun persistence tests and TypeScript**
+- [x] **Step 4: Rerun persistence tests and TypeScript**
 
 Run: `node --test tests/projects.test.mjs tests/archives.test.mjs && npm run check`
 Expected: PASS; the saved/restored path retains entry order, device UUIDs, segment UUIDs, lengths and provenance, and no derived `deviceVoltage` property is persisted.
 
-- [ ] **Step 5: Commit the additive input contract**
+- [x] **Step 5: Commit the additive input contract**
 
 ```bash
 git add shared/design.ts tests/fixtures/device-voltage.mjs tests/projects.test.mjs tests/archives.test.mjs
@@ -214,7 +214,7 @@ git commit -m "feat: persist ordered NAC device path inputs"
 - Consumes: canonical decimal strings, explicit topology, `assignedDeviceIds`, and ordered entries containing device/segment UUIDs, preceding length and device load.
 - Produces: `radialNacDeviceDrop(input): TypedResult<RadialNacDeviceDropValues>` with formula ID `radial-nac-device-drop@1`; rows and exact lowest/failing lists contain no display-only numbers.
 
-- [ ] **Step 1: Append the literal independent reference fixture**
+- [x] **Step 1: Append the literal independent reference fixture**
 
 Append this object to `tests/fixtures/electrical.json`, preserving every existing fixture byte-for-byte apart from the required array comma:
 
@@ -274,7 +274,7 @@ Append this object to `tests/fixtures/electrical.json`, preserving every existin
 }
 ```
 
-- [ ] **Step 2: Write failing operation tests for the reference and all dependency boundaries**
+- [x] **Step 2: Write failing operation tests for the reference and all dependency boundaries**
 
 Keep the existing public `shared/electrical.ts` import unchanged and add `import { radialNacDeviceDrop } from '../shared/electricalOperations.ts'` in `tests/electrical-typed.test.mjs`, then append:
 
@@ -423,12 +423,12 @@ test('invalid decimal inputs never become zero, NaN or infinity', () => {
 })
 ```
 
-- [ ] **Step 3: Run the operation tests and confirm the missing-export failure**
+- [x] **Step 3: Run the operation tests and confirm the missing-export failure**
 
 Run: `node --test tests/electrical-typed.test.mjs`
 Expected: FAIL during import because `radialNacDeviceDrop` is not exported. Existing `radial-nac-drop@1` tests are not edited.
 
-- [ ] **Step 4: Implement the exact operation and dependency propagation**
+- [x] **Step 4: Implement the exact operation and dependency propagation**
 
 Add these exported types after `TypedResult` in `shared/electricalOperations.ts`:
 
@@ -579,12 +579,12 @@ export function radialNacDeviceDrop(input: RadialNacDeviceDropInput): TypedResul
 
 The reducer's `null` is only the initial sentinel for lowest selection; no null participates in arithmetic. No row number is converted to a JavaScript number.
 
-- [ ] **Step 5: Run focused operation and legacy electrical tests**
+- [x] **Step 5: Run focused operation and legacy electrical tests**
 
 Run: `node --test tests/electrical-typed.test.mjs tests/electrical.test.mjs && npm run check`
 Expected: PASS, including every original radial expected value. The reference asserts D3 explicitly as final and sole lowest-margin device.
 
-- [ ] **Step 6: Commit the pure operation and independent fixture**
+- [x] **Step 6: Commit the pure operation and independent fixture**
 
 ```bash
 git add shared/electricalOperations.ts tests/fixtures/electrical.json tests/electrical-typed.test.mjs
@@ -602,7 +602,7 @@ git commit -m "feat: calculate ordered NAC device voltage drops"
 - Consumes: `radialNacDeviceDrop`, `RadialNacDeviceDropInput`, optional route path/provenance and resolved `members` from `calculate`.
 - Produces: `projectDeviceVoltage({ project, route, members }): DeviceVoltageResult`; every NAC circuit gains `deviceVoltage: DeviceVoltageResult`, every SLC gains `deviceVoltage: null`, and no legacy aggregate field changes.
 
-- [ ] **Step 1: Write failing shared-result, compatibility and recalculation tests**
+- [x] **Step 1: Write failing shared-result, compatibility and recalculation tests**
 
 Import `deviceVoltageProject` in `tests/electrical.test.mjs` and append:
 
@@ -762,12 +762,12 @@ test('device breakdown remains outside the sealed scalar operation union and rep
 })
 ```
 
-- [ ] **Step 2: Run integration tests and confirm the shared result is absent**
+- [x] **Step 2: Run integration tests and confirm the shared result is absent**
 
 Run: `node --test tests/electrical.test.mjs tests/engineering-actions.test.mjs tests/saved-calculations.test.mjs`
 Expected: FAIL in the new shared-result tests because `circuit.deviceVoltage` is undefined. Existing digest and sealed replay contracts remain intact.
 
-- [ ] **Step 3: Implement the focused project adapter**
+- [x] **Step 3: Implement the focused project adapter**
 
 Create `shared/deviceVoltage.ts`:
 
@@ -878,7 +878,7 @@ export function projectDeviceVoltage({ project, route, members }: {
 
 Row floor identity comes from each actual device context; this permits cross-floor assigned device display without using placement order.
 
-- [ ] **Step 4: Add only the NAC result property to `calculate(project)`**
+- [x] **Step 4: Add only the NAC result property to `calculate(project)`**
 
 Import the adapter in `shared/electrical.ts`:
 
@@ -894,12 +894,12 @@ Add this property to the returned circuit object after `members`:
 
 Do not add findings to the legacy `issues` array, do not change `radialNacDrop` inputs, and do not persist the returned property.
 
-- [ ] **Step 5: Run integration, replay, legacy electrical and TypeScript checks**
+- [x] **Step 5: Run integration, replay, legacy electrical and TypeScript checks**
 
 Run: `node --test tests/electrical.test.mjs tests/electrical-typed.test.mjs tests/engineering-actions.test.mjs tests/saved-calculations.test.mjs && npm run check`
 Expected: PASS. Older projects have `not-configured`, zero rows and unchanged old totals/issues; the configured NAC retains aggregate `2.1 / 21.9 / 1.9` while D3 remains `22.55 V` with `2.55 V` margin.
 
-- [ ] **Step 6: Commit the shared result**
+- [x] **Step 6: Commit the shared result**
 
 ```bash
 git add shared/deviceVoltage.ts shared/electrical.ts tests/electrical.test.mjs tests/engineering-actions.test.mjs tests/saved-calculations.test.mjs
@@ -918,7 +918,7 @@ git commit -m "feat: expose shared NAC device voltage results"
 - Consumes: `Project`, existing `calculate(project).circuits`, `change(floor, nextFloor)` and `readOnly` from `Calculations`.
 - Produces: `<DeviceVoltage project={p} circuits={circuits} change={change} readOnly={readOnly} />`; it edits only `route.circuit.devicePath` / `minimumSource` through the existing draft state and renders `DeviceVoltageResult` without arithmetic.
 
-- [ ] **Step 1: Write the real-browser workflows before the component exists**
+- [x] **Step 1: Write the real-browser workflows before the component exists**
 
 Create `tests/device-voltage.spec.ts`:
 
@@ -1083,12 +1083,12 @@ test('below-minimum precision unresolved provenance unsupported topology and rea
 })
 ```
 
-- [ ] **Step 2: Run the browser suite red**
+- [x] **Step 2: Run the browser suite red**
 
 Run: `npm run build && npx playwright test tests/device-voltage.spec.ts`
 Expected: FAIL because **Device voltage breakdown**, **Create device path**, the selector and all `device-voltage-*` records are absent. No production component exists yet.
 
-- [ ] **Step 3: Implement the focused React component**
+- [x] **Step 3: Implement the focused React component**
 
 Create `src/DeviceVoltage.tsx`:
 
@@ -1270,7 +1270,7 @@ export function DeviceVoltage({ project, circuits, readOnly, change }: Props) {
 
 Number conversion in `decimal()` is presentation-only and occurs after all exact comparisons. The component contains no segment-load or voltage formula.
 
-- [ ] **Step 4: Mount the component outside the disabled editing fieldset and add layout CSS**
+- [x] **Step 4: Mount the component outside the disabled editing fieldset and add layout CSS**
 
 Import it in `src/Calculations.tsx`:
 
@@ -1413,12 +1413,12 @@ Append to `src/calculations.css`:
 }
 ```
 
-- [ ] **Step 5: Run focused browser, legacy worksheet and TypeScript checks**
+- [x] **Step 5: Run focused browser, legacy worksheet and TypeScript checks**
 
 Run: `npm run check && npm run build && npx playwright test tests/device-voltage.spec.ts tests/worksheet.spec.ts`
 Expected: PASS for both new Chromium scenarios and both existing worksheet scenarios. Exact-zero and tiny-negative display cases retain different classifications; read-only selection and all saved rows remain available.
 
-- [ ] **Step 6: Commit the UI and browser evidence**
+- [x] **Step 6: Commit the UI and browser evidence**
 
 ```bash
 git add src/DeviceVoltage.tsx src/Calculations.tsx src/calculations.css tests/device-voltage.spec.ts
