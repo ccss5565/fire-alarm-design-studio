@@ -1,4 +1,14 @@
-# Resume 0.4.0 on dev/0.4.0-incomplete
+# Resume 0.4.1 on dev/0.4.1-incomplete
+
+## December 15, 2026 · Device-voltage breakdown written specification
+
+Use the isolated `artifacts/worktrees/m3-0.4.1` worktree on `dev/0.4.1-incomplete`, based on verified M3 checkpoint `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application/specification/project schema are 0.4.1/0.1.0/1. The branch is local until the private checkpoint is pushed; no separate 0.4.1 draft PR exists yet.
+
+The owner approved the separate-operation design. Read `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md` and `evidence/m3-device-voltage-breakdown.md`. The design adds explicit ordered NAC path/segment inputs and minimum-voltage provenance, a separate Decimal point-to-point operation, and a shared live device result while preserving `radial-nac-drop@1`, older projects and sealed scalar-run replay. No implementation has started.
+
+The clean pre-edit baseline and complete design-checkpoint rerun each passed TypeScript, production build, 149 Node tests and 34 Chromium scenarios with zero failures/skips. The first design run stopped at the unchanged Windows clipboard `ExternalException` after 148 passing Node tests; the focused launcher suite passed 2/2 and the full rerun passed. Use the existing local Node 24.19.0 and PowerShell 7.5.4 tools from `artifacts/worktrees/m3-0.4.0/artifacts/tools`; the environment default Node 24.21.0 lacks Argon2 support. Logs are retained under `artifacts/diagnostics/`.
+
+Next - Obtain written-specification owner review. After approval, invoke the planning workflow and prepare a separately approved test-first implementation plan. Complete and review this patch before M4 implementation. Do not edit the M4 worktree/specification/branch or draft PR #7; its preserved head is `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`. No migration, installation, merge, release or engineering approval is authorized.
 
 ## December 14, 2026 · Juniper Office battery sample verified
 

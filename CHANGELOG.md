@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 - In development - December 15, 2026
+
+- Design-checkpoint verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips. The first run passed TypeScript/build and 148 Node tests before the unchanged Windows clipboard harness raised `ExternalException`; that focused harness then passed 2/2 and the complete rerun passed. Logs are retained under `artifacts/diagnostics/`. Documentation and version metadata only; no breakdown implementation or new behavioral test is claimed.
+
+- Owner approved the separate-operation design for an inspectable device-by-device NAC voltage-drop breakdown. The written specification is `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`; it preserves `radial-nac-drop@1`, adds optional schema-1 ordered path/minimum-provenance inputs, defines exact Decimal row calculations and comparison behavior, and records M4/M5/M6 dependencies without implementing them. Written-specification review, implementation planning, implementation and all acceptance gates remain pending. M4 specification and branch are unchanged.
+
+- Created `dev/0.4.1-incomplete` at verified M3 base `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. The clean pre-edit baseline with Node 24.19.0 and PowerShell 7.5.4 passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips; clean installation added 83 packages and reported zero vulnerabilities. See `evidence/m3-device-voltage-breakdown.md`. Application/specification/project schema are 0.4.1/0.1.0/1; no production calculation behavior, migration, installation, merge or release is claimed by this design checkpoint.
+
 ## 0.4.0 - In development - December 14, 2026
 
 - Owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`; the merge tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches reviewed development head `ae5713cccecbff79818d738522e739951b6d6a0b`, and the version branch is retained. Codex completed code review on that head with no findings/unresolved findings; no security review was recorded. Owner interactive, independent manual software/security/professional, office, field and release gates remain separate. This milestone merge is development history only, not a release.

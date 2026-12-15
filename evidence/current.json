@@ -1,6 +1,6 @@
 {
-  "checkpoint": "29791944005f35f1cafda3ae7d67e57bf1e667d0",
-  "tests": "M3 Task 14 software verification is complete at remote-matched 2979194. Fresh-clone verification and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Edge scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Installer hashes are recorded in evidence/m3.md. Owner interactive, independent software/security/professional, office, field and release gates remain separate. Task 13 real-equipment acceptance remains field-only and was not performed.",
+  "checkpoint": "b2fae59760988e0973be2c6c8ee30e93e8fa5c69",
+  "tests": "The 0.4.1 pre-edit baseline at b2fae59 and the complete design-checkpoint rerun each passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. The first design run had one unchanged Windows clipboard-harness failure after 148 passing Node tests; the focused launcher suite passed 2/2 before the complete rerun. Clean installation added 83 packages with zero reported vulnerabilities. See evidence/m3-device-voltage-breakdown.md and artifacts/diagnostics/. The owner approved the separate-operation design; written-specification review, implementation, new breakdown tests and all acceptance gates remain pending. M4 is preserved and no implementation has started.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -123,6 +123,11 @@
       "evidence/m3-source-validation.md owner closeout and disabled real candidates",
       "evidence/m3-source-validation.md §21 and public/coverage.json. Task 13 owner review is closed; all five real candidates remain disabled and no production fact or pairing is enabled."
     ],
+    "56": [
+      "In progress",
+      "shared/electricalOperations.ts, shared/electrical.ts, shared/design.ts and src/Calculations.tsx for the 0.4.1 ordered NAC breakdown",
+      "docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md and evidence/m3-device-voltage-breakdown.md. Owner-approved design and self-reviewed written specification; owner specification review, implementation plan, implementation and tests remain pending. Existing far-end totals remain unchanged."
+    ],
     "57": [
       "In progress",
       "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
@@ -170,8 +175,8 @@
     ],
     "115": [
       "In progress",
-      "shared, server and src M3 catalog, electrical, rules, saved-run and upgrade implementation",
-      "tests/catalog*.test.mjs, engineering.test.mjs, electrical-typed.test.mjs, rules.test.mjs, saved-calculations.test.mjs, upgrades.test.mjs, catalog*.spec.ts and evidence/m3.md. Tasks 1–13 are complete; Task 14 clean and hosted Windows verification passed at 2979194. Interactive, independent and release acceptance remain pending."
+      "shared, server and src M3 catalog, electrical, rules, saved-run and upgrade implementation; 0.4.1 device-voltage breakdown design",
+      "tests/catalog*.test.mjs, engineering.test.mjs, electrical-typed.test.mjs, rules.test.mjs, saved-calculations.test.mjs, upgrades.test.mjs, catalog*.spec.ts and evidence/m3.md. Tasks 1–13 are complete; Task 14 clean and hosted Windows verification passed at 2979194. The 0.4.1 addendum specification is docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md with evidence/m3-device-voltage-breakdown.md; its clean 149 Node/34 Chromium baseline passed at b2fae59, but no breakdown implementation or new tests exist. Interactive, independent and release acceptance remain pending."
     ],
     "136": [
       "In progress",

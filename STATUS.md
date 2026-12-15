@@ -1,38 +1,38 @@
 # Development status
 
-Application 0.4.0 · specification 0.1.0 · **Pre-production, release blocked**
+Application 0.4.1 · specification 0.1.0 · **Pre-production, release blocked**
 
 5 of 223 source requirements verified (2.2%). Scope includes compound requirements. This count does not measure effort or approval.
 
-- Not started — 148
-- In progress — 64
+- Not started — 147
+- In progress — 65
 - Awaiting verification — 6
 - Verified — 5
 - Blocked — 0
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [2979194](https://github.com/ccss5565/fire-alarm-design-studio/commit/29791944005f35f1cafda3ae7d67e57bf1e667d0). Newer work needs separate verification.
+Last confirmed remote checkpoint [b2fae59](https://github.com/ccss5565/fire-alarm-design-studio/commit/b2fae59760988e0973be2c6c8ee30e93e8fa5c69). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| [Run 49417610254](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49417610254) | 2979194 (Recorded checkpoint) | 2026-12-14 23:22:17 | PR (148 Node, 33 Edge, 16 retention) | 197 | 0 | 0 | 0 |
-| [Run 49417594014](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49417594014) | 2979194 (Recorded checkpoint) | 2026-12-14 23:21:51 | Push (148 Node, 33 Edge, 16 retention) | 197 | 0 | 0 | 0 |
+| [Run 49417610254](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49417610254) | 2979194 (Earlier or different build) | 2026-12-14 23:22:17 | PR (148 Node, 33 Edge, 16 retention) | 197 | 0 | 0 | 0 |
+| [Run 49417594014](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49417594014) | 2979194 (Earlier or different build) | 2026-12-14 23:21:51 | Push (148 Node, 33 Edge, 16 retention) | 197 | 0 | 0 | 0 |
 | [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Earlier or different build) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 | [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Earlier or different build) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 
-M3 Task 14 software verification is complete at remote-matched 2979194. Fresh-clone verification and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Edge scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Installer hashes are recorded in evidence/m3.md. Owner interactive, independent software/security/professional, office, field and release gates remain separate. Task 13 real-equipment acceptance remains field-only and was not performed.
+The 0.4.1 pre-edit baseline at b2fae59 and the complete design-checkpoint rerun each passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. The first design run had one unchanged Windows clipboard-harness failure after 148 passing Node tests; the focused launcher suite passed 2/2 before the complete rerun. Clean installation added 83 packages with zero reported vulnerabilities. See evidence/m3-device-voltage-breakdown.md and artifacts/diagnostics/. The owner approved the separate-operation design; written-specification review, implementation, new breakdown tests and all acceptance gates remain pending. M4 is preserved and no implementation has started.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
 ## Work queue
 
-**Current** - The owner-requested Juniper Office third sample is implemented at remote-matched `558541c8cbf14c15396f882a06f311c4d1207f93`; complete verification passed 149 Node tests and 34 Chromium scenarios with zero failures/skips. See `evidence/juniper-office-sample.md`. Application/specification/schema remain 0.4.0/0.1.0/1. The prior M3 Task 13 scope decision and Task 14 verification gates remain unchanged.
+**Current** - The 0.4.1 M3 addendum has an owner-approved design and self-reviewed written specification at `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`. It defines explicit ordered NAC path inputs, minimum-voltage provenance, a separate point-to-point Decimal operation, an inspectable shared device result, independent references and compatibility coverage. Application/specification/schema are 0.4.1/0.1.0/1. No implementation has started.
 
-**Next** - Interactively open Juniper Office, check 6.468 Ah required and 0.532 Ah remaining, change the selected battery, apply and reload, then open a fresh sample copy and confirm 7 Ah remains unchanged. Continue with the separate owner synthetic acceptance and independent software, security, professional and office review in `evidence/m3-review.md`. Real-equipment acceptance remains field-only per job. The owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`; retain `dev/0.4.0-incomplete`. Codex reported no code-review findings on `ae5713c`, with no security review recorded. The merge is development history only; no release or migration is authorized.
+**Next** - Obtain owner review of the written 0.4.1 specification, then prepare and separately approve its test-first implementation plan. Implement, fully verify and review the patch before any M4 implementation. Preserve M4 branch `dev/0.5.0-incomplete` at `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`, its existing specification and draft PR #7 unchanged.
 
-**Verification** - Fresh clone 2979194 and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Chromium scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Local focused recovery/office suites passed 12 tests. Installer hashes are recorded in `evidence/m3.md`.
+**Verification** - The 0.4.1 pre-edit baseline at `b2fae59760988e0973be2c6c8ee30e93e8fa5c69` and the complete design-checkpoint rerun each passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips. Clean installation added 83 packages with zero reported vulnerabilities. The first design run had one unchanged clipboard-harness failure; its focused 2/2 retry and the complete rerun passed. See `evidence/m3-device-voltage-breakdown.md` and `artifacts/diagnostics/`. No new breakdown behavior has been implemented or verified.
 
-**Review gates** - See evidence/m3-source-validation.md §21. No signed package-level G3 or professional G4 attestation was created. All five real candidates remain disabled. Preserve original source limitations, firmware applicability and the battery discrepancy. No production release or migration.
+**Review gates** - Written-specification review, implementation-plan approval, red/green implementation evidence, complete local/hosted Windows verification, owner interactive acceptance, independent software/security/professional review, office/field acceptance and release remain separate. M4 supplies ordered segment IDs/lengths and shared-segment cable occupancy later; M5 tracks affected devices/segments/circuits and old/new assignments; M6 consumes the shared records for reports, wire-pull sheets and affected-sheet reissue lists. None of those later behaviors is implemented here. No production release or migration.
 
 [Evidence history](evidence/) · [Requirement matrix](REQUIREMENTS.md) · [Open risks](KNOWN_ISSUES.md) · [CI](../../actions)

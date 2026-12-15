@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · 0.4.1 device-voltage breakdown design
+
+The owner approved a separate point-to-point operation and explicit ordered path inputs for the M3 addendum. The self-reviewed written specification is `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`; it preserves the existing far-end method and sealed scalar-run contracts, adds optional schema-1 `devicePath`/`minimumSource` inputs, and defines the shared device/segment result, UI, independent reference and regression coverage. No implementation is authorized before written-specification review and a separately approved plan.
+
+The isolated worktree is `artifacts/worktrees/m3-0.4.1` on local branch `dev/0.4.1-incomplete`, based on `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application/specification/project schema are 0.4.1/0.1.0/1. The pre-edit baseline and final design-checkpoint rerun each passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. The first design run encountered the unchanged Windows clipboard `ExternalException` after 148 passing Node tests; the focused launcher suite passed 2/2 before the complete rerun. Evidence is in `evidence/m3-device-voltage-breakdown.md` and `artifacts/diagnostics/`.
+
+Next - Obtain owner review of the written specification, then prepare and separately approve the test-first implementation plan. Complete and review 0.4.1 before M4 implementation. Preserve M4 specification `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`, branch `dev/0.5.0-incomplete` at `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`, and draft PR #7 unchanged. No migration, installation, merge, release or engineering approval is claimed.
+
 ## December 14, 2026 · Juniper Office battery sample verified
 
 The owner-requested Juniper Office sample is implemented and privately checkpointed at remote-matched `558541c8cbf14c15396f882a06f311c4d1207f93`. `src/sample.ts` supplies independent synthetic office data with 21 devices, five routes, populated base battery inputs and owner-approved explicit zero-load device contributions; `src/main.tsx` exposes it as the third editable sample card.

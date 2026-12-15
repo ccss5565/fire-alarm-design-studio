@@ -1,0 +1,101 @@
+# 0.4.1 device-by-device NAC voltage-drop evidence
+
+## Scope and identity
+
+- **Application / specification / project schema:** 0.4.1 / 0.1.0 / 1
+- **Worktree:** `artifacts/worktrees/m3-0.4.1`
+- **Branch:** `dev/0.4.1-incomplete`
+- **Verified base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`
+- **Written specification:** `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`
+- **Status:** Owner-approved design; written specification awaiting owner review; no implementation has started
+
+This is a separate M3 patch before M4 implementation. It covers explicit ordered radial NAC paths, stable device/segment records, minimum-voltage provenance, a separate Decimal operation and an inspectable shared result. It does not establish a code requirement, manufacturer rating, professional conclusion or production readiness.
+
+The M4 specification and `dev/0.5.0-incomplete` remain unchanged at `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`; draft PR #7 remains separate. No M4 implementation is authorized or claimed.
+
+## Pre-edit baseline
+
+The baseline used the established local Node 24.19.0 and PowerShell 7.5.4. The environment's default Node 24.21.0 was not used because it lacks the Argon2 support required by the account tests.
+
+| Check | Observed result |
+|---|---|
+| Clean `npm ci --ignore-scripts` | Added 83 packages; zero reported vulnerabilities |
+| TypeScript | Passed |
+| Production build | Passed; nonfatal chunk-size and Lucide `use client` warnings remained |
+| Node suite | 149/149 passed; zero failures or skips |
+| Chromium suite | 34/34 passed; zero failures or skips |
+| Complete `npm run verify` | Exit 0 after creating the ignored diagnostics directory and rerunning with logging |
+
+The first combined invocation's tests passed but its `tee` logging command failed because `artifacts/diagnostics` did not exist. That invocation was not treated as the final logged baseline. The rerun exited 0. Retained log: `artifacts/diagnostics/m3-0.4.1-baseline.log`.
+
+These results predate all 0.4.1 edits and do not show that the proposed breakdown exists.
+
+## Design-checkpoint verification
+
+The first post-edit `npm run verify` passed TypeScript and production build, then passed 148 of 149 Node tests. The unchanged `tests/launcher.test.mjs` setup-code case failed at `System.Windows.Forms.Clipboard.GetText()` with `System.Runtime.InteropServices.ExternalException`; the browser stage did not run. The only launcher production diff was the required assembly version `0.4.0.0` → `0.4.1.0`; the clipboard harness and test were unchanged.
+
+The focused `node --test tests/launcher.test.mjs` rerun passed both launcher tests with zero failures/skips. A subsequent complete `npm run verify` passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips. The nonfatal build warnings remained. Logs:
+
+- `artifacts/diagnostics/m3-0.4.1-design.log` — initial post-edit failure;
+- `artifacts/diagnostics/m3-0.4.1-launcher-retry.log` — focused 2/2 pass;
+- `artifacts/diagnostics/m3-0.4.1-design-rerun.log` — complete pass.
+
+No code fix was made for the external clipboard failure, and no new breakdown behavior was tested. The passing suite contains only the pre-existing 149 Node and 34 Chromium cases.
+
+## Implementation trace
+
+The following was inspected before design approval:
+
+- `radial-nac-drop@1` is the existing far-end DC-pair lump-sum operation. Its independent expected result remains 220 ft one-way, 7.92 Ω loop, 3.96 V drop, 20.04 V end and 0.04 V margin for the documented synthetic inputs.
+- `calculate(project)` returns live numeric circuit totals and assigned members, but no electrical device order or segment rows.
+- Project routes contain aggregate circuit inputs and assignments, not ordered segment IDs/lengths or separate minimum-voltage provenance.
+- Calculations recomputes while editing and saves through Apply changes. It has no device-breakdown selector/table.
+- Sealed engineering runs have scalar rule outputs, canonical replay and immutable history. They are not a persisted structured device-row result.
+- Full route/device context digests already cover additive input fields for existing staleness checks.
+
+The approved decision is to preserve the old operation and sealed-run schemas, add explicit optional path inputs and a separate `radial-nac-device-drop@1` worksheet operation, and expose the structured result through `calculate(project)`. No aggregate total may be allocated across devices and no order may be inferred from drawing geometry.
+
+## Independent reference to be implemented
+
+The specification hand-derives a three-device radial reference using 24 V source, 20 V documented minimum and 5 Ω/1000 ft:
+
+| Device | Preceding segment | Device load | Segment load | Segment drop | Device voltage | Margin |
+|---|---:|---:|---:|---:|---:|---:|
+| D1 | 100 ft | 100 mA | 600 mA | 0.6 V | 23.4 V | 3.4 V |
+| D2 | 50 ft | 200 mA | 500 mA | 0.25 V | 23.15 V | 3.15 V |
+| D3 | 200 ft | 300 mA | 300 mA | 0.6 V | 22.55 V | 2.55 V |
+
+D3 is the final and sole lowest-margin device. At a 23 V documented minimum, the respective margins are 0.4 V, 0.15 V and −0.45 V. These values are independently written design expectations, not outputs captured from production code. No fixture or test has been added yet.
+
+## Review and verification register
+
+| Gate | Status | Evidence / next action |
+|---|---|---|
+| Existing implementation trace | Complete | Modules, fixtures, saved-run boundaries and UI listed above |
+| Owner approach/design approval | Approved December 15, 2026 | Separate operation, explicit path inputs and shared live result |
+| Specification self-review | Complete | Required fields, formulas, precision, final device, compatibility and M4/M5/M6 dependencies checked; minimum provenance made an explicit operation input |
+| Owner written-specification review | Pending | Review the exact committed specification and checkpoint |
+| Implementation plan | Not started | Prepare only after written-specification approval; separate approval required |
+| Red-first independent fixture/unit tests | Not run | Implement only under the approved plan |
+| Browser/UI tests | Not run | Cover selection, ordering, all columns, unresolved/unsupported states, save/reload and legacy projects |
+| Complete local verification after edits | Complete | Full rerun passed 149 Node and 34 Chromium scenarios; final status/repository/diff checks are run before commit |
+| Private remote checkpoint / draft PR | Pending | Push `dev/0.4.1-incomplete`; never reuse the 0.4.0 or 0.5.0 PR |
+| Hosted Windows / fresh-clone verification | Pending | Required for the completed implementation candidate |
+| Owner interactive acceptance | Pending | Use synthetic projects only |
+| Independent software review | Pending | Record exact reviewed commit and findings separately |
+| Security review | Pending | No assessment or issue-count inference is made |
+| Qualified fire-alarm professional review | Pending | Software arithmetic is not engineering approval |
+| Office / field acceptance | Pending / not performed | Separate environments and per-job field acceptance |
+| Merge / release | Not authorized | Keep the draft PR unmerged |
+
+## Later-milestone dependencies
+
+- **M4:** supplies ordered segment IDs/lengths and cable occupancy for shared segments through later reviewed routing work.
+- **M5:** tracks affected devices/segments/circuits and old/new circuit assignments.
+- **M6:** consumes the shared records for printable device voltage-drop reports, segment-by-segment wire-pull sheets and affected-sheet reissue lists.
+
+None of those later-milestone behaviors is implemented in this patch.
+
+## Next action
+
+Obtain owner review of the exact written specification. After approval, prepare and separately review the implementation plan, then execute the patch test-first. Do not begin M4 implementation before 0.4.1 is complete and reviewed.
