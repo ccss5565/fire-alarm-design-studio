@@ -18,7 +18,11 @@ import { verifyRoomConfirmations } from '../shared/placement.ts'
 import { buildProjectUpgrade, comparePackageRevisions } from '../shared/upgrades.ts'
 import { CatalogError, openCatalog, type CatalogStore } from './catalog.ts'
 import { handleCatalog, sendCatalogError, type CatalogRateLimits } from './catalogApi.ts'
-import { validateEngineeringTransition, type EngineeringCatalog } from './engineering.ts'
+import {
+  validateEngineeringTransition,
+  validatePlacementAcceptance,
+  type EngineeringCatalog,
+} from './engineering.ts'
 
 const upgradeIntent = z.strictObject({
   kind: z.enum(['catalog', 'rules']),
@@ -28,21 +32,34 @@ const upgradeIntent = z.strictObject({
   fromDigest: z.string().regex(/^[a-f0-9]{64}$/),
   toDigest: z.string().regex(/^[a-f0-9]{64}$/),
 })
+const placementIntent = z.strictObject({
+  decisionId: z.uuid(),
+  proposalId: z.string().trim().min(1).max(160),
+  baseRevision: z.int().positive(),
+  inputDigest: z.string().regex(/^[a-f0-9]{64}$/),
+  decisionDigest: z.string().regex(/^[a-f0-9]{64}$/),
+})
 const command = z.strictObject({
   revision: z.int().nonnegative(),
   project: projectSchema,
   upgrade: upgradeIntent.optional(),
+  placement: placementIntent.optional(),
+}).superRefine((input, context) => {
+  if (input.upgrade && input.placement) {
+    context.addIssue({ code: 'custom', message: 'A project save permits at most one engineering command' })
+  }
 })
 
 function engineeringAuthorityFields(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return { catalogPackages: [], rulePackages: [], selections: [] }
+    return { catalogPackages: [], rulePackages: [], selections: [], placementDecisions: [] }
   }
   const engineering = value as Record<string, unknown>
   return {
     catalogPackages: engineering.catalogPackages ?? [],
     rulePackages: engineering.rulePackages ?? [],
     selections: engineering.selections ?? [],
+    placementDecisions: engineering.placementDecisions ?? [],
   }
 }
 
@@ -202,6 +219,10 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
     getPackage(kind, id, revision) {
       if (!catalog) throw new CatalogError('source-unavailable', 'Exact catalog storage is unavailable')
       return catalog.getPackage(kind, id, revision)
+    },
+    listAttestations(kind, id, revision, gate) {
+      if (!catalog) throw new CatalogError('source-unavailable', 'Exact catalog storage is unavailable')
+      return catalog.listAttestations(kind, id, revision, gate)
     },
   }
   let url = ''
@@ -588,10 +609,10 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         }
         const parsed = command.safeParse(body)
         if (!parsed.success || parsed.data.project.id !== id) return send(400)
-        const { revision, project, upgrade } = parsed.data
+        const { revision, project, upgrade, placement } = parsed.data
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
-        if (staging && (!revision || upgrade)) return send(400)
+        if ((staging && (!revision || upgrade || placement)) || (placement && !revision)) return send(400)
         const baseRow = latest.get(id)
         let baseProject
         if (baseRow) {
@@ -640,14 +661,25 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               throw new CatalogError('validation-failed', 'Submitted project differs from the reproduced upgrade candidate')
             }
           }
-          const historicalRestore = !upgrade && baseRow &&
+          if (placement) {
+            if (!baseProject || Number(baseRow?.revision) !== revision) {
+              throw new CatalogError('revision-conflict', 'Placement acceptance base revision changed')
+            }
+            await validatePlacementAcceptance(
+              projectSchema.parse(baseProject), project, placement, exactCatalog, actor.id, revision,
+            )
+          }
+          const historicalRestore = !upgrade && !placement && baseRow &&
             canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) &&
             exactHistoricalRestore(id, revision, project)
           engineeringChanged = await validateEngineeringTransition(
             baseProject?.engineering,
             project.engineering,
             exactCatalog,
-            { project, actor: actor.id, replacementSelections, historicalRestore },
+            {
+              project, actor: actor.id, replacementSelections, historicalRestore,
+              acceptedPlacementDecisionId: placement?.decisionId,
+            },
           )
           if (upgrade && !engineeringChanged) {
             throw new CatalogError('validation-failed', 'Explicit upgrade did not change engineering evidence')
@@ -740,6 +772,21 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               catalogAfter: afterEngineering?.catalogPackages ?? [],
               rulesBefore: beforeEngineering?.rulePackages ?? [],
               rulesAfter: afterEngineering?.rulePackages ?? [],
+            }))
+          }
+          if (placement) {
+            const afterEngineering = project.engineering as Engineering
+            const accepted = afterEngineering.placementDecisions?.find((envelope) =>
+              envelope.content.decisionId === placement.decisionId)!
+            auth.audit(actor.id, 'Project smoke placement accepted', id, JSON.stringify({
+              decisionId: placement.decisionId,
+              before: revision,
+              after: revision + 1,
+              package: {
+                packageId: accepted.content.package.id,
+                revision: accepted.content.package.revision,
+                digest: accepted.content.package.digest,
+              },
             }))
           }
           db.exec('COMMIT')

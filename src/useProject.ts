@@ -3,6 +3,8 @@ import { type Snapshot, type Project, projectSchema } from '../shared/design.ts'
 import { useEditorLease } from './useEditorLease.ts'
 import { LeaseLost, save } from './ui.tsx'
 import type { PackageComparison } from '../shared/upgrades.ts'
+import type { PlacementProposal } from '../shared/placement.ts'
+import type { PlacementAcceptanceIntent } from '../shared/placementDecisions.ts'
 
 export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) {
   const [project, set] = useState(snapshot.project)
@@ -149,6 +151,37 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       setSaving(false)
     }
   }
+  async function acceptPlacement(
+    next: Project,
+    proposal: PlacementProposal,
+    intent: PlacementAcceptanceIntent,
+  ): Promise<boolean> {
+    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+      throw new Error('Save the current project and resolve editing access before accepting placement.')
+    }
+    if (proposal.baseRevision !== rev || !projectSchema.safeParse(next).success) {
+      throw new Error('This placement proposal is no longer current. Regenerate it from the saved project.')
+    }
+    blocked.current = true
+    setSaving(true)
+    try {
+      const result = await save(next, rev, lease.editor, intent)
+      setPast([...past.slice(-39), project])
+      setFuture([])
+      set(next)
+      setStored(next)
+      setRev(result.revision)
+      setError('')
+      return true
+    } catch (cause) {
+      if (cause instanceof LeaseLost) lease.lost()
+      setError(cause instanceof Error ? cause.message : 'Placement save failed. The proposal is still available.')
+      throw cause
+    } finally {
+      blocked.current = false
+      setSaving(false)
+    }
+  }
   return {
     project,
     edit,
@@ -169,6 +202,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     saving: saving || changed,
     error,
     acceptUpgrade,
+    acceptPlacement,
     upgradeFailed,
     retry: () => {
       if (!upgradeFailed) setError('')

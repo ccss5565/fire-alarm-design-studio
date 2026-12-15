@@ -1,12 +1,20 @@
 # Resume 0.5.0 on dev/0.5.0-incomplete
 
-## December 15, 2026 · M4 Task 4 verified; private checkpoint next
+## December 15, 2026 · M4 Task 5 verified; private checkpoint next
+
+Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 4 checkpoint `757cc3b540ede6bc29f65968bc351f9e67c7508b`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
+
+Task 5 implements atomic authenticated placement Accept with exact intent, current-project and snapshot replay validation, exact installed package/G3/G4 evidence, deterministic whole-project device/engineering diffs, immutable history, existing lease/revision/role/transport checks, and revision/package-pinned audit records. Failed requests insert nothing; the client preserves the component-local proposal and adds current/Undo state only after success. Red/focused logs are `artifacts/diagnostics/m4-task5-accept-red.log` and `m4-task5-focused.log`; focused verification passed 29/29 tests and TypeScript. Complete verification passed TypeScript, production build, 198/198 Node tests and 34/34 Chromium scenarios with zero failures/skips; see `artifacts/diagnostics/m4-task5-local.log`.
+
+Next - Commit as `feat: accept smoke placement atomically`, push normally, fetch and compare exact SHAs. Then implement Task 6 Simple/Advanced proposal UI, non-persisted ghost editing, real Chromium workflows, and per-device historical rationale. No migration, merge, release, production NFPA package, or professional approval.
+
+## December 15, 2026 · M4 Task 4 checkpoint 757cc3b
 
 The owner approved `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`. Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 3 checkpoint `25bf3ad6f3b2f895969dec0d0aa9cf8a79dff4c4`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
 
 Task 4 adds strict optional placement decisions, sealed snapshot/input integrity, deterministic acceptance candidates and intent metadata, snapshot-only replay, immutable history, exact staleness findings, historical-import preservation, encrypted archive/restore coverage, and read-only corrupted-evidence handling. New files are `shared/placementDecisions.ts`, `tests/placement-decisions.test.mjs`, and `tests/fixtures/placement-decision.mjs`; placement/engineering contracts and project/archive tests are extended. Red logs are `artifacts/diagnostics/m4-task4-decisions-red.log` and `m4-task4-history-red.log`. Focused verification passed 26/26 tests and TypeScript. Complete verification passed TypeScript, production build, 190/190 Node tests, and 34/34 Chromium scenarios with zero failures/skips; see `artifacts/diagnostics/m4-task4-local.log`.
 
-Next - Commit as `feat: seal and replay smoke placement decisions`, push normally, fetch and compare exact SHAs. Then implement Task 5 atomic server-side Accept with existing lease/revision/authority checks and failed-Accept proposal retention. No UI proposal, migration, merge, release, production NFPA package, or professional approval.
+Next - Task 4 is privately pushed and remote-matched at `757cc3b540ede6bc29f65968bc351f9e67c7508b`; implement Task 5 atomic server-side Accept with existing lease/revision/authority checks and failed-Accept proposal retention. No UI proposal, migration, merge, release, production NFPA package, or professional approval.
 
 ## December 15, 2026 · M4 implementation plan awaiting separate approval
 

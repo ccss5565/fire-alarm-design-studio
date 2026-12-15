@@ -17,15 +17,15 @@ export async function placementProposalFixture(options = {}) {
     id: crypto.randomUUID(), label: 'Synthetic confirmed Room', locked: false, kind: 'Room', points,
     geometryConfirmation: {
       polygonDigest: await geometryConfirmationDigest(points),
-      confirmedAt: '2026-12-15T02:00:00.000Z', confirmedBy: 'Synthetic administrator',
+      confirmedAt: '2026-12-15T02:00:00.000Z', confirmedBy: options.confirmedBy ?? 'Synthetic administrator',
     },
   }
   project.floors[0] = {
     ...project.floors[0], width: 10000, height: 10000,
     scale: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: 10, confirmed: true },
-    devices: [], routes: [room],
+    devices: options.existingDevices ?? [], routes: [room],
   }
-  const evidence = await syntheticPlacementEvidence()
+  const evidence = options.evidence ?? await syntheticPlacementEvidence()
   const codeProfile = syntheticPlacementCodeProfile()
   project.engineering = {
     catalogPackages: [],
@@ -33,7 +33,7 @@ export async function placementProposalFixture(options = {}) {
     selections: [], calculationRuns: [], codeProfile,
   }
   const generated = await generateSmokeGrid({
-    baseRevision: 7, floor: project.floors[0], room, evidence, codeProfile,
+    baseRevision: options.baseRevision ?? 7, floor: project.floors[0], room, evidence, codeProfile,
     ceiling: 'flat-smooth-unobstructed', proposalId: 'synthetic-placement-proposal',
     generatedAt: '2026-12-15T03:00:00.000Z', generatedBy: 'Synthetic administrator',
   })
@@ -55,6 +55,7 @@ export async function acceptedPlacementFixture(options = {}) {
   const fixture = await placementProposalFixture(options)
   const actor = options.actor ?? 'Synthetic administrator'
   const acceptedAt = options.acceptedAt ?? '2026-12-15T05:00:00.000Z'
-  const acceptance = await buildPlacementAcceptance(fixture.project, 7, fixture.proposal, actor, acceptedAt)
+  const baseRevision = options.baseRevision ?? 7
+  const acceptance = await buildPlacementAcceptance(fixture.project, baseRevision, fixture.proposal, actor, acceptedAt)
   return { ...fixture, ...acceptance, actor, acceptedAt }
 }

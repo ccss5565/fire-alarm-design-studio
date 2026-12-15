@@ -1,14 +1,24 @@
 # Milestones
 
+## December 15, 2026 · M4 Task 5 atomic server-side Accept verified
+
+Task 5 adds a strict placement acceptance intent to the authenticated project PUT, mutually exclusive with upgrades and unavailable to drafts or revision zero. The server requires a clean current base, exact intent/decision IDs and digests, authenticated actor and accepted revision, current confirmed Room/scale/profile, exact installed package/definitions/sources/facts and G3/G4 attestations, deterministic current regeneration, and independent snapshot replay. It reconstructs the entire expected accepted project, permitting only deterministic appended smoke devices, an exact rule pin when absent, and one appended sealed decision.
+
+Normal project saves cannot append placement decisions or rewrite history; failed/stale/forged requests preserve the latest stored snapshot. Existing lease, Origin, content-type and Admin/Manager authority remain enforced. Acceptance adds one ordinary revision audit and one decision/package-pinned placement audit without source excerpts or coordinate details. The client transaction retains the local proposal on failure and updates current/Undo state only after success.
+
+Red evidence and final focused 29/29 results are retained in `artifacts/diagnostics/m4-task5-accept-red.log` and `m4-task5-focused.log`. Complete verification passed TypeScript, production build, 198/198 Node tests and 34/34 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-task5-local.log`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; private checkpoint pending.
+
+Next - Privately checkpoint Task 5, then implement Task 6 Simple/Advanced proposal UI, non-persisted ghosts, real Chromium workflows, and per-device rationale. Draft PR #7 remains draft/unmerged; no migration, release, production NFPA content, or professional approval.
+
 ## December 15, 2026 · M4 Task 4 sealed decisions and offline replay verified
 
 Task 4 adds strict optional schema-1 `engineering.placementDecisions`, unique decision/device/proposal-point links, sealed snapshots and canonical input digests. `buildPlacementAcceptance` independently regenerates the current proposal, verifies Modify results, allocates ordinary unlocked smoke devices only for the acceptance candidate, retains the exact rule pin, and returns sealed decision/intent metadata without mutating the proposal or base project.
 
 Snapshot-only replay uses embedded geometry, scale, package, source, code-profile and G3/G4 evidence with no catalog, PDF, URL, network, current project or current package dependency. It verifies generated outputs, modifications, final findings and device links; malformed, corrupted, unsupported or mismatched evidence returns no numeric output. Integrity replay marks damaged stored decisions read-only, ordinary saves cannot rewrite history, historical imports retain IDs, and encrypted restore preserves exact decision bytes/digests.
 
-Red evidence observed the absent decision module and missing replay-integrity protection. Focused verification passed 26/26 decision/project/archive tests and TypeScript. Complete verification passed TypeScript, production build, 190/190 Node tests and 34/34 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-task4-local.log`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; private checkpoint pending.
+Red evidence observed the absent decision module and missing replay-integrity protection. Focused verification passed 26/26 decision/project/archive tests and TypeScript. Complete verification passed TypeScript, production build, 190/190 Node tests and 34/34 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-task4-local.log`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; checkpoint `757cc3b540ede6bc29f65968bc351f9e67c7508b` is privately pushed and remote-matched.
 
-Next - Privately checkpoint Task 4, then implement Task 5 atomic authenticated server-side Accept and failed-Accept proposal retention. Draft PR #7 remains draft/unmerged; no UI, migration, release, production NFPA content, or professional approval.
+Next - Implement Task 5 atomic authenticated server-side Accept and failed-Accept proposal retention. Draft PR #7 remains draft/unmerged; no UI, migration, release, production NFPA content, or professional approval.
 
 ## December 15, 2026 · M4 Task 3 grid and Modify checks verified
 

@@ -6,7 +6,7 @@
 
 **Approved specification:** `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`
 
-**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–3 are privately checkpointed, Task 4 is completely verified with its private checkpoint pending, and Task 5 is next afterward.
+**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–4 are privately checkpointed, Task 5 is completely verified with its private checkpoint pending, and Task 6 is next afterward.
 
 **Architecture:** Keep electrical rules and replay unchanged. Add a separate `placementDefinitions` collection to rule drafts/packages, pure placement schemas/geometry in `shared/placement.ts`, and sealing/replay/candidate construction in `shared/placementDecisions.ts`. Keep proposal state in React only. Accept through the existing authenticated project PUT with a mutually exclusive placement intent; the server independently validates the exact package, reviews, room, geometry, deterministic replay, device diff, and appended decision before the normal transactional revision insert.
 
@@ -600,7 +600,7 @@ export async function acceptPlacement(
 
 Extend `save(project, revision, editor?, intent?)` with a discriminated union containing existing upgrade and new placement intent. The request command permits at most one of `upgrade` and `placement`.
 
-- [ ] **Step 1: Write failing authorization and atomicity tests**
+- [x] **Step 1: Write failing authorization and atomicity tests**
 
 Add API scenarios using a real authenticated editor lease and exact synthetic published/attested package:
 
@@ -619,7 +619,7 @@ For each rejection, read latest revision and stored snapshot and assert both are
 
 Run `node --test tests/projects.test.mjs tests/placement-decisions.test.mjs`; confirm RED on absent intent/server validation.
 
-- [ ] **Step 2: Independently validate appended decisions and exact device diff**
+- [x] **Step 2: Independently validate appended decisions and exact device diff**
 
 In `server/engineering.ts`, preserve every existing selection/calculation check. Add historical placement immutability: each prior decision must remain byte-identical at the same index; normal saves cannot reorder/remove/edit them. New decisions require server authority and a matching placement acceptance intent.
 
@@ -634,7 +634,7 @@ Implement `validatePlacementAcceptance(before, after, intent, catalog, actor, re
 
 Pass the validated decision ID into `validateEngineeringTransition` so only that append is authorized. Include `placementDecisions` in `engineeringAuthorityFields`, retaining Admin/Manager authority for new evidence.
 
-- [ ] **Step 3: Preserve proposals on failed Accept and add Undo only after success**
+- [x] **Step 3: Preserve proposals on failed Accept and add Undo only after success**
 
 In `src/useProject.ts`, add a placement-specific transaction rather than calling `edit(next)`:
 
@@ -674,7 +674,7 @@ async function acceptPlacement(
 
 Do not set `project` before the server succeeds. The Editor retains its local proposal on failure, so no candidate bytes autosave and no Undo entry is added. On success, clear ghosts and expose one ordinary Undo state. Existing upgrade behavior remains unchanged.
 
-- [ ] **Step 4: Verify and privately checkpoint**
+- [x] **Step 4: Verify and privately checkpoint**
 
 Run:
 

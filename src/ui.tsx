@@ -63,11 +63,17 @@ export function save(
   project: import('../shared/design.ts').Project,
   revision: number,
   editor?: string,
-  upgrade?: import('../shared/upgrades.ts').ProjectUpgradeIntent,
+  intent?: import('../shared/upgrades.ts').ProjectUpgradeIntent |
+    import('../shared/placementDecisions.ts').PlacementAcceptanceIntent,
 ) {
+  const command = intent && 'decisionId' in intent
+    ? { placement: intent }
+    : intent
+      ? { upgrade: intent }
+      : {}
   return api('/' + project.id, {
     method: 'PUT',
     headers: { 'content-type': 'application/json', ...(editor ? { 'x-studio-editor': editor } : {}) },
-    body: JSON.stringify({ project, revision, ...(upgrade ? { upgrade } : {}) }),
+    body: JSON.stringify({ project, revision, ...command }),
   })
 }
