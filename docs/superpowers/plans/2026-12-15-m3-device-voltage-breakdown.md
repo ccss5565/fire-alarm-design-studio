@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 7, React 19, Zod 4, Decimal.js 10 with 40-digit precision, Node 24 test runner, Playwright/Chromium, existing schema-1 SQLite/archive persistence.
 
-**Status:** Owner approved the implementation plan on December 15, 2026; Tasks 1–4 and final local verification are complete. Task 5 hosted checks, recovery and acceptance handoff are next. Execute inline without subagents.
+**Status:** Owner approved the implementation plan on December 15, 2026; implementation, final local/hosted verification and fresh-clone recovery are complete on `acca537baa2c8ba7e4cb20a47b6532baf9549c27`. Final evidence checkpoint and separate owner/independent acceptance handoff are next. Execute inline without subagents.
 
 ## Global Constraints
 
@@ -1467,7 +1467,7 @@ git diff --check
 
 Expected: TypeScript and production build pass; all original 149 Node and 34 Chromium cases plus every newly added case pass with zero failures/skips. Record actual totals rather than hard-coding an anticipated new total. Existing nonfatal chunk-size/Lucide warnings may remain, but any test failure blocks completion until diagnosed and corrected under the approved scope.
 
-- [ ] **Step 3: Commit and privately push the verified implementation candidate**
+- [x] **Step 3: Commit and privately push the verified implementation candidate**
 
 ```bash
 git add docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md evidence/m3-device-voltage-breakdown.md evidence/current.json CHANGELOG.md HANDOFF.md PROGRESS.md TASKS.md TESTING.md REQUIREMENTS.md STATUS.md
@@ -1481,11 +1481,11 @@ git status -sb
 
 Expected: the two full SHAs are identical, the branch is clean, and draft PR #8 updates to that SHA without changing its `main` base. Read PR #8 back independently before recording its final head.
 
-- [ ] **Step 4: Require hosted Windows verification on the exact candidate**
+- [x] **Step 4: Require hosted Windows verification on the exact candidate**
 
 Read PR #8 check runs through the GitHub connector using `pull_request_read` with method `get_check_runs`, owner `ccss5565`, repository `fire-alarm-design-studio`, and `pullNumber: 8`. Also verify the branch-push run for the same full SHA. Record run IDs, completion times, Node/Chromium/retention totals, packaged replay and disposable installation results. Any failed, skipped, stale-SHA or missing required run remains a blocker; do not substitute the earlier 149/34 design run.
 
-- [ ] **Step 5: Exercise fresh-clone recovery independently of the worktree**
+- [x] **Step 5: Exercise fresh-clone recovery independently of the worktree**
 
 Clone into a new ignored recovery directory under `artifacts/`, never over an existing checkout:
 
@@ -1505,7 +1505,7 @@ node scripts/check-recovery.mjs "$(git rev-parse HEAD)" "$(git rev-parse 'HEAD^{
 
 Independently call the GitHub connector's `get_commit` for the candidate SHA and compare its returned commit and tree IDs with the two values just checked. Expected: clean checkout, matching local and independently returned GitHub IDs, clean dependency installation, and the same complete test totals. Record actual results and remove only the disposable recovery directory after evidence is retained.
 
-- [ ] **Step 6: Record hosted/recovery results and request separate acceptance**
+- [x] **Step 6: Record hosted/recovery results and request separate acceptance**
 
 Add the exact hosted and fresh-clone outcomes to `evidence/m3-device-voltage-breakdown.md`, `evidence/current.json`, `HANDOFF.md`, `PROGRESS.md`, `TASKS.md` and `CHANGELOG.md`; regenerate and check status, run `git diff --check`, commit with `docs: record 0.4.1 hosted and recovery verification`, push normally, and confirm the remote SHA and PR #8 head again.
 

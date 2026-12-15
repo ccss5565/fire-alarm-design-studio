@@ -1,6 +1,6 @@
 # Milestones
 
-## December 15, 2026 · 0.4.1 device-voltage path editor verified locally
+## December 15, 2026 · 0.4.1 device-voltage hosted checks and recovery verified
 
 The owner approved the design, written specification and five-task test-first implementation plan on December 15. Work remains isolated in `artifacts/worktrees/m3-0.4.1` on `dev/0.4.1-incomplete`; application/specification/project schema are 0.4.1/0.1.0/1 and separate draft PR #8 remains open/unmerged against `main`.
 
@@ -8,7 +8,9 @@ Tasks 1–3 are remotely checkpointed through `517bf5a59c669a30731911ceb6495b93b
 
 Task 4 red failed both new workflows because the UI was absent. Final focused verification passed TypeScript, production build and 4/4 new-plus-legacy worksheet scenarios. Complete verification passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips. The workflows cover path creation, exact D1/D2/D3 values, final-device lowest margin, stable identity through reorder, Apply/reload persistence, read-only selection/inspection, narrow layout, exact-zero/tiny-negative comparisons, missing provenance, unsupported topology and reassignment. Logs are in `evidence/m3-device-voltage-breakdown.md` and `artifacts/diagnostics/`.
 
-Task 4 is privately checkpointed at remote-matched `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`; the post-push worktree was clean. Final local verification again passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips; generated-status and diff checks passed. Next - commit/push the documentation candidate, then complete exact-SHA hosted Windows checks, fresh-clone recovery and separate owner synthetic interactive acceptance. Preserve M4 specification `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`, branch `dev/0.5.0-incomplete` at `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`, and draft PR #7 unchanged. No hosted/recovery/owner/independent acceptance, migration, installation, merge, release or engineering approval is claimed.
+Task 4 is privately checkpointed at `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`; exact candidate `acca537baa2c8ba7e4cb20a47b6532baf9549c27`, tree `74f06837f11bd68f09af650bb8d9786ef34bc75b`, is remote-matched. Final local verification passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips; generated-status and diff checks passed. Hosted push run `49598344156` and PR run `49598364142` each passed 162 Node, 36 Chromium and all 16 retention combinations plus packaged restart replay and disposable installation/upgrade/reinstall/uninstall. Fresh-clone recovery matched independent GitHub IDs, installed 83 packages with zero reported vulnerabilities, passed the same totals and finished clean.
+
+Next - record this hosted/recovery evidence checkpoint, then obtain separate owner synthetic interactive acceptance and independent software/security/professional review. Preserve M4 specification `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`, branch `dev/0.5.0-incomplete` at `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`, and draft PR #7 unchanged. Owner/independent acceptance, migration, installation, merge, release and engineering approval are not claimed.
 
 ## December 14, 2026 · Juniper Office battery sample verified
 

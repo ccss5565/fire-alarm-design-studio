@@ -7,7 +7,7 @@
 - **Branch:** `dev/0.4.1-incomplete`
 - **Verified base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`
 - **Written specification:** `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`
-- **Status:** Owner-approved design, written specification and implementation plan; Tasks 1–4 fully verified locally and privately checkpointed through `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`; Task 5 in progress
+- **Status:** Owner-approved design/specification/plan; implementation, final local/hosted Windows verification and fresh-clone recovery passed on `acca537baa2c8ba7e4cb20a47b6532baf9549c27`; owner interactive and independent acceptance pending
 
 This is a separate M3 patch before M4 implementation. It covers explicit ordered radial NAC paths, stable device/segment records, minimum-voltage provenance, a separate Decimal operation and an inspectable shared result. It does not establish a code requirement, manufacturer rating, professional conclusion or production readiness.
 
@@ -100,6 +100,22 @@ The diff contained no launcher, production or test-code changes. A read-only Win
 - `npm run status -- --check` and `git diff --check` passed after the run.
 - This verifies implementation `9f37bcc3b51501ec797f3b4bf4bca61662de0de2` together with the final documentation edits. The documentation commit is pushed next and becomes the exact SHA for hosted and fresh-clone verification; no hosted, recovery or acceptance result is claimed yet.
 
+### Exact candidate and fresh-clone recovery
+
+- The `docs: verify 0.4.1 device voltage breakdown` commit is `acca537baa2c8ba7e4cb20a47b6532baf9549c27`, tree `74f06837f11bd68f09af650bb8d9786ef34bc75b`. Normal push/fetch matched `origin/dev/0.4.1-incomplete`; draft PR #8 independently reports this head with base `main`, open/draft/unmerged.
+- A new single-branch clone at ignored `artifacts/recovery-0.4.1` matched that exact SHA/tree before installation. `npm ci --ignore-scripts` added 83 packages and reported zero vulnerabilities. Log: `artifacts/diagnostics/m3-0.4.1-recovery-install.log`.
+- Fresh-clone `npm run verify` passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips; existing nonfatal build warnings remained. Log: `artifacts/diagnostics/m3-0.4.1-recovery.log`.
+- The recovered checkout was clean after verification. `node scripts/check-recovery.mjs HEAD HEAD^{tree}` passed with branch `dev/0.4.1-incomplete`, the exact candidate SHA/tree and 211 files. Independent GitHub commit/API reads returned the same commit `acca537baa2c8ba7e4cb20a47b6532baf9549c27` and tree `74f06837f11bd68f09af650bb8d9786ef34bc75b`.
+### Hosted Windows verification
+
+- Push run `49598344156`, job `152734405976`, completed successfully at `2026-12-15T17:13:04Z` on `acca537baa2c8ba7e4cb20a47b6532baf9549c27`.
+- Pull-request run `49598364142`, job `152734480695`, completed successfully at `2026-12-15T17:13:00Z` on the same head SHA.
+- Each run explicitly enumerated 162/162 Node tests, 36/36 Chromium scenarios and all 16/16 retention combinations with zero failures/skips. The push run also verified its clean private development-branch recovery against the GitHub commit/tree.
+- Each run verified packaged service startup, isolated dependencies, static assets, orderly shutdown, project persistence, synthetic publication, Decimal calculation and restart replay.
+- Each disposable installation verified both install scopes, four shortcut choices, populated 0.1.0 upgrade, reinstall and silent uninstall. No owner installation or profile was used.
+- Retained archives/extracted logs: `artifacts/diagnostics/m3-0.4.1-hosted-49598344156.zip`, `m3-0.4.1-hosted-49598344156/`, `m3-0.4.1-hosted-49598364142.zip`, and `m3-0.4.1-hosted-49598364142/`.
+- Draft PR #8 was updated with the implementation scope and these observed results. It remains open, draft and unmerged. Owner interactive and independent acceptance remain pending.
+
 ## Implementation trace
 
 The following was inspected before design approval:
@@ -137,8 +153,8 @@ D3 is the final and sole lowest-margin device. At a 23 V documented minimum, the
 | Red-first independent fixture/unit tests | Complete through Task 4 | Task 1–4 red/green evidence and logs are recorded above; full Task 4 result is 162/162 Node and 36/36 Chromium |
 | Browser/UI tests | Complete locally in Task 4 | Two scenarios cover selection, explicit ordering, every result column, stable identity, save/reload, read-only, narrow layout, unresolved/unsupported states and reassignment; zero failures/skips |
 | Complete local verification after edits | Complete through Task 4 | Task 4 passed TypeScript/build, 162/162 Node and 36/36 Chromium scenarios with zero failures/skips; earlier clipboard history is retained above |
-| Private remote checkpoint / draft PR | Tasks 1–4 remote-matched | Task 4 is `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`; local/remote matched after fetch and the worktree was clean. Read back draft PR #8 on the final candidate. Base remains `main`; the PR remains draft and unmerged |
-| Hosted Windows / fresh-clone verification | Pending | Required for the completed implementation candidate |
+| Private remote checkpoint / draft PR | Candidate remote-matched; evidence checkpoint next | Candidate `acca537baa2c8ba7e4cb20a47b6532baf9549c27` matched local/remote and PR #8. The PR body now records implementation and actual evidence. Base remains `main`; the PR remains draft and unmerged |
+| Hosted Windows / fresh-clone verification | Complete for `acca537baa2c8ba7e4cb20a47b6532baf9549c27` | Push `49598344156` and PR `49598364142`: each 162/162 Node, 36/36 Chromium, 16/16 retention, packaged replay and disposable installation; fresh clone matched independent commit/tree and passed the same totals |
 | Owner interactive acceptance | Pending | Use synthetic projects only |
 | Independent software review | Pending | Record exact reviewed commit and findings separately |
 | Security review | Pending | No assessment or issue-count inference is made |
@@ -156,4 +172,4 @@ None of those later-milestone behaviors is implemented in this patch.
 
 ## Next action
 
-Task 4 is privately checkpointed at remote-matched `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`. Execute Task 5 final candidate verification, exact-SHA hosted Windows checks, fresh-clone recovery and separate owner synthetic interactive acceptance. Continue inline without subagents; do not begin M4 implementation before 0.4.1 is complete and reviewed.
+Record and privately push the final hosted/recovery evidence checkpoint, then obtain separate owner synthetic interactive acceptance using the six-item plan checklist and independent software/security/professional review. Continue inline without subagents; do not begin M4 implementation before 0.4.1 is complete and reviewed.

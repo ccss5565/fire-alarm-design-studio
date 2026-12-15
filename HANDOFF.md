@@ -1,6 +1,6 @@
 # Resume 0.4.1 on dev/0.4.1-incomplete
 
-## December 15, 2026 · Device-voltage breakdown Task 4 verified locally
+## December 15, 2026 · Device-voltage implementation, hosted checks and recovery verified
 
 Use the isolated `artifacts/worktrees/m3-0.4.1` worktree on `dev/0.4.1-incomplete`, based on verified M3 checkpoint `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application/specification/project schema are 0.4.1/0.1.0/1. Separate draft PR #8 is open and unmerged at https://github.com/ccss5565/fire-alarm-design-studio/pull/8, with base `main` and head `dev/0.4.1-incomplete`. Read the current branch and PR head back rather than treating an earlier checkpoint as current.
 
@@ -8,7 +8,9 @@ The owner approved the design, written specification and implementation plan on 
 
 Task 4 red failed both scenarios because the new controls and rows were absent. Final focused verification passed TypeScript, production build and 4/4 new-plus-legacy worksheet scenarios. Complete verification passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips. It covers path creation, exact D1/D2/D3 rows, D3 lowest at 22.55 V / 2.55 V, stable segment identity through reorder, Apply/reload persistence, read-only inspection, 390 px layout, 23 V failure, exact zero, tiny negative `-4.00e-15 V`, missing provenance, unsupported topology and device reassignment. Use Node 24.19.0 and PowerShell 7.5.4 from `artifacts/worktrees/m3-0.4.0/artifacts/tools`; logs are retained under `artifacts/diagnostics/`.
 
-Task 4 is privately checkpointed at remote-matched `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`; the post-push worktree was clean. Final local verification again passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips; generated-status and diff checks passed. Next - commit/push the documentation candidate, then run hosted Windows checks on that exact SHA, fresh-clone recovery and separate owner synthetic interactive acceptance. Do not edit the M4 worktree/specification/branch or draft PR #7; its preserved head is `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`. Hosted, recovery, owner and independent acceptance are not yet claimed. No migration, installation, merge, release or engineering approval is authorized.
+Task 4 is privately checkpointed at `9f37bcc3b51501ec797f3b4bf4bca61662de0de2`; the exact verification candidate is remote-matched `acca537baa2c8ba7e4cb20a47b6532baf9549c27`, tree `74f06837f11bd68f09af650bb8d9786ef34bc75b`. Final local verification passed TypeScript, production build, 162/162 Node tests and 36/36 Chromium scenarios with zero failures/skips; generated-status and diff checks passed. Hosted push run `49598344156` and PR run `49598364142` each passed 162 Node, 36 Chromium and all 16 retention combinations plus packaged restart replay and disposable installation/upgrade/reinstall/uninstall. Fresh-clone recovery matched independent GitHub commit/tree IDs, installed 83 packages with zero reported vulnerabilities, passed the same totals and finished clean.
+
+Next - record this hosted/recovery evidence checkpoint, then obtain separate owner synthetic interactive acceptance using the six-item checklist in the implementation plan and independent software/security/professional review. Do not edit the M4 worktree/specification/branch or draft PR #7; its preserved head is `84a4b26d9a6b77b58cbfd4951da9d90d4ac8982b`. Owner and independent acceptance are not claimed. No migration, installation, merge, release or engineering approval is authorized.
 
 ## December 14, 2026 · Juniper Office battery sample verified
 
