@@ -1,5 +1,15 @@
 # Resume 0.5.0 on dev/0.5.0-incomplete
 
+## December 15, 2026 · M4 Task 6 verified; private checkpoint next
+
+Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 5 base `87d886f6bd60510a736141510fe9bc9b1158d6b4`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
+
+Task 6 implements the Simple/Advanced proposal panel, separate saved Room confirmation, exact reviewed package/ceiling evidence, local-only ghost Modify/Reject/regeneration, current-digest atomic Accept with retained failures, replay/issues, and accepted-device historical rationale/staleness. Changed implementation/test files are `src/Placement.tsx`, `src/Editor.tsx`, `src/Sheet.tsx`, `src/style.css`, `tests/placement.spec.ts`, `tests/fixtures/placement-rules.d.mts`, `tests/signedIn.ts`, and `tests/revisions.spec.ts`; `src/placementActions.ts` needed no change. RED/focused/final logs are `artifacts/diagnostics/m4-placement-browser-red.log`, `m4-task6-focused.log`, and `m4-task6-local.log`.
+
+Final complete verification passed TypeScript, production build, 198/198 Node tests and 43/43 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4. The initial clipboard exception and retry are retained; a synthetic clipboard probe and unchanged launcher then passed. Browser integration corrections use a separate real placement service and port-scoped sessions to respect the existing per-account catalog limit, plus an exact legacy selector. No production limit or launcher behavior changed. Nonfatal chunk-size, Lucide, placementDecisions import and NO_COLOR/FORCE_COLOR warnings remain.
+
+Next - Run `npm run status`, inspect the final diff, commit as `feat: review and explain smoke detector proposals`, push normally, fetch and compare exact SHAs. Then execute Task 7: map specification sections 5–12 to observed tests, close missing cases test-first, and explicitly record that ordinary removal cannot remain at/above the deterministic minimum. Do not claim that impossible scenario. Clean installation/status/full verification and owner-checklist preparation precede the Task 7 private checkpoint. No migration, merge, release, production NFPA package, or professional approval.
+
 ## December 15, 2026 · M4 Task 5 verified; private checkpoint next
 
 Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 4 checkpoint `757cc3b540ede6bc29f65968bc351f9e67c7508b`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.

@@ -72,7 +72,7 @@ test('Compare Drawings marks affected devices and persists review decisions with
   await project(page, 'Direct comparison')
   await choose(page, 'Original.png', await drawing(page, 0))
   await expect(page.locator('.sheet image')).toBeVisible()
-  await page.getByRole('button', { name: 'Smoke detector' }).click()
+  await page.getByRole('button', { name: 'Smoke detector', exact: true }).click()
   const sheet = await page.getByTestId('sheet').boundingBox()
   await page.mouse.click(sheet!.x + sheet!.width * 0.35, sheet!.y + sheet!.height * 0.45)
   await expect(page.getByTestId('device')).toHaveCount(1)

@@ -6,7 +6,7 @@
 
 **Approved specification:** `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`
 
-**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–4 are privately checkpointed, Task 5 is completely verified with its private checkpoint pending, and Task 6 is next afterward.
+**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–5 are privately checkpointed, Task 6 is completely verified with its private checkpoint pending, and Task 7 is next afterward.
 
 **Architecture:** Keep electrical rules and replay unchanged. Add a separate `placementDefinitions` collection to rule drafts/packages, pure placement schemas/geometry in `shared/placement.ts`, and sealing/replay/candidate construction in `shared/placementDecisions.ts`. Keep proposal state in React only. Accept through the existing authenticated project PUT with a mutually exclusive placement intent; the server independently validates the exact package, reviews, room, geometry, deterministic replay, device diff, and appended decision before the normal transactional revision insert.
 
@@ -708,7 +708,7 @@ Expected: placement and all existing upgrade/project contracts pass. Update chan
 - Accept is disabled while evidence is missing, findings fail, coverage is incomplete, project is dirty/saving/read-only, or proposal base revision/input digest is stale. Stale state instructs regeneration and preserves the unsaved candidate for comparison until explicitly discarded.
 - Every accepted smoke device's inspector shows **Why is this here?** with historical rationale and current/stale coordinate state.
 
-- [ ] **Step 1: Write failing real-Chromium workflow scenarios**
+- [x] **Step 1: Write failing real-Chromium workflow scenarios**
 
 Create `tests/placement.spec.ts` using `test`/`expect` from `tests/signedIn.ts`. Build synthetic projects through the existing authenticated APIs and publish/import only synthetic placement packages. Do not mock `shared/placement.ts` results. Capture the saved revision/project JSON before preview and after Reject/close.
 
@@ -732,13 +732,13 @@ npm run build && npx playwright test tests/placement.spec.ts
 
 Expected RED: missing **Place smoke detectors** command/UI. Preserve the actual failure output in `artifacts/diagnostics/m4-placement-browser-red.log`.
 
-- [ ] **Step 2: Add non-persisted ghost rendering and separate pointer handling**
+- [x] **Step 2: Add non-persisted ghost rendering and separate pointer handling**
 
 Extend `Sheet` props with optional `ghosts`, `selectedGhost`, `pickGhost`, and `moveGhost`. Use `data-testid="placement-ghost"` and `data-ghost-id`, visually dashed/translucent and distinct from saved devices. Extend the drag ref with a ghost discriminator. On ghost pointer down/move/up, call only ghost callbacks; do not populate `temp`, call `change(temp)`, or enter saved device lookup. `readOnly` cancels ghost dragging. Existing saved device/route behavior remains unchanged.
 
 Keep ghost selection separate from saved `selected`, so global Delete/rotate/lock controls cannot mutate a ghost or an unrelated saved item. Provide explicit **Move detectors**, **Remove selected**, and **Regenerate grid** proposal controls.
 
-- [ ] **Step 3: Implement the guided proposal panel**
+- [x] **Step 3: Implement the guided proposal panel**
 
 Create `src/Placement.tsx` with props for current project/floor, actor/role/mode, selected Room, close, and `acceptPlacement`. Use `loadPlacementPackages` and `generateSmokeGrid`; handle asynchronous completion with an active flag to avoid stale updates after close/floor switch. Show structured findings without coordinates on failure.
 
@@ -746,13 +746,13 @@ The evidence panel must include the exact confirmed polygon/scale reference, loc
 
 Before Accept, recompute the proposal input digest against the current saved project and exact evidence. Only when clean/current, call `buildPlacementAcceptance` to allocate IDs and return `{ project: next, decision, intent }`, then call `store.acceptPlacement(next, proposal, intent)`. Do not retain new device IDs in the local ghost proposal before success. On success close and select one accepted device; on failure keep the panel and all modifications open with the error visible.
 
-- [ ] **Step 4: Implement per-device historical rationale**
+- [x] **Step 4: Implement per-device historical rationale**
 
 In `src/Editor.tsx`, locate accepted decisions by `devices[].deviceId`. Add **Why is this here?** to smoke-device inspectors. The dialog/panel shows generated versus accepted coordinates, original room/scale/axes, counts/pitches/clearances, constraints/sources/reviews, assumptions/findings, modifications, decision/proposal IDs, input/snapshot digests, acceptance actor/time/revision, and `placementStaleness` result. A later move never rewrites the decision. History remains the source for later revision evidence.
 
 Integrate placement replay states beside existing calculation replay without treating placement decisions as `CalculationRun`. Integrity/replay failures create visible issues and read-only behavior where existing stored-engineering rules require it.
 
-- [ ] **Step 5: Run focused browser and regression verification**
+- [x] **Step 5: Run focused browser and regression verification**
 
 Run:
 

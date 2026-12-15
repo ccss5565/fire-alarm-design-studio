@@ -1,0 +1,407 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import Decimal from 'decimal.js'
+import { TriangleAlert, X } from 'lucide-react'
+import { uid, type Floor, type Point, type Project } from '../shared/design.ts'
+import type { Engineering } from '../shared/engineering.ts'
+import {
+  generateSmokeGrid,
+  modifySmokeGrid,
+  type PlacementFailure,
+  type PlacementPackageEvidence,
+  type PlacementProposal,
+} from '../shared/placement.ts'
+import {
+  buildPlacementAcceptance,
+  placementStaleness,
+  type PlacementAcceptanceIntent,
+} from '../shared/placementDecisions.ts'
+import { confirmRoomGeometry, loadPlacementPackages } from './placementActions.ts'
+import { Modal } from './ui.tsx'
+
+type GhostProps = {
+  ghosts: Array<{ proposalPointId: string; plan: Point }>
+  selectedGhost: string
+  pickGhost: (id: string) => void
+  moveGhost: (id: string, at: Point) => void
+}
+
+type PlacementProps = {
+  project: Project
+  floor: Floor
+  revision: number
+  actor: string
+  advanced: boolean
+  readOnly: boolean
+  saving: boolean
+  selectedRoom: string
+  close: () => void
+  edit: (project: Project) => boolean
+  accept: (project: Project, proposal: PlacementProposal, intent: PlacementAcceptanceIntent) => Promise<boolean>
+  accepted: (deviceId: string) => void
+  children: (props: GhostProps) => ReactNode
+}
+
+const feet = (value: string | number) => `${Number(value).toFixed(2).replace(/\.00$/, '')} ft`
+const pointText = (point: { x: string | number; y: string | number }) => `x ${point.x}, y ${point.y}`
+
+export function Placement({
+  project,
+  floor,
+  revision,
+  actor,
+  advanced,
+  readOnly,
+  saving,
+  selectedRoom,
+  close,
+  edit,
+  accept,
+  accepted,
+  children,
+}: PlacementProps) {
+  const engineering = project.engineering as Engineering | undefined
+  const rooms = floor.routes.filter((route) => route.kind === 'Room')
+  const [roomId, setRoomId] = useState(selectedRoom || rooms[0]?.id || '')
+  const [packages, setPackages] = useState<PlacementPackageEvidence[]>([])
+  const [packageKey, setPackageKey] = useState('')
+  const [ceiling, setCeiling] = useState('')
+  const [proposal, setProposal] = useState<PlacementProposal>()
+  const [failure, setFailure] = useState<PlacementFailure>()
+  const [selectedGhost, setSelectedGhost] = useState('')
+  const [moveMode, setMoveMode] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    setPackages([])
+    setPackageKey('')
+    setProposal(undefined)
+    setFailure(undefined)
+    void loadPlacementPackages().then((loaded) => {
+      if (!active) return
+      setPackages(loaded)
+      const pin = engineering?.rulePackages.find((candidate) => loaded.some((item) =>
+        item.package.id === candidate.packageId && item.package.revision === candidate.revision &&
+        item.package.digest === candidate.digest))
+      if (pin) setPackageKey(`${pin.packageId}:${pin.revision}:${pin.digest}`)
+    }).catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Placement evidence could not be loaded.')
+    })
+    return () => { active = false }
+  }, [floor.id])
+
+  const room = rooms.find((candidate) => candidate.id === roomId)
+  const evidence = packages.find((candidate) =>
+    `${candidate.package.id}:${candidate.package.revision}:${candidate.package.digest}` === packageKey)
+
+  function clearCandidate() {
+    setProposal(undefined)
+    setFailure(undefined)
+    setSelectedGhost('')
+    setMoveMode(false)
+    setError('')
+  }
+
+  async function generate() {
+    if (!room || !evidence || !ceiling || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const result = await generateSmokeGrid({
+        baseRevision: revision,
+        floor,
+        room,
+        evidence,
+        codeProfile: engineering?.codeProfile ?? null,
+        ceiling: ceiling as 'flat-smooth-unobstructed' | 'unknown' | 'unsupported',
+        proposalId: `proposal-${uid()}`,
+        generatedAt: new Date().toISOString(),
+        generatedBy: actor,
+      })
+      setSelectedGhost('')
+      setMoveMode(false)
+      if (result.kind === 'proposal') {
+        setFailure(undefined)
+        setProposal(result)
+      } else {
+        setProposal(undefined)
+        setFailure(result)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function localAt(current: PlacementProposal, at: Point) {
+    const geometry = current.geometry
+    const dx = new Decimal(String(at.x)).minus(geometry.origin.x)
+    const dy = new Decimal(String(at.y)).minus(geometry.origin.y)
+    const scale = current.scale
+    const pixels = new Decimal(scale.b.x).minus(scale.a.x).pow(2)
+      .plus(new Decimal(scale.b.y).minus(scale.a.y).pow(2)).sqrt()
+    const factor = new Decimal(scale.feet).div(pixels)
+    return {
+      u: dx.times(geometry.axisU.x).plus(dy.times(geometry.axisU.y)).times(factor).toFixed(),
+      v: dx.times(geometry.axisV.x).plus(dy.times(geometry.axisV.y)).times(factor).toFixed(),
+    }
+  }
+
+  function applyModification(current: PlacementProposal, modification: PlacementProposal['modifications'][number]) {
+    const generated: PlacementProposal = {
+      ...current,
+      outputs: current.generatedOutputs,
+      modifications: [],
+      findings: [],
+      acceptable: true,
+    }
+    return modifySmokeGrid(generated, [...current.modifications, modification])
+  }
+
+  function moveGhost(id: string, at: Point) {
+    if (!moveMode || readOnly) return
+    setProposal((current) => {
+      if (!current) return current
+      const original = current.outputs.points.find((point) => point.proposalPointId === id)
+      if (!original) return current
+      return applyModification(current, {
+        proposalPointId: id,
+        action: 'move',
+        original: { local: original.local, plan: original.plan },
+        revised: { local: localAt(current, at), plan: { x: String(at.x), y: String(at.y) } },
+        actor,
+        at: new Date().toISOString(),
+      })
+    })
+  }
+
+  function removeSelected() {
+    if (!proposal || !selectedGhost || readOnly) return
+    const original = proposal.outputs.points.find((point) => point.proposalPointId === selectedGhost)
+    if (!original) return
+    setProposal(applyModification(proposal, {
+      proposalPointId: selectedGhost,
+      action: 'remove',
+      original: { local: original.local, plan: original.plan },
+      revised: null,
+      actor,
+      at: new Date().toISOString(),
+    }))
+    setSelectedGhost('')
+  }
+
+  async function confirmGeometry() {
+    if (!room || room.geometryConfirmation || readOnly || saving || busy) return
+    setBusy(true)
+    try {
+      const next = await confirmRoomGeometry(project, floor.id, room.id, actor)
+      if (edit(next)) close()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Room geometry could not be confirmed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function acceptProposal() {
+    if (!proposal || !room || !evidence || !proposal.acceptable || proposal.findings.length ||
+        !proposal.outputs.count || readOnly || saving || busy || proposal.baseRevision !== revision) return
+    setBusy(true)
+    setError('')
+    try {
+      const current = await generateSmokeGrid({
+        baseRevision: revision,
+        floor,
+        room,
+        evidence,
+        codeProfile: engineering?.codeProfile ?? null,
+        ceiling: 'flat-smooth-unobstructed',
+        proposalId: proposal.proposalId,
+        generatedAt: proposal.generatedAt,
+        generatedBy: proposal.generatedBy,
+      })
+      if (current.kind !== 'proposal' || current.inputDigest !== proposal.inputDigest) {
+        throw new Error('The saved placement inputs have changed. Regenerate the proposal before accepting it.')
+      }
+      const built = await buildPlacementAcceptance(project, revision, proposal, actor, new Date().toISOString())
+      await accept(built.project, proposal, built.intent)
+      accepted(built.decision.content.devices[0].deviceId)
+      close()
+    } catch (cause) {
+      setError((cause instanceof Error ? cause.message : 'Placement save failed.') +
+        ' The current proposal and modifications remain open for review; no automatic retry was attempted.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const findings = failure?.findings ?? proposal?.findings ?? []
+  const candidateOnly = floor.candidates?.filter((candidate) => candidate.kind === 'Room' && candidate.status !== 'confirmed') ?? []
+  const ghosts = proposal?.outputs.points.map((point) => ({
+    proposalPointId: point.proposalPointId,
+    plan: { x: Number(point.plan.x), y: Number(point.plan.y) },
+  })) ?? []
+
+  return (
+    <>
+      {children({ ghosts, selectedGhost, pickGhost: setSelectedGhost, moveGhost })}
+      <section className="placementPanel" data-testid="placement-panel" role="dialog" aria-label="Smoke detector placement">
+        <header>
+          <div><h2>Smoke detector placement</h2><small>Synthetic evidence workflow · unverified draft</small></div>
+          <button aria-label="Close placement" onClick={close}><X /></button>
+        </header>
+        <div className="placementScroll">
+          <p className="notice">Preview and Reject do not change the project. Accept creates one saved revision after server replay.</p>
+          {error && <div className="error" role="alert"><TriangleAlert />{error}</div>}
+          <section>
+            <h3>1. Choose one Room</h3>
+            {rooms.length ? (
+              <label>Room
+                <select aria-label="Room" value={roomId} disabled={busy} onChange={(event) => { setRoomId(event.target.value); clearCandidate() }}>
+                  <option value="">Choose a Room</option>
+                  {rooms.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </select>
+              </label>
+            ) : <p>No saved Room route is available on this floor.</p>}
+            {candidateOnly.map((candidate) => (
+              <p className="notice" key={candidate.id}>{candidate.label}: {candidate.status} architectural geometry is not a confirmed Room and cannot supply placement authority.</p>
+            ))}
+            {room && !room.geometryConfirmation && (
+              <>
+                <p role="status">Confirm and save the Room geometry before generation. The separate save must finish before reopening this command.</p>
+                <button className="box wide" disabled={readOnly || saving || busy} onClick={() => void confirmGeometry()}>Confirm room geometry</button>
+              </>
+            )}
+          </section>
+          {(!room || room.geometryConfirmation) && (
+            <section>
+              <h3>2. Confirm ceiling and reviewed rules</h3>
+              <label>Ceiling condition
+                <select aria-label="Ceiling condition" value={ceiling} disabled={busy} onChange={(event) => { setCeiling(event.target.value); clearCandidate() }}>
+                  <option value="">Choose the reviewed condition</option>
+                  <option value="flat-smooth-unobstructed">Flat, smooth, unobstructed</option>
+                  <option value="unknown">Unknown or unconfirmed</option>
+                  <option value="unsupported">Sloped, irregular, beamed, or obstructed</option>
+                </select>
+              </label>
+              <label>Reviewed rule package
+                <select aria-label="Reviewed rule package" value={packageKey} disabled={busy} onChange={(event) => { setPackageKey(event.target.value); clearCandidate() }}>
+                  <option value="">Choose an exact pinned package</option>
+                  {packages.map((item) => {
+                    const key = `${item.package.id}:${item.package.revision}:${item.package.digest}`
+                    return <option key={key} value={key}>{item.package.id} · revision {item.package.revision}</option>
+                  })}
+                </select>
+              </label>
+              <button className="primary wide" disabled={!room || !evidence || !ceiling || busy} onClick={() => void generate()}>
+                {busy && !proposal ? 'Reviewing…' : 'Review proposal'}
+              </button>
+            </section>
+          )}
+          {!!findings.length && (
+            <section data-testid="placement-findings">
+              <h3>Findings</h3>
+              {findings.map((finding, index) => <div className="issue" key={`${finding.code}-${index}`}><strong>{finding.code}</strong><p>{finding.message}</p></div>)}
+            </section>
+          )}
+          {proposal && (
+            <section className="placementReview">
+              <h3>3. Review the proposal</h3>
+              <p>{proposal.outputs.count} detector{proposal.outputs.count === 1 ? '' : 's'} · {proposal.generatedOutputs.countU} columns · {proposal.generatedOutputs.countV} row{proposal.generatedOutputs.countV === 1 ? '' : 's'}</p>
+              <dl className="placementMetrics">
+                <div><dt>Room dimensions</dt><dd>{feet(proposal.geometry.lengthU)} U × {feet(proposal.geometry.lengthV)} V</dd></div>
+                <div><dt>U pitch</dt><dd>{feet(proposal.outputs.pitchU)}</dd></div>
+                <div><dt>V pitch</dt><dd>{feet(proposal.outputs.pitchV)}</dd></div>
+                <div><dt>U start wall clearance</dt><dd>{feet(proposal.outputs.wallUStart)}</dd></div>
+                <div><dt>U end wall clearance</dt><dd>{feet(proposal.outputs.wallUEnd)}</dd></div>
+                <div><dt>V start wall clearance</dt><dd>{feet(proposal.outputs.wallVStart)}</dd></div>
+                <div><dt>V end wall clearance</dt><dd>{feet(proposal.outputs.wallVEnd)}</dd></div>
+                {advanced && <><div><dt>Local axes</dt><dd>U {pointText(proposal.geometry.axisU)} · V {pointText(proposal.geometry.axisV)}</dd></div>
+                  <div><dt>Confirmed polygon</dt><dd>{proposal.geometry.polygonDigest}</dd></div>
+                  <div><dt>Confirmed scale</dt><dd>{pointText(proposal.scale.a)} to {pointText(proposal.scale.b)} · {feet(proposal.scale.feet)}</dd></div></>}
+              </dl>
+              <div className="placementEvidence">
+                <h4>Exact evidence</h4>
+                <p>Package {proposal.package.id} · revision {proposal.package.revision}</p>
+                <p>Package digest <code>{proposal.package.digest}</code></p>
+                <p>Input digest <code>{proposal.inputDigest}</code></p>
+                <p>Adopted edition: {proposal.codeProfile.adoptedEdition}. Amendments: {proposal.codeProfile.amendments.length ? proposal.codeProfile.amendments.join('; ') : 'None recorded'}.</p>
+                <p>Operation {proposal.operation} version {proposal.operationVersion}; algorithm version {proposal.algorithmVersion}.</p>
+                <p>Constraints: U spacing {feet(proposal.constraints.spacingU.value)}, V spacing {feet(proposal.constraints.spacingV.value)}, U wall {feet(proposal.constraints.wallU.value)}, V wall {feet(proposal.constraints.wallV.value)}.</p>
+                <p>Sources and reviews: {proposal.reviewReferences.join(', ')}. {proposal.package.placementDefinitions?.[0]?.sources.map((source) => `${source.title} (${source.documentNumber})`).join('; ')}</p>
+              </div>
+              <div><h4>Assumptions and exclusions</h4>{proposal.assumptions.map((assumption) => <p key={assumption}>{assumption}</p>)}</div>
+              <div className="placementPoints">
+                <h4>Per-point evidence</h4>
+                {proposal.outputs.points.map((point) => (
+                  <button key={point.proposalPointId} data-testid="placement-point" className={selectedGhost === point.proposalPointId ? 'selected' : ''} onClick={() => setSelectedGhost(point.proposalPointId)}>
+                    <strong>{point.proposalPointId}</strong> · Local U {feet(point.local.u)}, V {feet(point.local.v)} · Plan {pointText(point.plan)}. Centered from the confirmed origin and local axes; check the displayed wall and neighbor measurements.
+                  </button>
+                ))}
+              </div>
+              {!!proposal.modifications.length && <div><h4>Modifications</h4>{proposal.modifications.map((modification, index) => <p key={index}>{modification.action === 'remove' ? 'Removed' : 'Moved'} {modification.proposalPointId} by {modification.actor} at {modification.at}.</p>)}</div>}
+              <div className="row placementControls">
+                <button className="box" aria-pressed={moveMode} onClick={() => setMoveMode(!moveMode)}>Move detectors</button>
+                <button className="box" disabled={!selectedGhost} onClick={removeSelected}>Remove selected</button>
+                <button className="box" disabled={busy} onClick={() => void generate()}>Regenerate grid</button>
+              </div>
+              {proposal.baseRevision !== revision && <p role="alert">This proposal is stale. Regenerate it from the current saved revision; the unsaved candidate remains available until discarded.</p>}
+              <div className="row placementControls">
+                <button className="primary" disabled={!proposal.acceptable || !!proposal.findings.length || !proposal.outputs.count || readOnly || saving || busy || proposal.baseRevision !== revision} onClick={() => void acceptProposal()}>Accept placement</button>
+                <button className="box" onClick={close}>Reject proposal</button>
+              </div>
+            </section>
+          )}
+          {!proposal && <button className="box wide" onClick={close}>Reject proposal</button>}
+        </div>
+      </section>
+    </>
+  )
+}
+
+export function PlacementRationale({ project, deviceId, replayed, close }: {
+  project: Project
+  deviceId: string
+  replayed: boolean
+  close: () => void
+}) {
+  const engineering = project.engineering as Engineering | undefined
+  const envelope = engineering?.placementDecisions?.find((decision) =>
+    decision.content.devices.some((device) => device.deviceId === deviceId))
+  const device = project.floors.flatMap((floor) => floor.devices).find((candidate) => candidate.id === deviceId)
+  if (!envelope || !device) return null
+  const decision = envelope.content
+  const link = decision.devices.find((candidate) => candidate.deviceId === deviceId)!
+  const generated = decision.generatedOutputs.points.find((point) => point.proposalPointId === link.proposalPointId)!
+  const accepted = decision.acceptedOutputs.points.find((point) => point.proposalPointId === link.proposalPointId)!
+  const stale = placementStaleness(project, decision)
+  const mismatch = stale.some((finding) => finding.code === 'placement-device-coordinate-mismatch' && finding.details?.deviceId === deviceId)
+  return (
+    <Modal title="Why is this here?" close={close}>
+      <div className="placementRationale" data-testid="placement-rationale">
+        <p>{replayed ? 'Saved placement reproduced from sealed evidence. ' : 'Saved placement replay has an integrity finding. '}This historical rationale is retained even after later edits.</p>
+        <h3>Coordinate derivation</h3>
+        <p>Generated coordinate: local U {feet(generated.local.u)}, V {feet(generated.local.v)}; plan {pointText(generated.plan)}.</p>
+        <p>Accepted coordinate: local U {feet(accepted.local.u)}, V {feet(accepted.local.v)}; plan {pointText(accepted.plan)}.</p>
+        <p>Current coordinate: {pointText(device.at)}. {mismatch ? 'Current coordinates differ from the accepted decision; historical rationale is unchanged.' : 'Current coordinates match the accepted decision.'}</p>
+        <p>Room {decision.roomId}; floor {decision.floorId}. Confirmed polygon {decision.geometry.polygonDigest}. Scale {pointText(decision.scale.a)} to {pointText(decision.scale.b)} = {feet(decision.scale.feet)}.</p>
+        <p>Local axes U {pointText(decision.geometry.axisU)}, V {pointText(decision.geometry.axisV)}. Dimensions {feet(decision.geometry.lengthU)} × {feet(decision.geometry.lengthV)}.</p>
+        <p>{decision.generatedOutputs.countU} columns × {decision.generatedOutputs.countV} rows; U pitch {feet(decision.generatedOutputs.pitchU)}, V pitch {feet(decision.generatedOutputs.pitchV)}. Wall clearances U start {feet(decision.generatedOutputs.wallUStart)}, U end {feet(decision.generatedOutputs.wallUEnd)}, V start {feet(decision.generatedOutputs.wallVStart)}, V end {feet(decision.generatedOutputs.wallVEnd)}.</p>
+        <h3>Sources and reviews</h3>
+        <p>{decision.package.id} revision {decision.package.revision}; {decision.operation} operation version {decision.operationVersion}; algorithm version {decision.algorithmVersion}.</p>
+        <p>Constraints U spacing {feet(decision.constraints.spacingU.value)}, V spacing {feet(decision.constraints.spacingV.value)}, U wall {feet(decision.constraints.wallU.value)}, V wall {feet(decision.constraints.wallV.value)}.</p>
+        <p>{decision.package.placementDefinitions?.[0]?.sources.map((source) => `${source.title} ${source.documentNumber}`).join('; ')}. Reviews {decision.reviewReferences.join(', ')}.</p>
+        <p>Adopted edition {decision.codeProfile.adoptedEdition}; amendments {decision.codeProfile.amendments.join('; ') || 'None recorded'}.</p>
+        <h3>Assumptions, findings, and modifications</h3>
+        {decision.assumptions.map((assumption) => <p key={assumption}>{assumption}</p>)}
+        <p>Findings: {decision.findings.length ? decision.findings.map((finding) => `${finding.code}: ${finding.message}`).join(' ') : 'None recorded'}.</p>
+        <p>Modifications: {decision.modifications.length ? decision.modifications.map((modification) => `${modification.action} ${modification.proposalPointId} by ${modification.actor} at ${modification.at}`).join('; ') : 'None recorded'}.</p>
+        <h3>Sealed decision</h3>
+        <p>Decision {decision.decisionId}; proposal {decision.proposalId}. Input digest <code>{decision.inputDigest}</code>. Snapshot digest <code>{envelope.digest}</code>.</p>
+        <p>Generated by {decision.generatedBy} at {decision.generatedAt}. Accepted by {decision.acceptedBy} at {decision.acceptedAt}, revision {decision.acceptedRevision}.</p>
+        {stale.length > 0 && <div className="notice"><strong>Current/stale findings</strong>{stale.map((finding) => <p key={finding.code}>{finding.message}</p>)}</div>}
+        <button className="box wide" onClick={close}>Close rationale</button>
+      </div>
+    </Modal>
+  )
+}

@@ -1,5 +1,15 @@
 # Milestones
 
+## December 15, 2026 · M4 Task 6 proposal UI and rationale verified
+
+Task 6 adds the Simple/Advanced three-step proposal workflow above remote-matched Task 5 checkpoint `87d886f6bd60510a736141510fe9bc9b1158d6b4`. It includes separate Room-geometry confirmation/save/reopen, exact ceiling/package evidence, deterministic local generation, non-persisted ghost movement/removal/regeneration, conservative current-digest Accept, failed/stale proposal retention, placement replay/issues, and per-device **Why is this here?** rationale with current-coordinate staleness. Ghost pointer handling is separate from saved-device edits; Reject, Escape and close do not write project or draft state.
+
+Nine real-Chromium placement scenarios cover the required workflows. RED observed the missing command/UI; focused verification passed 17/17 browser scenarios, TypeScript, production build and diff checks. Full integration exposed shared-account catalog rate limiting and one ambiguous legacy selector. Tests now use an isolated real placement service, port-scoped session/recovery fixtures, cached exact variant evidence, and an exact comparison selector; production limits remain unchanged. An initial clipboard-only failure passed 197/198 Node tests before stopping, and the unchanged launcher passed after a synthetic clipboard probe.
+
+Final complete verification passed TypeScript, production build, 198/198 Node tests and 43/43 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4; output is `artifacts/diagnostics/m4-task6-local.log`. Existing chunk/Lucide/color warnings remain, plus a nonfatal static/dynamic `placementDecisions` import warning. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; private checkpoint pending.
+
+Next - Privately checkpoint Task 6 as `feat: review and explain smoke detector proposals`, push/fetch/compare exact SHAs, then begin Task 7 specification-contract closure and clean full verification. Explicitly close the impossible at/above-minimum removal wording without claiming that scenario. Draft PR #7 remains draft/unmerged; hosted/recovery, owner acceptance and independent review gates remain separate. No migration, release, production NFPA content, or professional approval.
+
 ## December 15, 2026 · M4 Task 5 atomic server-side Accept verified
 
 Task 5 adds a strict placement acceptance intent to the authenticated project PUT, mutually exclusive with upgrades and unavailable to drafts or revision zero. The server requires a clean current base, exact intent/decision IDs and digests, authenticated actor and accepted revision, current confirmed Room/scale/profile, exact installed package/definitions/sources/facts and G3/G4 attestations, deterministic current regeneration, and independent snapshot replay. It reconstructs the entire expected accepted project, permitting only deterministic appended smoke devices, an exact rule pin when absent, and one appended sealed decision.
