@@ -14,6 +14,7 @@ import { projectSchema, storedProjectSchema, uid, type Source } from '../shared/
 import { canonicalize, contentDigest } from '../shared/canonical.ts'
 import { verifyEngineeringIntegrity, type Engineering } from '../shared/engineering.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
+import { verifyRoomConfirmations } from '../shared/placement.ts'
 import { buildProjectUpgrade, comparePackageRevisions } from '../shared/upgrades.ts'
 import { CatalogError, openCatalog, type CatalogStore } from './catalog.ts'
 import { handleCatalog, sendCatalogError, type CatalogRateLimits } from './catalogApi.ts'
@@ -604,6 +605,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         let engineeringChanged: boolean
         let replacementSelections: string[] = []
         try {
+          await verifyRoomConfirmations(baseProject, project, actor.id)
           if (upgrade) {
             if (!baseRow || Number(baseRow.revision) !== revision) {
               throw new CatalogError('revision-conflict', 'Upgrade base revision changed')

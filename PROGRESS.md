@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 Task 1 confirmed Room inputs implemented
+
+Owner approved the implementation plan. Task 1 adds `tests/fixtures/placement.json`, `tests/placement.test.mjs`, `shared/placement.ts`, `src/placementActions.ts`, and focused changes to `shared/design.ts`, `server/api.ts`, `src/Editor.tsx`, and `tests/projects.test.mjs`. It records independent axis-aligned/rotated/near-tolerance fixtures, canonical Decimal rectangle frames and polygon digests, additive Room-only confirmation, authenticated current-digest normal-save checks, and confirmation clearing on Room point edits.
+
+Red evidence observed missing placement/action exports and acceptance of a wrong-actor confirmation before server validation. Green focused verification passed 20/20 placement/project tests, TypeScript, and `git diff --check`, with zero failures/skips. Complete Task 1 verification passed TypeScript, production build, 158/158 Node tests, and 34/34 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-task1-local.log`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no placement generation or devices have been added.
+
+Next - Privately checkpoint Task 1 after complete verification, then begin Task 2 additive placement packages and exact G3/G4 evidence. Draft PR #7 remains draft/unmerged; no migration, release, production NFPA content, or professional approval.
+
 ## December 15, 2026 · M4 test-first implementation plan completed
 
 Created `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md` above remote-matched specification-approval checkpoint `f977743ade60840ced95e04e8de85cc2c720e19d`. The plan maps every approved specification section to eight inline red-first tasks and 36 tracked steps. It preserves electrical rule/replay behavior, adds explicit Room geometry confirmation and optional placement definitions/decisions, uses canonical Decimal snapshots, validates arbitrary Modify actions conservatively, independently replays Accept on the server, and requires real Chromium plus hosted/recovery evidence.

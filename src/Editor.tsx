@@ -8,6 +8,7 @@ import { canonicalize } from '../shared/canonical.ts'
 import type { Engineering } from '../shared/engineering.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import { calculationStaleness, currentRunBasis } from './engineeringActions.ts'
+import { clearChangedRoomConfirmations } from './placementActions.ts'
 import { ruleOutcomeCountsSchema, type RuleOutcome } from '../shared/rules.ts'
 import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
 import { Identification } from './Identification.tsx'
@@ -308,7 +309,8 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
       alert('Check for crossed edges, overlapping corners or a zero length. The original was kept.')
       return false
     }
-    return edit({ ...p, floors: p.floors.map((v) => (v.id === floor.id ? floor : v)) })
+    const changedFloor = clearChangedRoomConfirmations(f, floor)
+    return edit({ ...p, floors: p.floors.map((v) => (v.id === floor.id ? changedFloor : v)) })
   }
   function patch(next: Device | Route) {
     if (isRoute(next)) change({ ...f, routes: f.routes.map((i) => (i.id === next.id ? next : i)) })

@@ -1,10 +1,10 @@
 # Build order and dependencies
 
-**Current** - The M4 written specification is owner-approved and its separate test-first implementation plan is complete at `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`. Continue on `dev/0.5.0-incomplete` above remote-matched approval checkpoint `f977743ade60840ced95e04e8de85cc2c720e19d`; draft PR #7 remains draft/unmerged. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. Documentation/version metadata only; no placement implementation or migration.
+**Current** - The owner approved the M4 implementation plan. Task 1 independent fixtures, canonical rectangle geometry, explicit Room confirmation, server validation, and Editor invalidation are implemented on `dev/0.5.0-incomplete` above remote-matched plan checkpoint `9e9816801156ca0b3f44dcf8d1f549b7a1e78882`; draft PR #7 remains draft/unmerged. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. No migration.
 
-**Next** - Obtain explicit owner approval of the implementation plan, then execute its eight tasks inline and test-first beginning with independent fixtures and explicit Room confirmation. Preserve all deferred M4 routing/circuit/optimization scope. Retain the merged M3 history and `dev/0.4.0-incomplete`; do not retarget its PR.
+**Next** - Privately checkpoint Task 1, then execute Task 2 additive placement rule packages and exact G3/G4 evidence test-first. Continue all eight tasks inline without subagents. Preserve deferred M4 routing/circuit/optimization scope and the merged M3 history; do not retarget its PR.
 
-**Verification** - Both clean M4 base `b2fae59` and the design-checkpoint source passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. The earlier Node 24.21.0 Argon2 and missing-`pwsh` failures were environmental. Hosted M4 verification has not run; hosted M3 evidence and all separate M3 review/acceptance gates remain unchanged.
+**Verification** - Task 1 red failures were observed for missing modules/exports and wrong-actor server acceptance; the green focused run passed 20/20 placement/project tests and TypeScript. Complete verification passed TypeScript, production build, 158/158 Node tests and 34/34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Hosted M4 checks and separate M3 review/acceptance gates remain unchanged.
 
 **Review gates** - See evidence/m3-source-validation.md §21. No signed package-level G3 or professional G4 attestation was created. All five real candidates remain disabled. Preserve original source limitations, firmware applicability and the battery discrepancy. No production release or migration.
 

@@ -1,5 +1,13 @@
 # Resume 0.5.0 on dev/0.5.0-incomplete
 
+## December 15, 2026 · M4 Task 1 implemented; Task 2 next
+
+The owner approved `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`. Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched plan checkpoint `9e9816801156ca0b3f44dcf8d1f549b7a1e78882`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
+
+Task 1 adds independent fixtures, canonical Decimal rectangle geometry/digests, additive Room-only geometry confirmation, server actor/digest verification, and Editor invalidation when points change. Red logs are `artifacts/diagnostics/m4-task1-placement-red.log`, `m4-task1-confirmation-red.log`, `m4-task1-server-red.log`, and `m4-task1-editor-red.log`. The focused green run passed 20/20 placement/project tests and TypeScript. Complete Task 1 verification passed TypeScript, production build, 158/158 Node tests, and 34/34 Chromium scenarios with zero failures/skips; see `artifacts/diagnostics/m4-task1-local.log`. The private checkpoint is being created at this record boundary.
+
+Next - Finish Task 1 full verification/private checkpoint, then implement Task 2 additive placement rule packages and exact review evidence test-first. No generation/UI proposal, migration, merge, release, production NFPA package, or professional approval.
+
 ## December 15, 2026 · M4 implementation plan awaiting separate approval
 
 The completed test-first plan is `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`. It contains eight inline tasks and 36 unchecked steps covering explicit Room-geometry confirmation, additive placement packages with exact G3/G4 evidence, independent Decimal grid fixtures, conservative Modify coverage checks, sealed offline decisions, atomic server Accept, Simple/Advanced ghost UI and rationale, complete local/hosted Windows verification, and fresh-clone recovery.

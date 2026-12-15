@@ -12,6 +12,8 @@ import { sealSnapshot } from '../shared/engineering.ts'
 import { signedInAs } from './local-user.mjs'
 import { syntheticHornStrobe, syntheticModel, syntheticPackage, syntheticPin, syntheticSource } from './fixtures/catalog.mjs'
 import { sealedSourcedCalculationRun } from './fixtures/saved-run.mjs'
+import { geometryConfirmationDigest } from '../shared/placement.ts'
+import { confirmRoomGeometry } from '../src/placementActions.ts'
 
 test('a new floor is unscaled and critical evidence cannot silently pass', () => {
   const p = makeProject('Test')
@@ -96,6 +98,71 @@ test('saved revisions survive a restart, a stale save cannot overwrite them', as
   assert.equal((await read('/' + p.id + '/1')).project.name, 'Original')
   assert.equal((await read('/' + p.id)).revision, 2)
 })
+test('Room geometry confirmation is attributed current and revision-safe', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-room-confirmation-'))
+  const path = join(dir, 'studio.sqlite')
+  const app = await start(0, path)
+  t.after(async () => {
+    await app.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const fetch = await signedIn(app)
+  const actor = (await (await fetch(app.url + '/api/v1/session')).json()).user.id
+  const project = makeProject('Confirmed Room')
+  const room = {
+    id: randomUUID(), label: 'Synthetic Room', locked: false, kind: 'Room',
+    points: [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 200 }, { x: 0, y: 200 }],
+  }
+  project.floors[0].routes.push(room)
+  const endpoint = app.url + '/api/v1/projects/' + project.id
+  const editor = randomUUID()
+  assert.equal((await fetch(endpoint, projectMutation(app, editor, 0, project))).status, 200)
+  await acquireLease(fetch, app, project, editor, 1)
+  const confirmed = await confirmRoomGeometry(
+    project, project.floors[0].id, room.id, actor, '2026-12-15T00:00:00.000Z',
+  )
+  assert.equal((await fetch(endpoint, projectMutation(app, editor, 1, confirmed))).status, 200)
+  const latest = async () => (await (await fetch(endpoint)).json())
+  const revisionCount = () => {
+    const db = new DatabaseSync(path, { readOnly: true })
+    const count = Number(db.prepare('SELECT COUNT(*) AS count FROM projects WHERE id=?').get(project.id).count)
+    db.close()
+    return count
+  }
+  assert.equal(revisionCount(), 2)
+  const wrongActor = await confirmRoomGeometry(
+    confirmed, confirmed.floors[0].id, room.id, 'not-the-authenticated-actor', '2026-12-15T00:01:00.000Z',
+  )
+  assert.ok([400, 403].includes((await fetch(endpoint, projectMutation(app, editor, 2, wrongActor))).status))
+  assert.equal((await latest()).revision, 2)
+  assert.equal(revisionCount(), 2)
+  const staleRoom = {
+    ...confirmed.floors[0].routes[0],
+    points: [{ x: 0, y: 0 }, { x: 401, y: 0 }, { x: 401, y: 200 }, { x: 0, y: 200 }],
+  }
+  const stale = {
+    ...confirmed,
+    floors: [{ ...confirmed.floors[0], routes: [staleRoom] }],
+  }
+  assert.equal((await fetch(endpoint, projectMutation(app, editor, 2, stale))).status, 400)
+  assert.equal((await latest()).revision, 2)
+  assert.equal(revisionCount(), 2)
+  const ordinary = { ...confirmed, name: 'Ordinary later save' }
+  assert.equal((await fetch(endpoint, projectMutation(app, editor, 2, ordinary))).status, 200)
+  assert.deepEqual((await latest()).project.floors[0].routes[0].geometryConfirmation,
+    confirmed.floors[0].routes[0].geometryConfirmation)
+  assert.equal(revisionCount(), 3)
+  const nonRoom = {
+    ...ordinary,
+    floors: [{ ...ordinary.floors[0], routes: [{ ...ordinary.floors[0].routes[0], kind: 'Boundary' }] }],
+  }
+  assert.equal((await fetch(endpoint, projectMutation(app, editor, 3, nonRoom))).status, 400)
+  assert.equal((await latest()).revision, 3)
+  assert.equal(revisionCount(), 3)
+  assert.equal(confirmed.floors[0].routes[0].geometryConfirmation.polygonDigest,
+    await geometryConfirmationDigest(room.points))
+})
+
 test('local writes require the running app origin and valid JSON', async (t) => {
   const api = await start(0, ':memory:')
   t.after(() => api.close())
