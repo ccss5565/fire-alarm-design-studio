@@ -1,6 +1,6 @@
 {
   "checkpoint": "2470191c9242e1a038e4f0101dfe6d45c8f0e4c4",
-  "tests": "Both the clean M4 base b2fae59 and the design-checkpoint source passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Node 24.21.0 lacked Argon2 and a separate invocation lacked pwsh; no application fix was made. Hosted M4 verification, implementation and all review gates remain separate. See evidence/m4.md and the retained M3 evidence.",
+  "tests": "The M4 specification-approval baseline passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. The owner approved the written specification on December 15, 2026; implementation-plan approval, hosted M4 verification, implementation and all review gates remain separate. See evidence/m4.md and the retained M3 evidence.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -126,7 +126,7 @@
     "55": [
       "In progress",
       "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md. Approved first slice: one confirmed rectangular room, smoke detectors, reviewed exact rules and deterministic offline grid; no implementation yet.",
-      "Written-specification and implementation-plan reviews pending; independent synthetic geometry and browser tests required."
+      "Written specification owner-approved December 15, 2026; implementation-plan approval pending; independent synthetic geometry and browser tests required."
     ],
     "57": [
       "In progress",
@@ -136,7 +136,7 @@
     "60": [
       "In progress",
       "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md. Smoke-placement ghost preview and transactional Accept/Modify/Reject/Undo only; routes and other devices deferred.",
-      "Written-specification and implementation-plan reviews pending; browser, persistence and hosted Windows tests required."
+      "Written specification owner-approved December 15, 2026; implementation-plan approval pending; browser, persistence and hosted Windows tests required."
     ],
     "70": [
       "In progress",

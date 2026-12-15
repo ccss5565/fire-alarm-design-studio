@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 written specification owner-approved
+
+The owner explicitly approved the M4 smoke-detector placement specification. The approved scope remains one confirmed rectangular Room with confirmed applicable scale and flat/smooth/unobstructed ceiling, exact reviewer-verified rule evidence, deterministic offline Decimal grids, unsaved ghost preview and Modify/Reject/Accept/Undo, per-device rationale, and additive sealed schema-1 `engineering.placementDecisions`. This approval does not authorize implementation or expand scope.
+
+The approval-turn clean baseline used Node `24.19.0`, npm `11.17.0`, and PowerShell `7.5.4`. TypeScript, production build, all 149 Node tests, and all 34 Chromium scenarios passed with zero failures/skips. No application code changed. Draft PR #7 remains draft/unmerged; application/specification/project schema remain `0.5.0` / `0.1.0` / `1`.
+
+Next - Write, self-review, verify, and privately checkpoint the separate test-first implementation plan, then obtain explicit plan approval before implementation.
+
 ## December 14, 2026 · M4 smoke-placement design checkpoint
 
 Created `dev/0.5.0-incomplete` at remote-matched `b2fae59760988e0973be2c6c8ee30e93e8fa5c69` and wrote `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`. Verified specification checkpoint `2470191c9242e1a038e4f0101dfe6d45c8f0e4c4` was privately pushed and remote-matched; separate draft PR #7 is open and unmerged. The approved direction is a deterministic offline analytic grid for smoke detectors in one confirmed rectangular room with confirmed scale, supported ceiling conditions, and exact reviewer-verified rule evidence. Proposals remain unsaved until Accept; Modify/Reject/Undo, per-device rationale, and additive schema-1 evidence are specified. No placement implementation, production rule values, migration, or engineering approval is claimed.

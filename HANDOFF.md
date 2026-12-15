@@ -1,5 +1,15 @@
 # Resume 0.5.0 on dev/0.5.0-incomplete
 
+## December 15, 2026 · M4 written specification owner-approved
+
+The owner explicitly approved `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md` with “approve m4 specification.” This records written-specification approval only. No M4 application behavior, production rule package, migration, merge, release, professional approval, or implementation is authorized by that approval.
+
+Continue in isolated `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above specification checkpoint `2470191c9242e1a038e4f0101dfe6d45c8f0e4c4` and base `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`. Draft PR #7 remains draft and unmerged at `https://github.com/ccss5565/fire-alarm-design-studio/pull/7`.
+
+The approval-turn baseline used Node `24.19.0`, npm `11.17.0`, and PowerShell `7.5.4`; TypeScript, production build, all 149 Node tests, and all 34 Chromium scenarios passed with zero failures/skips. Output is retained in `artifacts/diagnostics/m4-spec-approval-node-24.19.0.log`.
+
+Next - Prepare and privately checkpoint `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`, then obtain explicit implementation-plan approval before any production or test implementation. Execute any subsequently approved work inline and test-first; no subagents.
+
 ## December 14, 2026 · M4 smoke-placement specification awaiting written review
 
 Use the isolated `artifacts/worktrees/m4-0.5.0` worktree on `dev/0.5.0-incomplete`. The verified specification checkpoint `2470191c9242e1a038e4f0101dfe6d45c8f0e4c4` was privately pushed and remote-matched above base `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Draft PR #7 is `https://github.com/ccss5565/fire-alarm-design-studio/pull/7`; keep it draft and unmerged. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. No migration is planned.

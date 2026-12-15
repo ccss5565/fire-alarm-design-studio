@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** - M4 smoke-detector placement written specification is ready for owner review at remote-matched `2470191c9242e1a038e4f0101dfe6d45c8f0e4c4` on `dev/0.5.0-incomplete`; draft PR #7 remains draft/unmerged. See `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md` and `evidence/m4.md`. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. Documentation/version metadata only; no placement implementation or migration.
+**Current** - The owner explicitly approved the M4 smoke-detector placement written specification on December 15, 2026. Continue on `dev/0.5.0-incomplete` above remote-matched specification checkpoint `2470191c9242e1a038e4f0101dfe6d45c8f0e4c4`; draft PR #7 remains draft/unmerged. See `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md` and `evidence/m4.md`. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. Documentation/version metadata only; no placement implementation or migration.
 
-**Next** - Obtain explicit written-specification approval, then prepare and separately approve a test-first implementation plan. Preserve the bounded first slice and all deferred M4 routing/circuit/optimization scope. Retain the merged M3 history and `dev/0.4.0-incomplete`; do not retarget its PR.
+**Next** - Prepare, self-review, verify, and privately checkpoint `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`, then obtain explicit implementation-plan approval before implementation. Preserve the bounded first slice and all deferred M4 routing/circuit/optimization scope. Retain the merged M3 history and `dev/0.4.0-incomplete`; do not retarget its PR.
 
 **Verification** - Both clean M4 base `b2fae59` and the design-checkpoint source passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. The earlier Node 24.21.0 Argon2 and missing-`pwsh` failures were environmental. Hosted M4 verification has not run; hosted M3 evidence and all separate M3 review/acceptance gates remain unchanged.
 

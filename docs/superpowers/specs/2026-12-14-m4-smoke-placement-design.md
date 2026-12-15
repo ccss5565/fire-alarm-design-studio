@@ -6,7 +6,7 @@
 **Project schema:** 1\
 **Branch:** `dev/0.5.0-incomplete`\
 **Base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`\
-**Status:** Written specification awaiting owner review; no M4 implementation authorized yet
+**Status:** Owner approved the written specification on December 15, 2026; a separate implementation plan and its approval are required before implementation
 
 ## 1. Purpose and approved direction
 
