@@ -1,6 +1,6 @@
 {
-  "checkpoint": "9e9816801156ca0b3f44dcf8d1f549b7a1e78882",
-  "tests": "The owner approved the M4 implementation plan on December 15, 2026. The clean pre-implementation baseline passed TypeScript, production build, 149/149 Node tests and 34/34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Task 1 red failures were observed; focused green verification passed 20/20 placement/project tests and TypeScript. Complete Task 1 verification passed TypeScript, production build, 158/158 Node tests and 34/34 Chromium scenarios with zero failures/skips. Private checkpoint, hosted M4 verification and all review gates remain separate. See evidence/m4.md.",
+  "checkpoint": "1bba01d1f45d314981e56e70dd8bd2e1917fffe4",
+  "tests": "The owner approved the M4 implementation plan on December 15, 2026. Task 1 complete verification passed 158/158 Node tests and 34/34 Chromium scenarios. Task 2 red failures were observed; focused green verification passed 35/35 placement/catalog/API tests and TypeScript. Complete Task 2 verification passed TypeScript, production build, 169/169 Node tests and 34/34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Task 2 private checkpoint, hosted M4 verification and all review gates remain separate. See evidence/m4.md.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -125,8 +125,8 @@
     ],
     "55": [
       "In progress",
-      "shared/placement.ts, shared/design.ts, src/placementActions.ts, server/api.ts and src/Editor.tsx. Task 1 confirmed rectangular Room inputs are implemented; generation begins in Task 3.",
-      "Implementation plan owner-approved December 15, 2026; independent synthetic fixtures and 20/20 focused placement/project tests pass. Complete and browser verification required."
+      "shared/placement.ts, shared/rules.ts, shared/design.ts, src/placementActions.ts, server/catalog.ts, server/catalogApi.ts, server/api.ts and src/Editor.tsx. Tasks 1–2 confirmed Room inputs and exact placement rule evidence are implemented; generation begins in Task 3.",
+      "Implementation plan owner-approved December 15, 2026; Task 2 focused 35/35 and complete 169/169 Node plus 34/34 Chromium checks pass. Generation, acceptance, hosted verification and review remain required."
     ],
     "57": [
       "In progress",
@@ -136,7 +136,7 @@
     "60": [
       "In progress",
       "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md and docs/superpowers/plans/2026-12-15-m4-smoke-placement.md. Smoke-placement ghost preview and transactional Accept/Modify/Reject/Undo only; routes and other devices deferred.",
-      "Implementation plan owner-approved December 15, 2026; Room confirmation foundation passes focused tests. Ghost preview, persistence, browser and hosted Windows tests remain required."
+      "Implementation plan owner-approved December 15, 2026; Tasks 1–2 pass complete local verification. Generation, ghost preview, persistence, placement browser and hosted Windows tests remain required."
     ],
     "70": [
       "In progress",

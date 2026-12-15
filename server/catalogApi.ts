@@ -289,6 +289,20 @@ export async function handleCatalog(
       if (kind !== null && kind !== 'catalog' && kind !== 'rules') reject('validation-failed')
       return send(res, 200, store(context).listPackages(kind as PackageKind | null ?? undefined)), true
     }
+    const placementEvidence = /^(\/api\/v1\/catalog\/packages\/rules\/[a-z0-9][a-z0-9.-]{1,99}\/[1-9][0-9]*)\/placement-evidence$/.exec(raw)
+    if (placementEvidence) {
+      method(req, 'GET')
+      const exact = packageRoute(placementEvidence[1])!
+      const [, kind, id, revision] = exact
+      const catalog = store(context)
+      const published = catalog.getPackage(kind as PackageKind, id, Number(revision))
+      if (published.kind !== 'rules' || !published.placementDefinitions?.length) reject('not-found')
+      return send(res, 200, {
+        package: published,
+        comparisons: catalog.listAttestations('rules', id, Number(revision), 'G3'),
+        reviews: catalog.listAttestations('rules', id, Number(revision), 'G4'),
+      }), true
+    }
     const exactPackage = packageRoute(raw)
     if (exactPackage) {
       method(req, 'GET')

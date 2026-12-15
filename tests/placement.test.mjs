@@ -2,12 +2,28 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { makeProject, projectSchema } from '../shared/design.ts'
+import { canonicalize, contentDigest } from '../shared/canonical.ts'
+import { placementDefinitionSchema, rulePackageSchema } from '../shared/rules.ts'
 import {
   canonicalPoint,
   rectangleFrame,
   geometryConfirmationDigest,
+  PlacementEvidenceError,
+  validatePlacementPackage,
 } from '../shared/placement.ts'
-import { clearChangedRoomConfirmations, confirmRoomGeometry } from '../src/placementActions.ts'
+import {
+  clearChangedRoomConfirmations,
+  confirmRoomGeometry,
+  loadPlacementPackages,
+} from '../src/placementActions.ts'
+import {
+  sealPlacementDefinition,
+  sealPlacementPackage,
+  syntheticPlacementCodeProfile,
+  syntheticPlacementDefinition,
+  syntheticPlacementEvidence,
+  syntheticPlacementPackage,
+} from './fixtures/placement-rules.mjs'
 
 const fixtureDocument = JSON.parse(readFileSync('tests/fixtures/placement.json', 'utf8'))
 const fixtures = fixtureDocument.fixtures
@@ -125,4 +141,160 @@ test('editor changes clear only confirmation for Room points that changed', asyn
   })
   assert.equal(changed.routes[0].geometryConfirmation, undefined)
   assert.deepEqual(changed.routes[0].points, before.routes[0].points)
+})
+
+
+test('legacy electrical rule packages parse without placement fields or byte changes', async () => {
+  const unsignedDefinition = {
+    id: 'studio.continuous', packageId: 'studio.electrical', revision: 1,
+    title: 'Studio continuous reserve', kind: 'studio-policy', operation: 'continuous-capacity', operationVersion: 1,
+    inputs: {
+      used: { type: 'decimal', unit: 'A', sourceRequired: false },
+      limit: { type: 'decimal', unit: 'A', sourceRequired: false },
+    },
+    applicability: { op: 'always' }, exceptions: [], unresolvedConditions: [],
+    threshold: { output: 'remaining', comparison: 'gte', value: '0' },
+    explanation: 'Synthetic Studio policy only.', sourceLocators: [], professionalReview: 'none',
+    verification: 'source-checked', jurisdiction: null, adoptedEdition: null, amendments: [],
+    effectiveApplicability: null, sourceFactIds: [],
+  }
+  const definition = { ...unsignedDefinition, digest: await contentDigest(unsignedDefinition) }
+  const unsignedPackage = {
+    kind: 'rules', id: 'studio.electrical', revision: 1, definitions: [definition], codeProfile: null,
+    createdAt: '2026-12-15T00:00:00.000Z', createdBy: 'Synthetic fixture', reason: 'Legacy compatibility', rollbackOf: null,
+  }
+  const legacy = { ...unsignedPackage, digest: await contentDigest(unsignedPackage) }
+  const parsed = rulePackageSchema.parse(legacy)
+  assert.equal(Object.hasOwn(parsed, 'placementDefinitions'), false)
+  assert.equal(canonicalize(parsed.definitions), canonicalize(legacy.definitions))
+  assert.equal(await contentDigest(parsed), legacy.digest)
+})
+
+test('placement schema requires four exact sourced constraints and strict content', async () => {
+  const definition = await syntheticPlacementDefinition()
+  assert.equal(placementDefinitionSchema.safeParse(definition).success, true)
+  assert.equal(placementDefinitionSchema.safeParse({ ...definition, unexpected: true }).success, false)
+  const mismatched = structuredClone(definition)
+  mismatched.constraints.spacingU.value = '29'
+  assert.equal(placementDefinitionSchema.safeParse(mismatched).success, false)
+  const wrongFactUnit = structuredClone(definition)
+  wrongFactUnit.constraints.wallV.fact.unit = 'm'
+  assert.equal(placementDefinitionSchema.safeParse(wrongFactUnit).success, false)
+})
+
+test('valid synthetic placement evidence resolves one deterministic definition', async () => {
+  const evidence = await syntheticPlacementEvidence()
+  const definitions = await validatePlacementPackage(evidence, syntheticPlacementCodeProfile())
+  assert.deepEqual(definitions, evidence.package.placementDefinitions)
+})
+
+async function expectPlacementFailure(evidence, code, profile = syntheticPlacementCodeProfile()) {
+  await assert.rejects(validatePlacementPackage(evidence, profile), (error) => {
+    assert.ok(error instanceof PlacementEvidenceError)
+    assert.equal(error.code, code)
+    return true
+  })
+}
+
+test('package and definition digest corruption block placement evidence', async () => {
+  const valid = await syntheticPlacementEvidence()
+  const packageCorruption = structuredClone(valid)
+  packageCorruption.package.reason = 'Changed after sealing'
+  await expectPlacementFailure(packageCorruption, 'placement-package-digest-mismatch')
+
+  const definition = await syntheticPlacementDefinition({ title: 'Changed definition title' })
+  const corruptedPackage = await syntheticPlacementPackage({ placementDefinitions: [definition] })
+  corruptedPackage.placementDefinitions[0].title = 'Changed again without resealing definition'
+  const definitionCorruption = await syntheticPlacementEvidence({ package: await sealPlacementPackage(corruptedPackage) })
+  await expectPlacementFailure(definitionCorruption, 'placement-definition-digest-mismatch')
+})
+
+test('missing, wrong, and stale G3/G4 attestations fail closed', async () => {
+  const valid = await syntheticPlacementEvidence()
+  const cases = [
+    ['placement-g3-review-required', (row) => { row.comparisons = [] }],
+    ['placement-g4-review-required', (row) => { row.reviews = [] }],
+    ['placement-g3-review-required', (row) => { row.comparisons[0].decision = 'reviewed' }],
+    ['placement-g4-review-required', (row) => { row.reviews[0].decision = 'reconciled' }],
+    ['placement-g3-review-required', (row) => { row.comparisons[0].revision = 2 }],
+    ['placement-g4-review-required', (row) => { row.reviews[0].digest = '0'.repeat(64) }],
+    ['placement-g3-review-required', (row) => { row.comparisons[0].subjectDigest = '0'.repeat(64) }],
+    ['placement-g4-review-required', (row) => { row.reviews[0].scope = 'other-operation@1' }],
+    ['placement-g3-review-required', (row) => { row.comparisons[0].kind = 'catalog' }],
+  ]
+  for (const [code, mutate] of cases) {
+    const evidence = structuredClone(valid)
+    mutate(evidence)
+    await expectPlacementFailure(evidence, code)
+  }
+})
+
+test('unresolved profiles, placement conditions, sources, and versions fail closed', async () => {
+  const valid = await syntheticPlacementEvidence()
+  await expectPlacementFailure(valid, 'placement-code-profile-mismatch', syntheticPlacementCodeProfile({ jurisdiction: 'Other' }))
+
+  const unresolvedProfile = await syntheticPlacementPackage({ codeProfile: syntheticPlacementCodeProfile({ verification: 'unverified' }) })
+  await expectPlacementFailure(await syntheticPlacementEvidence({ package: unresolvedProfile }), 'placement-code-profile-unresolved')
+
+  const unresolvedDefinition = await syntheticPlacementDefinition({ unresolvedConditions: ['Unresolved synthetic condition'] })
+  await expectPlacementFailure(await syntheticPlacementEvidence({
+    package: await syntheticPlacementPackage({ placementDefinitions: [unresolvedDefinition] }),
+  }), 'placement-conditions-unresolved')
+
+  const missingPinpoint = await syntheticPlacementDefinition()
+  missingPinpoint.constraints.spacingU.fact.locator = null
+  const missingPinpointPackage = await syntheticPlacementPackage({ placementDefinitions: [await sealPlacementDefinition(missingPinpoint)] })
+  await expectPlacementFailure(await syntheticPlacementEvidence({ package: missingPinpointPackage }), 'placement-source-pinpoint-missing')
+
+  const unsupported = await syntheticPlacementDefinition()
+  unsupported.operationVersion = 2
+  const unsupportedPackage = await syntheticPlacementPackage({ placementDefinitions: [await sealPlacementDefinition(unsupported)] })
+  await expectPlacementFailure(await syntheticPlacementEvidence({ package: unsupportedPackage }), 'placement-operation-unsupported')
+})
+
+test('applicable definitions with conflicting axis values cannot be selected', async () => {
+  const first = await syntheticPlacementDefinition()
+  const alternateConstraints = structuredClone(first.constraints)
+  alternateConstraints.spacingU.value = '25'
+  alternateConstraints.spacingU.fact.value = '25'
+  const second = await syntheticPlacementDefinition({ id: 'synthetic.alternate-grid', constraints: alternateConstraints })
+  const rulePackage = await syntheticPlacementPackage({ placementDefinitions: [first, second] })
+  await expectPlacementFailure(await syntheticPlacementEvidence({ package: rulePackage }), 'placement-constraint-conflict')
+})
+
+
+test('placement package loading uses exact same-origin catalog reads in deterministic order', async (t) => {
+  const last = await syntheticPlacementPackage({ id: 'z.last', revision: 2 })
+  const first = await syntheticPlacementPackage({ id: 'a.first', revision: 1 })
+  let electrical = await syntheticPlacementPackage({ id: 'electrical.only', revision: 1 })
+  delete electrical.placementDefinitions
+  electrical = await sealPlacementPackage(electrical)
+  const packages = [last, first, electrical]
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
+    const url = String(input)
+    calls.push({ url, options })
+    assert.ok(url.startsWith('/api/v1/catalog/'))
+    assert.equal(options.credentials, 'same-origin')
+    if (url === '/api/v1/catalog/packages?kind=rules') {
+      return new Response(JSON.stringify(packages.map((row) => ({
+        kind: row.kind, id: row.id, revision: row.revision, digest: row.digest,
+      }))), { status: 200 })
+    }
+    const evidenceMatch = /^\/api\/v1\/catalog\/packages\/rules\/([a-z0-9.-]+)\/(\d+)\/placement-evidence$/.exec(url)
+    if (evidenceMatch) {
+      const rulePackage = packages.find((row) => row.id === evidenceMatch[1] && row.revision === Number(evidenceMatch[2]))
+      return new Response(JSON.stringify({ package: rulePackage, comparisons: [], reviews: [] }), { status: 200 })
+    }
+    const exactMatch = /^\/api\/v1\/catalog\/packages\/rules\/([a-z0-9.-]+)\/(\d+)$/.exec(url)
+    if (exactMatch) {
+      const rulePackage = packages.find((row) => row.id === exactMatch[1] && row.revision === Number(exactMatch[2]))
+      return new Response(JSON.stringify(rulePackage), { status: 200 })
+    }
+    return new Response(JSON.stringify({ error: { code: 'not-found' } }), { status: 404 })
+  })
+  const loaded = await loadPlacementPackages()
+  assert.deepEqual(loaded.map((row) => row.package.id), ['a.first', 'z.last'])
+  assert.equal(calls.filter(({ url }) => url.endsWith('/placement-evidence')).length, 2)
+  assert.equal(calls.some(({ url }) => url.includes('electrical.only') && url.endsWith('/placement-evidence')), false)
 })

@@ -14,6 +14,10 @@ import {
   syntheticPackage,
   syntheticSource,
 } from './fixtures/catalog.mjs'
+import {
+  syntheticPlacementCodeProfile,
+  syntheticPlacementDefinition,
+} from './fixtures/placement-rules.mjs'
 
 const memoryStore = (t) => {
   const store = openCatalog(':memory:')
@@ -256,4 +260,79 @@ test('imported review labels without local evidence stay in review and never bec
   const review = store.listDrafts()
   assert.equal(review.length, 1)
   assert.equal(review[0].content.models[0].verification, 'engineering-reviewed')
+})
+
+
+test('eligible placement definitions publish without electrical rules and unresolved definitions remain', async (t) => {
+  const store = memoryStore(t)
+  const eligible = await syntheticPlacementDefinition()
+  const unverified = await syntheticPlacementDefinition({ id: 'synthetic.unverified-grid', verification: 'unverified' })
+  const draft = store.createDraft({
+    kind: 'rules', packageId: 'synthetic.placement', baseRevision: 0,
+    actor: 'admin', reason: 'Synthetic placement publication',
+  })
+  store.updateDraft(draft.id, 1, {
+    definitions: [], placementDefinitions: [eligible, unverified], codeProfile: syntheticPlacementCodeProfile(),
+  }, 'admin')
+  const published = await store.publishDraft(draft.id, 2, 'admin', 'Publish eligible placement evidence')
+  assert.deepEqual(published.definitions, [])
+  assert.deepEqual(published.placementDefinitions, [eligible])
+  assert.equal(published.digest, await contentDigest(published))
+
+  const remainder = store.listDrafts()
+  assert.equal(remainder.length, 1)
+  assert.equal(remainder[0].baseRevision, 1)
+  assert.deepEqual(remainder[0].content.definitions, [])
+  assert.deepEqual(remainder[0].content.placementDefinitions, [unverified])
+  assert.deepEqual(remainder[0].content.codeProfile, syntheticPlacementCodeProfile())
+
+  const copy = store.createDraft({
+    kind: 'rules', packageId: published.id, baseRevision: 1,
+    actor: 'admin', reason: 'Copy placement content',
+  })
+  assert.deepEqual(copy.content.placementDefinitions, [eligible])
+
+  const importedStore = memoryStore(t)
+  const imported = await importedStore.importPackage(published)
+  assert.deepEqual(imported.placementDefinitions, [eligible])
+  assert.equal(imported.digest, published.digest)
+
+  const rollback = await store.rollbackPackage({
+    kind: 'rules', packageId: published.id, targetRevision: 1,
+    actor: 'admin', reason: 'Rollback synthetic placement content',
+  })
+  assert.equal(rollback.revision, 2)
+  assert.equal(rollback.rollbackOf, 1)
+  assert.deepEqual(rollback.placementDefinitions, [eligible])
+  assert.equal(rollback.placementDefinitions[0].digest, eligible.digest)
+  assert.equal(store.listAttestations('rules', published.id, 2).length, 0)
+})
+
+test('placement publication rejects wrong package identity and definition digest corruption', async (t) => {
+  const store = memoryStore(t)
+  const wrongIdentity = await syntheticPlacementDefinition({ packageId: 'other.placement' })
+  const wrongDraft = store.createDraft({
+    kind: 'rules', packageId: 'synthetic.placement', baseRevision: 0,
+    actor: 'admin', reason: 'Reject wrong placement identity',
+  })
+  store.updateDraft(wrongDraft.id, 1, {
+    definitions: [], placementDefinitions: [wrongIdentity], codeProfile: syntheticPlacementCodeProfile(),
+  }, 'admin')
+  await assert.rejects(store.publishDraft(wrongDraft.id, 2, 'admin', 'Reject wrong identity'), /package identity/)
+  assert.equal(store.listPackages('rules').length, 0)
+
+  const corrupted = await syntheticPlacementDefinition()
+  corrupted.title = 'Changed without updating self digest'
+  const corruptDraft = store.createDraft({
+    kind: 'rules', packageId: 'synthetic.placement', baseRevision: 0,
+    actor: 'admin', reason: 'Reject placement digest corruption',
+  })
+  store.updateDraft(corruptDraft.id, 1, {
+    definitions: [], placementDefinitions: [corrupted], codeProfile: syntheticPlacementCodeProfile(),
+  }, 'admin')
+  await assert.rejects(store.publishDraft(corruptDraft.id, 2, 'admin', 'Reject corruption'), (error) => {
+    assert.equal(error.code, 'digest-conflict')
+    return true
+  })
+  assert.equal(store.listPackages('rules').length, 0)
 })

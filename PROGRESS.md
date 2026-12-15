@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 Task 2 placement rule evidence implemented
+
+Task 2 adds optional strict placement definitions to rule drafts/packages, independent four-constraint synthetic fixtures, exact package/definition/source digests, resolved matching code profiles, applicability/condition gates, and exact G3/G4 package review evidence. All catalog lifecycle paths preserve placement content; eligible placement-only packages publish, unresolved definitions remain in fresh remainder drafts, and rollback retains historical definition bytes/self-digests without transferring reviews. A same-origin authenticated read-only evidence endpoint and deterministic client loader are covered for viewer access and denied mutation.
+
+Red evidence observed missing exports/schema support, rejected placement draft content, and the absent endpoint. Focused green verification passed 35/35 placement/catalog/API tests and TypeScript. Complete verification passed TypeScript, production build, 169/169 Node tests, and 34/34 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-task2-local.log`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no generation or devices have been added.
+
+Next - Privately checkpoint Task 2, then begin Task 3 deterministic Decimal grid generation and conservative Modify checks. Draft PR #7 remains draft/unmerged; no migration, release, production NFPA content, or professional approval.
+
 ## December 15, 2026 · M4 Task 1 confirmed Room inputs implemented
 
 Owner approved the implementation plan. Task 1 adds `tests/fixtures/placement.json`, `tests/placement.test.mjs`, `shared/placement.ts`, `src/placementActions.ts`, and focused changes to `shared/design.ts`, `server/api.ts`, `src/Editor.tsx`, and `tests/projects.test.mjs`. It records independent axis-aligned/rotated/near-tolerance fixtures, canonical Decimal rectangle frames and polygon digests, additive Room-only confirmation, authenticated current-digest normal-save checks, and confirmation clearing on Room point edits.

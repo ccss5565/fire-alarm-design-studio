@@ -6,7 +6,7 @@
 
 **Approved specification:** `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`
 
-**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Task 1 is implemented and Task 2 is next.
+**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–2 are implemented and Task 3 is next.
 
 **Architecture:** Keep electrical rules and replay unchanged. Add a separate `placementDefinitions` collection to rule drafts/packages, pure placement schemas/geometry in `shared/placement.ts`, and sealing/replay/candidate construction in `shared/placementDecisions.ts`. Keep proposal state in React only. Accept through the existing authenticated project PUT with a mutually exclusive placement intent; the server independently validates the exact package, reviews, room, geometry, deterministic replay, device diff, and appended decision before the normal transactional revision insert.
 
@@ -228,6 +228,7 @@ test "$(git rev-parse HEAD)" = "$(git rev-parse origin/dev/0.5.0-incomplete)"
 
 **Files:**
 
+- Create: `tests/fixtures/placement-rules.mjs`
 - Modify: `shared/rules.ts`
 - Modify: `server/catalog.ts`
 - Modify: `server/catalogApi.ts`
@@ -247,7 +248,7 @@ test "$(git rev-parse HEAD)" = "$(git rev-parse origin/dev/0.5.0-incomplete)"
 - `validatePlacementPackage(evidence, expectedCodeProfile: CodeProfile): Promise<PlacementDefinition[]>`; returns eligible definitions or throws `PlacementEvidenceError` with a stable finding code. Generation passes the current project profile and converts that error to a structured no-coordinate result; replay passes the sealed decision profile, so replay needs no current project.
 - `loadPlacementPackages(): Promise<PlacementPackageEvidence[]>`; uses only same-origin authenticated catalog APIs.
 
-- [ ] **Step 1: Write failing additive schema/publication tests**
+- [x] **Step 1: Write failing additive schema/publication tests**
 
 Add tests proving old rule packages without `placementDefinitions` still parse and retain byte-identical electrical definitions. Add a synthetic placement definition with four explicit constraints. Use this contract:
 
@@ -305,13 +306,13 @@ node --test tests/placement.test.mjs tests/catalog-packages.test.mjs
 
 Expected RED: missing `placementDefinitionSchema` / `placementDefinitions` and failing publication assertions. Do not make electrical `threshold` optional and do not route placement through `evaluateRulePackage`.
 
-- [ ] **Step 2: Carry placement definitions through every catalog lifecycle**
+- [x] **Step 2: Carry placement definitions through every catalog lifecycle**
 
 In `shared/rules.ts`, add the additive optional array to `rulePackageSchema` and include it in `ruleDraftContentSchema`. Keep existing `definitions` required and unchanged.
 
 In `server/catalog.ts`, update all four rule-content construction paths (`createDraft`, `importPackage`, `rollbackPackage`, and remainder content) and `prepareRulePublication`. Validate every placement definition's package identity and self-digest. Treat a package with eligible placement definitions as publishable even when electrical `definitions` is empty and `codeProfile` is present. Preserve unresolved placement definitions in the remainder; never silently discard them. Imported packages retain digest validation and existing review rules. Rollback creates a new revision and does not transfer old attestations.
 
-- [ ] **Step 3: Add exact, read-only placement-evidence API**
+- [x] **Step 3: Add exact, read-only placement-evidence API**
 
 Add a same-origin authenticated GET endpoint:
 
@@ -323,7 +324,7 @@ Return `{ package, comparisons, reviews }` only when the exact immutable rule pa
 
 In `src/placementActions.ts`, list `kind=rules`, fetch each exact package, then fetch placement evidence only for packages containing placement definitions. Do not fetch URLs, source documents, AI services, or any external origin. Sort eligible packages by package ID then revision for deterministic UI order.
 
-- [ ] **Step 4: Enforce package/profile/review gates**
+- [x] **Step 4: Enforce package/profile/review gates**
 
 Implement `validatePlacementPackage` in `shared/placement.ts`:
 
@@ -342,9 +343,9 @@ Run:
 node --test tests/placement.test.mjs tests/catalog-packages.test.mjs tests/catalog-api.test.mjs && npm run check && git diff --check
 ```
 
-- [ ] **Step 5: Commit and privately checkpoint**
+- [x] **Step 5: Commit and privately checkpoint**
 
-Record additive catalog support and actual results in the changelog. Stage only the listed files, commit as `feat: version smoke placement rule evidence`, push without force, and compare local/remote SHAs.
+Record additive catalog support and actual results in the changelog. Stage only the listed files plus the required continuity/evidence records, commit as `feat: version smoke placement rule evidence`, push without force, and compare local/remote SHAs.
 
 ---
 

@@ -1,9 +1,12 @@
 import { z } from 'zod'
 import Decimal from 'decimal.js'
 import {
+  factSchema,
   sha256Schema,
   signedDecimalSchema,
+  sourceDocumentSchema,
   sourceLocatorSchema,
+  unsignedDecimalSchema,
   verificationStateSchema,
   type Fact,
 } from './catalog.ts'
@@ -87,11 +90,53 @@ export const ruleDefinitionSchema = z.strictObject({
 })
 export type RuleDefinition = z.infer<typeof ruleDefinitionSchema>
 
+export const placementConstraintSchema = z.strictObject({
+  value: unsignedDecimalSchema,
+  unit: z.literal('ft'),
+  fact: factSchema,
+})
+
+export const placementDefinitionSchema = z.strictObject({
+  id: requiredText(160),
+  packageId,
+  revision: z.int().positive(),
+  digest: sha256Schema,
+  title: requiredText(300),
+  kind: z.enum(['manufacturer-constraint', 'adopted-code', 'studio-policy']),
+  operation: z.literal('rectangular-smoke-grid'),
+  operationVersion: z.literal(1),
+  constraints: z.strictObject({
+    spacingU: placementConstraintSchema,
+    spacingV: placementConstraintSchema,
+    wallU: placementConstraintSchema,
+    wallV: placementConstraintSchema,
+  }),
+  sources: z.array(sourceDocumentSchema),
+  applicability: applicabilitySchema,
+  exceptions: z.array(z.strictObject({ description: requiredText(500), resolved: z.boolean() })),
+  unresolvedConditions: z.array(requiredText(500)),
+  explanation: requiredText(4000),
+  professionalReview: z.enum(['none', 'required']),
+  verification: verificationStateSchema,
+  jurisdiction: nullableText(160),
+  adoptedEdition: nullableText(160),
+  amendments: z.array(requiredText(500)),
+  effectiveApplicability: nullableText(500),
+}).superRefine((definition, context) => {
+  for (const [name, constraint] of Object.entries(definition.constraints)) {
+    if (constraint.fact.value !== constraint.value || constraint.fact.unit !== 'ft') {
+      context.addIssue({ code: 'custom', message: `Constraint ${name} must exactly match its sourced fact` })
+    }
+  }
+})
+export type PlacementDefinition = z.infer<typeof placementDefinitionSchema>
+
 export const rulePackageSchema = z.strictObject({
   kind: z.literal('rules'),
   id: packageId,
   revision: z.int().positive(),
   definitions: z.array(ruleDefinitionSchema),
+  placementDefinitions: z.array(placementDefinitionSchema).optional(),
   codeProfile: codeProfileSchema.nullable(),
   createdAt: z.iso.datetime(),
   createdBy: requiredText(240),
@@ -100,7 +145,11 @@ export const rulePackageSchema = z.strictObject({
   digest: sha256Schema,
 })
 export type RulePackage = z.infer<typeof rulePackageSchema>
-export const ruleDraftContentSchema = rulePackageSchema.pick({ definitions: true, codeProfile: true })
+export const ruleDraftContentSchema = rulePackageSchema.pick({
+  definitions: true,
+  placementDefinitions: true,
+  codeProfile: true,
+})
 export type RuleDraftContent = z.infer<typeof ruleDraftContentSchema>
 
 export const ruleOutcomeSchema = z.enum([
