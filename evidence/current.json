@@ -1,5 +1,5 @@
 {
-  "checkpoint": "b2fae59760988e0973be2c6c8ee30e93e8fa5c69",
+  "checkpoint": "2470191c9242e1a038e4f0101dfe6d45c8f0e4c4",
   "tests": "Both the clean M4 base b2fae59 and the design-checkpoint source passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Node 24.21.0 lacked Argon2 and a separate invocation lacked pwsh; no application fix was made. Hosted M4 verification, implementation and all review gates remain separate. See evidence/m4.md and the retained M3 evidence.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {

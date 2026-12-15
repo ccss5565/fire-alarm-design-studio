@@ -1,6 +1,6 @@
 # Build order and dependencies
 
-**Current** - M4 smoke-detector placement written specification is ready for owner review on `dev/0.5.0-incomplete`. See `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md` and `evidence/m4.md`. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. Documentation/version metadata only; no placement implementation or migration.
+**Current** - M4 smoke-detector placement written specification is ready for owner review at remote-matched `2470191c9242e1a038e4f0101dfe6d45c8f0e4c4` on `dev/0.5.0-incomplete`; draft PR #7 remains draft/unmerged. See `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md` and `evidence/m4.md`. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. Documentation/version metadata only; no placement implementation or migration.
 
 **Next** - Obtain explicit written-specification approval, then prepare and separately approve a test-first implementation plan. Preserve the bounded first slice and all deferred M4 routing/circuit/optimization scope. Retain the merged M3 history and `dev/0.4.0-incomplete`; do not retarget its PR.
 

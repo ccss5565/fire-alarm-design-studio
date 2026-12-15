@@ -2,7 +2,7 @@
 
 ## December 14, 2026 · M4 smoke-placement specification awaiting written review
 
-Use the isolated `artifacts/worktrees/m4-0.5.0` worktree on `dev/0.5.0-incomplete`, based on remote-matched `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. No migration is planned.
+Use the isolated `artifacts/worktrees/m4-0.5.0` worktree on `dev/0.5.0-incomplete`. The verified specification checkpoint `2470191c9242e1a038e4f0101dfe6d45c8f0e4c4` was privately pushed and remote-matched above base `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Draft PR #7 is `https://github.com/ccss5565/fire-alarm-design-studio/pull/7`; keep it draft and unmerged. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. No migration is planned.
 
 The owner approved the design direction in sections. The written specification is `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`: smoke detectors only; one confirmed rectangular room and confirmed scale; flat/smooth/unobstructed ceilings; exact reviewed adopted-code/manufacturer evidence; deterministic offline Decimal grids; ghost preview and Accept/Modify/Reject/Undo; per-device rationale; and additive sealed schema-1 decision records. No generic spacing default, AI coordinates, routing/circuits, production NFPA package, or placement implementation is included.
 
