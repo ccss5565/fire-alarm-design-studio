@@ -110,3 +110,27 @@ export function sample(clinic = false): Project {
   }
   return p
 }
+
+export function batterySample(): Project {
+  const p = sample()
+  p.name = 'Juniper Office'
+  p.floors[0].devices = p.floors[0].devices.map((device) => ({
+    ...device,
+    load: {
+      standby: 0,
+      alarm: 0,
+      source: 'Synthetic zero-load base arithmetic fixture; not equipment data.',
+    },
+  }))
+  p.worksheet = {
+    standby: 200,
+    alarm: 600,
+    hours: 24,
+    minutes: 10,
+    factor: 1.2,
+    battery: 7,
+    charger: 8,
+    source: 'Synthetic battery arithmetic fixture; not equipment documentation.',
+  }
+  return p
+}

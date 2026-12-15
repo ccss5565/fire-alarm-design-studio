@@ -37,7 +37,9 @@ Populate the existing project worksheet with:
 | Selected battery | 7 Ah |
 | Charger maximum | 8 Ah |
 
-Set the worksheet source to **Synthetic battery arithmetic fixture; not equipment documentation.** Leave unrelated auxiliary and supply-limit inputs unknown rather than inventing equipment ratings. Device and route electrical inputs remain unset, matching the base-load-only fixture shown by the owner.
+Set the worksheet source to **Synthetic battery arithmetic fixture; not equipment documentation.** Leave unrelated auxiliary and supply-limit inputs unknown rather than inventing equipment ratings.
+
+The owner approved a test-driven design refinement on December 14: every placed device receives explicit **0 mA standby** and **0 mA alarm** contributions with source **Synthetic zero-load base arithmetic fixture; not equipment data.** The existing calculator includes every placed symbol, so blank device currents would make the estimate unavailable. These known synthetic zeros isolate the base-load arithmetic shown by the owner; they are not equipment ratings. Other device and route electrical inputs remain unset.
 
 ## Expected arithmetic
 

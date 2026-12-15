@@ -18,7 +18,7 @@
 - Preserve Meridian Commons and Oakwood Clinic behavior and data. Add Juniper Office as the third sample card.
 - Use only native synthetic geometry and synthetic arithmetic inputs. Do not embed an external/customer plan or claim code-compliant placement, spatial reasoning, a product recommendation, or engineering approval.
 - Populate exactly 200 mA standby, 600 mA alarm, 24 hours, 10 minutes, factor 1.2, selected battery 7 Ah, charger maximum 8 Ah, and source `Synthetic battery arithmetic fixture; not equipment documentation.`
-- Leave unrelated auxiliary/supply inputs and device/route electrical inputs unset. Do not modify `shared/electrical.ts` or calculation presentation.
+- Owner approved explicit 0 mA standby/alarm contributions on every device, sourced as `Synthetic zero-load base arithmetic fixture; not equipment data.`, because blank device currents suppress the estimate. Leave other device/route electrical inputs and unrelated auxiliary/supply inputs unset. Do not modify `shared/electrical.ts` or calculation presentation.
 - Expected existing-engine results are 4.8 Ah standby, 0.1 Ah alarm, 4.9 Ah raw, 5.88 Ah adjusted, 0.588 Ah Studio reserve, 6.468 Ah required, and 0.532 Ah remaining.
 - Update `CHANGELOG.md` at each implementation checkpoint. Record observed verification and next actions in `PROGRESS.md`, `HANDOFF.md`, `TASKS.md`, and evidence before final handoff.
 - Use the workspace Node and PowerShell binaries in every verification shell:
@@ -58,7 +58,7 @@ test('Juniper Office is an independent synthetic battery worksheet fixture', () 
   assert.equal(project.occupancy, 'Office')
   assert.equal(project.floors.length, 1)
   assert.equal(project.floors[0].base, 'office')
-  assert.equal(project.floors[0].devices.length, 20)
+  assert.equal(project.floors[0].devices.length, 21)
   assert.equal(project.floors[0].routes.length, 5)
   assert.deepEqual(project.worksheet, {
     standby: 200,
@@ -70,6 +70,13 @@ test('Juniper Office is an independent synthetic battery worksheet fixture', () 
     charger: 8,
     source: 'Synthetic battery arithmetic fixture; not equipment documentation.',
   })
+  for (const device of project.floors[0].devices) {
+    assert.deepEqual(device.load, {
+      standby: 0,
+      alarm: 0,
+      source: 'Synthetic zero-load base arithmetic fixture; not equipment data.',
+    })
+  }
   assert.doesNotThrow(() => projectSchema.parse(project))
 
   const result = calculate(project)
@@ -110,6 +117,14 @@ Append this export to `src/sample.ts` after the existing `sample()` function:
 export function batterySample(): Project {
   const p = sample()
   p.name = 'Juniper Office'
+  p.floors[0].devices = p.floors[0].devices.map((device) => ({
+    ...device,
+    load: {
+      standby: 0,
+      alarm: 0,
+      source: 'Synthetic zero-load base arithmetic fixture; not equipment data.',
+    },
+  }))
   p.worksheet = {
     standby: 200,
     alarm: 600,
@@ -147,7 +162,9 @@ Expected: one Node test passes with zero failures/skips, TypeScript exits 0, and
 Run:
 
 ```bash
-git add src/sample.ts tests/sample.test.mjs CHANGELOG.md
+git add src/sample.ts tests/sample.test.mjs CHANGELOG.md \
+  docs/superpowers/specs/2026-12-14-juniper-office-battery-sample-design.md \
+  docs/superpowers/plans/2026-12-14-juniper-office-battery-sample.md
 git commit -m "feat: add Juniper Office battery sample data"
 git push origin dev/0.4.0-incomplete
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/dev/0.4.0-incomplete)"
@@ -180,7 +197,7 @@ test('the Juniper Office battery sample persists and each opened copy stays isol
   await page.goto('/')
   await page.getByRole('button', { name: /Sample Juniper Office/ }).click()
   await expect(page.getByTestId('sheet')).toBeVisible()
-  await expect(page.getByTestId('device')).toHaveCount(20)
+  await expect(page.getByTestId('device')).toHaveCount(21)
   await expect(page.getByTestId('route')).toHaveCount(5)
   const original = page.url()
 
@@ -226,7 +243,7 @@ test('the Juniper Office battery sample persists and each opened copy stays isol
   await expect(page.getByRole('button', { name: /Sample Oakwood Clinic/ })).toBeVisible()
   await page.getByRole('button', { name: /Sample Juniper Office/ }).click()
   await expect(page).not.toHaveURL(original)
-  await expect(page.getByTestId('device')).toHaveCount(20)
+  await expect(page.getByTestId('device')).toHaveCount(21)
   await expect(page.getByTestId('route')).toHaveCount(5)
   await btn(page, 'Calculations').click()
   await expect(page.getByLabel('Selected battery (Ah)', { exact: true })).toHaveValue('7')
@@ -270,7 +287,7 @@ Retain the remainder of that paragraph unchanged.
 Replace Task 1's changelog bullet with:
 
 ```markdown
-- Added Juniper Office as a third built-in editable sample with the native office plan, 20 placed devices, five routes and the approved synthetic battery inputs. Focused Node and browser coverage checks 6.468 Ah required, 0.532 Ah remaining, saved/reloaded edits and fresh-copy isolation. Application/specification/schema remain 0.4.0/0.1.0/1; complete verification and owner interactive acceptance are recorded separately.
+- Added Juniper Office as a third built-in editable sample with the native office plan, 21 placed devices, five routes and the approved synthetic battery inputs. Focused Node and browser coverage checks 6.468 Ah required, 0.532 Ah remaining, saved/reloaded edits and fresh-copy isolation. Application/specification/schema remain 0.4.0/0.1.0/1; complete verification and owner interactive acceptance are recorded separately.
 ```
 
 - [ ] **Step 4: Run focused regression checks**
@@ -340,7 +357,7 @@ Create `evidence/juniper-office-sample.md` with the following facts, using the f
 
 The approved design is `docs/superpowers/specs/2026-12-14-juniper-office-battery-sample-design.md`. Record the full Task 2 implementation commit SHA reported by `git rev-parse HEAD` before this documentation commit. Changed production files are `src/sample.ts` and `src/main.tsx`; tests are `tests/sample.test.mjs` and `tests/workspace.spec.ts`; user documentation is `README.md`.
 
-The third sample uses only the existing native office geometry. Its synthetic base worksheet is 200 mA standby, 600 mA alarm, 24 hours, 10 minutes, factor 1.2, selected battery 7 Ah and charger maximum 8 Ah. Existing Decimal operations produce 4.8 Ah standby, 0.1 Ah alarm, 4.9 Ah raw, 5.88 Ah adjusted, 0.588 Ah Studio reserve, 6.468 Ah required and 0.532 Ah remaining. Device/route electrical inputs and unrelated supply inputs remain unknown.
+The third sample uses only the existing native office geometry. Its synthetic base worksheet is 200 mA standby, 600 mA alarm, 24 hours, 10 minutes, factor 1.2, selected battery 7 Ah and charger maximum 8 Ah. Existing Decimal operations produce 4.8 Ah standby, 0.1 Ah alarm, 4.9 Ah raw, 5.88 Ah adjusted, 0.588 Ah Studio reserve, 6.468 Ah required and 0.532 Ah remaining. Every device has explicit synthetic 0 mA standby/alarm contributions and a zero-load fixture source to isolate base arithmetic; other device/route electrical inputs and unrelated supply inputs remain unknown.
 
 ## Verification
 
