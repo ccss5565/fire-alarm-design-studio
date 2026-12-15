@@ -52,6 +52,15 @@ const device = z.strictObject({
   angle: z.number().int().min(0).max(359),
   affected: z.string().max(400).optional(),
 })
+const devicePathEntry = z.strictObject({
+  deviceId: id,
+  segmentId: id,
+  lengthFt: positive,
+})
+const devicePath = z.strictObject({
+  topology: z.enum(['radial', 'branched-or-other']),
+  entries: z.array(devicePathEntry).max(2000),
+})
 const route = z.strictObject({
   circuit: z
     .strictObject({
@@ -64,6 +73,8 @@ const route = z.strictObject({
       volts: positive,
       minimum: positive,
       radial: z.boolean().optional(),
+      devicePath: devicePath.optional(),
+      minimumSource: reference,
       addresses: z.int().positive().max(1e8).optional(),
     })
     .optional(),
@@ -178,6 +189,7 @@ export type StoredProject = z.infer<typeof storedProjectSchema>
 export type Floor = z.infer<typeof floorSchema>
 export type Source = z.infer<typeof source>
 export type Device = z.infer<typeof device>
+export type DevicePath = z.infer<typeof devicePath>
 export type Route = z.infer<typeof route>
 export type Draft = { revision: number; project: Project; updated: string }
 export type Snapshot = Draft & { interrupted?: Draft }

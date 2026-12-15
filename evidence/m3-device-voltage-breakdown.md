@@ -7,7 +7,7 @@
 - **Branch:** `dev/0.4.1-incomplete`
 - **Verified base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`
 - **Written specification:** `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`
-- **Status:** Owner-approved design and written specification; implementation plan awaiting owner review; no implementation has started
+- **Status:** Owner-approved design, written specification and implementation plan; Task 1 additive inputs/persistence fully verified; Tasks 2-5 pending
 
 This is a separate M3 patch before M4 implementation. It covers explicit ordered radial NAC paths, stable device/segment records, minimum-voltage provenance, a separate Decimal operation and an inspectable shared result. It does not establish a code requirement, manufacturer rating, professional conclusion or production readiness.
 
@@ -48,6 +48,15 @@ The first planning run and its first complete rerun each passed TypeScript and p
 
 The diff contained no launcher, production or test-code changes. A read-only Windows diagnostic observed `remoting_desktop.exe` as clipboard owner; it did not read clipboard contents or alter the process. A subsequent focused run passed 2/2 (`m3-0.4.1-plan-launcher-after-diagnosis.log`). The complete final run then passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips; `npm run status -- --check` and `git diff --check` also passed. Final log: `artifacts/diagnostics/m3-0.4.1-plan-final.log`. Existing nonfatal chunk-size and Lucide warnings remained. These are planning-documentation results only; no device-breakdown behavior or new test exists yet.
 
+## Task 1: additive path inputs and persistence
+
+- **Red:** `node --test tests/projects.test.mjs tests/archives.test.mjs` passed 15 of 17 tests and failed the two new configured-project cases because the unchanged strict schema rejected the additive inputs. Log: `artifacts/diagnostics/m3-0.4.1-task1-red.log`.
+- **Green:** after adding only optional `devicePath`/`minimumSource` schema fields, the same focused suites passed 17/17 with zero failures/skips and `npm run check` passed. Log: `artifacts/diagnostics/m3-0.4.1-task1-green.log`.
+- **Changed implementation/tests:** `shared/design.ts`, `tests/fixtures/device-voltage.mjs`, `tests/projects.test.mjs`, and `tests/archives.test.mjs`.
+- **Observed contract:** schema remains 1; older projects still parse; entry order, device/segment UUIDs, lengths and minimum provenance survive save/reload and encrypted archive/restore; zero segment length is rejected; no derived `deviceVoltage` field is persisted.
+- **Full checkpoint:** `npm run verify` passed TypeScript, production build, 150/150 Node tests and 34/34 Chromium scenarios with zero failures/skips; generated-status and diff checks passed. Log: `artifacts/diagnostics/m3-0.4.1-task1-full.log`.
+- **Next:** privately checkpoint Task 1, then start Task 2 with the independent operation fixture and failing tests.
+
 ## Implementation trace
 
 The following was inspected before design approval:
@@ -81,7 +90,7 @@ D3 is the final and sole lowest-margin device. At a 23 V documented minimum, the
 | Owner approach/design approval | Approved December 15, 2026 | Separate operation, explicit path inputs and shared live result |
 | Specification self-review | Complete | Required fields, formulas, precision, final device, compatibility and M4/M5/M6 dependencies checked; minimum provenance made an explicit operation input |
 | Owner written-specification review | Approved December 15, 2026 | Owner explicitly approved the exact written specification |
-| Implementation plan | Complete; awaiting owner approval | `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`; five test-first tasks; no implementation authorized |
+| Implementation plan | Approved December 15, 2026 | `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`; five test-first tasks executing inline without subagents |
 | Red-first independent fixture/unit tests | Not run | Implement only under the approved plan |
 | Browser/UI tests | Not run | Cover selection, ordering, all columns, unresolved/unsupported states, save/reload and legacy projects |
 | Complete local verification after edits | Complete for design and planning documentation | Final planning run passed TypeScript/build, 149 Node and 34 Chromium scenarios with zero failures/skips; status/diff checks passed. Earlier clipboard failures and focused/final recovery are recorded above |
@@ -104,4 +113,4 @@ None of those later-milestone behaviors is implemented in this patch.
 
 ## Next action
 
-Obtain separate owner approval of the completed implementation plan at `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`. After that approval, execute the five tasks inline and test-first, preserving each red/green result and task commit. No implementation is authorized before plan approval; do not begin M4 implementation before 0.4.1 is complete and reviewed.
+The owner approved the implementation plan on December 15, 2026. Commit and privately checkpoint fully verified Task 1, then execute Task 2's independent fixture and operation tests red-first. Continue inline without subagents; do not begin M4 implementation before 0.4.1 is complete and reviewed.

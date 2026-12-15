@@ -6,7 +6,7 @@
 **Project schema:** 1  
 **Branch:** `dev/0.4.1-incomplete`  
 **Base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`  
-**Status:** Owner-approved design and written specification; implementation plan awaiting owner review; no implementation authorized yet
+**Status:** Owner-approved design, written specification and implementation plan; Task 1 implementation in progress
 
 ## 1. Purpose
 
@@ -377,4 +377,4 @@ Using the established local Node `24.19.0` and PowerShell `7.5.4`, clean install
 
 This is a pre-edit baseline only. After the documentation and version edits, the first design-checkpoint run passed TypeScript/build and 148 of 149 Node tests before the unchanged Windows clipboard harness raised `ExternalException`; the focused launcher suite then passed 2/2. A complete rerun passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures or skips. Logs are retained in `artifacts/diagnostics/`.
 
-No device-breakdown production behavior, independent reference fixture, migration, installation, merge, release or engineering approval exists yet. The owner approved this written specification on December 15, 2026. The implementation plan is `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`; it awaits separate owner approval before any implementation.
+No device-breakdown production behavior, independent reference fixture, migration, installation, merge, release or engineering approval exists yet. The owner approved this written specification on December 15, 2026. The implementation plan is `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`; the owner approved it separately on December 15, 2026. Task 1 is implemented only as described in that plan; the remaining tasks and acceptance gates stay separate.
