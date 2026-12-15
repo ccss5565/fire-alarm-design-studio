@@ -2,7 +2,7 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
-- Owner approved the Juniper Office built-in battery-sample design: a third editable office project with populated synthetic inputs and independently derived arithmetic expectations. Implementation, application behavior and version contracts remain unchanged pending the written-spec review and implementation plan.
+- Owner approved the written Juniper Office built-in battery-sample specification: a third editable office project with populated synthetic inputs and independently derived arithmetic expectations. The test-first implementation plan is saved; application behavior and version contracts remain unchanged pending execution.
 
 - Task 14 Step 3 hosted Windows push run 49417594014 and PR run 49417610254 both passed 148 Node tests, 33 Chromium scenarios, all 16 retention combinations, isolated packaged checks, catalog-independent reinstall replay and disposable installation. Actual installer SHA-256 values and retained review gates are recorded in `evidence/m3.md` and `evidence/m3-review.md`.
 
