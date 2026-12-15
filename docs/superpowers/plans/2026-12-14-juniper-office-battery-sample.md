@@ -40,7 +40,7 @@ export PATH="$PWD/artifacts/tools/node-v24.19.0-win-x64:$PWD/artifacts/tools/pws
 - Consumes: existing `sample(clinic = false): Project`, `calculate(project: Project)`, and `projectSchema`.
 - Produces: `batterySample(): Project`, returning a new schema-valid Juniper Office project on every call.
 
-- [ ] **Step 1: Write the failing factory test**
+- [x] **Step 1: Write the failing factory test**
 
 Create `tests/sample.test.mjs` with exactly:
 
@@ -99,7 +99,7 @@ test('Juniper Office is an independent synthetic battery worksheet fixture', () 
 })
 ```
 
-- [ ] **Step 2: Run the test and confirm the missing export fails**
+- [x] **Step 2: Run the test and confirm the missing export fails**
 
 Run:
 
@@ -109,7 +109,7 @@ node --test tests/sample.test.mjs
 
 Expected: FAIL before implementation with a module-instantiation error stating that `../src/sample.ts` does not provide an export named `batterySample`. Do not proceed if the test instead fails because of a typo in the test or an unrelated environment problem.
 
-- [ ] **Step 3: Implement the minimal factory**
+- [x] **Step 3: Implement the minimal factory**
 
 Append this export to `src/sample.ts` after the existing `sample()` function:
 
@@ -147,7 +147,7 @@ At the top of the existing `0.4.0 - In development` section in `CHANGELOG.md`, a
 - Added a test-covered Juniper Office synthetic battery-sample factory with the approved base inputs and exact arithmetic expectations. The sample card, browser workflow and user documentation are implemented in the next checkpoint; application/specification/schema versions remain 0.4.0/0.1.0/1.
 ```
 
-- [ ] **Step 4: Run focused tests and TypeScript**
+- [x] **Step 4: Run focused tests and TypeScript**
 
 Run:
 
@@ -157,7 +157,7 @@ node --test tests/sample.test.mjs && npm run check && git diff --check
 
 Expected: one Node test passes with zero failures/skips, TypeScript exits 0, and the diff check exits 0.
 
-- [ ] **Step 5: Commit and privately checkpoint the factory**
+- [x] **Step 5: Commit and privately checkpoint the factory**
 
 Run:
 
@@ -186,7 +186,7 @@ Expected: the commit succeeds, the private push succeeds, and the local/remote S
 - Consumes: `batterySample(): Project` from Task 1 and the existing `create(p: Project)` sample-copy flow.
 - Produces: a third accessible button matching `/Sample Juniper Office/`; each click saves a distinct editable copy.
 
-- [ ] **Step 1: Add the failing end-to-end scenario**
+- [x] **Step 1: Add the failing end-to-end scenario**
 
 Append this test to `tests/workspace.spec.ts`:
 
@@ -252,7 +252,7 @@ test('the Juniper Office battery sample persists and each opened copy stays isol
 })
 ```
 
-- [ ] **Step 2: Run the browser scenario and confirm the card is absent**
+- [x] **Step 2: Run the browser scenario and confirm the card is absent**
 
 The test service serves `dist`, so build before every focused browser run. Run:
 
@@ -262,7 +262,7 @@ npm run build && npx playwright test tests/workspace.spec.ts -g "Juniper Office"
 
 Expected: FAIL because no accessible button matches `/Sample Juniper Office/`; this is the intended red result. Do not accept a failure caused by authentication, a missing test service, or another fixture problem.
 
-- [ ] **Step 3: Expose the factory as the third sample card**
+- [x] **Step 3: Expose the factory as the third sample card**
 
 In `src/main.tsx`, replace the sample import and examples declaration with:
 
@@ -290,7 +290,7 @@ Replace Task 1's changelog bullet with:
 - Added Juniper Office as a third built-in editable sample with the native office plan, 21 placed devices, five routes and the approved synthetic battery inputs. Focused Node and browser coverage checks 6.468 Ah required, 0.532 Ah remaining, saved/reloaded edits and fresh-copy isolation. Application/specification/schema remain 0.4.0/0.1.0/1; complete verification and owner interactive acceptance are recorded separately.
 ```
 
-- [ ] **Step 4: Run focused regression checks**
+- [x] **Step 4: Run focused regression checks**
 
 Run:
 
@@ -300,7 +300,7 @@ node --test tests/sample.test.mjs && npm run check && npm run build && npx playw
 
 Expected: one focused Node test and one focused Chromium scenario pass with zero failures/skips; TypeScript, production build, and diff checks exit 0. The browser readout shows 6.468 Ah before and after reload, 2.532 Ah after selecting 9 Ah, and a fresh copy returns to 7 Ah/0.532 Ah.
 
-- [ ] **Step 5: Commit and privately checkpoint the working sample**
+- [x] **Step 5: Commit and privately checkpoint the working sample**
 
 Run:
 
@@ -333,7 +333,7 @@ Expected: the commit/push and SHA comparison succeed. Record the full printed im
 - Consumes: the remote-matched Task 2 implementation SHA and actual command output.
 - Produces: a clean remote-matched documentation checkpoint with exact observed totals and owner interactive testing as the next action.
 
-- [ ] **Step 1: Run the complete verification suite**
+- [x] **Step 1: Run the complete verification suite**
 
 Run:
 
@@ -343,7 +343,7 @@ npm run verify
 
 Expected: TypeScript and production build succeed; all 149 Node tests and all 34 Chromium scenarios pass with zero failures/skips. These totals are the prior verified 148 Node + 33 Chromium totals plus the two new tests. If any check fails, diagnose and fix it before recording success; do not change expected arithmetic to hide an implementation error.
 
-- [ ] **Step 2: Record the observed result and next action**
+- [x] **Step 2: Record the observed result and next action**
 
 Create `evidence/juniper-office-sample.md` with the following facts, using the full Task 2 SHA printed above and the actual verification totals:
 
@@ -381,7 +381,7 @@ At the top of `TASKS.md`, set **Current** to the owner-requested Juniper Office 
 
 Append a changelog closeout bullet containing the actual complete Node/Chromium totals and the evidence path. Mark plan checkboxes only for steps actually completed; leave failed or unexecuted steps unchecked.
 
-- [ ] **Step 3: Regenerate status and check the final diff**
+- [x] **Step 3: Regenerate status and check the final diff**
 
 Run:
 

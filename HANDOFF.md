@@ -1,5 +1,13 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## December 14, 2026 · Juniper Office battery sample verified
+
+Use the isolated `artifacts/worktrees/m3-0.4.0` worktree on `dev/0.4.0-incomplete`. The owner-requested Juniper Office implementation is privately pushed at remote-matched `558541c8cbf14c15396f882a06f311c4d1207f93`. Application/specification/schema remain 0.4.0/0.1.0/1.
+
+`src/sample.ts` exports `batterySample()` with fresh native office geometry, 21 devices, five routes, the approved base battery worksheet and explicit synthetic zero-load device contributions. `src/main.tsx` adds the third sample card without changing Meridian Commons or Oakwood Clinic. Focused and complete results, including 149 Node tests and 34 Chromium scenarios with zero failures/skips, are recorded in `evidence/juniper-office-sample.md`.
+
+Next - The owner opens Juniper Office, checks 6.468 Ah required and 0.532 Ah remaining, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Keep draft PR #6 draft/unmerged. Existing M3 interactive, independent review, office, field and release gates remain separate.
+
 ## December 14, 2026 · Task 14 in progress
 
 M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed.

@@ -1,8 +1,8 @@
 # Build order and dependencies
 
-**Current** - M3 Task 13 complete under Josh’s December 14 scope decision. IPA-4000 and HS-24WR compatibility review and independent source review are marked done for the owner checklist. Real-equipment end-to-end acceptance belongs in the field on each job. No field test was performed.
+**Current** - The owner-requested Juniper Office third sample is implemented at remote-matched `558541c8cbf14c15396f882a06f311c4d1207f93`; complete verification passed 149 Node tests and 34 Chromium scenarios with zero failures/skips. See `evidence/juniper-office-sample.md`. Application/specification/schema remain 0.4.0/0.1.0/1. The prior M3 Task 13 scope decision and Task 14 verification gates remain unchanged.
 
-**Next** - Obtain owner interactive synthetic acceptance and separate independent software, security, professional and office review in `evidence/m3-review.md`. Real-equipment acceptance remains field-only per job. Keep draft PR #6 draft/unmerged; no release or migration is authorized.
+**Next** - Interactively open Juniper Office, check 6.468 Ah required and 0.532 Ah remaining, change the selected battery, apply and reload, then open a fresh sample copy and confirm 7 Ah remains unchanged. Continue with the separate owner synthetic acceptance and independent software, security, professional and office review in `evidence/m3-review.md`. Real-equipment acceptance remains field-only per job. Keep draft PR #6 draft/unmerged; no release or migration is authorized.
 
 **Verification** - Fresh clone 2979194 and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Chromium scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Local focused recovery/office suites passed 12 tests. Installer hashes are recorded in `evidence/m3.md`.
 
