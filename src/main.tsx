@@ -25,14 +25,14 @@ import {
   type Snapshot,
 } from '../shared/design.ts'
 import { Preview } from './Plan.tsx'
-import { sample } from './sample.ts'
+import { batterySample, sample } from './sample.ts'
 import { api, Modal, save } from './ui.tsx'
 import { Gate, AccountButton, type Account } from './Accounts.tsx'
 import { Editor } from './Editor.tsx'
 import { Catalog } from './Catalog.tsx'
 
 const office = location.protocol === 'https:'
-const examples = [sample(), sample(true)]
+const examples = [sample(), sample(true), batterySample()]
 function App({ user }: { user: Account }) {
   const [prefs, setPrefs] = useState({
     advanced: user.role === 'Admin' && localStorage.getItem('studio-mode') === 'advanced',

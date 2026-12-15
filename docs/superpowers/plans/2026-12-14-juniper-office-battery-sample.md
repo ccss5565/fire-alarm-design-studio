@@ -254,10 +254,10 @@ test('the Juniper Office battery sample persists and each opened copy stays isol
 
 - [ ] **Step 2: Run the browser scenario and confirm the card is absent**
 
-Run:
+The test service serves `dist`, so build before every focused browser run. Run:
 
 ```bash
-npx playwright test tests/workspace.spec.ts -g "Juniper Office"
+npm run build && npx playwright test tests/workspace.spec.ts -g "Juniper Office"
 ```
 
 Expected: FAIL because no accessible button matches `/Sample Juniper Office/`; this is the intended red result. Do not accept a failure caused by authentication, a missing test service, or another fixture problem.
@@ -295,7 +295,7 @@ Replace Task 1's changelog bullet with:
 Run:
 
 ```bash
-node --test tests/sample.test.mjs && npx playwright test tests/workspace.spec.ts -g "Juniper Office" && npm run check && npm run build && git diff --check
+node --test tests/sample.test.mjs && npm run check && npm run build && npx playwright test tests/workspace.spec.ts -g "Juniper Office" && git diff --check
 ```
 
 Expected: one focused Node test and one focused Chromium scenario pass with zero failures/skips; TypeScript, production build, and diff checks exit 0. The browser readout shows 6.468 Ah before and after reload, 2.532 Ah after selecting 9 Ah, and a fresh copy returns to 7 Ah/0.532 Ah.
@@ -305,7 +305,8 @@ Expected: one focused Node test and one focused Chromium scenario pass with zero
 Run:
 
 ```bash
-git add src/main.tsx tests/workspace.spec.ts README.md CHANGELOG.md
+git add src/main.tsx tests/workspace.spec.ts README.md CHANGELOG.md \
+  docs/superpowers/plans/2026-12-14-juniper-office-battery-sample.md
 git commit -m "feat: add Juniper Office battery sample"
 git push origin dev/0.4.0-incomplete
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/dev/0.4.0-incomplete)"

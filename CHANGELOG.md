@@ -2,7 +2,7 @@
 
 ## 0.4.0 - In development - December 14, 2026
 
-- Added a test-covered Juniper Office synthetic battery-sample factory with the approved base inputs, explicit zero-load device contributions and exact arithmetic expectations. The sample card, browser workflow and user documentation are implemented in the next checkpoint; application/specification/schema versions remain 0.4.0/0.1.0/1.
+- Added Juniper Office as a third built-in editable sample with the native office plan, 21 placed devices, five routes and the approved synthetic battery inputs. Focused Node and browser coverage checks 6.468 Ah required, 0.532 Ah remaining, saved/reloaded edits and fresh-copy isolation. Application/specification/schema remain 0.4.0/0.1.0/1; complete verification and owner interactive acceptance are recorded separately.
 
 - Owner approved the written Juniper Office built-in battery-sample specification: a third editable office project with populated synthetic inputs and independently derived arithmetic expectations. The test-first implementation plan is saved; application behavior and version contracts remain unchanged pending execution.
 
