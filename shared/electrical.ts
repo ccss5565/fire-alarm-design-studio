@@ -2,6 +2,7 @@ import { isCircuit } from '../shared/geometry.ts'
 import Decimal from 'decimal.js'
 import { lengthFeet, type Project, type Device } from './design.ts'
 import { activeScale } from './scales.ts'
+import { projectDeviceVoltage } from './deviceVoltage.ts'
 import { batteryCapacity, continuousCapacity, discreteCapacity, radialNacDrop } from './electricalOperations.ts'
 export { batteryCapacity, continuousCapacity, discreteCapacity, radialNacDrop } from './electricalOperations.ts'
 export type { CalculationFinding, TypedResult } from './electricalOperations.ts'
@@ -181,6 +182,7 @@ export function calculate(project: Project) {
       label,
       kind: r.kind,
       members,
+      deviceVoltage: nac ? projectDeviceVoltage({ project, route: r, members }) : null,
       plan,
       installed,
       load,

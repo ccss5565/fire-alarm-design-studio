@@ -1,6 +1,6 @@
 {
-  "checkpoint": "b2fae59760988e0973be2c6c8ee30e93e8fa5c69",
-  "tests": "The 0.4.1 pre-edit baseline at b2fae59 and the complete design-checkpoint rerun each passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. The first design run had one unchanged Windows clipboard-harness failure after 148 passing Node tests; the focused launcher suite passed 2/2 before the complete rerun. Clean installation added 83 packages with zero reported vulnerabilities. The final planning run passed TypeScript, production build, 149/149 Node tests and 34/34 Chromium scenarios with zero failures/skips, plus status/diff checks; earlier unchanged clipboard failures and subsequent focused/final passes are recorded. See evidence/m3-device-voltage-breakdown.md and artifacts/diagnostics/. The owner approved the separate-operation design. Written-specification commit ae181a09877661b312be2a7aed1d616bdc5a5517 was privately pushed and remote-matched at that checkpoint; the separate planning checkpoint has its own final SHA on dev/0.4.1-incomplete. Separate draft PR #8 is open/unmerged against main. The owner approved the written specification on December 15. The owner approved the five-task plan on December 15. Task 1 passed full verification (150/150 Node, 34/34 Chromium) and is privately checkpointed at 330b7fcdacd1c891f121f7f330508c3342da1ecf. Task 2's separate Decimal operation passed full verification (157/157 Node, 34/34 Chromium) after the expected missing-export red and 22/22 focused-green; its private checkpoint, Tasks 3-5 and acceptance gates remain pending. M4 is preserved. Implementation is limited to the approved Task 1 additive input/persistence work; no device-voltage operation or UI exists yet.",
+  "checkpoint": "170f845d6f4f19155b88c83945ff9cea0d0bbbc1",
+  "tests": "0.4.1 Tasks 1–3 are implemented and locally verified. Task 3 red passed 19/22 with three expected absent-result failures while digest and sealed replay checks passed. Its first green run passed 37/38; one planned doubled-resistance expectation was corrected to independently derived 22.8/22.3/21.1 V without changing production arithmetic. Focused green passed 38/38 plus TypeScript, and full verification passed TypeScript, production build, 162/162 Node tests and 34/34 Chromium scenarios with zero failures/skips. Shared NAC results preserve legacy totals/issues, older-project compatibility and sealed scalar replay; no derived rows persist. Task 3 private checkpoint and Task 4 UI are next. Hosted/fresh-clone verification and owner/independent acceptance remain pending. M4 is preserved. See evidence/m3-device-voltage-breakdown.md and artifacts/diagnostics/.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -126,7 +126,7 @@
     "56": [
       "In progress",
       "shared/electricalOperations.ts, shared/electrical.ts, shared/design.ts and src/Calculations.tsx for the 0.4.1 ordered NAC breakdown",
-      "docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md and evidence/m3-device-voltage-breakdown.md. Owner-approved design and written specification; the five-task implementation plan is complete and awaits separate owner approval. Implementation and tests remain pending. Existing far-end totals remain unchanged."
+      "docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md and evidence/m3-device-voltage-breakdown.md. Owner-approved design, specification and plan; Tasks 1–3 are implemented. Full Task 3 verification passed 162/162 Node and 34/34 Chromium scenarios with zero failures/skips. Existing far-end totals, older projects and sealed scalar replay remain unchanged; UI and acceptance remain pending."
     ],
     "57": [
       "In progress",
@@ -175,8 +175,8 @@
     ],
     "115": [
       "In progress",
-      "shared, server and src M3 catalog, electrical, rules, saved-run and upgrade implementation; 0.4.1 device-voltage breakdown design",
-      "tests/catalog*.test.mjs, engineering.test.mjs, electrical-typed.test.mjs, rules.test.mjs, saved-calculations.test.mjs, upgrades.test.mjs, catalog*.spec.ts and evidence/m3.md. Tasks 1–13 are complete; Task 14 clean and hosted Windows verification passed at 2979194. The 0.4.1 addendum specification is docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md with evidence/m3-device-voltage-breakdown.md; its clean 149 Node/34 Chromium baseline passed at b2fae59, but no breakdown implementation or new tests exist. Interactive, independent and release acceptance remain pending."
+      "shared, server and src M3 catalog, electrical, rules, saved-run and upgrade implementation; 0.4.1 ordered NAC inputs, operation and shared result",
+      "tests/catalog*.test.mjs, engineering.test.mjs, electrical.test.mjs, electrical-typed.test.mjs, rules.test.mjs, saved-calculations.test.mjs, upgrades.test.mjs, catalog*.spec.ts and evidence/m3.md. M3 Tasks 1–14 software verification is recorded separately. The 0.4.1 addendum Tasks 1–3 are implemented; full Task 3 verification passed 162/162 Node and 34/34 Chromium scenarios with zero failures/skips. UI, hosted/fresh-clone, interactive, independent and release acceptance remain pending."
     ],
     "136": [
       "In progress",

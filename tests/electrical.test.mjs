@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { makeProject, uid, projectSchema } from '../shared/design.ts'
 import { calculate, capacity } from '../shared/electrical.ts'
+import { deviceVoltageProject } from './fixtures/device-voltage.mjs'
 function fixture() {
   const p = makeProject('Synthetic arithmetic'),
     f = p.floors[0]
@@ -175,4 +176,116 @@ test('block an unconfirmed legacy scale for electrical estimates and flag contra
     { x: 0, y: 0 },
   ]
   assert.equal(calculate(p).circuits[0].drop, null)
+})
+
+
+test('shared NAC result preserves aggregate values and exposes exact stable ordered rows', () => {
+  const project = deviceVoltageProject()
+  const floor = project.floors[0]
+  const route = floor.routes[0]
+  const first = calculate(project)
+  const second = calculate(project)
+  const circuit = first.circuits[0]
+  assert.deepEqual([circuit.drop, circuit.end, circuit.margin], [2.1, 21.9, 1.9])
+  assert.equal(circuit.deviceVoltage.formulaId, 'radial-nac-device-drop@1')
+  assert.equal(circuit.deviceVoltage.status, 'resolved')
+  assert.equal(circuit.deviceVoltage.sourceV, '24')
+  assert.equal(circuit.deviceVoltage.minimumV, '20')
+  assert.equal(circuit.deviceVoltage.minimumSource, 'Synthetic appliance schedule Rev 1, device table row D1-D3')
+  assert.deepEqual(circuit.deviceVoltage.conductor, {
+    description: 'Synthetic copper DC pair', ohmsPer1000Ft: '5',
+    source: 'Synthetic NAC and conductor schedule Rev 1, N1',
+    assumptions: [
+      'One explicit DC outgoing/return conductor pair.',
+      'Each segment carries its device and every downstream device.',
+      'Order and lengths are explicit inputs, never inferred from drawing geometry.',
+    ],
+  })
+  assert.deepEqual(circuit.deviceVoltage.rows.map((row) => ({
+    deviceId: row.deviceId, floorId: row.floorId, floorName: row.floorName,
+    deviceLabel: row.deviceLabel, segmentId: row.segmentId,
+    segmentLengthFt: row.segmentLengthFt, segmentLoadmA: row.segmentLoadmA,
+    segmentDropV: row.segmentDropV, deviceV: row.deviceV,
+    minimumV: row.minimumV, marginV: row.marginV, belowMinimum: row.belowMinimum,
+  })), route.circuit.devicePath.entries.map((entry, index) => ({
+    deviceId: entry.deviceId, floorId: floor.id, floorName: floor.name,
+    deviceLabel: floor.devices[index].label, segmentId: entry.segmentId,
+    segmentLengthFt: String(entry.lengthFt),
+    segmentLoadmA: ['600', '500', '300'][index],
+    segmentDropV: ['0.6', '0.25', '0.6'][index],
+    deviceV: ['23.4', '23.15', '22.55'][index], minimumV: '20',
+    marginV: ['3.4', '3.15', '2.55'][index], belowMinimum: false,
+  })))
+  assert.deepEqual(circuit.deviceVoltage.lowestMarginDeviceIds, [floor.devices[2].id])
+  assert.deepEqual(circuit.deviceVoltage.failingDeviceIds, [])
+  assert.equal(circuit.deviceVoltage.lowestMarginV, '2.55')
+  assert.deepEqual(circuit.deviceVoltage.findings, [])
+  assert.deepEqual(second.circuits[0].deviceVoltage, circuit.deviceVoltage)
+  assert.equal(projectSchema.safeParse(project).success, true)
+  assert.equal(Object.hasOwn(route.circuit, 'deviceVoltage'), false)
+})
+
+test('older aggregate-only NAC and SLC results do not acquire inferred device rows', () => {
+  const project = deviceVoltageProject({ configured: false })
+  const result = calculate(project)
+  const circuit = result.circuits[0]
+  assert.deepEqual([circuit.drop, circuit.end, circuit.margin], [2.1, 21.9, 1.9])
+  assert.deepEqual(result.issues, [])
+  assert.equal(circuit.deviceVoltage.status, 'not-configured')
+  assert.deepEqual(circuit.deviceVoltage.rows, [])
+  assert.deepEqual(circuit.deviceVoltage.findings, [])
+  assert.deepEqual(circuit.deviceVoltage.lowestMarginDeviceIds, [])
+  assert.deepEqual(circuit.deviceVoltage.failingDeviceIds, [])
+
+  project.floors[0].routes.push({
+    id: uid(), label: 'L1', kind: 'SLC', locked: false,
+    points: [{ x: 0, y: 0 }, { x: 10, y: 0 }],
+    circuit: { source: 'Synthetic SLC', wire: 'Synthetic pair', ampacity: 100, limit: 100, addresses: 10 },
+  })
+  assert.equal(calculate(project).circuits[1].deviceVoltage, null)
+})
+
+test('path load assignment order length conductor source and minimum edits recalculate shared rows', () => {
+  const read = (project) => calculate(project).circuits[0].deviceVoltage
+  const load = deviceVoltageProject()
+  load.floors[0].devices[0].load.nacMa = 0
+  assert.equal(read(load).rows[0].segmentLoadmA, '500')
+  assert.equal(read(load).rows[0].segmentDropV, '0.5')
+
+  const reordered = deviceVoltageProject()
+  const expectedOrder = [...reordered.floors[0].routes[0].circuit.devicePath.entries].reverse()
+  reordered.floors[0].routes[0].circuit.devicePath.entries.reverse()
+  assert.deepEqual(read(reordered).rows.map((row) => row.deviceId), expectedOrder.map((entry) => entry.deviceId))
+  assert.deepEqual(read(reordered).rows.map((row) => row.segmentId), expectedOrder.map((entry) => entry.segmentId))
+
+  const length = deviceVoltageProject()
+  length.floors[0].routes[0].circuit.devicePath.entries[1].lengthFt = 100
+  assert.equal(read(length).rows[1].segmentDropV, '0.5')
+  assert.equal(read(length).rows[2].deviceV, '22.3')
+
+  const conductor = deviceVoltageProject()
+  conductor.floors[0].routes[0].circuit.ohms = 10
+  assert.deepEqual(read(conductor).rows.map((row) => row.deviceV), ['22.8', '22.3', '21.1'])
+
+  const source = deviceVoltageProject()
+  source.floors[0].routes[0].circuit.volts = 25
+  assert.deepEqual(read(source).rows.map((row) => row.deviceV), ['24.4', '24.15', '23.55'])
+
+  const minimum = deviceVoltageProject({ minimum: 23 })
+  assert.deepEqual(read(minimum).failingDeviceIds, [minimum.floors[0].devices[2].id])
+
+  const reassigned = deviceVoltageProject()
+  const removed = reassigned.floors[0].devices[2]
+  removed.load.nac = undefined
+  const unresolved = read(reassigned)
+  assert.equal(unresolved.status, 'unresolved')
+  assert.equal(unresolved.rows.length, 3)
+  assert.equal(unresolved.rows[2].deviceId, removed.id)
+  assert.ok(unresolved.findings.some((finding) => finding.code === 'invalid-input'))
+  assert.ok(unresolved.rows.every((row) => row.deviceV === null))
+
+  const unsupported = deviceVoltageProject()
+  unsupported.floors[0].routes[0].circuit.devicePath.topology = 'branched-or-other'
+  assert.equal(read(unsupported).status, 'unsupported')
+  assert.ok(read(unsupported).rows.every((row) => row.segmentDropV === null && row.deviceV === null))
 })

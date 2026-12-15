@@ -8,7 +8,10 @@ import {
   applyCatalogGroup,
   createCalculationRun,
   calculationStaleness,
+  currentRunBasis,
 } from '../src/engineeringActions.ts'
+import { deviceVoltageProject } from './fixtures/device-voltage.mjs'
+import { sealedSourcedCalculationRun } from './fixtures/saved-run.mjs'
 import {
   syntheticAppliancePackage,
   syntheticHornStrobe,
@@ -210,4 +213,30 @@ test('saved-run staleness covers edits and every dependency projection', async (
   assert.equal(await calculationStaleness({ ...run, digest: '0'.repeat(64) }, input), 'integrity-finding')
   const inputCorrupt = await sealSnapshot({ ...run.content, inputDigest: '0'.repeat(64) })
   assert.equal(await calculationStaleness(inputCorrupt, input), 'integrity-finding')
+})
+
+
+test('existing current-run route and device digests cover path order length and load edits', async () => {
+  const project = deviceVoltageProject()
+  const { run, engineering } = await sealedSourcedCalculationRun(project)
+  project.engineering = engineering
+  const before = await currentRunBasis(project, run)
+  const route = project.floors[0].routes[0]
+  const routeBefore = before.context.routes.find((item) => item.id === route.id).digest
+  route.circuit.devicePath.entries[1].lengthFt = 75
+  const lengthAfter = await currentRunBasis(project, run)
+  assert.notEqual(lengthAfter.context.routes.find((item) => item.id === route.id).digest, routeBefore)
+  assert.notEqual(await runInputDigest(lengthAfter), await runInputDigest(before))
+
+  route.circuit.devicePath.entries.reverse()
+  const orderAfter = await currentRunBasis(project, run)
+  assert.notEqual(orderAfter.context.routes.find((item) => item.id === route.id).digest,
+    lengthAfter.context.routes.find((item) => item.id === route.id).digest)
+
+  const device = project.floors[0].devices[0]
+  const loadBefore = orderAfter.context.assignments.find((item) => item.id === device.id).digest
+  device.load.nacMa += 1
+  const loadAfter = await currentRunBasis(project, run)
+  assert.notEqual(loadAfter.context.assignments.find((item) => item.id === device.id).digest, loadBefore)
+  assert.equal(await calculationStaleness(run, loadAfter), 'stale')
 })

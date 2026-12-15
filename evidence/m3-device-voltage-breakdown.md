@@ -7,7 +7,7 @@
 - **Branch:** `dev/0.4.1-incomplete`
 - **Verified base:** `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`
 - **Written specification:** `docs/superpowers/specs/2026-12-15-m3-device-voltage-breakdown-design.md`
-- **Status:** Owner-approved design, written specification and implementation plan; Task 1 privately checkpointed; Task 2 pure operation fully verified; Tasks 3-5 pending
+- **Status:** Owner-approved design, written specification and implementation plan; Tasks 1–3 fully verified locally; Task 3 private checkpoint next; Tasks 4–5 pending
 
 This is a separate M3 patch before M4 implementation. It covers explicit ordered radial NAC paths, stable device/segment records, minimum-voltage provenance, a separate Decimal operation and an inspectable shared result. It does not establish a code requirement, manufacturer rating, professional conclusion or production readiness.
 
@@ -68,6 +68,17 @@ The diff contained no launcher, production or test-code changes. A read-only Win
 - **Full checkpoint:** `npm run verify` passed TypeScript, production build, 157/157 Node tests and 34/34 Chromium scenarios with zero failures/skips; generated-status and diff checks passed. Log: `artifacts/diagnostics/m3-0.4.1-task2-full.log`.
 - **Next:** privately checkpoint Task 2, then expose the shared project result in Task 3.
 
+## Task 3: shared project result and compatibility
+
+- **Red:** `node --test tests/electrical.test.mjs tests/engineering-actions.test.mjs tests/saved-calculations.test.mjs` passed 19/22 and failed the three new shared-result tests because `circuit.deviceVoltage` was undefined. Existing route/device digest and sealed scalar replay tests passed. Log: `artifacts/diagnostics/m3-0.4.1-task3-red.log`.
+- **First green diagnosis:** the combined focused run passed 37/38. The failed assertion was the plan's 10 Ω/1000 ft expectation, not production arithmetic: independent drops are 1.2 V, 0.5 V and 1.2 V, yielding 22.8 V, 22.3 V and 21.1 V. Only the test expectation was corrected. Log: `artifacts/diagnostics/m3-0.4.1-task3-first-green.log`.
+- **Green:** `node --test tests/electrical.test.mjs tests/electrical-typed.test.mjs tests/engineering-actions.test.mjs tests/saved-calculations.test.mjs && npm run check` passed 38/38 with zero failures/skips plus TypeScript. Log: `artifacts/diagnostics/m3-0.4.1-task3-green.log`.
+- **Changed implementation/tests:** created `shared/deviceVoltage.ts`; modified `shared/electrical.ts`, `tests/electrical.test.mjs`, `tests/engineering-actions.test.mjs`, and `tests/saved-calculations.test.mjs`.
+- **Observed contract:** the configured NAC retains aggregate `2.1 V` drop, `21.9 V` end and `1.9 V` margin while exposing exact D1/D2/D3 rows and D3 as sole lowest-margin at `22.55 V / 2.55 V`. Results are deterministic and contain stable device/floor/segment identities. Older aggregate-only NACs return `not-configured` with no rows/findings and unchanged totals/issues; SLCs return null. Load, assignment, order, length, conductor, source and minimum edits recalculate shared rows; unresolved and unsupported states retain explicit identities without computed values.
+- **Sealed-run boundary:** route/device digests cover path length/order and load edits and produce stale status. `operationVersions` remains `['continuous-capacity@1']`; the new formula is absent, replay is unchanged and no structured rows enter scalar outputs. Derived `deviceVoltage` is not persisted.
+- **Full checkpoint:** `npm run verify` passed TypeScript, production build, 162/162 Node tests and 34/34 Chromium scenarios with zero failures/skips. Existing nonfatal chunk-size/Lucide warnings remained. Log: `artifacts/diagnostics/m3-0.4.1-task3-full.log`.
+- **Next:** privately checkpoint Task 3, then write Task 4 browser workflows before its UI implementation.
+
 ## Implementation trace
 
 The following was inspected before design approval:
@@ -102,9 +113,9 @@ D3 is the final and sole lowest-margin device. At a 23 V documented minimum, the
 | Specification self-review | Complete | Required fields, formulas, precision, final device, compatibility and M4/M5/M6 dependencies checked; minimum provenance made an explicit operation input |
 | Owner written-specification review | Approved December 15, 2026 | Owner explicitly approved the exact written specification |
 | Implementation plan | Approved December 15, 2026 | `docs/superpowers/plans/2026-12-15-m3-device-voltage-breakdown.md`; five test-first tasks executing inline without subagents |
-| Red-first independent fixture/unit tests | Not run | Implement only under the approved plan |
-| Browser/UI tests | Not run | Cover selection, ordering, all columns, unresolved/unsupported states, save/reload and legacy projects |
-| Complete local verification after edits | Complete for design and planning documentation | Final planning run passed TypeScript/build, 149 Node and 34 Chromium scenarios with zero failures/skips; status/diff checks passed. Earlier clipboard failures and focused/final recovery are recorded above |
+| Red-first independent fixture/unit tests | Complete through Task 3 | Task 1–3 red/green evidence and logs are recorded above; full Task 3 result is 162/162 Node and 34/34 Chromium |
+| Browser/UI tests | Pending Task 4 | Cover selection, ordering, all columns, unresolved/unsupported states, save/reload, read-only and legacy projects |
+| Complete local verification after edits | Complete through Task 3 | Task 3 passed TypeScript/build, 162/162 Node and 34/34 Chromium scenarios with zero failures/skips; earlier clipboard history is retained above |
 | Private remote checkpoint / draft PR | Specification and planning checkpoint | Specification `ae181a09877661b312be2a7aed1d616bdc5a5517` was remote-matched at its checkpoint. The planning documentation is separately committed and pushed with a distinct final SHA; read back `origin/dev/0.4.1-incomplete` and separate draft PR #8 after that push rather than treating the specification SHA as current. Base remains `main`; the PR remains draft and unmerged |
 | Hosted Windows / fresh-clone verification | Pending | Required for the completed implementation candidate |
 | Owner interactive acceptance | Pending | Use synthetic projects only |
@@ -124,4 +135,4 @@ None of those later-milestone behaviors is implemented in this patch.
 
 ## Next action
 
-The owner approved the implementation plan on December 15, 2026. Complete and privately checkpoint Task 2's independent Decimal operation, then execute Task 3's shared-result tests red-first. Continue inline without subagents; do not begin M4 implementation before 0.4.1 is complete and reviewed.
+The owner approved the implementation plan on December 15, 2026. Privately checkpoint Task 3's shared result, then execute Task 4's real-browser workflows red-first. Continue inline without subagents; do not begin M4 implementation before 0.4.1 is complete and reviewed.
