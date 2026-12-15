@@ -1,6 +1,6 @@
 {
-  "checkpoint": "b9bdb93c6a6246c135595616aacaaadc44af5cc7",
-  "tests": "The owner approved the M4 implementation plan on December 15, 2026. Task 3 generation and Modify red failures were observed; focused green verification passed 28/28 placement tests and TypeScript. Complete Task 3 verification passed TypeScript, production build, 181/181 Node tests and 34/34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Task 3 private checkpoint, hosted M4 verification and all review gates remain separate. See evidence/m4.md.",
+  "checkpoint": "25bf3ad6f3b2f895969dec0d0aa9cf8a79dff4c4",
+  "tests": "The owner approved the M4 implementation plan on December 15, 2026. Task 4 red failures were observed for absent decision and replay-integrity behavior; focused green verification passed 26/26 decision/project/archive tests and TypeScript. Complete Task 4 verification passed TypeScript, production build, 190/190 Node tests and 34/34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4. Task 4 private checkpoint, hosted M4 verification and all review gates remain separate. See evidence/m4.md.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [

@@ -443,6 +443,56 @@ export type PlacementOutputs = z.infer<typeof placementOutputsSchema>
 export type PlacementModification = z.infer<typeof placementModificationSchema>
 export type PlacementProposal = z.infer<typeof placementProposalSchema>
 
+const placementRequiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
+export const placementDecisionSchema = z.strictObject({
+  decisionId: z.uuid(),
+  proposalId: placementRequiredText(160),
+  acceptedRevision: z.int().positive(),
+  floorId: z.uuid(),
+  roomId: z.uuid(),
+  geometry: canonicalPlacementGeometrySchema,
+  scale: canonicalPlacementScaleSchema,
+  package: rulePackageSchema,
+  reviewEvidence: z.strictObject({
+    comparisons: z.array(reviewAttestationSchema),
+    reviews: z.array(reviewAttestationSchema),
+  }),
+  codeProfile: codeProfileSchema,
+  existingSmokeDetectors: z.array(canonicalPointSchema).max(0),
+  operation: z.literal('rectangular-smoke-grid'),
+  operationVersion: z.literal(1),
+  algorithmVersion: z.literal(1),
+  inputDigest: sha256Schema,
+  constraints: resolvedPlacementConstraintsSchema,
+  assumptions: z.array(placementRequiredText(1000)),
+  generatedOutputs: placementOutputsSchema,
+  acceptedOutputs: placementOutputsSchema,
+  modifications: z.array(placementModificationSchema),
+  findings: z.array(placementFindingSchema),
+  reviewReferences: z.array(placementRequiredText(300)),
+  devices: z.array(z.strictObject({
+    deviceId: z.uuid(),
+    proposalPointId: placementRequiredText(160),
+    acceptedPlan: canonicalPointSchema,
+  })).min(1).max(500),
+  generatedAt: z.iso.datetime(),
+  generatedBy: placementRequiredText(240),
+  acceptedAt: z.iso.datetime(),
+  acceptedBy: placementRequiredText(240),
+}).superRefine((decision, context) => {
+  const deviceIds = decision.devices.map((device) => device.deviceId)
+  const pointIds = decision.devices.map((device) => device.proposalPointId)
+  if (new Set(deviceIds).size !== deviceIds.length || new Set(pointIds).size !== pointIds.length) {
+    context.addIssue({ code: 'custom', message: 'Placement device and proposal-point links must be unique' })
+  }
+})
+export const placementDecisionSnapshotSchema = z.strictObject({
+  content: placementDecisionSchema,
+  digest: sha256Schema,
+})
+export type PlacementDecision = z.infer<typeof placementDecisionSchema>
+export type PlacementDecisionSnapshot = z.infer<typeof placementDecisionSnapshotSchema>
+
 export type PlacementGenerationInput = {
   baseRevision: number
   floor: Floor
@@ -472,8 +522,35 @@ export type PlacementCanonicalInput = {
   assumptions: string[]
 }
 
+export function placementCanonicalInput(
+  input: PlacementProposal | PlacementDecision,
+): PlacementCanonicalInput {
+  return {
+    floorId: input.floorId,
+    roomId: input.roomId,
+    geometry: input.geometry,
+    scale: input.scale,
+    package: input.package,
+    reviewEvidence: input.reviewEvidence,
+    codeProfile: input.codeProfile,
+    constraints: input.constraints,
+    existingSmokeDetectors: input.existingSmokeDetectors,
+    ceiling: 'flat-smooth-unobstructed',
+    operation: input.operation,
+    operationVersion: input.operationVersion,
+    algorithmVersion: input.algorithmVersion,
+    assumptions: input.assumptions,
+  }
+}
+
 export async function placementInputDigest(input: PlacementCanonicalInput): Promise<string> {
   return contentDigest(input as unknown as Record<string, unknown>)
+}
+
+export async function placementDecisionInputDigest(
+  input: PlacementProposal | PlacementDecision,
+): Promise<string> {
+  return placementInputDigest(placementCanonicalInput(input))
 }
 
 function localFromPlan(

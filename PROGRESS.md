@@ -1,5 +1,15 @@
 # Milestones
 
+## December 15, 2026 · M4 Task 4 sealed decisions and offline replay verified
+
+Task 4 adds strict optional schema-1 `engineering.placementDecisions`, unique decision/device/proposal-point links, sealed snapshots and canonical input digests. `buildPlacementAcceptance` independently regenerates the current proposal, verifies Modify results, allocates ordinary unlocked smoke devices only for the acceptance candidate, retains the exact rule pin, and returns sealed decision/intent metadata without mutating the proposal or base project.
+
+Snapshot-only replay uses embedded geometry, scale, package, source, code-profile and G3/G4 evidence with no catalog, PDF, URL, network, current project or current package dependency. It verifies generated outputs, modifications, final findings and device links; malformed, corrupted, unsupported or mismatched evidence returns no numeric output. Integrity replay marks damaged stored decisions read-only, ordinary saves cannot rewrite history, historical imports retain IDs, and encrypted restore preserves exact decision bytes/digests.
+
+Red evidence observed the absent decision module and missing replay-integrity protection. Focused verification passed 26/26 decision/project/archive tests and TypeScript. Complete verification passed TypeScript, production build, 190/190 Node tests and 34/34 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-task4-local.log`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; private checkpoint pending.
+
+Next - Privately checkpoint Task 4, then implement Task 5 atomic authenticated server-side Accept and failed-Accept proposal retention. Draft PR #7 remains draft/unmerged; no UI, migration, release, production NFPA content, or professional approval.
+
 ## December 15, 2026 · M4 Task 3 grid and Modify checks verified
 
 Task 3 adds deterministic offline Decimal generation for all eight independent hand-derived grid fixtures, canonical geometry/scale/package/review inputs, ordered plan/local points, resource bounds, explicit no-coordinate findings, and final converted-coordinate postconditions. Modify supports only exact-original move/remove actions, preserves generated outputs and history, retains invalid moved points, and recalculates containment, minimum count, four extreme-wall gaps, all pairwise measurements, relevant-neighbor spacing, and complete elementary-cell coverage without repairing coordinates.

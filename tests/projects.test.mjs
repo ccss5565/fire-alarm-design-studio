@@ -14,6 +14,8 @@ import { syntheticHornStrobe, syntheticModel, syntheticPackage, syntheticPin, sy
 import { sealedSourcedCalculationRun } from './fixtures/saved-run.mjs'
 import { geometryConfirmationDigest } from '../shared/placement.ts'
 import { confirmRoomGeometry } from '../src/placementActions.ts'
+import { acceptedPlacementFixture } from './fixtures/placement-decision.mjs'
+import { reproducePlacementDecision } from '../shared/placementDecisions.ts'
 
 test('a new floor is unscaled and critical evidence cannot silently pass', () => {
   const p = makeProject('Test')
@@ -508,4 +510,104 @@ test('historical import enforces authentication origin JSON permission and size'
     body: Buffer.alloc(24 * 1024 * 1024 + 1),
   })).status, 413)
   assert.deepEqual(await (await admin(app.url + '/api/v1/projects')).json(), [])
+})
+
+
+test('historical imports preserve placement decisions and reject resealed replay mismatches', async (t) => {
+  const app = await start(0, ':memory:')
+  t.after(() => app.close())
+  const admin = await signedIn(app)
+  const { project, decision } = await acceptedPlacementFixture({ modified: true })
+  const importCopy = (value) => admin(app.url + '/api/v1/projects/import', {
+    method: 'POST',
+    headers: { origin: app.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ project: value }),
+  })
+  assert.deepEqual(await (await admin(app.url + '/api/v1/catalog/packages')).json(), [])
+  const response = await importCopy(project)
+  assert.equal(response.status, 200)
+  const copy = await response.json()
+  assert.notEqual(copy.project.id, project.id)
+  assert.deepEqual(copy.project.engineering.historicalWorksheetIds, [project.id])
+  assert.deepEqual(copy.project.engineering.placementDecisions, [decision])
+  assert.deepEqual(copy.project.floors[0].devices, project.floors[0].devices)
+  const replayed = await reproducePlacementDecision(copy.project.engineering.placementDecisions[0])
+  assert.deepEqual(replayed.outputs, decision.content.acceptedOutputs)
+  assert.deepEqual(replayed.findings, decision.content.findings)
+
+  const mismatched = structuredClone(project)
+  mismatched.engineering.placementDecisions[0] = await sealSnapshot({
+    ...decision.content,
+    acceptedOutputs: {
+      ...decision.content.acceptedOutputs,
+      points: decision.content.acceptedOutputs.points.map((point, index) => index === 0
+        ? { ...point, plan: { x: '151', y: point.plan.y } }
+        : point),
+    },
+  })
+  const rejected = await importCopy(mismatched)
+  assert.equal(rejected.status, 400)
+  assert.equal((await rejected.json()).error.code, 'replay-mismatch')
+  assert.equal((await (await admin(app.url + '/api/v1/projects')).json()).length, 1)
+})
+
+
+test('stored placement replay corruption remains exportable read-only and cannot be silently resaved', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-placement-corrupt-'))
+  const path = join(dir, 'studio.sqlite')
+  let app = await start(0, path)
+  let open = true
+  t.after(async () => { if (open) await app.close() })
+  const admin = await signedIn(app)
+  const { project, decision } = await acceptedPlacementFixture()
+  const importedResponse = await admin(app.url + '/api/v1/projects/import', {
+    method: 'POST', headers: { origin: app.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ project }),
+  })
+  assert.equal(importedResponse.status, 200)
+  const imported = await importedResponse.json()
+  const id = imported.project.id
+  await app.close()
+  open = false
+
+  const mismatched = await sealSnapshot({
+    ...decision.content,
+    acceptedOutputs: {
+      ...decision.content.acceptedOutputs,
+      points: decision.content.acceptedOutputs.points.map((point, index) => index === 0
+        ? { ...point, plan: { x: '102', y: point.plan.y } }
+        : point),
+    },
+  })
+  const db = new DatabaseSync(path)
+  const row = db.prepare('SELECT snapshot FROM projects WHERE id=? AND revision=1').get(id)
+  const stored = JSON.parse(String(row.snapshot))
+  stored.engineering.placementDecisions = [mismatched]
+  db.prepare('UPDATE projects SET snapshot=? WHERE id=? AND revision=1').run(JSON.stringify(stored), id)
+  db.close()
+
+  app = await start(0, path)
+  open = true
+  const load = await signedIn(app)
+  const endpoint = app.url + '/api/v1/projects/' + id
+  const response = await load(endpoint)
+  assert.equal(response.status, 200)
+  const snapshot = await response.json()
+  assert.equal(snapshot.engineeringReadOnly, true)
+  assert.ok(snapshot.engineeringIntegrity.some((finding) => finding.code === 'replay-mismatch'))
+  assert.equal(snapshot.project.engineering.placementDecisions[0].content.acceptedOutputs.points[0].plan.x, '102')
+  assert.equal(snapshot.project.engineering.placementDecisions[0].digest, mismatched.digest)
+
+  const editor = randomUUID()
+  assert.equal((await load(endpoint + '/lease', {
+    method: 'POST',
+    headers: { origin: app.url, 'x-studio-editor': editor, 'x-studio-revision': '1' },
+  })).status, 200)
+  const save = await load(endpoint, {
+    method: 'PUT',
+    headers: { origin: app.url, 'content-type': 'application/json', 'x-studio-editor': editor },
+    body: JSON.stringify({ revision: 1, project: { ...snapshot.project, name: 'Must not save' } }),
+  })
+  assert.equal(save.status, 400)
+  assert.equal((await (await load(endpoint)).json()).project.name, imported.project.name)
 })

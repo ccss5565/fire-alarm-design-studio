@@ -70,6 +70,16 @@ export async function validateEngineeringTransition(
   }
   const newRuns = after.calculationRuns.slice(before.calculationRuns.length)
   if (newRuns.length && !authority) return validation('Server project authority and actor are required for new runs')
+  const beforeDecisions = before.placementDecisions ?? []
+  const afterDecisions = after.placementDecisions ?? []
+  for (const [index, decision] of beforeDecisions.entries()) {
+    if (!same(afterDecisions[index], decision)) {
+      return validation('Historical placement decisions are immutable and cannot be edited, removed, or reordered')
+    }
+  }
+  if (afterDecisions.length > beforeDecisions.length && !authority) {
+    return validation('Server project authority and actor are required for new placement decisions')
+  }
   const afterSelections = new Map(after.selections.map((selection) => [selection.content.selectionId, selection]))
   for (const selection of before.selections) {
     if (!same(afterSelections.get(selection.content.selectionId), selection) &&

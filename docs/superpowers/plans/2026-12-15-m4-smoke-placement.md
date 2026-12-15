@@ -6,7 +6,7 @@
 
 **Approved specification:** `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`
 
-**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–2 are privately checkpointed, Task 3 is completely verified with its private checkpoint pending, and Task 4 is next afterward.
+**Plan status:** Owner-approved December 15, 2026. Inline test-first implementation is authorized; Tasks 1–3 are privately checkpointed, Task 4 is completely verified with its private checkpoint pending, and Task 5 is next afterward.
 
 **Architecture:** Keep electrical rules and replay unchanged. Add a separate `placementDefinitions` collection to rule drafts/packages, pure placement schemas/geometry in `shared/placement.ts`, and sealing/replay/candidate construction in `shared/placementDecisions.ts`. Keep proposal state in React only. Accept through the existing authenticated project PUT with a mutually exclusive placement intent; the server independently validates the exact package, reviews, room, geometry, deterministic replay, device diff, and appended decision before the normal transactional revision insert.
 
@@ -478,7 +478,7 @@ Update the changelog with deterministic generation and conservative modification
 - `Engineering.placementDecisions?: SnapshotEnvelope<PlacementDecision>[]` is optional; project schema remains 1.
 - `sealPlacementDecision`, `reproducePlacementDecision`, `buildPlacementAcceptance`, and `placementStaleness` live in `shared/placementDecisions.ts`, which may import engineering helpers.
 
-- [ ] **Step 1: Write red-first schema, integrity, and legacy tests**
+- [x] **Step 1: Write red-first schema, integrity, and legacy tests**
 
 Define a strict decision containing:
 
@@ -537,13 +537,13 @@ node --test tests/placement-decisions.test.mjs tests/projects.test.mjs
 
 Expected RED: missing decision module/schema and absent integrity coverage.
 
-- [ ] **Step 2: Add optional evidence without migration**
+- [x] **Step 2: Add optional evidence without migration**
 
 Add `placementDecisions: z.array(placementDecisionSnapshotSchema).max(500).optional()` to `engineeringSchema`, with unique decision IDs. Do not add the field to `makeProject()` or `emptyEngineering()` unless a decision is accepted. Existing projects, archives, and engineering objects remain valid without it.
 
 Extend `verifyEngineeringIntegrity` to verify every placement snapshot and recompute `placementInputDigest` from the decision's canonical geometry, scale, exact package/reviews, code profile, constraints, assumptions, and operation versions. Return distinct `snapshot-digest-mismatch`, `input-digest-mismatch`, or `engineering-schema-invalid` findings. Never rewrite malformed stored evidence; current read-only diagnosis/export behavior remains intact.
 
-- [ ] **Step 3: Implement sealing and snapshot-only replay**
+- [x] **Step 3: Implement sealing and snapshot-only replay**
 
 `buildPlacementAcceptance` takes a clean current project, base revision, proposal, actor, and acceptance time. It allocates device IDs with `uid()`, creates ordinary unlocked smoke devices labeled deterministically `S-<next sequence>` with angle 0 and no invented load/model/circuit, appends the exact rule pin if absent, appends one sealed decision, and returns `{ project, decision, intent }`. The intent contains `decisionId`, `proposalId`, `baseRevision`, `inputDigest`, and `decisionDigest`.
 
@@ -551,7 +551,7 @@ Extend `verifyEngineeringIntegrity` to verify every placement snapshot and recom
 
 `placementStaleness(project, decision)` reports current room/scale/profile/package/device mismatches without modifying history. Current device comparison uses `canonicalPoint(device.at)` against accepted `acceptedPlan`, so any actual later coordinate change is visible.
 
-- [ ] **Step 4: Prove offline historical/archive compatibility**
+- [x] **Step 4: Prove offline historical/archive compatibility**
 
 Extend project/archive tests to save and export a synthetic accepted decision, close/remove global catalog and original PDF access, reopen/replay from embedded evidence, restore an encrypted archive, and compare decision bytes/digests exactly. Historical imports preserve placement decisions and device IDs while retaining existing project-ID alias behavior. Ordinary projects without placement evidence remain editable. Corrupted stored decisions are exportable/read-only and cannot be silently resaved.
 
@@ -561,7 +561,7 @@ Run:
 node --test tests/placement-decisions.test.mjs tests/projects.test.mjs tests/archives.test.mjs && npm run check && git diff --check
 ```
 
-- [ ] **Step 5: Commit and privately checkpoint**
+- [x] **Step 5: Commit and privately checkpoint**
 
 Document additive schema-1 evidence and observed offline results in the changelog/evidence. Commit as `feat: seal and replay smoke placement decisions`, push privately, and compare local/remote SHAs.
 
