@@ -1,5 +1,10 @@
 # M1 recovery and verification
 
+## M4 final-head recovery and retained branch · December 15, 2026
+
+- Candidate: `dev/0.5.0-incomplete` at `644f9eae4baf360a40d2b83f5c617e541372a8e0`, tree `12bac70f55c26a214dd86e8f517edc659c7e4e57`. Fresh clone `artifacts/recovery/644f9eae4baf360a40d2b83f5c617e541372a8e0` matched independent GitHub IDs and 217 tracked files. Clean installation added 83 packages with zero reported vulnerabilities; TypeScript, production build, 200/200 Node tests and 47/47 Chromium scenarios passed with zero failures/skips, followed by status/diff/clean-tree checks and `git fsck --full`. Log: `artifacts/diagnostics/m4-autosave-recovery.log`.
+- Owner merged PR #7 as `1870df5924da4b3046ff33b6e54e5f1a9791751c`; parents are `3270a5ac1eec27bf640c31ea87d9c5e383266068` and `644f9eae4baf360a40d2b83f5c617e541372a8e0`, and merge tree `12bac70f55c26a214dd86e8f517edc659c7e4e57` exactly matches the recovered tree. Fetch confirmed `origin/main` at the merge and `origin/dev/0.5.0-incomplete` still at the reviewed head. The branch and worktree are retained; no destructive reset, branch deletion, production profile change, release, or engineering approval.
+
 ## M4 acceptance-concurrency head recovery · December 15, 2026
 
 - Candidate: `dev/0.5.0-incomplete` at `dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37`, tree `d6b6619c8aed0c7f49b3f18259af0be1f8e22137`. Fresh clone `artifacts/recovery/dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37` matched independent GitHub IDs and 217 tracked files. Clean installation added 83 packages with zero reported vulnerabilities; TypeScript, production build, 200/200 Node tests and 46/46 Chromium scenarios passed, followed by clean status/diff checks and `git fsck --full`. Log: `artifacts/diagnostics/m4-concurrency-recovery.log`.

@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 merged into main
+
+Owner merged PR #7 as `1870df5924da4b3046ff33b6e54e5f1a9791751c` at 2026-12-16T02:37:39Z. Its tree `12bac70f55c26a214dd86e8f517edc659c7e4e57` exactly matches reviewed head `644f9eae4baf360a40d2b83f5c617e541372a8e0`; parents are `3270a5ac1eec27bf640c31ea87d9c5e383266068` and `644f9eae4baf360a40d2b83f5c617e541372a8e0`. The development branch and worktree are retained.
+
+Codex issue comment `7756908977` found no major issues on `644f9eae4b`, with no new inline findings; no security review was recorded. Hosted push 49700849100/job 153097539947 and PR 49700859831 attempt 2/job 153101964572 each passed TypeScript, production build, 200/200 Node tests, 47/47 Chromium scenarios, all 16 retention combinations, packaged backend/replay and disposable install/upgrade/reinstall/uninstall checks. The first PR attempt's unchanged enrollment fixture failed with `route.fetch` ECONNREFUSED after 46 other browser passes; attempt 2 passed with no code/test change. Exact-head fresh recovery matched GitHub commit/tree and 217 tracked files, installed 83 packages with zero vulnerabilities, and passed 200/200 Node plus 47/47 Chromium with clean status/diff/integrity checks.
+
+Next - Owner interactive synthetic acceptance using `evidence/m4.md`, followed by separate independent software and security review. Qualified professional, office, field and release gates remain pending. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration, production NFPA content, installation, release, or engineering approval is included. This merge is development history only.
+
 ## December 15, 2026 · M4 ordinary-autosave regression corrected locally
 
 Verification of remote-matched `dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37` found that the fifth review fix blocked ordinary edits whenever autosave was pending. Hosted push 49697651178 failed one existing geometry scenario after 45 other Chromium passes; hosted PR 49697660349 failed two existing revision/drawing scenarios after 44 other passes. The exact fresh clone had passed 200/200 Node and 46/46 Chromium, demonstrating that a single green run did not exclude this timing-dependent regression.
