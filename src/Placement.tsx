@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import Decimal from 'decimal.js'
 import { TriangleAlert, X } from 'lucide-react'
 import { uid, type Floor, type Point, type Project } from '../shared/design.ts'
 import type { Engineering } from '../shared/engineering.ts'
 import {
   generateSmokeGrid,
   modifySmokeGrid,
+  localPointFromPlan,
   type PlacementFailure,
   type PlacementPackageEvidence,
   type PlacementProposal,
@@ -164,20 +164,6 @@ export function Placement({
     }
   }
 
-  function localAt(current: PlacementProposal, at: Point) {
-    const geometry = current.geometry
-    const dx = new Decimal(String(at.x)).minus(geometry.origin.x)
-    const dy = new Decimal(String(at.y)).minus(geometry.origin.y)
-    const scale = current.scale
-    const pixels = new Decimal(scale.b.x).minus(scale.a.x).pow(2)
-      .plus(new Decimal(scale.b.y).minus(scale.a.y).pow(2)).sqrt()
-    const factor = new Decimal(scale.feet).div(pixels)
-    return {
-      u: dx.times(geometry.axisU.x).plus(dy.times(geometry.axisU.y)).times(factor).toFixed(),
-      v: dx.times(geometry.axisV.x).plus(dy.times(geometry.axisV.y)).times(factor).toFixed(),
-    }
-  }
-
   function applyModification(current: PlacementProposal, modification: PlacementProposal['modifications'][number]) {
     const generated: PlacementProposal = {
       ...current,
@@ -199,7 +185,7 @@ export function Placement({
         proposalPointId: id,
         action: 'move',
         original: { local: original.local, plan: original.plan },
-        revised: { local: localAt(current, at), plan: { x: String(at.x), y: String(at.y) } },
+        revised: { local: localPointFromPlan(at, current.geometry, current.scale), plan: { x: String(at.x), y: String(at.y) } },
         actor,
         at: new Date().toISOString(),
       })

@@ -11,6 +11,7 @@ import {
   PlacementEvidenceError,
   generateSmokeGrid,
   modifySmokeGrid,
+  localPointFromPlan,
   placementInputDigest,
   validatePlacementPackage,
 } from '../shared/placement.ts'
@@ -607,6 +608,27 @@ test('independent arbitrary valid and invalid move fixtures preserve history and
       assert.deepEqual(modified.outputs.points[0].local, row.moves[0].local, row.fixtureId)
     }
   }
+})
+
+test('ghost local conversion shares engine precision for rotated nonterminating scale geometry', async () => {
+  const proposal = assertGridProposal(await generateSmokeGrid(await generationInput()))
+  proposal.geometry = {
+    ...proposal.geometry,
+    origin: { x: '0', y: '0' },
+    axisU: { x: '0.3333333333333333333333333333333333333333', y: '0.6666666666666666666666666666666666666667' },
+    axisV: { x: '-0.6666666666666666666666666666666666666667', y: '0.3333333333333333333333333333333333333333' },
+    lengthU: '40', lengthV: '20',
+  }
+  proposal.scale = { ...proposal.scale, a: { x: '0', y: '0' }, b: { x: '1', y: '1' }, feet: '1' }
+  const plan = { x: 1, y: 1 }
+  const local = localPointFromPlan(plan, proposal.geometry, proposal.scale)
+  const original = proposal.outputs.points[0]
+  const modified = modifySmokeGrid(proposal, [{
+    proposalPointId: original.proposalPointId, action: 'move', original: { local: original.local, plan: original.plan },
+    revised: { local, plan: canonicalPoint(plan) }, actor: 'Synthetic reviewer', at: '2026-12-15T00:00:00.000Z',
+  }])
+  assert.ok(!modified.findings.some((finding) => finding.code === 'placement-coordinate-mismatch'))
+  assert.deepEqual(modified.outputs.points[0].local, local)
 })
 
 test('out-of-room, wall, and relevant-neighbor violations remain visible and block acceptance', async () => {

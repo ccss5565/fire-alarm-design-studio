@@ -12,7 +12,7 @@ Application 0.5.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [12f36ca](https://github.com/ccss5565/fire-alarm-design-studio/commit/12f36ca07b7e8aefc87c7643cf932cff2336e1f). Newer work needs separate verification.
+Last confirmed remote checkpoint [ea5bfd5](https://github.com/ccss5565/fire-alarm-design-studio/commit/ea5bfd5c9356dce7489c129abc9423aa3c736fcc). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
@@ -23,17 +23,17 @@ Last confirmed remote checkpoint [12f36ca](https://github.com/ccss5565/fire-alar
 | [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Earlier or different build) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 | [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Earlier or different build) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 
-All eight M4 tasks are complete. Exact implementation candidate 8607a0a10132482e67834bb4eb6ac07766a68b7e passed local clean, fresh-clone, hosted push 49659766625 and hosted PR 49659776937 verification: TypeScript, production build, 198/198 Node tests and 44/44 Chromium scenarios with zero failures/skips. Hosted runs also passed all 16 retention combinations and disposable packaged install/upgrade/reinstall/uninstall. Final evidence checkpoint, owner synthetic acceptance and independent review gates remain separate. See evidence/m4.md and evidence/recovery.md.
+All eight M4 tasks are complete. Two Codex P2 findings above remote-matched ea5bfd5c9356dce7489c129abc9423aa3c736fcc are fixed: ghost conversion shares 40-digit engine precision and exact historical restores retain original Room-confirmation attribution while preserving polygon/Room checks. Complete clean local verification passed TypeScript, production build, 199/199 Node tests and 44/44 Chromium scenarios with zero failures/skips. Follow-up Codex review, hosted Windows and fresh-clone recovery remain pending before merge. Owner synthetic acceptance and independent review gates remain separate. See evidence/m4.md and evidence/recovery.md.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
 ## Work queue
 
-**Current** - All eight M4 tasks are complete on `dev/0.5.0-incomplete`. Exact implementation candidate `8607a0a10132482e67834bb4eb6ac07766a68b7e` passed local, hosted Windows and fresh-clone recovery verification. Final evidence checkpoint is pending. Draft PR #7 remains draft/unmerged. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. No migration.
+**Current** - All eight M4 tasks are complete on `dev/0.5.0-incomplete`; two Codex P2 review findings are fixed above remote-matched `ea5bfd5c9356dce7489c129abc9423aa3c736fcc`. Ghost conversion now shares 40-digit engine precision, and exact historical restores retain original Room-confirmation attribution without weakening polygon/Room validation. PR #7 remains open/unmerged. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. No migration.
 
-**Next** - Commit final evidence as `docs: record M4 placement verification`, push/fetch/compare exact SHAs, then request owner interactive synthetic acceptance using `evidence/m4.md` and separate independent software/security review. Qualified professional, office, field and release acceptance remain separate. Do not merge or release. Preserve deferred routing/circuit/optimization scope.
+**Next** - Complete clean verification and final evidence, commit/push/fetch/compare the review fixes, request and inspect another Codex review, then rerun hosted Windows and fresh-clone recovery. Merge PR #7 with a merge commit only after no unresolved findings and green checks; retain the version branch. Owner synthetic acceptance and independent software/security/professional/office/field/release gates remain separate. Preserve deferred routing/circuit/optimization scope.
 
-**Verification** - Local clean and fresh-clone runs each passed TypeScript, production build, 198/198 Node tests and 44/44 Chromium scenarios with zero failures/skips. Hosted push 49659766625 and PR 49659776937 passed the same totals, all 16 retention combinations, packaged replay and disposable install/upgrade/reinstall/uninstall on exact candidate `8607a0a10132482e67834bb4eb6ac07766a68b7e`. Evidence and warnings are in `evidence/m4.md` and `evidence/recovery.md`.
+**Verification** - Review RED/green logs are `artifacts/diagnostics/m4-review-precision-red.log`, `m4-review-restore-red.log`, `m4-review-placement-green.log`, and `m4-review-restore-green.log`. Focused 29/29 placement tests, the second-editor restore scenario, and TypeScript pass. Complete clean verification passed TypeScript, production build, 199/199 Node tests and 44/44 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-review-clean-verify.log`. Follow-up hosted/recovery results are pending. Earlier candidate `8607a0a10132482e67834bb4eb6ac07766a68b7e` passed 198/198 Node, 44/44 Chromium, all 16 retention combinations and packaged checks, but does not include these review fixes.
 
 **Review gates** - See evidence/m3-source-validation.md §21. No signed package-level G3 or professional G4 attestation was created. All five real candidates remain disabled. Preserve original source limitations, firmware applicability and the battery discrepancy. No production release or migration.
 

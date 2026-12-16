@@ -1,5 +1,15 @@
 # Resume 0.5.0 on dev/0.5.0-incomplete
 
+## December 15, 2026 · M4 review fixes; verification and merge pending
+
+Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched `ea5bfd5c9356dce7489c129abc9423aa3c736fcc`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; PR #7 is open/unmerged.
+
+Two Codex P2 findings are fixed in the working tree. `src/Placement.tsx` ghost moves now call `localPointFromPlan`, which uses the same 40-digit Decimal conversion as Modify. `server/api.ts` identifies exact historical restores before Room-confirmation actor validation; `verifyRoomConfirmations` bypasses only original-attribution matching for those exact restores and always retains Room-kind and polygon-digest checks. The restore regression uses a genuinely different authenticated Manager, a replacement confirmation, and an exact earlier snapshot.
+
+RED/green evidence is under `artifacts/diagnostics/m4-review-*`. Focused results: 29/29 placement tests, the Room restore scenario, and TypeScript pass. Clean installation added 83 packages and reported zero vulnerabilities. Complete verification passed TypeScript, production build, 199/199 Node tests and 44/44 Chromium scenarios with zero failures/skips; final status and diff checks passed. Output is `artifacts/diagnostics/m4-review-clean-verify.log`.
+
+Next - Record actual full totals, run final status/diff checks, commit all review fixes and continuity as `fix: address M4 placement review findings`, push/fetch/compare exact SHAs, comment `@codex review`, and inspect inline findings. Rerun hosted Windows and exact-candidate fresh-clone recovery. Only with no unresolved findings and green checks, merge PR #7 using a merge commit with the reviewed head SHA; retain the version branch. Do not release, install, migrate, add production NFPA content, or claim engineering approval.
+
 ## December 15, 2026 · M4 verified; final evidence checkpoint and owner acceptance next
 
 All eight M4 tasks are complete in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`. Exact implementation candidate `8607a0a10132482e67834bb4eb6ac07766a68b7e`, tree `6ae281697e28bd3f173550bdffcd04887ff64f9c`, passed local clean, hosted Windows push 49659766625, hosted PR 49659776937, and fresh-clone recovery verification. Each software run passed 198/198 Node and 44/44 Chromium scenarios with zero failures/skips; hosted runs also passed all 16 retention combinations and disposable packaged install/upgrade/reinstall/uninstall checks.

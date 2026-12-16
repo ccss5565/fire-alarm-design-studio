@@ -155,6 +155,7 @@ export async function verifyRoomConfirmations(
   before: Project | undefined,
   after: Project,
   actor: string,
+  historicalRestore = false,
 ): Promise<void> {
   for (const floor of after.floors) {
     const previousFloor = before?.floors.find((candidate) => candidate.id === floor.id)
@@ -167,7 +168,7 @@ export async function verifyRoomConfirmations(
       }
       const previous = previousFloor?.routes.find((candidate) => candidate.id === room.id)?.geometryConfirmation
       const changed = !previous || canonicalize(previous) !== canonicalize(confirmation)
-      if (changed && confirmation.confirmedBy !== actor) {
+      if (changed && !historicalRestore && confirmation.confirmedBy !== actor) {
         throw new Error('Room geometry confirmation must be attributed to the authenticated actor.')
       }
     }
@@ -578,6 +579,15 @@ function scaleFactor(scale: {
   const pixels = dx.times(dx).plus(dy.times(dy)).sqrt()
   if (!pixels.isFinite() || !pixels.gt(0)) throw new Error('Scale pixel length is invalid')
   return decimal(String(scale.feet)).div(pixels)
+}
+
+export function localPointFromPlan(
+  point: { x: number | string; y: number | string },
+  geometry: Pick<PlacementProposal['geometry'], 'origin' | 'axisU' | 'axisV'>,
+  scale: PlacementProposal['scale'],
+) {
+  const local = localFromPlan(point, geometry.origin, geometry.axisU, geometry.axisV, scaleFactor(scale))
+  return { u: local.u.toFixed(), v: local.v.toFixed() }
 }
 
 function scaleLength(frameLength: string, scale: { a: Point; b: Point; feet: number }) {

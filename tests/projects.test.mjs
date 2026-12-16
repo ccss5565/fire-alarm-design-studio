@@ -111,7 +111,7 @@ test('Room geometry confirmation is attributed current and revision-safe', async
   })
   const fetch = await signedIn(app)
   const actor = (await (await fetch(app.url + '/api/v1/session')).json()).user.id
-  const project = makeProject('Confirmed Room')
+  const project = { ...makeProject('Confirmed Room'), engineering: emptyEngineering() }
   const room = {
     id: randomUUID(), label: 'Synthetic Room', locked: false, kind: 'Room',
     points: [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 200 }, { x: 0, y: 200 }],
@@ -150,7 +150,11 @@ test('Room geometry confirmation is attributed current and revision-safe', async
   assert.equal((await fetch(endpoint, projectMutation(app, editor, 2, stale))).status, 400)
   assert.equal((await latest()).revision, 2)
   assert.equal(revisionCount(), 2)
-  const ordinary = { ...confirmed, name: 'Ordinary later save' }
+  const ordinary = {
+    ...confirmed,
+    name: 'Ordinary later save',
+    engineering: { ...confirmed.engineering, historicalWorksheetIds: [randomUUID()] },
+  }
   assert.equal((await fetch(endpoint, projectMutation(app, editor, 2, ordinary))).status, 200)
   assert.deepEqual((await latest()).project.floors[0].routes[0].geometryConfirmation,
     confirmed.floors[0].routes[0].geometryConfirmation)
@@ -164,6 +168,34 @@ test('Room geometry confirmation is attributed current and revision-safe', async
   assert.equal(revisionCount(), 3)
   assert.equal(confirmed.floors[0].routes[0].geometryConfirmation.polygonDigest,
     await geometryConfirmationDigest(room.points))
+
+  const password = randomUUID() + 'Aa1!'
+  const createdRestorer = await fetch(app.url + '/api/v1/accounts', {
+    method: 'POST', headers: { origin: app.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ username: 'RoomRestorer', password, role: 'Manager', create: true, edit: true }),
+  })
+  assert.equal(createdRestorer.status, 201)
+  const restorerId = (await createdRestorer.json()).id
+  assert.notEqual(restorerId, actor)
+  assert.equal((await fetch(app.url + '/api/v1/access', {
+    method: 'POST', headers: { origin: app.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ id: restorerId, disabled: false, role: 'Manager', create: true, edit: true, projects: [project.id] }),
+  })).status, 200)
+  const restorer = await signedInAs(app, 'RoomRestorer', password)
+  assert.equal((await fetch(endpoint + '/lease', {
+    method: 'DELETE', headers: { origin: app.url, 'x-studio-editor': editor },
+  })).status, 200)
+  await acquireLease(restorer, app, project, editor, 3)
+  const reconfirmed = await confirmRoomGeometry(
+    ordinary, ordinary.floors[0].id, room.id, restorerId, '2026-12-15T00:02:00.000Z',
+  )
+  assert.equal((await restorer(endpoint, projectMutation(app, editor, 3, reconfirmed))).status, 200)
+  await acquireLease(restorer, app, project, editor, 4)
+  const restored = await restorer(endpoint, projectMutation(app, editor, 4, confirmed))
+  assert.equal(restored.status, 200)
+  assert.equal((await latest()).revision, 5)
+  assert.equal(revisionCount(), 5)
+  assert.equal((await latest()).project.floors[0].routes[0].geometryConfirmation.confirmedBy, actor)
 })
 
 test('local writes require the running app origin and valid JSON', async (t) => {

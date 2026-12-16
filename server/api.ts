@@ -626,7 +626,10 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         let engineeringChanged: boolean
         let replacementSelections: string[] = []
         try {
-          await verifyRoomConfirmations(baseProject, project, actor.id)
+          const historicalRestore = !upgrade && !placement && baseRow &&
+            canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) &&
+            exactHistoricalRestore(id, revision, project)
+          await verifyRoomConfirmations(baseProject, project, actor.id, historicalRestore)
           if (upgrade) {
             if (!baseRow || Number(baseRow.revision) !== revision) {
               throw new CatalogError('revision-conflict', 'Upgrade base revision changed')
@@ -669,9 +672,6 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               projectSchema.parse(baseProject), project, placement, exactCatalog, actor.id, revision,
             )
           }
-          const historicalRestore = !upgrade && !placement && baseRow &&
-            canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) &&
-            exactHistoricalRestore(id, revision, project)
           engineeringChanged = await validateEngineeringTransition(
             baseProject?.engineering,
             project.engineering,

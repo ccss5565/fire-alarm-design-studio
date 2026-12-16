@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 review corrections implemented
+
+Codex review of `ea5bfd5c9356dce7489c129abc9423aa3c736fcc` returned two P2 findings. Ghost moves previously used default 20-digit Decimal arithmetic while Modify used 40 digits; `localPointFromPlan` now shares the engine conversion. Exact historical restores were checked against the restoring actor before their historical identity was established; the server now recognizes the exact snapshot first and bypasses only the changed-confirmation actor check, retaining Room-kind and polygon-digest validation.
+
+Changed implementation/tests are `shared/placement.ts`, `src/Placement.tsx`, `server/api.ts`, `tests/placement.test.mjs`, and `tests/projects.test.mjs`. RED observed the missing shared conversion and HTTP 400 for a second authenticated editor restoring an earlier editor's confirmation. Focused green passed 29/29 placement tests, the restore scenario, and TypeScript. Complete clean verification passed TypeScript, production build, 199/199 Node tests and 44/44 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4; clean installation added 83 packages and reported zero vulnerabilities. Output is `artifacts/diagnostics/m4-review-clean-verify.log`. Hosted Windows, exact-candidate recovery, and follow-up Codex review remain pending.
+
+Next - Finish clean verification, update final evidence, checkpoint/push normally, request and inspect another Codex review, and rerun hosted/fresh-clone verification. Merge PR #7 with a merge commit only after no unresolved findings and green checks; retain `dev/0.5.0-incomplete`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration, release, production NFPA content, or engineering approval.
+
 ## December 15, 2026 · M4 implementation and verification complete
 
 All eight M4 tasks are complete. Exact implementation candidate `8607a0a10132482e67834bb4eb6ac07766a68b7e`, tree `6ae281697e28bd3f173550bdffcd04887ff64f9c`, is privately pushed and remote-matched. Local clean and fresh-clone verification each passed TypeScript, production build, 198/198 Node tests and 44/44 Chromium scenarios with zero failures/skips. Hosted Windows push 49659766625 and PR 49659776937 passed the same totals, all 16 retention combinations, packaged replay and disposable install/upgrade/reinstall/uninstall checks.
