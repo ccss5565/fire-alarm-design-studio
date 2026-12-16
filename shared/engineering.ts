@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { contentDigest } from './canonical.ts'
+import { canonicalize, contentDigest } from './canonical.ts'
 import {
   compatibilityAssertionSchema,
   equipmentModelSchema,
@@ -35,6 +35,14 @@ const digestReferenceSchema = z.strictObject({
   digest: sha256Schema,
 })
 const settingValueSchema = z.union([z.string(), z.int(), z.boolean(), z.null()])
+
+export const settingGroupSchema = z.strictObject({
+  id: requiredText(160),
+  modelId: requiredText(160),
+  modelRevision: z.int().positive(),
+  settings: z.record(z.string(), settingValueSchema),
+})
+export type SettingGroup = z.infer<typeof settingGroupSchema>
 
 export type SnapshotEnvelope<T> = { content: T; digest: string }
 export type IntegrityFinding = RuleFinding & { code: string }
@@ -89,6 +97,7 @@ export const runContextSchema = z.strictObject({
   sources: z.array(sha256Schema),
   assertions: z.array(revisionReferenceSchema),
   settings: z.record(z.string(), settingValueSchema),
+  settingGroups: z.array(settingGroupSchema).optional(),
   assignments: z.array(digestReferenceSchema),
   routes: z.array(digestReferenceSchema),
   calibration: z.array(digestReferenceSchema),
@@ -269,4 +278,34 @@ export async function verifyEngineeringIntegrity(value: unknown): Promise<Integr
     }
   }
   return findings
+}
+
+export function selectionSettings(selection: SelectionContent): Record<string, string> {
+  const settings: Record<string, string> = { ...(selection.compatibility.at(-1)?.settings ?? {}) }
+  for (const fact of selection.model.facts) Object.assign(settings, fact.conditions ?? {})
+  return settings
+}
+
+export function settingsContext(selections: SelectionContent[]): {
+  settings: Record<string, string>
+  settingGroups?: SettingGroup[]
+} {
+  const groups = new Map<string, { modelId: string; modelRevision: number; settings: Record<string, string> }>()
+  for (const selection of selections) {
+    const settings = selectionSettings(selection)
+    const key = canonicalize({ modelId: selection.model.id, modelRevision: selection.model.revision, settings })
+    if (!groups.has(key)) {
+      groups.set(key, { modelId: selection.model.id, modelRevision: selection.model.revision, settings })
+    }
+  }
+  const ordered = [...groups.values()].sort((a, b) => {
+    const left = canonicalize(a)
+    const right = canonicalize(b)
+    return left < right ? -1 : left > right ? 1 : 0
+  })
+  if (ordered.length <= 1) return { settings: ordered[0]?.settings ?? {} }
+  return {
+    settings: {},
+    settingGroups: ordered.map((group, index) => ({ id: `group-${index + 1}`, ...group })),
+  }
 }
