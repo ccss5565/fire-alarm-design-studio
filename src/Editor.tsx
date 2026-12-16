@@ -2,6 +2,7 @@ import { shapes, areaFeet, validShape, layerFor, isCircuit, isArea, pathOf } fro
 import { History } from './History.tsx'
 import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
+import { Equipment } from './Equipment.tsx'
 import { ProjectImpact } from './ProjectImpact.tsx'
 import { calculate } from '../shared/electrical.ts'
 import { canonicalize } from '../shared/canonical.ts'
@@ -96,6 +97,7 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
   const [selected, pick] = useState('')
   const [points, mark] = useState<Point[]>([])
   const [modal, show] = useState('')
+  const [reviewTab, setReviewTab] = useState<'equipment' | 'issues'>('issues')
   const [placementRoom, setPlacementRoom] = useState('')
   const [drawer, toggle] = useState(innerWidth > 780)
   useEffect(() => {
@@ -1072,7 +1074,23 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
         />
       )}
       {modal === 'review' && (
-        <Modal title="Review issues" close={() => show('')}>
+        <Modal title="Review" close={() => show('')}>
+          <div role="tablist" aria-label="Review sections">
+            <button role="tab" aria-selected={reviewTab === 'equipment'} onClick={() => setReviewTab('equipment')}>Equipment</button>
+            <button role="tab" aria-selected={reviewTab === 'issues'} onClick={() => setReviewTab('issues')}>Issues</button>
+          </div>
+          {reviewTab === 'equipment' ? (
+            <Equipment
+              project={p}
+              rev={rev}
+              actor={actor}
+              readOnly={readOnly}
+              advanced={advanced}
+              close={() => show('')}
+              accept={store.acceptEquipment}
+            />
+          ) : (
+            <>
           <p className="notice">
             <TriangleAlert />
             Submission blocked · {unresolved} unresolved
@@ -1096,6 +1114,8 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
               )}
             </div>
           ))}
+            </>
+          )}
         </Modal>
       )}
       {modal === 'layers' && (

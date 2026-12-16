@@ -192,6 +192,40 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       setSaving(false)
     }
   }
+  async function acceptEquipment(
+    next: Project,
+    intent: import('../shared/equipment.ts').EquipmentIntent,
+  ): Promise<boolean> {
+    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+      throw new Error('Save the current project and resolve editing access before applying equipment.')
+    }
+    if (intent.baseRevision !== rev || !projectSchema.safeParse(next).success) {
+      throw new Error('This equipment preview is no longer current. Restage it from the saved project.')
+    }
+    blocked.current = true
+    atomic.current = true
+    setAtomicSave(true)
+    setSaving(true)
+    try {
+      const result = await save(next, rev, lease.editor, intent)
+      setPast([...past.slice(-39), project])
+      setFuture([])
+      set(next)
+      setStored(next)
+      setRev(result.revision)
+      setError('')
+      return true
+    } catch (cause) {
+      if (cause instanceof LeaseLost) lease.lost()
+      setError(cause instanceof Error ? cause.message : 'Equipment save failed. The equipment preview is still available.')
+      throw cause
+    } finally {
+      blocked.current = false
+      atomic.current = false
+      setAtomicSave(false)
+      setSaving(false)
+    }
+  }
   return {
     project,
     edit,
@@ -213,6 +247,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     error,
     acceptUpgrade,
     acceptPlacement,
+    acceptEquipment,
     upgradeFailed,
     retry: () => {
       if (!upgradeFailed) setError('')
