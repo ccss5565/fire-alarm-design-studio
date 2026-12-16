@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { start } from '../server/api.ts'
 import { test, expect, type Page } from './signedIn.ts'
 import { makeProject, uid } from '../shared/design.ts'
@@ -10,6 +11,7 @@ import {
   type PlacementProposal,
 } from '../shared/placement.ts'
 import { buildPlacementAcceptance } from '../shared/placementDecisions.ts'
+import { sealSnapshot } from '../shared/engineering.ts'
 import {
   sealPlacementDefinition,
   sealPlacementPackage,
@@ -547,6 +549,33 @@ test('Why is this here explains sealed rationale and reports later coordinate mi
   await button(page, 'Why is this here?').click()
   await expect(rationale).toContainText(/Current coordinates differ/i)
   await expect(rationale).toContainText(/historical rationale/i)
+})
+
+test('damaged decision point links show an integrity diagnostic without crashing rationale', async ({ page }) => {
+  const fixture = await createProject(page, 'valid', { accepted: true })
+  const saved = await savedProject(page, fixture.project.id)
+  const damaged = structuredClone(saved.project.engineering.placementDecisions[0])
+  damaged.content.devices[0].proposalPointId = 'missing-proposal-point'
+  const sealed = await sealSnapshot(damaged.content)
+  const db = new DatabaseSync(join(process.env.STUDIO_TEST_FOLDER!, 'placement.sqlite'))
+  const row = db.prepare('SELECT snapshot FROM projects WHERE id=? AND revision=?').get(fixture.project.id, saved.revision)
+  const stored = JSON.parse(String(row!.snapshot))
+  stored.engineering.placementDecisions[0] = sealed
+  db.prepare('UPDATE projects SET snapshot=? WHERE id=? AND revision=?').run(
+    JSON.stringify(stored), fixture.project.id, saved.revision,
+  )
+  db.close()
+
+  await openProject(page, fixture.project.id)
+  await page.getByTestId('device').first().locator('rect').first().click({ position: { x: 2, y: 2 } })
+  await button(page, 'Why is this here?').click()
+  const rationale = page.getByTestId('placement-rationale')
+  await expect(rationale).toBeVisible()
+  await expect(rationale.getByRole('alert')).toContainText(/missing generated or accepted proposal point/i)
+  await expect(rationale).toContainText(sealed.digest)
+  await expect(page.getByTestId('sheet')).toBeVisible()
+  await button(page, 'Close rationale').click()
+  await expect(page.getByTestId('sheet')).toBeVisible()
 })
 
 test('offline saved-evidence replay needs no catalog and ordinary legacy projects remain editable', async ({ page }) => {

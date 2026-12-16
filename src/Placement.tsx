@@ -392,8 +392,17 @@ export function PlacementRationale({ project, deviceId, replayed, close }: {
   if (!envelope || !device) return null
   const decision = envelope.content
   const link = decision.devices.find((candidate) => candidate.deviceId === deviceId)!
-  const generated = decision.generatedOutputs.points.find((point) => point.proposalPointId === link.proposalPointId)!
-  const accepted = decision.acceptedOutputs.points.find((point) => point.proposalPointId === link.proposalPointId)!
+  const generated = decision.generatedOutputs.points.find((point) => point.proposalPointId === link.proposalPointId)
+  const accepted = decision.acceptedOutputs.points.find((point) => point.proposalPointId === link.proposalPointId)
+  if (!generated || !accepted) return (
+    <Modal title="Why is this here?" close={close}>
+      <div className="placementRationale" data-testid="placement-rationale">
+        <p role="alert">Saved placement has an integrity finding: this device references a missing generated or accepted proposal point. Coordinate rationale is unavailable; export the project for diagnosis.</p>
+        <p>Decision {decision.decisionId}; proposal {decision.proposalId}. Snapshot digest <code>{envelope.digest}</code>.</p>
+        <button className="box wide" onClick={close}>Close rationale</button>
+      </div>
+    </Modal>
+  )
   const stale = placementStaleness(project, decision)
   const mismatch = stale.some((finding) => finding.code === 'placement-device-coordinate-mismatch' && finding.details?.deviceId === deviceId)
   return (

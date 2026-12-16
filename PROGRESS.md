@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 rationale integrity guard verified locally
+
+Codex summary `7755069174` of remote-matched `e21a36848dcb19bdf14ba6752bb70109e56196be` returned a fourth P2 finding: a stored decision could reference a missing generated or accepted proposal point and crash the historical rationale. `PlacementRationale` now shows an integrity diagnostic with the decision/proposal identities and snapshot digest while preserving editor/export access; valid decisions retain their complete rationale.
+
+The real-Chromium regression damages and reseals a stored decision link, reopens the project, opens and closes the rationale, and checks that the sheet remains available. RED observed no rationale; focused green passed 2/2 damaged/valid scenarios. Logs are `artifacts/diagnostics/m4-review-rationale-red.log` and `m4-review-rationale-green.log`. Complete clean verification passed TypeScript, production build, 200/200 Node tests and 45/45 Chromium scenarios with zero failures/skips; `git diff --check` also passed. Output is `artifacts/diagnostics/m4-review-rationale-clean.log`.
+
+Next - Regenerate/check final status, commit and push the rationale fix and continuity normally, request and inspect another Codex review, and rerun hosted Windows and exact-head fresh-clone recovery. Merge PR #7 with a merge commit only after no unresolved findings and green exact-head checks; retain `dev/0.5.0-incomplete`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration, release, production NFPA content, or engineering approval.
+
 ## December 15, 2026 · M4 pairwise persistence correction implemented
 
 Codex follow-up review `6363220016` of `da15e0b4c659a173b26b16ad6acb22852846f02a` returned a third P2 finding: unconditional detailed findings for every detector pair could push a supported modified grid beyond the 24 MiB project PUT limit. The real 494-detector fractional-grid Accept regression failed at 26,026,474 bytes before the fix.
