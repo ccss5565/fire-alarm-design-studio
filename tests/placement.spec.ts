@@ -452,6 +452,58 @@ test('Accept saves devices and one sealed revision then reload and Undo preserve
   expect(reopened.project.engineering.placementDecisions[0].digest).toBe(decisionDigest)
 })
 
+test('pending Accept blocks project edits after closing the placement panel', async ({ page }) => {
+  const fixture = await createProject(page)
+  await openProject(page, fixture.project.id)
+  await button(page, 'Rename floor').click()
+  await page.getByLabel('Floor name').fill('Before placement')
+  await button(page, 'Save name').click()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  const before = await savedProject(page, fixture.project.id)
+  expect(before.project.floors[0].name).toBe('Before placement')
+  await review(page)
+
+  let notifyStarted!: () => void
+  const requestStarted = new Promise<void>((resolve) => { notifyStarted = resolve })
+  let releaseAccept!: () => void
+  const holdAccept = new Promise<void>((resolve) => { releaseAccept = resolve })
+  await page.route(`**/api/v1/projects/${fixture.project.id}`, async (route) => {
+    const req = route.request()
+    if (req.method() === 'PUT' && req.postData()?.includes('"placement"')) {
+      notifyStarted()
+      await holdAccept
+    }
+    await route.continue()
+  })
+  const acceptedResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && response.url().endsWith(`/api/v1/projects/${fixture.project.id}`) &&
+    !!response.request().postData()?.includes('"placement"'))
+  await button(page, 'Accept placement').click()
+  await requestStarted
+  try {
+    await button(page, 'Close placement').click()
+    await button(page, 'Undo').evaluate((element) => (element as HTMLButtonElement).click())
+    await expect(page.getByRole('button', { name: 'Before placement', exact: true })).toBeVisible()
+    await expect(button(page, 'Undo')).toBeDisabled()
+
+    await button(page, 'Rename floor').click()
+    await page.getByLabel('Floor name').fill('Concurrent edit')
+    await button(page, 'Save name').click()
+    await expect(page.getByRole('button', { name: 'Before placement', exact: true })).toBeVisible()
+    await expect(page.getByLabel('Floor name')).toBeVisible()
+    await button(page, 'Close').click()
+  } finally {
+    releaseAccept()
+  }
+
+  expect((await acceptedResponse).status()).toBe(200)
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  const accepted = await savedProject(page, fixture.project.id)
+  expect(accepted.project.floors[0].name).toBe('Before placement')
+  expect(accepted.revision).toBe(before.revision + 1)
+  expect(accepted.project.engineering.placementDecisions).toHaveLength(1)
+})
+
 test('stale Accept preserves the proposal and never retries until explicit regeneration', async ({ page }) => {
   const fixture = await createProject(page)
   const editor = await openProject(page, fixture.project.id)

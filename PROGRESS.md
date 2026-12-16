@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 acceptance concurrency guard verified locally
+
+Codex review of remote-matched `a1feabf51c6a5ccca38dba938ed00e934c08eab3` returned a fifth P2 finding: while placement Accept was pending, users could close the panel and issue Undo or project edits that the captured success snapshots would overwrite. `useProject` now guards edit/Undo/Redo with both React saving state and its synchronous mutation ref, and disables Undo/Redo controls while saving.
+
+The real-Chromium regression delays Accept, closes the panel, attempts Undo and a floor rename, then releases Accept and checks the exact project/revision/history outcome. RED observed the Undo mutation; focused green passed 4/4 new/existing Accept scenarios. Logs are `artifacts/diagnostics/m4-review-concurrency-red.log` and `m4-review-concurrency-green.log`. Complete clean verification passed TypeScript, production build, 200/200 Node tests and 46/46 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-review-concurrency-clean.log`.
+
+Hosted push/PR runs 49695389491/49695397452 passed for the preceding rationale head, but its fresh-clone run failed the existing Juniper Office scenario at 25 seconds after 44 other browser scenarios passed. Those results do not cover the concurrency fix. Next regenerate/check status, commit and push normally, request and inspect another Codex review, and rerun hosted Windows plus a new exact-head fresh clone. Merge only with no unresolved findings and green exact-head checks; retain `dev/0.5.0-incomplete`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration, release, production NFPA content, or engineering approval.
+
 ## December 15, 2026 · M4 rationale integrity guard verified locally
 
 Codex summary `7755069174` of remote-matched `e21a36848dcb19bdf14ba6752bb70109e56196be` returned a fourth P2 finding: a stored decision could reference a missing generated or accepted proposal point and crash the historical rationale. `PlacementRationale` now shows an integrity diagnostic with the decision/proposal identities and snapshot digest while preserving editor/export access; valid decisions retain their complete rationale.

@@ -91,7 +91,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       alert('The upgrade was not saved. Undo it before editing or staging a fresh comparison.')
       return false
     }
-    if (pending || !lease.canEdit()) return false
+    if (saving || blocked.current || pending || !lease.canEdit()) return false
     if (!projectSchema.safeParse(next).success) {
       alert('Invalid change. Check names, coordinates and project limits.')
       return false
@@ -102,7 +102,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     return true
   }
   function undo() {
-    if (!lease.canEdit() || !past.length) return
+    if (saving || blocked.current || !lease.canEdit() || !past.length) return
     setUpgradeFailed(false)
     setError('')
     setFuture([project, ...future])
@@ -110,7 +110,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     setPast(past.slice(0, -1))
   }
   function redo() {
-    if (upgradeFailed || !lease.canEdit() || !future.length) return
+    if (saving || blocked.current || upgradeFailed || !lease.canEdit() || !future.length) return
     setPast([...past, project])
     set(future[0])
     setFuture(future.slice(1))
@@ -196,8 +196,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       if (!upgradeFailed) setError('')
       lease.retry(rev)
     },
-    canUndo: !readOnly && !!past.length,
-    canRedo: !readOnly && !!future.length,
+    canUndo: !readOnly && !saving && !blocked.current && !!past.length,
+    canRedo: !readOnly && !saving && !blocked.current && !!future.length,
     rev,
     saving: saving || changed,
     error,
