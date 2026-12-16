@@ -1,14 +1,14 @@
 # Milestones
 
-## December 14, 2026 · Juniper Office battery sample verified
+## December 16, 2026 · Juniper Office interactive browser recheck
 
-The owner-requested Juniper Office sample is implemented and privately checkpointed at remote-matched `558541c8cbf14c15396f882a06f311c4d1207f93`. `src/sample.ts` supplies independent synthetic office data with 21 devices, five routes, populated base battery inputs and owner-approved explicit zero-load device contributions; `src/main.tsx` exposes it as the third editable sample card.
+Rechecked Juniper Office on clean remote-matched repository head `b2fae59760988e0973be2c6c8ee30e93e8fa5c69` with a fresh production build, new isolated synthetic profile and agent-operated embedded Chromium. The existing implementation is `558541c8cbf14c15396f882a06f311c4d1207f93`; its prior complete verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips.
 
-Focused factory and browser scenarios pass. Complete verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips. Exact red/green results and the corrected device count and build-order diagnosis are in `evidence/juniper-office-sample.md`. Application/specification/schema remain 0.4.0/0.1.0/1; Meridian Commons and Oakwood Clinic remain unchanged.
+All three sample cards remained available. Juniper opened with 21 devices/five routes, 7 Ah selected, 6.468 Ah required and 0.532 Ah remaining; initial reload preserved the values. A 9 Ah edit produced 2.532 Ah remaining, saved revision 2 and persisted after reload. A fresh copy had a different project ID and retained revision 1, 7 Ah and 0.532 Ah remaining. The 9 Ah/8 Ah charger-limit warning remained visible and is recorded rather than suppressed. Temporary browser/service processes were stopped and no credentials or recovery material retained. Detailed results are in `evidence/juniper-office-sample.md`.
 
-The owner merged PR #6 on December 14, 2026. Merge commit `3270a5ac1eec27bf640c31ea87d9c5e383266068` has parents `574a2e47cdecf353ef19e626c2db8d1e2d824d2e` and `ae5713cccecbff79818d738522e739951b6d6a0b`; its tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches the development head. The development branch is retained. Codex completed code review on `ae5713c` with no findings or unresolved findings; its summary records no security review.
+The owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`; its tree matches development head `ae5713cccecbff79818d738522e739951b6d6a0b`, and the development branch is retained. Codex completed code review with no findings; its summary records no security review.
 
-Next - Open Juniper Office, check 6.468 Ah required and 0.532 Ah remaining, change and apply the selected battery, reload, then open a fresh sample copy and confirm 7 Ah remains unchanged. Existing M3 interactive, independent manual software/security/professional, office, field and release gates remain separate. The merge is development history only, not a release.
+Next - Obtain the owner's acceptance decision for this Juniper result and continue the other owner synthetic acceptance rows in `evidence/m3-review.md`. Independent software/security/professional, office, field and release gates remain separate and pending. No release or migration is authorized.
 
 ## December 14, 2026 · Task 14 in progress
 

@@ -1,6 +1,6 @@
 {
-  "checkpoint": "29791944005f35f1cafda3ae7d67e57bf1e667d0",
-  "tests": "M3 Task 14 software verification is complete at remote-matched 2979194. Fresh-clone verification and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Edge scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Installer hashes are recorded in evidence/m3.md. Owner interactive, independent software/security/professional, office, field and release gates remain separate. Task 13 real-equipment acceptance remains field-only and was not performed.",
+  "checkpoint": "b2fae59760988e0973be2c6c8ee30e93e8fa5c69",
+  "tests": "M3 Task 14 software verification and the later Juniper Office complete verification are recorded separately: Juniper passed all 149 Node tests and 34 Chromium scenarios with zero failures/skips. On December 16, an agent-operated isolated embedded-Chromium recheck on clean remote-matched b2fae57 passed the Juniper initial/reload, 9 Ah saved-edit/reload and fresh-copy isolation sequence; the 9 Ah/8 Ah charger-limit warning remained visible. See evidence/juniper-office-sample.md. This does not close owner interactive, independent software/security/professional, office, per-job field or release gates. No credentials or recovery material were retained.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [

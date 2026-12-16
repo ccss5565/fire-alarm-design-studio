@@ -41,6 +41,19 @@ Existing Decimal operations produce 4.8 Ah standby, 0.1 Ah alarm, 4.9 Ah raw, 5.
 
 The owner opens Juniper Office, reviews the battery worksheet, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Synthetic arithmetic and automated UI checks do not establish code-compliant placement, equipment ratings, professional approval or release.
 
+## December 16 agent-operated browser recheck
+
+Rechecked the sequence interactively in the embedded Chromium browser on remote-matched repository head `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`, using a freshly built application, a new temporary isolated profile and synthetic-only account enrollment. No owner profile, customer data, credentials or recovery material was retained.
+
+- All three original sample cards were available. Juniper Office opened with 21 devices and five routes.
+- The initial worksheet showed base standby 200 mA, base alarm 600 mA, 24 hours, 10 minutes, adjustment 1.2, selected battery 7 Ah and charger maximum 8 Ah. Required was 6.468 Ah and remaining was 0.532 Ah; an initial reload retained those values.
+- Changing only the selected battery to 9 Ah retained 6.468 Ah required and changed remaining to 2.532 Ah. Apply changes saved revision 2; another reload retained 9 Ah and 2.532 Ah.
+- The 9 Ah selection displayed `1 limit exceeded` because charger maximum remained 8 Ah. The warning remained visible after saving and reload; it was not treated as a test failure or hidden.
+- A fresh Juniper Office sample opened under a different project ID at revision 1 with 7 Ah selected, 6.468 Ah required and 0.532 Ah remaining, proving isolation from the edited copy.
+- The temporary browser tab and service were stopped after the check.
+
+This is an agent-operated synthetic browser result, not the owner's independent acceptance decision. Section 6 of `evidence/m3-review.md` and every independent review, field and release gate remain separate.
+
 ## Post-implementation repository state
 
 The owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`. The merge tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches development head `ae5713cccecbff79818d738522e739951b6d6a0b`, and the development branch remains available. Codex completed code review on `ae5713c` with no findings or unresolved findings; its summary records no security review. The merge is development history only and does not close interactive, independent manual software/security/professional, office, field or release acceptance.

@@ -73,6 +73,8 @@ Task 13 assigns real-equipment end-to-end acceptance to field testing on every j
 **Reviewed candidate / installer SHA-256:** Pending  
 **Decision / findings:** Pending
 
+December 16 supplemental check: an agent-operated isolated Chromium session completed the Juniper Office initial-value, saved-edit/reload and fresh-copy sequence on `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`; see `evidence/juniper-office-sample.md`. The 9 Ah/8 Ah charger-limit warning remained visible. This does not mark this owner section complete and does not exercise the other acceptance rows below.
+
 - [ ] Source reference/PDF import, fact comparison, conflicting/incomplete evidence, and interrupted publication recovery.
 - [ ] Exact compatibility and read-only denial.
 - [ ] Manual worksheet preservation, explicit catalog application, missing facts, explicit zero, mixed provenance, and staleness.
