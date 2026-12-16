@@ -905,6 +905,8 @@ export function modifySmokeGrid(
     vStart: Decimal.max(0, point.v.minus(wallV)),
     vEnd: Decimal.min(lengthV, point.v.plus(wallV)),
   }))
+  let evaluatedPairs = 0
+  let relevantPairs = 0
   for (let left = 0; left < localValues.length; left++) {
     for (let right = left + 1; right < localValues.length; right++) {
       const a = localValues[left]
@@ -915,12 +917,16 @@ export function modifySmokeGrid(
         .lte(Decimal.min(coverage[left].uEnd, coverage[right].uEnd)) &&
         Decimal.max(coverage[left].vStart, coverage[right].vStart)
         .lte(Decimal.min(coverage[left].vEnd, coverage[right].vEnd))
-      findings.push({
-        code: 'placement-pairwise-measurement', message: 'Measured modified detector-center separation.',
-        details: {
-          left: a.id, right: b.id, du: du.toFixed(), dv: dv.toFixed(), relevant: String(relevant),
-        },
-      })
+      evaluatedPairs++
+      if (relevant) {
+        relevantPairs++
+        findings.push({
+          code: 'placement-pairwise-measurement', message: 'Measured relevant neighboring detector-center separation.',
+          details: {
+            left: a.id, right: b.id, du: du.toFixed(), dv: dv.toFixed(), relevant: 'true',
+          },
+        })
+      }
       if (relevant && (du.gt(spacingU) || dv.gt(spacingV))) {
         findings.push({
           code: 'placement-neighbor-spacing', message: 'Relevant neighboring detectors exceed an axis spacing limit.',
@@ -929,6 +935,10 @@ export function modifySmokeGrid(
       }
     }
   }
+  findings.push({
+    code: 'placement-pairwise-summary', message: 'Evaluated every modified detector pair; detailed relevant-neighbor measurements are retained.',
+    details: { evaluatedPairs: String(evaluatedPairs), relevantPairs: String(relevantPairs) },
+  })
 
   const uBoundaries = sortedBoundaries(lengthU, us, wallU)
   const vBoundaries = sortedBoundaries(lengthV, vs, wallV)
@@ -971,6 +981,7 @@ export function modifySmokeGrid(
     outputs,
     modifications: [...parsedProposal.modifications, ...parsedModifications],
     findings,
-    acceptable: findings.every((finding) => finding.code === 'placement-pairwise-measurement'),
+    acceptable: findings.every((finding) =>
+      finding.code === 'placement-pairwise-measurement' || finding.code === 'placement-pairwise-summary'),
   }
 }

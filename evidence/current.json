@@ -1,6 +1,6 @@
 {
-  "checkpoint": "ea5bfd5c9356dce7489c129abc9423aa3c736fcc",
-  "tests": "All eight M4 tasks are complete. Two Codex P2 findings above remote-matched ea5bfd5c9356dce7489c129abc9423aa3c736fcc are fixed: ghost conversion shares 40-digit engine precision and exact historical restores retain original Room-confirmation attribution while preserving polygon/Room checks. Complete clean local verification passed TypeScript, production build, 199/199 Node tests and 44/44 Chromium scenarios with zero failures/skips. Follow-up Codex review, hosted Windows and fresh-clone recovery remain pending before merge. Owner synthetic acceptance and independent review gates remain separate. See evidence/m4.md and evidence/recovery.md.",
+  "checkpoint": "da15e0b4c659a173b26b16ad6acb22852846f02a",
+  "tests": "All eight M4 tasks are complete. The two original Codex P2 fixes are remote-matched at da15e0b4c659a173b26b16ad6acb22852846f02a and passed clean local, hosted Windows and fresh-clone verification. Follow-up review found a pairwise-persistence size issue; Modify now retains relevant-neighbor details and a bounded summary while checking every pair. The 494-detector Accept regression improved from 26,026,474 bytes (RED) to 682,278 bytes (green), and focused verification passed 58/58 tests plus TypeScript. Complete clean verification passed TypeScript, production build, 200/200 Node tests and 44/44 Chromium scenarios with zero failures/skips. Follow-up review, hosted Windows and fresh-clone recovery for the new head remain pending before merge. Owner synthetic acceptance and independent review gates remain separate. See evidence/m4.md and evidence/recovery.md.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -125,8 +125,8 @@
     ],
     "55": [
       "In progress",
-      "shared/placement.ts, shared/placementDecisions.ts, shared/rules.ts, shared/design.ts, src/placementActions.ts, src/useProject.ts, src/Placement.tsx, src/Sheet.tsx, server/engineering.ts, server/catalog.ts, server/catalogApi.ts, server/api.ts and src/Editor.tsx. Tasks 1–8 are complete; two post-review precision/restore fixes pass clean local verification and await hosted/recovery/re-review.",
-      "Implementation plan owner-approved December 15, 2026; review-fix working tree passed 199/199 Node and 44/44 Chromium checks. Follow-up review, hosted Windows and fresh-clone recovery are pending before merge; owner acceptance and independent review remain required."
+      "shared/placement.ts, shared/placementDecisions.ts, shared/rules.ts, shared/design.ts, src/placementActions.ts, src/useProject.ts, src/Placement.tsx, src/Sheet.tsx, server/engineering.ts, server/catalog.ts, server/catalogApi.ts, server/api.ts and src/Editor.tsx. Tasks 1–8 are complete; the original precision/restore fixes are verified at da15e0b, and the follow-up pairwise-persistence fix passes focused verification.",
+      "Implementation plan owner-approved December 15, 2026; the pairwise working tree passed 58/58 focused tests plus TypeScript and clean 200/200 Node and 44/44 Chromium verification. Follow-up review, hosted Windows and fresh-clone recovery are pending before merge; owner acceptance and independent review remain required."
     ],
     "57": [
       "In progress",
@@ -136,7 +136,7 @@
     "60": [
       "In progress",
       "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md and docs/superpowers/plans/2026-12-15-m4-smoke-placement.md. Smoke-placement ghost preview, transactional Accept/Modify/Reject/Undo and complete rationale are implemented; routes and other devices remain deferred.",
-      "Implementation plan owner-approved December 15, 2026; Tasks 1–8 are complete. Post-review ghost-precision and exact-restore corrections pass clean local 199/199 Node and 44/44 Chromium verification; follow-up review, hosted Windows and fresh-clone recovery remain pending before merge. Owner acceptance and independent review remain required."
+      "Implementation plan owner-approved December 15, 2026; Tasks 1–8 are complete. Ghost-precision, exact-restore and bounded pairwise-persistence corrections are implemented and pass clean 200/200 Node and 44/44 Chromium verification; the new head requires follow-up review, hosted Windows and fresh-clone recovery before merge. Owner acceptance and independent review remain required."
     ],
     "70": [
       "In progress",
@@ -390,6 +390,28 @@
     ]
   },
   "runs": [
+    {
+      "commit": "da15e0b4c659a173b26b16ad6acb22852846f02a",
+      "completed": "2026-12-16T01:20:10Z",
+      "job": 153064611428,
+      "suites": "PR (199 Node, 44 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 259,
+      "passed": 259,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "da15e0b4c659a173b26b16ad6acb22852846f02a",
+      "completed": "2026-12-16T01:21:24Z",
+      "job": 153064576936,
+      "suites": "Push (199 Node, 44 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 259,
+      "passed": 259,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
     {
       "commit": "8607a0a10132482e67834bb4eb6ac07766a68b7e",
       "completed": "2026-12-15T22:14:37Z",

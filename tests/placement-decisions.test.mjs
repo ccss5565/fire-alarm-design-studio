@@ -8,6 +8,8 @@ import {
   verifyEngineeringIntegrity,
 } from '../shared/engineering.ts'
 import {
+  generateSmokeGrid,
+  geometryConfirmationDigest,
   modifySmokeGrid,
   placementDecisionSchema,
   placementDecisionSnapshotSchema,
@@ -94,6 +96,42 @@ test('acceptance allocates ordinary smoke devices and sealed intent without muta
   await assert.rejects(buildPlacementAcceptance(
     fixture.project, 7, invalid, 'Synthetic administrator', '2026-12-15T05:00:00.000Z',
   ), /acceptable|coverage|count/i)
+})
+
+test('a supported fractional 494-detector modification persists a bounded acceptable payload', async (t) => {
+  const fixture = await placementProposalFixture()
+  const points = [{ x: 0, y: 0 }, { x: 5600, y: 0 }, { x: 5600, y: 7700 }, { x: 0, y: 7700 }]
+  fixture.room.points = points
+  fixture.room.geometryConfirmation.polygonDigest = await geometryConfirmationDigest(points)
+  const generated = await generateSmokeGrid({
+    baseRevision: 7, floor: fixture.project.floors[0], room: fixture.room,
+    evidence: fixture.evidence, codeProfile: fixture.codeProfile,
+    ceiling: 'flat-smooth-unobstructed', proposalId: 'synthetic-large-fractional-grid',
+    generatedAt: '2026-12-15T03:00:00.000Z', generatedBy: 'Synthetic administrator',
+  })
+  assert.equal(generated.kind, 'proposal', JSON.stringify(generated.findings))
+  assert.equal(generated.outputs.count, 494)
+  const original = generated.outputs.points[0]
+  const modified = modifySmokeGrid(generated, [{
+    proposalPointId: original.proposalPointId, action: 'move',
+    original: { local: original.local, plan: original.plan },
+    revised: { local: original.local, plan: original.plan },
+    actor: 'Synthetic administrator', at: '2026-12-15T04:00:00.000Z',
+  }])
+  assert.equal(modified.acceptable, true)
+  const acceptance = await buildPlacementAcceptance(
+    fixture.project, 7, modified, 'Synthetic administrator', '2026-12-15T05:00:00.000Z',
+  )
+  const request = JSON.stringify({ project: acceptance.project, revision: 7, placement: acceptance.intent })
+  assert.ok(Buffer.byteLength(request) < 24 * 1024 * 1024,
+    `Accept request is ${Buffer.byteLength(request)} bytes`)
+  t.diagnostic(`494-detector Accept request: ${Buffer.byteLength(request)} bytes`)
+  const summary = modified.findings.find((finding) => finding.code === 'placement-pairwise-summary')
+  assert.equal(summary?.details?.evaluatedPairs, '121771')
+  const measurements = modified.findings.filter((finding) => finding.code === 'placement-pairwise-measurement')
+  assert.ok(measurements.length > 0)
+  assert.ok(measurements.every((finding) => finding.details?.relevant === 'true'))
+  assert.equal(Number(summary?.details?.relevantPairs), measurements.length)
 })
 
 test('snapshot-only replay reproduces generated and modified decisions without network', async (t) => {
