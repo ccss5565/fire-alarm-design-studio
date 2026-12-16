@@ -284,3 +284,141 @@ test('failed required group validation rejects the whole candidate and writes no
   )
   assert.equal(project.engineering, undefined)
 })
+
+import { equipmentRunContext } from '../shared/equipment.ts'
+import { createCalculationRun, currentRunBasis, calculationStaleness } from '../src/engineeringActions.ts'
+
+async function ruleFixture() {
+  const withoutDigest = {
+    id: 'studio.continuous', packageId: 'studio.electrical', revision: 1,
+    title: 'Studio continuous reserve', kind: 'studio-policy', operation: 'continuous-capacity',
+    operationVersion: 1,
+    inputs: {
+      used: { type: 'decimal', unit: 'A', sourceRequired: false },
+      limit: { type: 'decimal', unit: 'A', sourceRequired: false },
+    },
+    applicability: { op: 'always' }, exceptions: [], unresolvedConditions: [],
+    threshold: { output: 'remaining', comparison: 'gte', value: '0' },
+    explanation: 'Synthetic studio policy only.', sourceLocators: [], professionalReview: 'none',
+    verification: 'source-checked', jurisdiction: null, adoptedEdition: null, amendments: [],
+    effectiveApplicability: null, sourceFactIds: [],
+  }
+  const { contentDigest } = await import('../shared/canonical.ts')
+  const definition = { ...withoutDigest, digest: await contentDigest(withoutDigest) }
+  const pkgWithoutDigest = {
+    kind: 'rules', id: 'studio.electrical', revision: 1, definitions: [definition], codeProfile: null,
+    createdAt: '2026-12-16T00:00:00.000Z', createdBy: 'Fixture', reason: 'Synthetic rules', rollbackOf: null,
+  }
+  return { definition, pkg: { ...pkgWithoutDigest, digest: await contentDigest(pkgWithoutDigest) } }
+}
+
+test('equipment run context records every group without latest-selection bleed', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const { definition, pkg } = await ruleFixture()
+  const applied = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project), packages: [catalog], actor: 'admin',
+  })
+  const engineering = applied.project.engineering
+  const sourceFacts = engineering.selections.flatMap((s) =>
+    s.content.model.facts.filter((f) => ['source-checked', 'engineering-reviewed'].includes(f.verification)))
+  const context = await equipmentRunContext({
+    project: applied.project,
+    selections: engineering.selections,
+    rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+    definitions: [definition],
+    sourceFacts,
+  })
+  assert.ok(context.settingGroups, 'multi-group run carries setting groups')
+  // Deviation from the plan: three groups, not two — the panel worksheet selection is
+  // its own group with empty settings (no assertion settings, unconditional facts).
+  assert.equal(context.settingGroups.length, 3)
+  assert.deepEqual(
+    context.settingGroups.map((g) => g.settings.candela ?? 'none').sort(),
+    ['15', '15', 'none'],
+    'panel plus device groups retain their own settings',
+  )
+  assert.equal(context.selections.length, engineering.selections.length)
+  // Deviation from the plan: zero assignments — the fixture assigns no devices to
+  // circuits, and assignments track route assignment (load.nac/load.slc), unchanged
+  // from the existing currentRunBasis computation so runs do not go spuriously stale.
+  assert.equal(context.assignments.length, 0)
+  const run = await createCalculationRun({
+    project: applied.project, actor: 'admin', context,
+    inputs: {
+      used: { value: '0.264', unit: 'A', verification: 'unverified' },
+      limit: { value: '2', unit: 'A', verification: 'unverified' },
+    },
+    units: { used: 'A', limit: 'A' }, ruleDefinitions: [definition], sourceFacts,
+    manualOverrides: [], assumptions: ['Synthetic arithmetic only'],
+  })
+  // Mirror the client flow: the run and its rule-package pins are saved into the
+  // project engineering together (as CatalogSelection does), so staleness compares
+  // against the saved project.
+  const savedProject = {
+    ...applied.project,
+    engineering: {
+      ...engineering,
+      rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+      calculationRuns: [run],
+    },
+  }
+  const basis = await currentRunBasis(savedProject, run)
+  assert.equal(await calculationStaleness(run, basis), 'current')
+})
+
+test('staleness reconstructs per-group settings and legacy runs are untouched', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const { definition, pkg } = await ruleFixture()
+  const applied = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project), packages: [catalog], actor: 'admin',
+  })
+  const engineering = applied.project.engineering
+  const sourceFacts = engineering.selections.flatMap((s) =>
+    s.content.model.facts.filter((f) => ['source-checked', 'engineering-reviewed'].includes(f.verification)))
+  const context = await equipmentRunContext({
+    project: applied.project, selections: engineering.selections,
+    rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+    definitions: [definition], sourceFacts,
+  })
+  const run = await createCalculationRun({
+    project: applied.project, actor: 'admin', context,
+    inputs: {
+      used: { value: '0.264', unit: 'A', verification: 'unverified' },
+      limit: { value: '2', unit: 'A', verification: 'unverified' },
+    },
+    units: { used: 'A', limit: 'A' }, ruleDefinitions: [definition], sourceFacts,
+    manualOverrides: [], assumptions: ['Synthetic arithmetic only'],
+  })
+  const savedProject = {
+    ...applied.project,
+    engineering: {
+      ...engineering,
+      rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+      calculationRuns: [run],
+    },
+  }
+  const edited = {
+    ...savedProject,
+    floors: savedProject.floors.map((floor) => ({
+      ...floor,
+      devices: floor.devices.map((d, i) => i === 0 ? { ...d, load: { ...d.load, nacMa: 71 } } : d),
+    })),
+  }
+  assert.equal(await calculationStaleness(run, await currentRunBasis(edited, run)), 'stale')
+  // A legacy flat run (no settingGroups) keeps flat behavior. The undefined-valued
+  // key must be omitted entirely: canonical content rejects undefined values.
+  const { settingGroups: _omitted, ...flatContext } = context
+  const legacy = await createCalculationRun({
+    project: applied.project, actor: 'admin', context: { ...flatContext, settings: { candela: '15' } },
+    inputs: {
+      used: { value: '0.264', unit: 'A', verification: 'unverified' },
+      limit: { value: '2', unit: 'A', verification: 'unverified' },
+    },
+    units: { used: 'A', limit: 'A' }, ruleDefinitions: [definition], sourceFacts,
+    manualOverrides: [], assumptions: ['Synthetic arithmetic only'],
+  })
+  const legacyBasis = await currentRunBasis(savedProject, legacy)
+  assert.equal(legacyBasis.context.settingGroups, undefined)
+})

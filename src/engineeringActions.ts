@@ -16,6 +16,7 @@ import {
   runInputDigest,
   sealSnapshot,
   selectionContentSchema,
+  settingsContext,
   verifySnapshot,
   type CalculationRun,
   type Engineering,
@@ -342,14 +343,18 @@ export async function currentRunBasis(
   const run = envelope.content
   const engineering = project.engineering as Engineering | undefined
   const { inputs, units } = projectRuleInputs(project, run.ruleDefinitions)
-  const latestSelection = engineering?.selections.at(-1)?.content
-  const settings = {
-    ...run.context.settings,
-    ...(latestSelection?.compatibility.at(-1)?.settings ?? {}),
-  }
-  for (const fact of latestSelection?.model.facts ?? []) {
-    Object.assign(settings, fact.conditions ?? {})
-  }
+  const referenced = run.context.selections
+    .map((reference) => engineering?.selections.find((selection) =>
+      selection.content.selectionId === reference.selectionId && selection.digest === reference.digest))
+    .filter((selection): selection is NonNullable<typeof selection> => !!selection)
+    .map((selection) => selection.content)
+  const derived = settingsContext(referenced)
+  const legacy = referenced.length <= 1 && !run.context.settingGroups
+  const settings = !referenced.length
+    ? run.context.settings
+    : legacy
+      ? { ...run.context.settings, ...derived.settings }
+      : derived.settings
   return {
     inputs,
     units,
@@ -362,6 +367,7 @@ export async function currentRunBasis(
         digest: selection.digest,
       })) ?? [],
       settings,
+      ...(run.context.settingGroups ? { settingGroups: derived.settingGroups ?? run.context.settingGroups } : {}),
       assignments: await Promise.all(project.floors.flatMap((floor) => floor.devices)
         .filter((device) => device.load?.nac || device.load?.slc)
         .map(async (device) => ({ id: device.id, digest: await contentDigest(device) }))),

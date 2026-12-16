@@ -420,8 +420,12 @@ async function validateCalculationRun(
     }
   }
   for (const fact of run.sourceFacts) {
+    const groups = (run.context.settingGroups ?? []).filter((group) => group.modelId === fact.subjectId)
     for (const [key, value] of Object.entries(fact.conditions ?? {})) {
-      if (run.context.settings[key] !== value) return validation('Calculation settings do not match source-fact conditions')
+      const matches = groups.length
+        ? groups.some((group) => group.settings[key] === value)
+        : run.context.settings[key] === value
+      if (!matches) return validation('Calculation settings do not match source-fact conditions')
     }
   }
 

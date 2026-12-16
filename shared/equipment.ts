@@ -14,14 +14,19 @@ import {
 } from './catalog.ts'
 import { contentDigest } from './canonical.ts'
 import {
+  runContextSchema,
   sealSnapshot,
   selectionContentSchema,
+  settingsContext,
   type Engineering,
+  type RunContext,
   type SelectionContent,
   type SnapshotEnvelope,
 } from './engineering.ts'
 import { projectSchema, type Device, type Project } from './design.ts'
 import { calculate } from './electrical.ts'
+import { isCircuit } from './geometry.ts'
+import type { RuleDefinition } from './rules.ts'
 
 const requiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
 
@@ -354,4 +359,46 @@ export async function applyEquipmentCandidate(input: {
 
 export function previewEquipment(project: Project): ReturnType<typeof calculate> {
   return calculate(project)
+}
+
+export async function equipmentRunContext(input: {
+  project: Project
+  selections: SnapshotEnvelope<SelectionContent>[]
+  rulePackages: { packageId: string; revision: number; digest: string }[]
+  definitions: RuleDefinition[]
+  sourceFacts: Fact[]
+}): Promise<RunContext> {
+  const { settings, settingGroups } = settingsContext(input.selections.map((s) => s.content))
+  const engineering = input.project.engineering as Engineering | undefined
+  return runContextSchema.parse({
+    catalogPackages: engineering?.catalogPackages ?? [],
+    rulePackages: input.rulePackages,
+    selections: input.selections.map((s) => ({ selectionId: s.content.selectionId, digest: s.digest })),
+    models: [...new Map(input.sourceFacts.map((f) => {
+      const selection = input.selections.find((s) => s.content.model.facts.some((fact) => fact.id === f.id))
+      return selection ? [`${selection.content.model.id}@${selection.content.model.revision}`, {
+        id: selection.content.model.id, revision: selection.content.model.revision,
+      }] as const : null
+    }).filter((entry): entry is NonNullable<typeof entry> => entry !== null)).values()],
+    facts: input.sourceFacts.map((f) => ({ id: f.id, revision: f.revision })),
+    sources: [...new Set(input.sourceFacts.map((f) => f.source!.digest))],
+    assertions: input.selections.flatMap((s) =>
+      s.content.compatibility.map((a) => ({ id: a.id, revision: a.revision }))),
+    settings,
+    ...(settingGroups ? { settingGroups } : {}),
+    assignments: await Promise.all(input.project.floors.flatMap((floor) => floor.devices)
+      .filter((device) => device.load?.nac || device.load?.slc)
+      .map(async (device) => ({ id: device.id, digest: await contentDigest(device) }))),
+    routes: await Promise.all(input.project.floors.flatMap((floor) => floor.routes)
+      .filter(isCircuit)
+      .map(async (route) => ({ id: route.id, digest: await contentDigest(route) }))),
+    calibration: await Promise.all(input.project.floors
+      .filter((floor) => floor.scale || floor.details?.length)
+      .map(async (floor) => ({
+        id: floor.id,
+        digest: await contentDigest({ id: floor.id, scale: floor.scale, details: floor.details ?? [] }),
+      }))),
+    codeProfile: engineering?.codeProfile ?? null,
+    operationVersions: [...new Set(input.definitions.map((d) => `${d.operation}@${d.operationVersion}`))],
+  })
 }

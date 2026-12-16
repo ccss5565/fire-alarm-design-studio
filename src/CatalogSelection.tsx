@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CatalogPackage, CompatibilityQuery, Fact } from '../shared/catalog.ts'
 import { contentDigest } from '../shared/canonical.ts'
 import type { Project } from '../shared/design.ts'
+import { settingsContext } from '../shared/engineering.ts'
 import type {
   Engineering,
   RunContext,
@@ -163,7 +164,7 @@ export function CatalogSelection({ project, target, actor, close, applied }: Pro
           assertions: selection.content.compatibility.map((assertion) => ({
             id: assertion.id, revision: assertion.revision,
           })),
-          settings: { ...settings },
+          ...settingsContext(engineering.selections.map((item) => item.content)),
           assignments: await Promise.all(next.floors.flatMap((floor) => floor.devices)
             .filter((device) => device.load?.nac || device.load?.slc)
             .map(async (device) => ({ id: device.id, digest: await contentDigest(device) }))),
