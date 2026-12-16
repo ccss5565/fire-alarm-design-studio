@@ -1,5 +1,15 @@
 # Milestones
 
+## December 16, 2026 · M3 broader agent-operated synthetic checks
+
+Reviewed base `3867c204df87790f4e7ba40c37d1a16e0d2c6785` was clean and remote-matched before this documentation checkpoint. Application/specification/schema remain 0.4.0/0.1.0/1. Using only synthetic fixtures and disposable profiles, all 12 catalog/worksheet/upgrade/offline browser scenarios, 17 focused archive/project/upgrade API tests, 7 History/import browser scenarios, both installer safeguard tests and all 16 retention combinations passed.
+
+The unchanged unsigned packaged bundle passed isolated dependencies, static assets, synthetic publication/calculation, restart persistence, validated historical import and orderly shutdown. Its first test attempt rejected the agent-selected temporary directory for being inside the checkout; moving only that directory to an isolated workspace location resolved the environmental failure without an implementation change. The full disposable installer workflow was not rerun locally; earlier hosted runs 49417594014 and 49417610254 remain the installer evidence in `evidence/m3.md`.
+
+Changed records are `evidence/m3-review.md`, this progress ledger, `HANDOFF.md`, `TASKS.md` and `CHANGELOG.md`, plus any regenerated status index. No application source, migration or approval state changed. Detailed commands and scope are in `evidence/m3-review.md` §6.
+
+Next - The owner can review these agent-observed results and decide each owner synthetic acceptance row. Do not infer owner acceptance or independent software/security/professional, office, field or release approval from the passing checks. No release or migration is authorized.
+
 ## December 16, 2026 · Juniper Office interactive browser recheck
 
 Rechecked Juniper Office on clean remote-matched repository head `b2fae59760988e0973be2c6c8ee30e93e8fa5c69` with a fresh production build, new isolated synthetic profile and agent-operated embedded Chromium. The existing implementation is `558541c8cbf14c15396f882a06f311c4d1207f93`; its prior complete verification passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips.

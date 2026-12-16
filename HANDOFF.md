@@ -1,5 +1,13 @@
 # Resume 0.4.0 on dev/0.4.0-incomplete
 
+## December 16, 2026 · M3 broader synthetic checks recorded
+
+Use the isolated `artifacts/worktrees/m3-0.4.0` worktree on `dev/0.4.0-incomplete`. Verified documentation base `3867c204df87790f4e7ba40c37d1a16e0d2c6785` was clean and remote-matched; the new checkpoint SHA is reported after its private push. Application/specification/schema remain 0.4.0/0.1.0/1. No application source changed.
+
+Agent-operated synthetic checks passed 19 focused browser scenarios, 19 focused Node tests and all 16 retention combinations. The unchanged packaged bundle passed isolated dependency, synthetic publication/calculation, restart persistence, historical replay and orderly shutdown checks after only its temporary directory was moved outside the checkout. Full disposable installation was not rerun locally; hosted runs 49417594014 and 49417610254 remain recorded in `evidence/m3.md`. Exact commands, counts and limitations are in `evidence/m3-review.md` §6.
+
+Next - The owner can review and decide the synthetic acceptance rows. Owner acceptance, independent manual software/security/professional review, separate office review, per-job field acceptance and release remain pending. No production release or migration is authorized.
+
 ## December 16, 2026 · Juniper Office browser recheck passed
 
 Use the isolated `artifacts/worktrees/m3-0.4.0` worktree on `dev/0.4.0-incomplete`. Repository head `b2fae59760988e0973be2c6c8ee30e93e8fa5c69` is clean and remote-matched. Application/specification/schema remain 0.4.0/0.1.0/1. The Juniper implementation remains `558541c8cbf14c15396f882a06f311c4d1207f93`; its recorded complete verification passed 149 Node tests and 34 Chromium scenarios with zero failures/skips.

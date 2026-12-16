@@ -75,6 +75,16 @@ Task 13 assigns real-equipment end-to-end acceptance to field testing on every j
 
 December 16 supplemental check: an agent-operated isolated Chromium session completed the Juniper Office initial-value, saved-edit/reload and fresh-copy sequence on `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`; see `evidence/juniper-office-sample.md`. The 9 Ah/8 Ah charger-limit warning remained visible. This does not mark this owner section complete and does not exercise the other acceptance rows below.
 
+December 16 broader agent-operated checks used reviewed checkout `3867c204df87790f4e7ba40c37d1a16e0d2c6785`, synthetic fixtures, and disposable profiles without opening an owner profile or changing tracked source:
+
+- `npx --no-install playwright test tests/catalog.spec.ts tests/catalog-worksheet.spec.ts tests/catalog-upgrades.spec.ts tests/catalog-offline.spec.ts --workers=1` passed all 12 scenarios covering source/PDF evidence, conflicts and recovery, compatibility/read-only denial, worksheet outcomes and staleness, staged upgrades/History, and offline/historical-copy behavior.
+- `node --test tests/archives.test.mjs tests/projects.test.mjs tests/catalog-upgrade-api.test.mjs` passed all 17 tests covering encrypted restore, missing originals, corrupted-evidence read-only diagnosis, historical import, and independent rollback.
+- `npx --no-install playwright test tests/history.spec.ts tests/import.spec.ts --workers=1` passed all 7 scenarios covering archive/export, interrupted-edit recovery, and document/project import behavior.
+- `npm run package:windows` built the unsigned disposable bundle `artifacts/Studio-z6Fixg`. Its first packaged-test attempt rejected the agent-selected temporary directory for being inside the checkout. With only the temporary directory moved to an isolated workspace location, `node tests/package.mjs artifacts/Studio-z6Fixg` passed isolated dependencies, static assets, synthetic publication/calculation, restart persistence, validated historical import, and orderly shutdown. No implementation change was made.
+- `node --test tests/setup.test.mjs` passed both installer safeguard tests. `pwsh -NoProfile -File windows/test-profile.ps1` passed all 16 retention combinations for current/legacy catalogs, managed sources, unrelated/external files, and linked paths. The full disposable installer workflow was not rerun locally; its two earlier successful GitHub-hosted runs are recorded in `evidence/m3.md` under “Task 14 hosted Windows and disposable-installer evidence.”
+
+These results are agent-observed software evidence only. They do not check off the owner rows below, supply owner acceptance, or complete any independent software, security, professional, office, field, or release decision.
+
 - [ ] Source reference/PDF import, fact comparison, conflicting/incomplete evidence, and interrupted publication recovery.
 - [ ] Exact compatibility and read-only denial.
 - [ ] Manual worksheet preservation, explicit catalog application, missing facts, explicit zero, mixed provenance, and staleness.
