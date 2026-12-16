@@ -1,5 +1,13 @@
 # Milestones
 
+## December 16, 2026 · 0.6.0 specification reviewed; supply fixture corrected
+
+The written catalog-first equipment-review specification was reviewed against the actual source on `dev/0.6.0-incomplete`. All code references, the `currentRunBasis` latest-selection gap, the flat `RunContext.settings` limitation, the `acceptPlacement`/`acceptUpgrade` transaction contrast, and the battery fixture arithmetic were verified accurate. With owner approval of the review finding, the §12.2 supply fixture was corrected to the deterministic engine composition (auxiliary-used plus worksheet other plus device other/NAC/SLC): supply used 264 mA and remaining 1,536 mA, deselected variant 194 mA and 1,606 mA, with explicit worksheet `other` = 0 mA. Battery values were independently confirmed unchanged.
+
+Review-session re-verification at remote-matched `bfffd3c86ed7a7f83c1438e5a6673e5c5c8ad92e` under Node 24.19.0 passed TypeScript, production build, 198/200 Node tests and 47/47 Chromium scenarios; both Node failures are the previously recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs` (PowerShell 7 unavailable this session). Log: `artifacts/diagnostics/spec-review-baseline.log`. Application/specification/schema remain 0.6.0/0.1.0/1. Documentation only; no implementation.
+
+Next - Obtain explicit owner approval of the corrected written specification, then prepare a separately approved test-first implementation plan. Existing M3/M4 acceptance and independent review gates remain separate. No migration, real-equipment enablement, merge, release, installation, or engineering approval.
+
 ## December 16, 2026 · 0.6.0 catalog-first equipment-review design checkpoint
 
 Created `docs/superpowers/specs/2026-12-16-catalog-first-equipment-review-design.md` on distinct `dev/0.6.0-incomplete`, based on remote-matched M4 documentation checkpoint `4fab9c4339c82d705c88effcf2c431b46a365eb1`. Application metadata is 0.6.0; source specification/project schema remain 0.1.0/1. PR #7 and `dev/0.5.0-incomplete` remain untouched.

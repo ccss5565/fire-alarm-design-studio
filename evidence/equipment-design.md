@@ -28,6 +28,15 @@ The specification was checked for shortlist-versus-final-compatibility ambiguity
 
 The existing `currentRunBasis` latest-selection assumption is explicitly identified for correction/generalization. Self-review also resolved the Apply-dismissal ambiguity: dismissal controls are disabled while a request is pending, while a settled failure retains the candidate for inspection and explicit restaging. No implementation plan or code change is included.
 
+## December 16, 2026 · Independent specification review and supply-fixture correction
+
+- The written specification was reviewed against the actual source at remote-matched `bfffd3c86ed7a7f83c1438e5a6673e5c5c8ad92e`.
+- Verified accurate: every §2 code reference and line range (`Editor.tsx` Review modal, `CatalogSelection.tsx` six free-text settings and manual count, `engineeringActions.ts:48-106` and `:149-254`, allowed worksheet/device mappings); the §2.3 `currentRunBasis` latest-selection settings/fact bleed (`engineeringActions.ts:348-387`); the §7.2 flat `RunContext.settings` record (`shared/engineering.ts`) that cannot represent multiple groups; and the §8.3 `acceptPlacement` success-only versus `acceptUpgrade` candidate-before-success transaction contrast (`src/useProject.ts`).
+- Battery fixture arithmetic independently re-derived and confirmed: 154/394 mA totals, 3.696 + 0.197 = 3.893 Ah raw, 4.6716 Ah adjusted, 5.13876 Ah required, 1.86124 Ah remaining; deselected variant 3.618 Ah raw, 4.77576 Ah required, 2.22424 Ah remaining. Reserve semantics (`limit × 0.1`) match `continuousCapacity`.
+- Correction (owner-approved review finding): the original §12.2 supply fixture excluded the retained 50 mA base auxiliary load, but `shared/electrical.ts` `calculate()` composes supply used as auxiliary-used plus worksheet other plus device other/NAC/SLC. The fixture now uses engine-consistent values: supply used 264 mA, remaining 1,536 mA; deselected variant 194 mA, remaining 1,606 mA. The fixture also now states worksheet `other` is an explicit 0 mA so the supply sum is available rather than null.
+- Review-session re-verification at `bfffd3c` under the recorded Node 24.19.0 binary: TypeScript passed, production build passed, 198/200 Node tests passed, 47/47 Chromium scenarios passed, zero skips. Both Node failures are `spawnSync pwsh ENOENT` in `tests/office.test.mjs`; PowerShell 7 was unavailable in this session (previously recorded environmental limitation, no code regression). The session-default Node 24.21.0 shim lacks Argon2 and its npm CLI is bound to the managed runtime, so verification steps were invoked directly with the 24.19.0 binary. Log: `artifacts/diagnostics/spec-review-baseline.log`.
+- The corrected written specification still awaits explicit owner approval. Implementation planning and implementation remain separately gated. No production code changed.
+
 ## Observed verification
 
 Clean pre-edit baseline using Node `24.19.0` and PowerShell `7.5.4`:

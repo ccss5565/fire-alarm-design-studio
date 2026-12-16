@@ -1,5 +1,15 @@
 # Resume 0.6.0 on dev/0.6.0-incomplete
 
+## December 16, 2026 · Specification reviewed and corrected; awaiting owner approval of corrected text
+
+Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at remote-matched M4 documentation base `4fab9c4339c82d705c88effcf2c431b46a365eb1`. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
+
+The written specification `docs/superpowers/specs/2026-12-16-catalog-first-equipment-review-design.md` was reviewed against the actual code. All code references, the `currentRunBasis` latest-selection provenance gap, the flat `RunContext.settings` multi-group limitation, the `acceptPlacement` success-only versus `acceptUpgrade` candidate-before-success contrast, and all battery fixture arithmetic were verified accurate. One substantive discrepancy was corrected with owner approval of the review finding: the §12.2 supply fixture excluded the retained 50 mA base auxiliary load, while `shared/electrical.ts` composes supply used as auxiliary-used plus worksheet other plus device other/NAC/SLC contributions. The fixture now uses engine-consistent supply used 264 mA / remaining 1,536 mA (deselected variant 194 mA / 1,606 mA) and states explicit worksheet `other` = 0 mA. See `evidence/equipment-design.md`.
+
+Review-session re-verification at remote-matched `bfffd3c86ed7a7f83c1438e5a6673e5c5c8ad92e` under the recorded Node 24.19.0 binary passed TypeScript, production build, 198/200 Node tests and 47/47 Chromium scenarios with zero skips; log `artifacts/diagnostics/spec-review-baseline.log`. The 2 Node failures are `spawnSync pwsh ENOENT` in `tests/office.test.mjs` — PowerShell 7 was unavailable in this session (previously recorded environmental limitation), not a code regression. The session-default Node 24.21.0 shim lacks Argon2 and its npm CLI; verification steps were invoked directly with the 24.19.0 binary.
+
+Next - Obtain explicit owner approval of the corrected written specification. Only after that approval, prepare and privately checkpoint a separate test-first implementation plan, then obtain explicit plan approval before implementation. Do not retarget PR #7. No implementation, merge, release, installation, production NFPA content, real-equipment enablement, or engineering approval is authorized. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 16, 2026 · Catalog-first equipment-review specification awaiting written review
 
 Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at remote-matched M4 documentation base `4fab9c4339c82d705c88effcf2c431b46a365eb1`. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
