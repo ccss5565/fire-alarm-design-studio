@@ -53,22 +53,22 @@ export async function equipmentCatalog() {
   ])
   const hsA = model('test-hs-a', 'TEST-HS-A', 'notification-appliance', [
     fact('test-hs-a', 'a-standby', 'standbyCurrent', '10', 'mA', {}, sd),
-    fact('test-hs-a', 'a-alarm', 'alarmCurrent', '70', 'mA', six, sd),
+    fact('test-hs-a', 'a-alarm', 'alarmCurrent', '70', 'mA', six, sd, { verifier: 'Reviewer B' }),
     fact('test-hs-a', 'a-nac', 'nacCurrent', '70', 'mA', six, sd),
     fact('test-hs-a', 'a-slc', 'slcCurrent', '0', 'mA', {}, sd),
     fact('test-hs-a', 'a-aux', 'auxiliaryCurrent', '0', 'mA', {}, sd),
     fact('test-hs-a', 'a-other', 'otherCurrent', '0', 'mA', {}, sd),
   ])
   const hsB = model('test-hs-b', 'TEST-HS-B', 'notification-appliance', [
-    fact('test-hs-b', 'b-standby', 'standbyCurrent', '12', 'mA', {}, sd),
+    fact('test-hs-b', 'b-standby', 'standbyCurrent', '12', 'mA', {}, sd, { verifier: 'Reviewer B' }),
     fact('test-hs-b', 'b-nac', 'nacCurrent', '95', 'mA', six, sd),
   ])
   // Partial-facts model: only standby is documented; every other supported field stays unavailable.
   const hsP = model('test-hs-p', 'TEST-HS-P', 'notification-appliance', [
-    fact('test-hs-p', 'p2-standby', 'standbyCurrent', '9', 'mA', {}, sd),
+    fact('test-hs-p', 'p2-standby', 'standbyCurrent', '9', 'mA', {}, sd, { verifier: 'Reviewer B' }),
   ])
   const slc = model('test-slc-1', 'TEST-SLC-1', 'initiating-device', [
-    fact('test-slc-1', 's-standby', 'standbyCurrent', '2', 'mA', {}, sd),
+    fact('test-slc-1', 's-standby', 'standbyCurrent', '2', 'mA', {}, sd, { verifier: 'Reviewer B' }),
     fact('test-slc-1', 's-alarm', 'alarmCurrent', '2', 'mA', {}, sd),
     fact('test-slc-1', 's-slc', 'slcCurrent', '2', 'mA', {}, sd),
     fact('test-slc-1', 's-addr', 'addresses', '1', 'count', {}, sd),
@@ -90,12 +90,12 @@ export async function equipmentCatalog() {
     verification: 'source-checked', conflicts: [],
   })
   const compatibility = [
-    pair('test-nac-hs-a', 'TEST-HS-A', { factIds: ['a-nac'] }),
-    pair('test-nac-hs-b-prohibited', 'TEST-HS-B', { prohibition: true, factIds: ['b-nac'] }),
+    pair('test-nac-hs-a', 'TEST-HS-A', { factIds: ['a-nac', 'a-alarm'] }),
+    pair('test-nac-hs-b-prohibited', 'TEST-HS-B', { prohibition: true, factIds: ['b-nac', 'b-standby'] }),
     pair('test-slc-slc-1', 'TEST-SLC-1', {
-      circuitType: 'SLC', countLimit: 16, currentLimit: { value: '500', unit: 'mA' }, factIds: ['s-slc'],
+      circuitType: 'SLC', countLimit: 16, currentLimit: { value: '500', unit: 'mA' }, factIds: ['s-slc', 's-standby'],
     }),
-    pair('test-nac-hs-p', 'TEST-HS-P', { factIds: ['p2-standby'] }),
+    pair('test-nac-hs-p', 'TEST-HS-P', { factIds: ['p2-standby', 'p-standby'] }),
   ]
   const withoutDigest = {
     kind: 'catalog', id: 'test.equipment', revision: 1,

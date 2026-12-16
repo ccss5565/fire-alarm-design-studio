@@ -20,9 +20,11 @@ import { CatalogError, openCatalog, type CatalogStore } from './catalog.ts'
 import { handleCatalog, sendCatalogError, type CatalogRateLimits } from './catalogApi.ts'
 import {
   validateEngineeringTransition,
+  validateEquipmentAcceptance,
   validatePlacementAcceptance,
   type EngineeringCatalog,
 } from './engineering.ts'
+import { equipmentIntentSchema } from '../shared/equipment.ts'
 
 const upgradeIntent = z.strictObject({
   kind: z.enum(['catalog', 'rules']),
@@ -44,8 +46,9 @@ const command = z.strictObject({
   project: projectSchema,
   upgrade: upgradeIntent.optional(),
   placement: placementIntent.optional(),
+  equipment: equipmentIntentSchema.optional(),
 }).superRefine((input, context) => {
-  if (input.upgrade && input.placement) {
+  if ([input.upgrade, input.placement, input.equipment].filter(Boolean).length > 1) {
     context.addIssue({ code: 'custom', message: 'A project save permits at most one engineering command' })
   }
 })
@@ -609,10 +612,11 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         }
         const parsed = command.safeParse(body)
         if (!parsed.success || parsed.data.project.id !== id) return send(400)
-        const { revision, project, upgrade, placement } = parsed.data
+        const { revision, project, upgrade, placement, equipment } = parsed.data
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
-        if ((staging && (!revision || upgrade || placement)) || (placement && !revision)) return send(400)
+        if ((staging && (!revision || upgrade || placement || equipment)) || (placement && !revision) ||
+            (equipment && !revision)) return send(400)
         const baseRow = latest.get(id)
         let baseProject
         if (baseRow) {
@@ -626,7 +630,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         let engineeringChanged: boolean
         let replacementSelections: string[] = []
         try {
-          const historicalRestore = !upgrade && !placement && baseRow &&
+          const historicalRestore = !upgrade && !placement && !equipment && baseRow &&
             canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) &&
             exactHistoricalRestore(id, revision, project)
           await verifyRoomConfirmations(baseProject, project, actor.id, historicalRestore)
@@ -670,6 +674,14 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             }
             await validatePlacementAcceptance(
               projectSchema.parse(baseProject), project, placement, exactCatalog, actor.id, revision,
+            )
+          }
+          if (equipment) {
+            if (!baseProject || Number(baseRow?.revision) !== revision) {
+              throw new CatalogError('revision-conflict', 'Equipment acceptance base revision changed')
+            }
+            await validateEquipmentAcceptance(
+              projectSchema.parse(baseProject), project, equipment, exactCatalog, actor.id, revision,
             )
           }
           engineeringChanged = await validateEngineeringTransition(

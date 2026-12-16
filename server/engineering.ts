@@ -1,4 +1,12 @@
 import { canonicalize } from '../shared/canonical.ts'
+import Decimal from 'decimal.js'
+import {
+  candidateDigest,
+  equipmentIntentSchema,
+  evaluateGroup,
+  resolveModelFacts,
+  type EquipmentIntent,
+} from '../shared/equipment.ts'
 import {
   engineeringSchema,
   verifyEngineeringIntegrity,
@@ -45,6 +53,33 @@ function same(left: unknown, right: unknown): boolean {
 
 function pinKey(pin: PackagePin): string {
   return `${pin.packageId}:${pin.revision}:${pin.digest}`
+}
+
+// Whole-project structural equality. canonicalize() rejects binary fractions
+// (e.g. worksheet factor 1.2), so projects — JSON-round-tripped structures —
+// compare through a key-order-insensitive deep equality instead. Arrays remain
+// order-sensitive; numbers compare exactly.
+function projectEqual(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right) && left.length === right.length &&
+      left.every((item, index) => projectEqual(item, right[index]))
+  }
+  if (left && right && typeof left === 'object' && typeof right === 'object') {
+    const a = left as Record<string, unknown>
+    const b = right as Record<string, unknown>
+    const keys = Object.keys(a)
+    return keys.length === Object.keys(b).length &&
+      keys.every((key) => Object.hasOwn(b, key) && projectEqual(a[key], b[key]))
+  }
+  return false
+}
+
+// Set membership comparison. canonicalize() cannot see Set contents, so sets
+// must never be compared with same().
+function samePaths(actual: Iterable<string>, expected: ReadonlySet<string>): boolean {
+  const list = [...actual]
+  return list.length === expected.size && list.every((path) => expected.has(path))
 }
 
 export async function validateEngineeringTransition(
@@ -461,5 +496,181 @@ async function validateCalculationRun(
   const reviewReferences = [...new Set(replayed.findings.flatMap((finding) => finding.reviewReferences))]
   if (!same(run.reviewReferences, reviewReferences)) {
     return validation('Calculation review references do not match canonical findings')
+  }
+}
+
+export async function validateEquipmentAcceptance(
+  beforeValue: Project,
+  afterValue: Project,
+  intent: EquipmentIntent,
+  catalog: EngineeringCatalog,
+  actor: string,
+  revision: number,
+): Promise<void> {
+  if (!Number.isSafeInteger(revision) || revision < 1) {
+    return validation('Equipment acceptance requires a positive existing-project revision')
+  }
+  const parsedIntent = equipmentIntentSchema.safeParse(intent)
+  const beforeResult = projectSchema.safeParse(beforeValue)
+  const afterResult = projectSchema.safeParse(afterValue)
+  if (!parsedIntent.success || !beforeResult.success || !afterResult.success) {
+    return validation('Equipment acceptance requires strict valid intent and projects')
+  }
+  if (parsedIntent.data.baseRevision !== revision) {
+    throw new CatalogError('revision-conflict', 'revision-conflict: Equipment base revision changed')
+  }
+  if (await candidateDigest(parsedIntent.data.candidate) !== parsedIntent.data.candidateDigest) {
+    throw new CatalogError('digest-conflict', 'digest-conflict: Equipment candidate digest does not match its content')
+  }
+  const before = beforeResult.data
+  const after = afterResult.data
+  if (before.id !== after.id) return validation('Equipment acceptance cannot change project identity')
+  if (await verifyEngineeringIntegrity(before.engineering).then((items) => items.length)) {
+    return validation('Equipment acceptance requires a clean stored engineering base')
+  }
+  const candidate = parsedIntent.data.candidate
+  if (!candidate.panel) return validation('Equipment acceptance requires a selected exact panel')
+
+  // Load exact installed packages (authoritative).
+  const loadPackage = async (pin: { packageId: string; revision: number; digest: string }) => {
+    let published: PublishedPackage
+    try {
+      published = catalog.getPackage('catalog', pin.packageId, pin.revision)
+    } catch {
+      throw new CatalogError('source-unavailable', 'source-unavailable: Exact equipment package is unavailable')
+    }
+    if (published.kind !== 'catalog' || published.digest !== pin.digest) {
+      throw new CatalogError('digest-conflict', 'digest-conflict: Equipment package pin differs from the installed package')
+    }
+    // Deviation from the plan: the digest is computed over content without the
+    // digest field, so it must be stripped before recomputation.
+    const { digest, ...withoutDigest } = published
+    if (await contentDigest(withoutDigest) !== digest) {
+      throw new CatalogError('digest-conflict', 'digest-conflict: Equipment package content does not match its digest')
+    }
+    return published as CatalogPackage
+  }
+  const panelPkg = await loadPackage(candidate.panel.package)
+  const panel = panelPkg.models.find((model) =>
+    model.id === candidate.panel!.modelId && model.revision === candidate.panel!.modelRevision)
+  if (!panel) return validation('Selected panel model revision is not in the installed package')
+
+  // Expected field-level results, computed server-side only from installed evidence.
+  const expectedWorksheet: Record<string, unknown> = { ...(before.worksheet ?? {}) }
+  const panelMappings = resolveModelFacts(panel, {}, 'worksheet')
+  for (const { fact, path } of panelMappings) {
+    expectedWorksheet[path] = new Decimal(fact.value!).toNumber()
+  }
+  if (panelMappings.length) {
+    const first = panelMappings[0].fact
+    const source = panelPkg.sources.find((candidateSource) =>
+      candidateSource.id === first.source?.documentId && candidateSource.revision === first.source.revision)
+    if (source) {
+      expectedWorksheet.source = `${panel.manufacturer} ${panel.model} rev ${panel.revision} · ${source.documentNumber} ${source.revision} · ${Object.entries(first.locator ?? {}).filter((entry) => entry[1] !== null).map(([key, value]) => `${key}=${value}`).join(';')}`
+    }
+  }
+
+  const beforeDevices = new Map(before.floors.flatMap((floor) => floor.devices.map((device) => [device.id, device])))
+  const membership = new Set<string>()
+  const expectedLoads = new Map<string, Record<string, unknown>>()
+  const groupAssertionIds = new Map<string, string[]>()
+  for (const group of candidate.groups) {
+    const pkg = await loadPackage(group.package)
+    const model = pkg.models.find((candidateModel) =>
+      candidateModel.id === group.modelId && candidateModel.revision === group.modelRevision)
+    if (!model) return validation('Selected device model revision is not in the installed package')
+    const evaluation = evaluateGroup(pkg, panel, group)
+    if (evaluation.state !== 'compatible' || !evaluation.assertionIds.length) {
+      return validation(`Equipment group ${group.id} failed final compatibility validation (${evaluation.state})`)
+    }
+    groupAssertionIds.set(group.id, evaluation.assertionIds)
+    for (const id of group.deviceIds) {
+      const device = beforeDevices.get(id)
+      if (!device) return validation('Equipment target device is not present in the stored project')
+      if (membership.has(id)) return validation('A device can belong to only one equipment group')
+      membership.add(id)
+      const nextLoad: Record<string, unknown> = { ...(device.load ?? {}) }
+      let label: string | undefined
+      for (const { fact, path } of evaluation.mappings) {
+        nextLoad[path] = new Decimal(fact.value!).toNumber()
+        const source = pkg.sources.find((candidateSource) =>
+          candidateSource.id === fact.source?.documentId && candidateSource.revision === fact.source.revision)
+        if (!source || !fact.locator) return validation('Applied fact lacks an exact source or pinpoint')
+        label = `${model.manufacturer} ${model.model} rev ${model.revision} · ${source.documentNumber} ${source.revision} · ${Object.entries(fact.locator).filter((entry) => entry[1] !== null).map(([key, value]) => `${key}=${value}`).join(';')}`
+      }
+      if (label) nextLoad.source = label
+      expectedLoads.set(id, nextLoad)
+    }
+  }
+
+  // New selections must be exactly one per target with matching model/compatibility/previous values.
+  const beforeEngineering = parse(before.engineering)
+  const afterEngineering = parse(after.engineering)
+  const newSelections = afterEngineering.selections.slice(beforeEngineering.selections.length)
+  const expectedTargets = new Set<string>([...expectedLoads.keys()])
+  if (panelMappings.length) expectedTargets.add(before.id)
+  if (newSelections.length !== expectedTargets.size) {
+    return validation('Equipment acceptance must append exactly one sealed selection per affected target')
+  }
+  const seenTargets = new Set<string>()
+  for (const envelope of newSelections) {
+    const content = envelope.content
+    if (content.appliedBy !== actor) return validation('Equipment selection actor is not authoritative')
+    const key = content.target.kind === 'worksheet' ? before.id : content.target.id
+    if (!expectedTargets.has(key) || seenTargets.has(key)) {
+      return validation('Equipment selection targets do not match the candidate exactly')
+    }
+    seenTargets.add(key)
+    if (content.target.kind === 'worksheet') {
+      if (content.model.id !== panel.id || content.model.revision !== panel.revision) {
+        return validation('Worksheet selection does not reference the candidate panel')
+      }
+      const expectedPaths = new Set(panelMappings.map((mapping) => mapping.path))
+      if (!samePaths(content.appliedFields.map((field) => field.path), expectedPaths)) {
+        return validation('Worksheet applied fields do not match the exact panel evidence')
+      }
+      continue
+    }
+    const group = candidate.groups.find((candidateGroup) => candidateGroup.deviceIds.includes(content.target.id))
+    if (!group) return validation('Device selection does not belong to any candidate group')
+    if (content.model.id !== group.modelId || content.model.revision !== group.modelRevision) {
+      return validation('Device selection does not reference the candidate group model')
+    }
+    const assertionIds = groupAssertionIds.get(group.id)!
+    if (!same([...content.compatibility.map((assertion) => assertion.id)].sort(), [...assertionIds].sort())) {
+      return validation('Device selection compatibility evidence does not match the final group evaluation')
+    }
+    const expectedPaths = new Set(
+      resolveModelFacts(content.model, group.settings, 'device').map((mapping) => mapping.path),
+    )
+    if (!samePaths(content.appliedFields.map((field) => field.path), expectedPaths)) {
+      return validation('Device applied fields do not match the exact group evidence')
+    }
+    const device = beforeDevices.get(content.target.id)!
+    for (const field of content.appliedFields) {
+      const previous = (device.load as Record<string, unknown> | undefined)?.[field.path]
+      const expected = previous === undefined || previous === null ? null : String(previous)
+      if (field.previousValue !== expected) {
+        return validation('Selection previous-value evidence does not match the stored project')
+      }
+    }
+  }
+
+  // Whole-project structural equality with the server-derived expectation. The
+  // engineering bytes are taken from the submitted project: selections/runs carry
+  // client-generated UUIDs and timestamps already validated field-by-field above
+  // and by validateEngineeringTransition; every other byte must match exactly.
+  const expected = projectSchema.parse({
+    ...before,
+    worksheet: Object.keys(expectedWorksheet).length ? expectedWorksheet : before.worksheet,
+    floors: before.floors.map((floor) => ({
+      ...floor,
+      devices: floor.devices.map((device) =>
+        expectedLoads.has(device.id) ? { ...device, load: expectedLoads.get(device.id) } : device),
+    })),
+    engineering: after.engineering,
+  })
+  if (!projectEqual(expected, after)) {
+    return validation('Submitted project differs from the exact server-derived equipment acceptance')
   }
 }
