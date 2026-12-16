@@ -1,5 +1,10 @@
 # M1 recovery and verification
 
+## M4 acceptance-concurrency head recovery · December 15, 2026
+
+- Candidate: `dev/0.5.0-incomplete` at `dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37`, tree `d6b6619c8aed0c7f49b3f18259af0be1f8e22137`. Fresh clone `artifacts/recovery/dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37` matched independent GitHub IDs and 217 tracked files. Clean installation added 83 packages with zero reported vulnerabilities; TypeScript, production build, 200/200 Node tests and 46/46 Chromium scenarios passed, followed by clean status/diff checks and `git fsck --full`. Log: `artifacts/diagnostics/m4-concurrency-recovery.log`.
+- This green recovery did not cover the subsequent ordinary-autosave correction. Hosted runs of this same head exposed that timing-dependent regression; the new head requires its own fresh-clone verification. No destructive reset, production profile change, release, or engineering approval.
+
 ## M4 exact-candidate recovery · December 15, 2026
 
 - Candidate: `dev/0.5.0-incomplete` at `8607a0a10132482e67834bb4eb6ac07766a68b7e`, tree `6ae281697e28bd3f173550bdffcd04887ff64f9c`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration.

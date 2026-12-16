@@ -41,6 +41,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   }
   const changed = project !== stored
   const blocked = useRef(false)
+  const atomic = useRef(false)
+  const [atomicSave, setAtomicSave] = useState(false)
   useEffect(() => {
     dirty(changed || saving)
     if (!changed && !saving) return
@@ -91,7 +93,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       alert('The upgrade was not saved. Undo it before editing or staging a fresh comparison.')
       return false
     }
-    if (saving || blocked.current || pending || !lease.canEdit()) return false
+    if (atomicSave || atomic.current || pending || !lease.canEdit()) return false
     if (!projectSchema.safeParse(next).success) {
       alert('Invalid change. Check names, coordinates and project limits.')
       return false
@@ -102,7 +104,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     return true
   }
   function undo() {
-    if (saving || blocked.current || !lease.canEdit() || !past.length) return
+    if (atomicSave || atomic.current || !lease.canEdit() || !past.length) return
     setUpgradeFailed(false)
     setError('')
     setFuture([project, ...future])
@@ -110,7 +112,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     setPast(past.slice(0, -1))
   }
   function redo() {
-    if (saving || blocked.current || upgradeFailed || !lease.canEdit() || !future.length) return
+    if (atomicSave || atomic.current || upgradeFailed || !lease.canEdit() || !future.length) return
     setPast([...past, project])
     set(future[0])
     setFuture(future.slice(1))
@@ -123,6 +125,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       throw Error('This comparison is no longer valid. Stage it against the current saved revision.')
     }
     blocked.current = true
+    atomic.current = true
+    setAtomicSave(true)
     setSaving(true)
     setUpgradeFailed(false)
     setPast([...past.slice(-39), project])
@@ -148,6 +152,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       throw cause
     } finally {
       blocked.current = false
+      atomic.current = false
+      setAtomicSave(false)
       setSaving(false)
     }
   }
@@ -163,6 +169,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       throw new Error('This placement proposal is no longer current. Regenerate it from the saved project.')
     }
     blocked.current = true
+    atomic.current = true
+    setAtomicSave(true)
     setSaving(true)
     try {
       const result = await save(next, rev, lease.editor, intent)
@@ -179,6 +187,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       throw cause
     } finally {
       blocked.current = false
+      atomic.current = false
+      setAtomicSave(false)
       setSaving(false)
     }
   }
@@ -196,8 +206,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       if (!upgradeFailed) setError('')
       lease.retry(rev)
     },
-    canUndo: !readOnly && !saving && !blocked.current && !!past.length,
-    canRedo: !readOnly && !saving && !blocked.current && !!future.length,
+    canUndo: !readOnly && !atomicSave && !atomic.current && !!past.length,
+    canRedo: !readOnly && !atomicSave && !atomic.current && !!future.length,
     rev,
     saving: saving || changed,
     error,

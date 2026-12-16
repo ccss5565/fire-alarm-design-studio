@@ -1,5 +1,13 @@
 # Milestones
 
+## December 15, 2026 · M4 ordinary-autosave regression corrected locally
+
+Verification of remote-matched `dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37` found that the fifth review fix blocked ordinary edits whenever autosave was pending. Hosted push 49697651178 failed one existing geometry scenario after 45 other Chromium passes; hosted PR 49697660349 failed two existing revision/drawing scenarios after 44 other passes. The exact fresh clone had passed 200/200 Node and 46/46 Chromium, demonstrating that a single green run did not exclude this timing-dependent regression.
+
+`useProject` now separates atomic placement/upgrade transaction blocking from ordinary autosave serialization. Edit/Undo/Redo reject only during the atomic transaction, not during routine saves. The new real-Chromium regression holds an ordinary project PUT and performs a second floor rename before release. RED observed the rejected edit in `artifacts/diagnostics/m4-autosave-regression-red.log`; focused green passed 8/8 new, placement-Accept and previously failed workflows in `m4-autosave-regression-green.log`. Complete clean verification passed TypeScript, production build, 200/200 Node tests and 47/47 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-autosave-regression-clean.log`.
+
+Next regenerate/check status, commit and push normally, request and inspect another Codex review, and rerun hosted Windows plus a new exact-head fresh clone. Merge only with a clear new-head review and green exact-head checks; retain `dev/0.5.0-incomplete`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration, release, production NFPA content, or engineering approval.
+
 ## December 15, 2026 · M4 acceptance concurrency guard verified locally
 
 Codex review of remote-matched `a1feabf51c6a5ccca38dba938ed00e934c08eab3` returned a fifth P2 finding: while placement Accept was pending, users could close the panel and issue Undo or project edits that the captured success snapshots would overwrite. `useProject` now guards edit/Undo/Redo with both React saving state and its synchronous mutation ref, and disables Undo/Redo controls while saving.
