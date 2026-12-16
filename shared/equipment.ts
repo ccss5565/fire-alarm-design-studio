@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import Decimal from 'decimal.js'
 import {
+  catalogPackageSchema,
   evaluateCompatibility,
   modelGate,
   packagePinSchema,
@@ -11,6 +13,15 @@ import {
   type Fact,
 } from './catalog.ts'
 import { contentDigest } from './canonical.ts'
+import {
+  sealSnapshot,
+  selectionContentSchema,
+  type Engineering,
+  type SelectionContent,
+  type SnapshotEnvelope,
+} from './engineering.ts'
+import { projectSchema, type Device, type Project } from './design.ts'
+import { calculate } from './electrical.ts'
 
 const requiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
 
@@ -170,4 +181,177 @@ export function evaluateGroup(
       : null,
   })
   return { state: result.state, assertionIds: result.assertionIds, mappings }
+}
+
+function sourceLabel(
+  pkg: CatalogPackage,
+  model: EquipmentModel,
+  fact: Fact,
+): string {
+  const source = pkg.sources.find((candidate) =>
+    candidate.id === fact.source?.documentId && candidate.revision === fact.source.revision)
+  if (!source || !fact.locator) throw Error('Selected fact source is unavailable')
+  const pinpoint = Object.entries(fact.locator)
+    .filter((entry): entry is [string, string | number] => entry[1] !== null)
+    .map(([key, value]) => `${key}=${value}`).join(';')
+  return `${model.manufacturer} ${model.model} rev ${model.revision} · ${source.documentNumber} ${source.revision} · ${pinpoint}`
+}
+
+async function exactPackage(packages: CatalogPackage[], pin: EquipmentGroup['package']): Promise<CatalogPackage> {
+  const pkg = packages.find((candidate) => candidate.id === pin.packageId && candidate.revision === pin.revision)
+  if (!pkg) throw Error('Exact catalog package is unavailable')
+  const parsed = catalogPackageSchema.parse(pkg)
+  const { digest, ...withoutDigest } = parsed
+  if (await contentDigest(withoutDigest) !== parsed.digest) {
+    throw Error('Catalog package digest does not match its content')
+  }
+  if (parsed.digest !== pin.digest) throw Error('Catalog package pin does not match the installed package')
+  return parsed
+}
+
+function exactModel(pkg: CatalogPackage, modelId: string, modelRevision: number): EquipmentModel {
+  const model = pkg.models.find((candidate) => candidate.id === modelId && candidate.revision === modelRevision)
+  if (!model) throw Error('Selected model revision was not found')
+  if (modelGate(model, model.facts.filter(checkedFact).map((fact) => fact.id)) < 2) {
+    throw Error('The selected model does not meet the G2 source gate')
+  }
+  return model
+}
+
+async function buildTargetSelection(input: {
+  pkg: CatalogPackage
+  model: EquipmentModel
+  compatibilityIds: string[]
+  target: SelectionContent['target']
+  mappings: { fact: Fact; path: string }[]
+  current: Record<string, unknown> | undefined
+  actor: string
+}): Promise<{ selection: SnapshotEnvelope<SelectionContent>; values: Record<string, unknown> }> {
+  const compatibility = input.pkg.compatibility.filter((assertion) =>
+    input.compatibilityIds.includes(assertion.id))
+  const nextValues: Record<string, unknown> = { ...input.current }
+  const appliedFields: SelectionContent['appliedFields'] = []
+  const paths = new Set<string>()
+  let source: string | undefined
+  for (const { fact, path } of input.mappings) {
+    if (paths.has(path)) throw Error('A field can only be applied once per target')
+    paths.add(path)
+    const previous = input.current?.[path]
+    appliedFields.push({
+      path,
+      factId: fact.id,
+      previousValue: previous === undefined || previous === null ? null : String(previous),
+      previousSource: (input.current as { source?: string } | undefined)?.source ?? null,
+    })
+    nextValues[path] = new Decimal(fact.value!).toNumber()
+    source = sourceLabel(input.pkg, input.model, fact)
+  }
+  if (source !== undefined) nextValues.source = source
+  const selection = await sealSnapshot(selectionContentSchema.parse({
+    selectionId: crypto.randomUUID(),
+    package: { packageId: input.pkg.id, revision: input.pkg.revision, digest: input.pkg.digest },
+    model: input.model,
+    sources: input.pkg.sources.filter((source) => input.model.facts.some((fact) =>
+      fact.source?.documentId === source.id && fact.source.revision === source.revision)),
+    compatibility,
+    target: input.target,
+    appliedFields,
+    appliedAt: new Date().toISOString(),
+    appliedBy: input.actor,
+  }))
+  return { selection, values: nextValues }
+}
+
+export async function applyEquipmentCandidate(input: {
+  project: Project
+  candidate: EquipmentCandidate
+  packages: CatalogPackage[]
+  actor: string
+}): Promise<{ project: Project; selections: SnapshotEnvelope<SelectionContent>[] }> {
+  const candidate = equipmentCandidateSchema.parse(input.candidate)
+  const project = projectSchema.parse(input.project)
+  const devices = new Map(project.floors.flatMap((floor) => floor.devices.map((device) => [device.id, device])))
+  const membership = new Set<string>()
+  for (const group of candidate.groups) {
+    for (const id of group.deviceIds) {
+      if (!devices.has(id)) throw Error(`Selected device ${id} was not found in the project`)
+      if (membership.has(id)) throw Error(`Device ${id} already belongs to one group in this action`)
+      membership.add(id)
+    }
+  }
+
+  const selections: SnapshotEnvelope<SelectionContent>[] = []
+  const loads = new Map<string, Record<string, unknown>>()
+  let worksheet = project.worksheet ? { ...project.worksheet } as Record<string, unknown> : undefined
+
+  const panelModelByPin = new Map<string, EquipmentModel>()
+  if (candidate.panel) {
+    const pkg = await exactPackage(input.packages, candidate.panel.package)
+    const panel = exactModel(pkg, candidate.panel.modelId, candidate.panel.modelRevision)
+    panelModelByPin.set(`${pkg.id}:${pkg.revision}`, panel)
+    const mappings = resolveModelFacts(panel, {}, 'worksheet')
+    const built = await buildTargetSelection({
+      pkg, model: panel, compatibilityIds: [], target: { kind: 'worksheet', id: project.id },
+      mappings, current: worksheet, actor: input.actor,
+    })
+    selections.push(built.selection)
+    worksheet = built.values
+  }
+
+  for (const group of candidate.groups) {
+    const pkg = await exactPackage(input.packages, group.package)
+    if (!candidate.panel) throw Error('Device groups require a selected exact panel')
+    const panelPkg = await exactPackage(input.packages, candidate.panel.package)
+    const panel = panelModelByPin.get(`${panelPkg.id}:${panelPkg.revision}`)!
+    const model = exactModel(pkg, group.modelId, group.modelRevision)
+    const evaluation = evaluateGroup(pkg, panel, group)
+    if (evaluation.state !== 'compatible' || !evaluation.assertionIds.length) {
+      throw Error(`Group ${group.id} failed final compatibility validation (${evaluation.state})`)
+    }
+    for (const id of group.deviceIds) {
+      const device = devices.get(id)!
+      const built = await buildTargetSelection({
+        pkg, model, compatibilityIds: evaluation.assertionIds,
+        target: { kind: 'device', id }, mappings: evaluation.mappings,
+        current: device.load as Record<string, unknown> | undefined, actor: input.actor,
+      })
+      selections.push(built.selection)
+      loads.set(id, built.values)
+    }
+  }
+
+  const next: Project = {
+    ...project,
+    worksheet: worksheet as Project['worksheet'],
+    floors: project.floors.map((floor) => ({
+      ...floor,
+      devices: floor.devices.map((device) =>
+        loads.has(device.id) ? { ...device, load: loads.get(device.id) as Device['load'] } : device),
+    })),
+  }
+  const existing = project.engineering as Engineering | undefined
+  const engineering: Engineering = existing ?? {
+    catalogPackages: [], rulePackages: [], selections: [], calculationRuns: [],
+  }
+  const pins = [...engineering.catalogPackages]
+  for (const selection of selections) {
+    if (!pins.some((pin) => pin.packageId === selection.content.package.packageId)) {
+      pins.push(selection.content.package)
+    }
+    const pinned = pins.find((pin) => pin.packageId === selection.content.package.packageId)!
+    if (await contentDigest(pinned) !== await contentDigest(selection.content.package)) {
+      throw Error('The project already pins a different revision of this catalog package')
+    }
+  }
+  return {
+    project: projectSchema.parse({
+      ...next,
+      engineering: { ...engineering, catalogPackages: pins, selections: [...engineering.selections, ...selections] },
+    }),
+    selections,
+  }
+}
+
+export function previewEquipment(project: Project): ReturnType<typeof calculate> {
+  return calculate(project)
 }

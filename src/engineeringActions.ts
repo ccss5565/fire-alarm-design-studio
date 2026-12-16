@@ -105,19 +105,9 @@ export async function buildSelectionSnapshot(input: {
   }))
 }
 
-const aliases: Record<string, string> = {
-  nacCurrent: 'nacMa',
-  slcCurrent: 'slcMa',
-  standbyCurrent: 'standby',
-  alarmCurrent: 'alarm',
-  auxiliaryCurrent: 'aux',
-  otherCurrent: 'other',
-}
-const allowedPaths = {
-  device: new Set(['standby', 'alarm', 'aux', 'other', 'nacMa', 'slcMa', 'addresses']),
-  worksheet: new Set(['standby', 'alarm', 'aux', 'other', 'hours', 'minutes', 'factor', 'battery', 'charger', 'supplyLimit', 'auxLimit']),
-  route: new Set(['ampacity', 'limit', 'extra', 'ohms', 'volts', 'minimum', 'addresses']),
-}
+import { fieldAliases, allowedTargetPaths } from '../shared/equipment.ts'
+const aliases = fieldAliases
+const allowedPaths = allowedTargetPaths
 
 function sourceLabel(selection: SelectionContent, fact: Fact): string {
   const source = selection.sources.find((candidate) => candidate.id === fact.source?.documentId &&

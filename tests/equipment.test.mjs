@@ -160,3 +160,127 @@ test('final group evaluation distinguishes compatible, prohibited and unknown', 
   })
   assert.equal(overCount.state, 'prohibited', 'count above the documented limit fails final validation')
 })
+
+import { applyEquipmentCandidate, previewEquipment } from '../shared/equipment.ts'
+
+const pin = (catalog) => ({ packageId: catalog.id, revision: 1, digest: catalog.digest })
+const six = {
+  waveform: 'filtered-dc', candela: '15', tone: 'continuous',
+  mode: 'audible-visual', sync: 'off', voltage: '24',
+}
+
+async function candidate(catalog, project, { dropHs = false, modelId = 'test-hs-a' } = {}) {
+  const devices = project.floors[0].devices
+  const hs = devices.filter((d) => d.kind === 'HS').map((d) => d.id)
+  const slc = devices.filter((d) => d.kind === 'S').map((d) => d.id)
+  return {
+    baseRevision: 1,
+    panel: { package: pin(catalog), modelId: 'test-panel-1', modelRevision: 1 },
+    groups: [
+      {
+        id: 'group-hs', package: pin(catalog), modelId, modelRevision: 1, intendedUse: 'NAC',
+        settings: { ...six }, modules: [], endOfLineConditions: [],
+        deviceIds: dropHs ? hs.slice(1) : hs,
+      },
+      {
+        id: 'group-slc', package: pin(catalog), modelId: 'test-slc-1', modelRevision: 1,
+        intendedUse: 'SLC', settings: { ...six }, modules: [], endOfLineConditions: [],
+        deviceIds: slc,
+      },
+    ],
+  }
+}
+
+test('candidate application matches the independently derived fixture arithmetic', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const result = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project), packages: [catalog], actor: 'admin',
+  })
+  const out = previewEquipment(result.project)
+  // Independent reference values from the approved specification §12.2.
+  assert.equal(out.standby, 154)
+  assert.equal(out.alarm, 394)
+  assert.equal(out.raw, 3.893)
+  assert.equal(out.adjusted, 4.6716)
+  assert.equal(out.required, 5.13876)
+  assert.equal(out.batteryRemaining, 1.86124)
+  assert.equal(out.aux.used, 50)
+  assert.equal(out.aux.remaining, 400)
+  assert.equal(out.supply.used, 264)
+  assert.equal(out.supply.remaining, 1536)
+  // One sealed selection per affected device plus one panel worksheet selection.
+  assert.equal(result.selections.length, 6)
+  const targets = result.selections.map((s) => `${s.content.target.kind}:${s.content.target.id}`)
+  assert.equal(new Set(targets).size, 6)
+  const hs = result.project.floors[0].devices[0]
+  assert.deepEqual(
+    (({ standby, alarm, nacMa, slcMa, aux, other }) => ({ standby, alarm, nacMa, slcMa, aux, other }))(hs.load),
+    { standby: 10, alarm: 70, nacMa: 70, slcMa: 0, aux: 0, other: 0 },
+  )
+  assert.match(hs.load.source, /TEST-HS-A rev 1 · TEST-DOC A/)
+  assert.equal(result.project.worksheet.standby, 120)
+  assert.equal(result.project.worksheet.supplyLimit, 2000)
+  assert.equal(result.project.worksheet.aux, 50, 'existing manual auxiliary base load retained')
+  // Previous-value evidence.
+  const deviceSelection = result.selections.find((s) => s.content.target.id === hs.id)
+  assert.equal(deviceSelection.content.appliedFields.length, 6)
+  assert.equal(deviceSelection.content.appliedFields[0].previousValue, null)
+  // The input project is never mutated.
+  assert.equal(project.worksheet.standby, undefined)
+  assert.equal(project.floors[0].devices[0].load, undefined)
+})
+
+test('deselecting one horn-strobe matches the independent deselection arithmetic', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  // Engine semantics: an absent load makes project totals unknown (missing never
+  // becomes zero). The approved §12.2 deselection arithmetic therefore presupposes
+  // the deselected device carries explicit zero values; the fixture sets them here.
+  project.floors[0].devices[0].load = {
+    standby: 0, alarm: 0, aux: 0, other: 0, nacMa: 0, slcMa: 0, addresses: 0,
+  }
+  const result = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project, { dropHs: true }), packages: [catalog], actor: 'admin',
+  })
+  const out = previewEquipment(result.project)
+  assert.equal(out.standby, 144)
+  assert.equal(out.alarm, 324)
+  assert.equal(out.raw, 3.618)
+  assert.equal(out.required, 4.77576)
+  assert.equal(out.batteryRemaining, 2.22424)
+  assert.equal(out.supply.used, 194)
+  assert.equal(out.supply.remaining, 1606)
+  assert.equal(result.selections.length, 5)
+  assert.deepEqual(
+    result.project.floors[0].devices[0].load,
+    { standby: 0, alarm: 0, aux: 0, other: 0, nacMa: 0, slcMa: 0, addresses: 0 },
+    'deselected device untouched',
+  )
+})
+
+test('failed required group validation rejects the whole candidate and writes nothing', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const prohibited = await candidate(catalog, project, { modelId: 'test-hs-b' })
+  await assert.rejects(
+    applyEquipmentCandidate({ project, candidate: prohibited, packages: [catalog], actor: 'admin' }),
+    /compatible|prohibited/i,
+  )
+  const c = await candidate(catalog, project)
+  const duplicated = { ...c, groups: [c.groups[0], { ...c.groups[1], deviceIds: [c.groups[0].deviceIds[0]] }] }
+  await assert.rejects(
+    applyEquipmentCandidate({ project, candidate: duplicated, packages: [catalog], actor: 'admin' }),
+    /one group|already/i,
+  )
+  const missing = { ...c, groups: [{ ...c.groups[0], deviceIds: [crypto.randomUUID()] }] }
+  await assert.rejects(
+    applyEquipmentCandidate({ project, candidate: missing, packages: [catalog], actor: 'admin' }),
+    /not found|unknown/i,
+  )
+  await assert.rejects(
+    applyEquipmentCandidate({ project, candidate: c, packages: [], actor: 'admin' }),
+    /package|unavailable/i,
+  )
+  assert.equal(project.engineering, undefined)
+})
