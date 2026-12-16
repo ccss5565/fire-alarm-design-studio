@@ -1,5 +1,15 @@
 # Resume 0.6.0 on dev/0.6.0-incomplete
 
+## December 16, 2026 · Plan owner-approved; Task 1 executing
+
+Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at remote-matched M4 documentation base `4fab9c4339c82d705c88effcf2c431b46a365eb1`; the implementation-plan checkpoint is remote-matched at `96cd6feb3362f37bd05d54f5be3868a33795e5bf`. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
+
+The owner explicitly approved `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` on December 16, 2026 with "approve plan". This authorizes test-first implementation of that plan only, executed inline with `superpowers:executing-plans`; no subagents. No merge, release, migration, production NFPA package, real-equipment enablement, or professional approval is authorized.
+
+Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0); the session-default Node 24.21.0 shim lacks Argon2 and its npm CLI is bound to the managed runtime. The 2 `tests/office.test.mjs` failures from `spawnSync pwsh ENOENT` are a recorded environmental limitation (PowerShell 7 unavailable this session), not a regression. Planning-source baseline at `bfffd3c` passed TypeScript, production build, 198/200 Node tests and 47/47 Chromium scenarios (`artifacts/diagnostics/spec-review-baseline.log`).
+
+Next - Execute the plan from Task 1 (equipment contracts, setting-group context, synthetic fixtures), red-first, checkpointing each task per AGENTS.md. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 16, 2026 · Implementation plan awaiting owner approval
 
 Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at remote-matched M4 documentation base `4fab9c4339c82d705c88effcf2c431b46a365eb1`; the specification-approval checkpoint is remote-matched at `b6226ada792a4de26252fbf2c9b2daa80a6f9342`. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.

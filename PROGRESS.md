@@ -1,5 +1,11 @@
 # Milestones
 
+## December 16, 2026 · 0.6.0 implementation plan owner-approved
+
+The owner explicitly approved `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` on December 16, 2026 with "approve plan", above remote-matched plan checkpoint `96cd6feb3362f37bd05d54f5be3868a33795e5bf`. This authorizes inline test-first execution of that plan only; no subagents. Application/specification/schema remain 0.6.0/0.1.0/1. No merge, release, migration, production NFPA package, real-equipment enablement, or professional approval.
+
+Next - Execute the plan from Task 1, red-first, checkpointing each task. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 16, 2026 · 0.6.0 implementation plan awaiting owner approval
 
 The test-first implementation plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` is complete above remote-matched specification-approval checkpoint `b6226ada792a4de26252fbf2c9b2daa80a6f9342`. Eight inline tasks cover contracts/fixtures, shortlist/settings/fact resolution, deterministic candidate application against the corrected §12.2 arithmetic (264/1,536 mA; deselected 194/1,606 mA), additive multi-group run context with group-aware staleness, the server `equipment` intent with installed-evidence validation, the success-only `acceptEquipment` transaction, the tabbed Review → Equipment UI, edge/failure browser coverage, and full verification/recovery/handoff. Self-review recorded spec coverage and type consistency. Application/specification/schema remain 0.6.0/0.1.0/1. Documentation only; no implementation.
