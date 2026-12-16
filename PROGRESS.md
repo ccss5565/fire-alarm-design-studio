@@ -1,5 +1,15 @@
 # Milestones
 
+## December 16, 2026 · 0.6.0 catalog-first equipment-review design checkpoint
+
+Created `docs/superpowers/specs/2026-12-16-catalog-first-equipment-review-design.md` on distinct `dev/0.6.0-incomplete`, based on remote-matched M4 documentation checkpoint `4fab9c4339c82d705c88effcf2c431b46a365eb1`. Application metadata is 0.6.0; source specification/project schema remain 0.1.0/1. PR #7 and `dev/0.5.0-incomplete` remain untouched.
+
+The owner approved the design direction in sections. The written specification defines **Review → Equipment**, exact panel selection, installed-catalog-only suggestions, catalog-derived settings, bulk device groups with exceptions, automatic sourced electrical values, per-target sealed selections, complete multi-group run provenance, and one atomic Apply revision. It distinguishes shortlist evidence from final compatibility, optional unavailable facts from failed required group validation, and no-write cancellation/failure behavior. No implementation or implementation planning is authorized yet.
+
+Final design-checkpoint verification also passed TypeScript, production build, 200/200 Node tests, 47/47 Chromium scenarios, status/check and diff check under Node 24.19.0/PowerShell 7.5.4; see `artifacts/diagnostics/equipment-design-checkpoint.log`. Existing nonfatal chunk-size, Lucide, placementDecisions-import and NO_COLOR/FORCE_COLOR warnings remain. Private remote checkpoint and draft PR are pending.
+
+Next - Owner reviews the written specification. After explicit specification approval, prepare a separate test-first implementation plan and obtain its approval before implementation. Existing M3/M4 owner acceptance, independent software/security/professional/office/field/release gates remain separate. No migration, real-equipment enablement, production NFPA content, merge, release, installation, or engineering approval.
+
 ## December 15, 2026 · M4 merged into main
 
 Owner merged PR #7 as `1870df5924da4b3046ff33b6e54e5f1a9791751c` at 2026-12-16T02:37:39Z. Its tree `12bac70f55c26a214dd86e8f517edc659c7e4e57` exactly matches reviewed head `644f9eae4baf360a40d2b83f5c617e541372a8e0`; parents are `3270a5ac1eec27bf640c31ea87d9c5e383266068` and `644f9eae4baf360a40d2b83f5c617e541372a8e0`. The development branch and worktree are retained.

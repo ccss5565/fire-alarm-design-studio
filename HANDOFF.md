@@ -1,16 +1,16 @@
-# Resume 0.5.0 on dev/0.5.0-incomplete
+# Resume 0.6.0 on dev/0.6.0-incomplete
+
+## December 16, 2026 · Catalog-first equipment-review specification awaiting written review
+
+Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at remote-matched M4 documentation base `4fab9c4339c82d705c88effcf2c431b46a365eb1`. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
+
+The owner approved the design direction in sections. The written specification is `docs/superpowers/specs/2026-12-16-catalog-first-equipment-review-design.md`: **Review → Equipment**, panel manufacturer/model selection, installed-catalog-only horn-strobe/SLC/other suggestions, descriptive search, catalog-derived settings, bulk selection groups with per-device exceptions, automatic sourced electrical values, immediate unsaved estimates, one sealed selection per target, complete multi-group calculation provenance, and one atomic Apply revision. Missing facts never become zero; a shortlist is not final compatibility; one failed required group blocks the whole Apply; cancellation/failure writes nothing. Synthetic fixtures and independent arithmetic are required. Real manufacturer candidates remain disabled under existing gates.
+
+The clean pre-edit baseline and final design-checkpoint verification each passed TypeScript, production build, 200/200 Node tests, 47/47 Chromium scenarios, status check and diff check using Node 24.19.0/PowerShell 7.5.4. Clean installation added 83 packages with zero vulnerabilities. Outputs are `artifacts/diagnostics/equipment-design-baseline.log` and `equipment-design-checkpoint.log`; see `evidence/equipment-design.md` and `evidence/current.json`. Existing nonfatal chunk-size, Lucide, placementDecisions-import and color warnings remain. Private remote checkpoint and draft PR are pending.
+
+Next - Review the written specification. Only after explicit written-specification approval, prepare and privately checkpoint a separate test-first implementation plan, then obtain explicit plan approval before implementation. Do not retarget PR #7. No implementation, merge, release, installation, production NFPA content, real-equipment enablement, or engineering approval is authorized by this design checkpoint. Existing M3/M4 acceptance and independent review gates remain separate.
 
 ## December 15, 2026 · M4 merged; acceptance and independent reviews next
-
-Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on retained `dev/0.5.0-incomplete`; fetch and compare the latest remote checkpoint before editing. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration.
-
-Owner merged PR #7 as `1870df5924da4b3046ff33b6e54e5f1a9791751c` at 2026-12-16T02:37:39Z. The merge tree `12bac70f55c26a214dd86e8f517edc659c7e4e57` exactly matches reviewed head `644f9eae4baf360a40d2b83f5c617e541372a8e0`; parents are `3270a5ac1eec27bf640c31ea87d9c5e383266068` and `644f9eae4baf360a40d2b83f5c617e541372a8e0`. Codex issue comment `7756908977` found no major issues on `644f9eae4b`, with no new inline findings; no security review was recorded.
-
-Hosted push 49700849100/job 153097539947 and PR 49700859831 attempt 2/job 153101964572 each passed TypeScript, production build, 200/200 Node tests, 47/47 Chromium scenarios, all 16 retention combinations, packaged backend/replay and disposable install/upgrade/reinstall/uninstall checks. The first PR attempt failed only the unchanged enrollment fixture with `route.fetch` ECONNREFUSED after 46 other browser passes; attempt 2 passed without code/test changes. Exact-head fresh recovery matched GitHub commit/tree and 217 tracked files and passed the same software totals with clean status/diff/integrity checks. Logs and review details are in `evidence/m4.md` and `evidence/recovery.md`.
-
-Next - Owner performs the **Pending** synthetic checklist in `evidence/m4.md`: Simple/Advanced, independent 40 × 20 ft points `(10,10)` and `(30,10)`, invalid Modify, byte-stable Reject, Accept/Undo/reload, rationale/staleness and offline reopen. Independent software/security review, qualified professional review, office/field acceptance and release remain separate. The merge is development history only; do not release, install, migrate, add production NFPA content, or claim engineering approval.
-
-## December 15, 2026 · M4 verified; final evidence checkpoint and owner acceptance next
 
 All eight M4 tasks are complete in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`. Exact implementation candidate `8607a0a10132482e67834bb4eb6ac07766a68b7e`, tree `6ae281697e28bd3f173550bdffcd04887ff64f9c`, passed local clean, hosted Windows push 49659766625, hosted PR 49659776937, and fresh-clone recovery verification. Each software run passed 198/198 Node and 44/44 Chromium scenarios with zero failures/skips; hosted runs also passed all 16 retention combinations and disposable packaged install/upgrade/reinstall/uninstall checks.
 
