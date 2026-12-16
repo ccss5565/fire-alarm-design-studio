@@ -1,5 +1,15 @@
 # Resume 0.6.0 on dev/0.6.0-incomplete
 
+## December 16, 2026 · Written specification owner-approved; implementation plan next
+
+Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at remote-matched M4 documentation base `4fab9c4339c82d705c88effcf2c431b46a365eb1`; the specification-review correction checkpoint is remote-matched at `6629fa6a3ac1cb0ee205c6e8e7d328a741e28ed8`. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
+
+The owner explicitly approved the corrected written specification `docs/superpowers/specs/2026-12-16-catalog-first-equipment-review-design.md` on December 16, 2026 with "approved". This records written-specification approval only, including the reviewed §12.2 engine-consistent supply fixture (264/1,536 mA; deselected 194/1,606 mA; explicit worksheet `other` = 0 mA). No implementation, implementation planning beyond preparing the plan document, migration, merge, release, production NFPA content, real-equipment enablement, or engineering approval is authorized by that approval.
+
+Review-session re-verification at `bfffd3c` under Node 24.19.0 passed TypeScript, production build, 198/200 Node tests and 47/47 Chromium scenarios; both Node failures are the recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs` (PowerShell 7 unavailable this session). Log: `artifacts/diagnostics/spec-review-baseline.log`. Invoke verification steps directly with the 24.19.0 binary at `artifacts/runtime/m4-node/node_modules/node/bin/node.exe`; the session-default Node 24.21.0 shim lacks Argon2 and its npm CLI is bound to the managed runtime.
+
+Next - Prepare and privately checkpoint the separate test-first implementation plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md`, then obtain explicit owner plan approval before any production or test implementation. The plan must cover the additive multi-group `RunContext` representation without breaking historical-run replay, complete bulk provenance, atomic equipment Apply with the placement-style success-only client pattern, synthetic fixtures with the corrected §12.2 arithmetic, and full local/hosted/recovery verification. Do not retarget PR #7. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 16, 2026 · Specification reviewed and corrected; awaiting owner approval of corrected text
 
 Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at remote-matched M4 documentation base `4fab9c4339c82d705c88effcf2c431b46a365eb1`. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.

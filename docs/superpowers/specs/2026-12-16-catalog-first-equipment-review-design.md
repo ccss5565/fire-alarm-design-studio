@@ -6,9 +6,9 @@
 **Project schema:** 1\
 **Branch:** `dev/0.6.0-incomplete`\
 **Base:** `4fab9c4339c82d705c88effcf2c431b46a365eb1`\
-**Status:** Design direction owner-approved; written specification awaiting owner review
+**Status:** Written specification owner-approved December 16, 2026; implementation plan awaiting preparation and separate approval
 
-The written specification and a subsequent implementation plan require separate owner approvals. This document authorizes neither implementation planning nor implementation.
+The written specification and a subsequent implementation plan require separate owner approvals. The owner approved this corrected written specification on December 16, 2026. This approval authorizes preparation of a separate test-first implementation plan only; it does not approve that plan or authorize implementation.
 
 ## 1. Purpose and approved direction
 

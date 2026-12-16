@@ -1,5 +1,11 @@
 # Milestones
 
+## December 16, 2026 · 0.6.0 written specification owner-approved
+
+The owner explicitly approved the corrected written specification `docs/superpowers/specs/2026-12-16-catalog-first-equipment-review-design.md` on December 16, 2026 with "approved", above the remote-matched review-correction checkpoint `6629fa6a3ac1cb0ee205c6e8e7d328a741e28ed8`. This records written-specification approval only, including the reviewed §12.2 engine-consistent supply fixture. Application/specification/schema remain 0.6.0/0.1.0/1. No implementation is authorized by this approval.
+
+Next - Prepare and privately checkpoint the separate test-first implementation plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md`, then obtain explicit owner plan approval before any production or test implementation. Existing M3/M4 acceptance and independent review gates remain separate. No migration, real-equipment enablement, merge, release, installation, or engineering approval.
+
 ## December 16, 2026 · 0.6.0 specification reviewed; supply fixture corrected
 
 The written catalog-first equipment-review specification was reviewed against the actual source on `dev/0.6.0-incomplete`. All code references, the `currentRunBasis` latest-selection gap, the flat `RunContext.settings` limitation, the `acceptPlacement`/`acceptUpgrade` transaction contrast, and the battery fixture arithmetic were verified accurate. With owner approval of the review finding, the §12.2 supply fixture was corrected to the deterministic engine composition (auxiliary-used plus worksheet other plus device other/NAC/SLC): supply used 264 mA and remaining 1,536 mA, deselected variant 194 mA and 1,606 mA, with explicit worksheet `other` = 0 mA. Battery values were independently confirmed unchanged.
