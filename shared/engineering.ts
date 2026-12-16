@@ -20,6 +20,10 @@ import {
   ruleInputSchema,
   type RuleFinding,
 } from './rules.ts'
+import {
+  placementDecisionInputDigest,
+  placementDecisionSnapshotSchema,
+} from './placement.ts'
 
 const requiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
 const revisionReferenceSchema = z.strictObject({
@@ -145,6 +149,7 @@ export const engineeringSchema = z.strictObject({
   calculationRuns: z.array(calculationRunSnapshotSchema),
   codeProfile: codeProfileSchema.optional(),
   historicalWorksheetIds: z.array(requiredText(160)).optional(),
+  placementDecisions: z.array(placementDecisionSnapshotSchema).max(500).optional(),
 }).superRefine((engineering, context) => {
   const unique = (values: string[]) => new Set(values).size === values.length
   if (!unique(engineering.selections.map((selection) => selection.content.selectionId))) {
@@ -152,6 +157,9 @@ export const engineeringSchema = z.strictObject({
   }
   if (!unique(engineering.calculationRuns.map((run) => run.content.runId))) {
     context.addIssue({ code: 'custom', message: 'Calculation run IDs must be unique' })
+  }
+  if (!unique((engineering.placementDecisions ?? []).map((decision) => decision.content.decisionId))) {
+    context.addIssue({ code: 'custom', message: 'Placement decision IDs must be unique' })
   }
   if (!unique(engineering.catalogPackages.map((pin) => pin.packageId)) ||
       !unique(engineering.rulePackages.map((pin) => pin.packageId))) {
@@ -230,6 +238,34 @@ export async function verifyEngineeringIntegrity(value: unknown): Promise<Integr
       }
     } catch {
       findings.push(integrityFinding('input-digest-mismatch', 'Saved calculation inputs cannot be canonically verified.'))
+    }
+  }
+  if (parsed.data.placementDecisions?.length) {
+    // Loaded after module initialization to avoid a static design/engineering module cycle.
+    const { reproducePlacementDecision } = await import('./placementDecisions.ts')
+    for (const envelope of parsed.data.placementDecisions) {
+      const integrity = await verifySnapshot(envelope)
+      if (integrity.finding) {
+        findings.push(integrity.finding)
+        continue
+      }
+      try {
+        if (await placementDecisionInputDigest(envelope.content) !== envelope.content.inputDigest) {
+          findings.push(integrityFinding('input-digest-mismatch', 'Saved placement inputs do not match their input digest.'))
+          continue
+        }
+      } catch {
+        findings.push(integrityFinding('input-digest-mismatch', 'Saved placement inputs cannot be canonically verified.'))
+        continue
+      }
+      const replay = await reproducePlacementDecision(envelope)
+      if (replay.outputs === null) {
+        for (const finding of replay.findings) {
+          findings.push('outcome' in finding
+            ? finding
+            : integrityFinding('replay-mismatch', finding.message))
+        }
+      }
     }
   }
   return findings

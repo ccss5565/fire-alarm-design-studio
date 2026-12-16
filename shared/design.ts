@@ -3,6 +3,7 @@ import { activeScale, hintSchema, insideBox } from './scales.ts'
 import { architectureCandidateSchema } from './architecture.ts'
 import { planComparisonSchema, revisionChangeSchema } from './revisions.ts'
 import { engineeringSchema, type Engineering } from './engineering.ts'
+import { sha256Schema } from './catalog.ts'
 import { z } from 'zod'
 
 const id = z.uuid()
@@ -20,6 +21,11 @@ export const symbols = {
   P: 'Control panel',
 }
 const tag = { id, label: title, locked: z.boolean() }
+export const geometryConfirmationSchema = z.strictObject({
+  polygonDigest: sha256Schema,
+  confirmedAt: z.iso.datetime(),
+  confirmedBy: z.string().trim().min(1).max(240),
+})
 // All ratings are optional, manual worksheet inputs. Omitted values remain unknown.
 const amount = z.number().nonnegative().max(1e8).optional()
 const positive = z.number().positive().max(1e8).optional()
@@ -73,6 +79,7 @@ const route = z.strictObject({
   note: reference,
   points: z.array(point).min(2).max(500),
   affected: z.string().max(400).optional(),
+  geometryConfirmation: geometryConfirmationSchema.optional(),
 })
 const scale = z
   .strictObject({
@@ -169,6 +176,8 @@ const projectRecord = (engineering: z.ZodType) => z
       unique(p.floors.flatMap((f) => [...f.devices, ...f.routes])) &&
       p.floors.every((f) => !f.source || p.sources.some((s) => s.id === f.source)),
   )
+  .refine((p) => p.floors.every((floor) => floor.routes.every((route) =>
+    route.kind === 'Room' || route.geometryConfirmation === undefined)))
 export const projectSchema = projectRecord(engineeringSchema)
 // Stored rows may contain damaged evidence. Preserve it for diagnosis and export
 // while the normal write schema above remains strict.

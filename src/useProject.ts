@@ -3,6 +3,8 @@ import { type Snapshot, type Project, projectSchema } from '../shared/design.ts'
 import { useEditorLease } from './useEditorLease.ts'
 import { LeaseLost, save } from './ui.tsx'
 import type { PackageComparison } from '../shared/upgrades.ts'
+import type { PlacementProposal } from '../shared/placement.ts'
+import type { PlacementAcceptanceIntent } from '../shared/placementDecisions.ts'
 
 export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) {
   const [project, set] = useState(snapshot.project)
@@ -39,6 +41,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   }
   const changed = project !== stored
   const blocked = useRef(false)
+  const atomic = useRef(false)
+  const [atomicSave, setAtomicSave] = useState(false)
   useEffect(() => {
     dirty(changed || saving)
     if (!changed && !saving) return
@@ -89,7 +93,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       alert('The upgrade was not saved. Undo it before editing or staging a fresh comparison.')
       return false
     }
-    if (pending || !lease.canEdit()) return false
+    if (atomicSave || atomic.current || pending || !lease.canEdit()) return false
     if (!projectSchema.safeParse(next).success) {
       alert('Invalid change. Check names, coordinates and project limits.')
       return false
@@ -100,7 +104,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     return true
   }
   function undo() {
-    if (!lease.canEdit() || !past.length) return
+    if (atomicSave || atomic.current || !lease.canEdit() || !past.length) return
     setUpgradeFailed(false)
     setError('')
     setFuture([project, ...future])
@@ -108,7 +112,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     setPast(past.slice(0, -1))
   }
   function redo() {
-    if (upgradeFailed || !lease.canEdit() || !future.length) return
+    if (atomicSave || atomic.current || upgradeFailed || !lease.canEdit() || !future.length) return
     setPast([...past, project])
     set(future[0])
     setFuture(future.slice(1))
@@ -121,6 +125,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       throw Error('This comparison is no longer valid. Stage it against the current saved revision.')
     }
     blocked.current = true
+    atomic.current = true
+    setAtomicSave(true)
     setSaving(true)
     setUpgradeFailed(false)
     setPast([...past.slice(-39), project])
@@ -146,6 +152,43 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       throw cause
     } finally {
       blocked.current = false
+      atomic.current = false
+      setAtomicSave(false)
+      setSaving(false)
+    }
+  }
+  async function acceptPlacement(
+    next: Project,
+    proposal: PlacementProposal,
+    intent: PlacementAcceptanceIntent,
+  ): Promise<boolean> {
+    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+      throw new Error('Save the current project and resolve editing access before accepting placement.')
+    }
+    if (proposal.baseRevision !== rev || !projectSchema.safeParse(next).success) {
+      throw new Error('This placement proposal is no longer current. Regenerate it from the saved project.')
+    }
+    blocked.current = true
+    atomic.current = true
+    setAtomicSave(true)
+    setSaving(true)
+    try {
+      const result = await save(next, rev, lease.editor, intent)
+      setPast([...past.slice(-39), project])
+      setFuture([])
+      set(next)
+      setStored(next)
+      setRev(result.revision)
+      setError('')
+      return true
+    } catch (cause) {
+      if (cause instanceof LeaseLost) lease.lost()
+      setError(cause instanceof Error ? cause.message : 'Placement save failed. The proposal is still available.')
+      throw cause
+    } finally {
+      blocked.current = false
+      atomic.current = false
+      setAtomicSave(false)
       setSaving(false)
     }
   }
@@ -163,12 +206,13 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       if (!upgradeFailed) setError('')
       lease.retry(rev)
     },
-    canUndo: !readOnly && !!past.length,
-    canRedo: !readOnly && !!future.length,
+    canUndo: !readOnly && !atomicSave && !atomic.current && !!past.length,
+    canRedo: !readOnly && !atomicSave && !atomic.current && !!future.length,
     rev,
     saving: saving || changed,
     error,
     acceptUpgrade,
+    acceptPlacement,
     upgradeFailed,
     retry: () => {
       if (!upgradeFailed) setError('')

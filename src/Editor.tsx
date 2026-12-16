@@ -7,7 +7,9 @@ import { calculate } from '../shared/electrical.ts'
 import { canonicalize } from '../shared/canonical.ts'
 import type { Engineering } from '../shared/engineering.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
+import { reproducePlacementDecision } from '../shared/placementDecisions.ts'
 import { calculationStaleness, currentRunBasis } from './engineeringActions.ts'
+import { clearChangedRoomConfirmations } from './placementActions.ts'
 import { ruleOutcomeCountsSchema, type RuleOutcome } from '../shared/rules.ts'
 import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
 import { Identification } from './Identification.tsx'
@@ -65,6 +67,7 @@ import { useProject } from './useProject.ts'
 import { SymbolMark } from './Plan.tsx'
 import { Sheet, type Layers, type Tool } from './Sheet.tsx'
 import { Modal, download } from './ui.tsx'
+import { Placement, PlacementRationale } from './Placement.tsx'
 
 type Props = {
   snapshot: Snapshot
@@ -93,6 +96,7 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
   const [selected, pick] = useState('')
   const [points, mark] = useState<Point[]>([])
   const [modal, show] = useState('')
+  const [placementRoom, setPlacementRoom] = useState('')
   const [drawer, toggle] = useState(innerWidth > 780)
   useEffect(() => {
     const q = matchMedia('(max-width:780px)')
@@ -166,6 +170,24 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
     return () => { active = false }
   }, [p])
   const replayFailed = Object.values(runStates).includes('integrity-finding')
+  const placementDecisions = engineering?.placementDecisions ?? []
+  const [placementReplayStates, setPlacementReplayStates] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const states: Record<string, string> = {}
+      for (const decision of placementDecisions) {
+        try {
+          const replay = await reproducePlacementDecision(decision)
+          states[decision.content.decisionId] = replay.outputs ? 'reproduced' : 'integrity-finding'
+        } catch {
+          states[decision.content.decisionId] = 'integrity-finding'
+        }
+      }
+      if (active) setPlacementReplayStates(states)
+    })()
+    return () => { active = false }
+  }, [p])
   const outcomeCounts = ruleOutcomeCountsSchema.parse({
     Pass: 0, Fail: 0, 'Not Applicable': 0, 'Insufficient Information': 0,
     'Requires Professional Review': 0,
@@ -196,6 +218,12 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
       title: 'Calculation integrity finding',
       status: 'Requires Professional Review',
       detail: `Calculation run ${run.content.runId} failed digest verification.`,
+    })),
+    ...placementDecisions.filter((decision) => placementReplayStates[decision.content.decisionId] === 'integrity-finding').map((decision) => ({
+      code: 'integrity-placement',
+      title: 'Placement integrity finding',
+      status: 'Requires Professional Review',
+      detail: `Placement decision ${decision.content.decisionId} could not be reproduced from sealed evidence.`,
     })),
     ...(latestRun?.findings ?? []).map((finding) => ({
       code: 'rule-finding',
@@ -308,7 +336,8 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
       alert('Check for crossed edges, overlapping corners or a zero length. The original was kept.')
       return false
     }
-    return edit({ ...p, floors: p.floors.map((v) => (v.id === floor.id ? floor : v)) })
+    const changedFloor = clearChangedRoomConfirmations(f, floor)
+    return edit({ ...p, floors: p.floors.map((v) => (v.id === floor.id ? changedFloor : v)) })
   }
   function patch(next: Device | Route) {
     if (isRoute(next)) change({ ...f, routes: f.routes.map((i) => (i.id === next.id ? next : i)) })
@@ -397,6 +426,7 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
       )
         return
       if (e.key === 'Escape') choose()
+      if (modal === 'placement') return
       if (readOnly) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
@@ -426,6 +456,9 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
   }
   const length = item && isRoute(item) ? lengthFeet(f, pathOf(item)) : null
   const area = item && isRoute(item) ? areaFeet(f, item) : null
+  const itemPlacement = item && !isRoute(item) && item.kind === 'S'
+    ? placementDecisions.find((decision) => decision.content.devices.some((device) => device.deviceId === item.id))
+    : undefined
   function exportSvg() {
     const svg = document.querySelector<SVGSVGElement>('.sheet')!.cloneNode(true) as SVGSVGElement
     svg.removeAttribute('style')
@@ -537,6 +570,20 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
         >
           <Calculator />
           <span>Calculations</span>
+        </button>
+        <button
+          title="Place smoke detectors"
+          aria-label="Place smoke detectors"
+          onClick={() => {
+            setPlacementRoom(selected)
+            setTool('Select')
+            mark([])
+            pick('')
+            show('placement')
+          }}
+        >
+          <Plus />
+          <span>Place smoke detectors</span>
         </button>
         <button
           title="Project impact"
@@ -793,20 +840,55 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
                 : 'Rendering plan…'}
             </div>
           ) : (
-            <Sheet
-              background={plan.url}
-              key={f.id}
-              readOnly={readOnly}
-              floor={f}
-              tool={tool}
-              selected={selected}
-              points={points}
-              layers={layers}
-              advanced={advanced}
-              pick={pick}
-              place={place}
-              change={change}
-            />
+            modal === 'placement' ? (
+              <Placement
+                project={p}
+                floor={f}
+                revision={rev}
+                actor={actor}
+                advanced={advanced}
+                readOnly={readOnly}
+                saving={store.saving}
+                selectedRoom={placementRoom}
+                close={() => show('')}
+                edit={edit}
+                accept={store.acceptPlacement}
+                accepted={pick}
+              >
+                {(ghostProps) => (
+                  <Sheet
+                    background={plan.url}
+                    key={f.id}
+                    readOnly={readOnly}
+                    floor={f}
+                    tool={tool}
+                    selected={selected}
+                    points={points}
+                    layers={layers}
+                    advanced={advanced}
+                    pick={pick}
+                    place={place}
+                    change={change}
+                    {...ghostProps}
+                  />
+                )}
+              </Placement>
+            ) : (
+              <Sheet
+                background={plan.url}
+                key={f.id}
+                readOnly={readOnly}
+                floor={f}
+                tool={tool}
+                selected={selected}
+                points={points}
+                layers={layers}
+                advanced={advanced}
+                pick={pick}
+                place={place}
+                change={change}
+              />
+            )
           )}
           {tool !== 'Select' && (
             <div className="toast">
@@ -904,7 +986,10 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
                   {!readOnly && <small>Drag a vertex to adjust. Plan geometry only.</small>}
                 </>
               ) : (
-                <p>Manual symbol · Unverified</p>
+                <>
+                  <p>{itemPlacement ? 'Sealed placement rationale · Unverified draft' : 'Manual symbol · Unverified'}</p>
+                  {itemPlacement && <button className="box wide" onClick={() => show('placementRationale')}>Why is this here?</button>}
+                </>
               )}
               <div className="row">
                 <button
@@ -976,6 +1061,14 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
           actor={actor}
           close={() => show('')}
           apply={edit}
+        />
+      )}
+      {modal === 'placementRationale' && item && !isRoute(item) && itemPlacement && (
+        <PlacementRationale
+          project={p}
+          deviceId={item.id}
+          replayed={placementReplayStates[itemPlacement.content.decisionId] === 'reproduced'}
+          close={() => show('')}
         />
       )}
       {modal === 'review' && (

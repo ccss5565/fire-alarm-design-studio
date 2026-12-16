@@ -24,6 +24,10 @@ type Props = {
   place: (p: Point) => void
   change: (f: Floor) => void
   background?: string
+  ghosts?: Array<{ proposalPointId: string; plan: Point }>
+  selectedGhost?: string
+  pickGhost?: (id: string) => void
+  moveGhost?: (id: string, at: Point) => void
 }
 const base = { x: 0, y: 0, zoom: 1 }
 export function Sheet({
@@ -38,6 +42,10 @@ export function Sheet({
   place,
   change,
   background,
+  ghosts = [],
+  selectedGhost = '',
+  pickGhost = () => {},
+  moveGhost = () => {},
 }: Props) {
   const area = useRef<HTMLDivElement>(null)
   const paper = useRef<SVGSVGElement>(null)
@@ -47,7 +55,7 @@ export function Sheet({
   const [temp, preview] = useState<Floor>()
   const [space, hold] = useState(false)
   const dragging = useRef<
-    | { start: Point; at: Point; offset: typeof view; pan: boolean; id?: string; vertex?: number }
+    | { start: Point; at: Point; offset: typeof view; pan: boolean; id?: string; vertex?: number; ghost?: boolean }
     | undefined
   >(undefined)
   const floor = readOnly ? f : temp || f
@@ -82,12 +90,16 @@ export function Sheet({
       window.removeEventListener('blur', up)
     }
   }, [f.width, f.height])
-  const where = (e: PointerEvent): Point => {
+  const where = (e: PointerEvent, clamp = true): Point => {
     const r = paper.current!.getBoundingClientRect()
-    return {
-      x: Math.max(0, Math.min(f.width, ((e.clientX - r.left) * f.width) / r.width)),
-      y: Math.max(0, Math.min(f.height, ((e.clientY - r.top) * f.height) / r.height)),
+    const point = {
+      x: ((e.clientX - r.left) * f.width) / r.width,
+      y: ((e.clientY - r.top) * f.height) / r.height,
     }
+    return clamp ? {
+      x: Math.max(0, Math.min(f.width, point.x)),
+      y: Math.max(0, Math.min(f.height, point.y)),
+    } : point
   }
   function down(e: PointerEvent<HTMLDivElement>) {
     if (!e.isPrimary || e.button > 1) return
@@ -97,6 +109,13 @@ export function Sheet({
     const pan = space || tool === 'Pan' || e.button === 1
     if (!pan && !target.closest('svg')) {
       pick('')
+      return
+    }
+    const ghost = target.closest('[data-ghost-id]')?.getAttribute('data-ghost-id') || ''
+    if (!pan && ghost) {
+      pickGhost(ghost)
+      dragging.current = { start: { x: e.clientX, y: e.clientY }, at, offset: view, pan, id: ghost, ghost: true }
+      e.currentTarget.setPointerCapture(e.pointerId)
       return
     }
     const id = target.closest('[data-id]')?.getAttribute('data-id') || ''
@@ -123,6 +142,10 @@ export function Sheet({
       return
     }
     if (readOnly) return
+    if (d.ghost) {
+      moveGhost(d.id!, where(e, false))
+      return
+    }
     const device = f.devices.find((v) => v.id === d.id)
     if (device && !device.locked)
       preview({ ...f, devices: f.devices.map((v) => (v === device ? { ...v, at: p } : v)) })
@@ -142,7 +165,9 @@ export function Sheet({
       dragging.current = undefined
       return
     }
-    if (temp) change(temp)
+    if (d.ghost) {
+      // Proposal ghosts never enter the saved-device or floor mutation path.
+    } else if (temp) change(temp)
     else if (tool !== 'Select' && !d.pan) place(where(e))
     dragging.current = undefined
     preview(undefined)
@@ -300,6 +325,25 @@ export function Sheet({
             </g>
           ))}
         {layers.devices && floor.devices.map(device)}
+        {ghosts.map((ghost) => (
+          <g
+            className="placementGhost"
+            data-testid="placement-ghost"
+            data-ghost-id={ghost.proposalPointId}
+            key={ghost.proposalPointId}
+            transform={`translate(${ghost.plan.x} ${ghost.plan.y})`}
+            opacity="0.62"
+          >
+            <circle
+              r="23"
+              fill="#2a78df18"
+              stroke={selectedGhost === ghost.proposalPointId ? '#173f78' : '#2a78df'}
+              strokeWidth={selectedGhost === ghost.proposalPointId ? 3 : 2}
+              strokeDasharray="5 4"
+            />
+            <SymbolMark kind="S" />
+          </g>
+        ))}
         {drawing && <Line route={path} active />}
       </svg>
       <footer className="printFooter">UNVERIFIED DRAFT · {f.name} · NOT FOR CONSTRUCTION</footer>

@@ -2,8 +2,13 @@ import { test as base, expect, type Page } from '@playwright/test'
 import { independentOtp } from './totpFixture.ts'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+const serviceScratch = (name: string) => join(
+  process.env.STUDIO_TEST_FOLDER!,
+  `${name}-${new URL(process.env.STUDIO_TEST_URL!).port}.tmp`,
+)
+
 export async function confirmFactor(page: Page, enroll: boolean, owner = false) {
-  const scratch = join(process.env.STUDIO_TEST_FOLDER!, 'fixture.tmp')
+  const scratch = serviceScratch('fixture')
   let codes: string[] = enroll ? [] : JSON.parse(readFileSync(scratch, 'utf8'))
   const input = page.getByLabel('Verification code')
   await expect(input).toBeVisible()
@@ -24,7 +29,7 @@ export async function confirmFactor(page: Page, enroll: boolean, owner = false) 
 }
 export { expect, type Page }
 
-const sessionScratch = () => join(process.env.STUDIO_TEST_FOLDER!, 'session.tmp')
+const sessionScratch = () => serviceScratch('session')
 
 async function saveAdminSession(page: Page) {
   try {

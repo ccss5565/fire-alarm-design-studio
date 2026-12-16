@@ -1,4 +1,88 @@
-# Resume 0.4.0 on dev/0.4.0-incomplete
+# Resume 0.5.0 on dev/0.5.0-incomplete
+
+## December 15, 2026 · M4 autosave regression corrected; final checks pending
+
+Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched `dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; PR #7 is open/unmerged.
+
+All five Codex P2 findings are implemented. On `dc6aa13`, Codex issue comment `7756497015` reported no major issues and no new inline finding was created; summary `7755069174` still carries `has_unresolved_findings=true` alongside the older open threads. Its exact fresh clone matched GitHub commit/tree and 217 tracked files and passed 200/200 Node tests plus 46/46 Chromium scenarios. Hosted push 49697651178 then failed the existing geometry scenario after 45 other Chromium passes, and hosted PR 49697660349 failed existing revision-upload and drawing scenarios after 44 other passes.
+
+Root cause: the acceptance-concurrency fix rejected edit/Undo/Redo during every ordinary autosave because it used the shared saving state and save-serialization ref. The working-tree correction adds a separate atomic transaction state/ref, set only by placement/upgrade acceptance; ordinary editing and Undo/Redo retain their prior behavior while placement Accept remains guarded. A deterministic real-Chromium test holds an ordinary save and performs a second floor rename. RED observed the rejected second edit in `artifacts/diagnostics/m4-autosave-regression-red.log`; focused green passed 8/8 new, Accept and previously failed workflows in `m4-autosave-regression-green.log`. Complete clean verification passed TypeScript, production build, 200/200 Node tests and 47/47 Chromium scenarios with zero failures/skips; output is `artifacts/diagnostics/m4-autosave-regression-clean.log`.
+
+Next - Regenerate/check final status, commit as `fix: preserve edits during ordinary autosave`, push/fetch/compare exact SHAs, comment `@codex review`, and inspect both inline findings and the review summary. Rerun hosted Windows and a new exact-head fresh-clone recovery. Only with a clear new-head review and green exact-head checks, merge PR #7 using a merge commit with the reviewed head SHA; retain the version branch. Do not release, install, migrate, add production NFPA content, or claim engineering approval.
+
+## December 15, 2026 · M4 verified; final evidence checkpoint and owner acceptance next
+
+All eight M4 tasks are complete in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`. Exact implementation candidate `8607a0a10132482e67834bb4eb6ac07766a68b7e`, tree `6ae281697e28bd3f173550bdffcd04887ff64f9c`, passed local clean, hosted Windows push 49659766625, hosted PR 49659776937, and fresh-clone recovery verification. Each software run passed 198/198 Node and 44/44 Chromium scenarios with zero failures/skips; hosted runs also passed all 16 retention combinations and disposable packaged install/upgrade/reinstall/uninstall checks.
+
+Changed final evidence files are `evidence/m4.md`, `evidence/recovery.md`, `evidence/current.json`, `PROGRESS.md`, `HANDOFF.md`, `TASKS.md`, `CHANGELOG.md`, generated status/requirements, and Task 8 plan checkboxes. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration. PR #7 remains draft/open/unmerged.
+
+Next - Run final status/verification/status/diff checks, commit as `docs: record M4 placement verification`, push normally, fetch and compare exact SHAs. Owner should then perform the **Pending** synthetic checklist in `evidence/m4.md`: Simple/Advanced, independent 40 × 20 ft points `(10,10)` and `(30,10)`, invalid Modify, byte-stable Reject, Accept/Undo/reload, rationale/staleness and offline reopen. Independent software/security review, qualified professional review, office/field acceptance and release remain separate. Do not merge, release, install on owner/office machines, or enable production NFPA content.
+
+## December 15, 2026 · M4 Task 7 verified; private checkpoint next
+
+Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 6 checkpoint `12f36ca07b7e8aefc87c7643cf932cff2336e1f`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
+
+Task 7 changes are `src/Placement.tsx`, `tests/placement.spec.ts`, `tests/placement.test.mjs`, and `tests/placement-decisions.test.mjs`, plus continuity/evidence/changelog/plan records. Exact rationale now includes G3/G4 reviewer/scope, source identity/digest/locator, constraint/grid evidence and explicit no-manufacturer wording. Accept follows `proposal.acceptable`, so informational pairwise findings no longer block valid modified proposals. Failed/stale Accept preserve exact stored bytes; failed Accept retains both modified ghosts and makes one request without retry.
+
+Focused verification passed 62/62 Node contracts and 10/10 placement Chromium scenarios with zero failures/skips; diff checks passed. The impossible at/above-minimum removal phrase and non-public multi-input/version scenarios are explicitly resolved in `evidence/m4.md`; no impossible coverage is claimed. Owner synthetic acceptance checklist is present and Pending.
+
+Complete clean verification passed TypeScript, production build, 198/198 Node tests and 44/44 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4; clean installation added 83 packages and reported zero vulnerabilities. Output is `artifacts/diagnostics/m4-placement-local.log`. Nonfatal chunk-size, Lucide, placementDecisions import and NO_COLOR/FORCE_COLOR warnings remain. No development server was started by this task.
+
+Next - Run `npm run status`, inspect the final diff, complete Task 7 plan checkboxes, commit as `test: verify M4 smoke placement workflows`, push normally, fetch and compare exact SHAs. Then execute Task 8 hosted Windows, exact-candidate fresh-clone recovery, interrupted/disconnected exercises and handoff. No migration, merge, release, production NFPA package, or professional approval.
+
+## December 15, 2026 · M4 Task 6 verified; private checkpoint next
+
+Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 5 base `87d886f6bd60510a736141510fe9bc9b1158d6b4`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
+
+Task 6 implements the Simple/Advanced proposal panel, separate saved Room confirmation, exact reviewed package/ceiling evidence, local-only ghost Modify/Reject/regeneration, current-digest atomic Accept with retained failures, replay/issues, and accepted-device historical rationale/staleness. Changed implementation/test files are `src/Placement.tsx`, `src/Editor.tsx`, `src/Sheet.tsx`, `src/style.css`, `tests/placement.spec.ts`, `tests/fixtures/placement-rules.d.mts`, `tests/signedIn.ts`, and `tests/revisions.spec.ts`; `src/placementActions.ts` needed no change. RED/focused/final logs are `artifacts/diagnostics/m4-placement-browser-red.log`, `m4-task6-focused.log`, and `m4-task6-local.log`.
+
+Final complete verification passed TypeScript, production build, 198/198 Node tests and 43/43 Chromium scenarios with zero failures/skips under Node 24.19.0 and PowerShell 7.5.4. The initial clipboard exception and retry are retained; a synthetic clipboard probe and unchanged launcher then passed. Browser integration corrections use a separate real placement service and port-scoped sessions to respect the existing per-account catalog limit, plus an exact legacy selector. No production limit or launcher behavior changed. Nonfatal chunk-size, Lucide, placementDecisions import and NO_COLOR/FORCE_COLOR warnings remain.
+
+Next - Run `npm run status`, inspect the final diff, commit as `feat: review and explain smoke detector proposals`, push normally, fetch and compare exact SHAs. Then execute Task 7: map specification sections 5–12 to observed tests, close missing cases test-first, and explicitly record that ordinary removal cannot remain at/above the deterministic minimum. Do not claim that impossible scenario. Clean installation/status/full verification and owner-checklist preparation precede the Task 7 private checkpoint. No migration, merge, release, production NFPA package, or professional approval.
+
+## December 15, 2026 · M4 Task 5 verified; private checkpoint next
+
+Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 4 checkpoint `757cc3b540ede6bc29f65968bc351f9e67c7508b`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
+
+Task 5 implements atomic authenticated placement Accept with exact intent, current-project and snapshot replay validation, exact installed package/G3/G4 evidence, deterministic whole-project device/engineering diffs, immutable history, existing lease/revision/role/transport checks, and revision/package-pinned audit records. Failed requests insert nothing; the client preserves the component-local proposal and adds current/Undo state only after success. Red/focused logs are `artifacts/diagnostics/m4-task5-accept-red.log` and `m4-task5-focused.log`; focused verification passed 29/29 tests and TypeScript. Complete verification passed TypeScript, production build, 198/198 Node tests and 34/34 Chromium scenarios with zero failures/skips; see `artifacts/diagnostics/m4-task5-local.log`.
+
+Next - Commit as `feat: accept smoke placement atomically`, push normally, fetch and compare exact SHAs. Then implement Task 6 Simple/Advanced proposal UI, non-persisted ghost editing, real Chromium workflows, and per-device historical rationale. No migration, merge, release, production NFPA package, or professional approval.
+
+## December 15, 2026 · M4 Task 4 checkpoint 757cc3b
+
+The owner approved `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`. Continue inline without subagents in `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above remote-matched Task 3 checkpoint `25bf3ad6f3b2f895969dec0d0aa9cf8a79dff4c4`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; draft PR #7 remains draft/unmerged.
+
+Task 4 adds strict optional placement decisions, sealed snapshot/input integrity, deterministic acceptance candidates and intent metadata, snapshot-only replay, immutable history, exact staleness findings, historical-import preservation, encrypted archive/restore coverage, and read-only corrupted-evidence handling. New files are `shared/placementDecisions.ts`, `tests/placement-decisions.test.mjs`, and `tests/fixtures/placement-decision.mjs`; placement/engineering contracts and project/archive tests are extended. Red logs are `artifacts/diagnostics/m4-task4-decisions-red.log` and `m4-task4-history-red.log`. Focused verification passed 26/26 tests and TypeScript. Complete verification passed TypeScript, production build, 190/190 Node tests, and 34/34 Chromium scenarios with zero failures/skips; see `artifacts/diagnostics/m4-task4-local.log`.
+
+Next - Task 4 is privately pushed and remote-matched at `757cc3b540ede6bc29f65968bc351f9e67c7508b`; implement Task 5 atomic server-side Accept with existing lease/revision/authority checks and failed-Accept proposal retention. No UI proposal, migration, merge, release, production NFPA package, or professional approval.
+
+## December 15, 2026 · M4 implementation plan awaiting separate approval
+
+The completed test-first plan is `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`. It contains eight inline tasks and 36 unchecked steps covering explicit Room-geometry confirmation, additive placement packages with exact G3/G4 evidence, independent Decimal grid fixtures, conservative Modify coverage checks, sealed offline decisions, atomic server Accept, Simple/Advanced ghost UI and rationale, complete local/hosted Windows verification, and fresh-clone recovery.
+
+Self-review corrected the canonical numeric boundary, replay profile/input snapshots, Accept intent flow, and modified-grid wall/neighbor checks. Planning-source verification passed TypeScript, production build, all 149 Node tests, and all 34 Chromium scenarios with zero failures/skips; see `artifacts/diagnostics/m4-plan-initial.log`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no M4 production code or tests have been implemented. Continue above remote-matched specification-approval checkpoint `f977743ade60840ced95e04e8de85cc2c720e19d`; draft PR #7 remains draft/unmerged.
+
+Next - Obtain explicit owner approval of the implementation plan. Only then load `superpowers:executing-plans` and execute inline from Task 1; no subagents. No merge, release, migration, production NFPA package, or professional approval.
+
+## December 15, 2026 · M4 written specification owner-approved
+
+The owner explicitly approved `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md` with “approve m4 specification.” This records written-specification approval only. No M4 application behavior, production rule package, migration, merge, release, professional approval, or implementation is authorized by that approval.
+
+Continue in isolated `artifacts/worktrees/m4-0.5.0` on `dev/0.5.0-incomplete`, above specification checkpoint `2470191c9242e1a038e4f0101dfe6d45c8f0e4c4` and base `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`. Draft PR #7 remains draft and unmerged at `https://github.com/ccss5565/fire-alarm-design-studio/pull/7`.
+
+The approval-turn baseline used Node `24.19.0`, npm `11.17.0`, and PowerShell `7.5.4`; TypeScript, production build, all 149 Node tests, and all 34 Chromium scenarios passed with zero failures/skips. Output is retained in `artifacts/diagnostics/m4-spec-approval-node-24.19.0.log`.
+
+Next - Prepare and privately checkpoint `docs/superpowers/plans/2026-12-15-m4-smoke-placement.md`, then obtain explicit implementation-plan approval before any production or test implementation. Execute any subsequently approved work inline and test-first; no subagents.
+
+## December 14, 2026 · M4 smoke-placement specification awaiting written review
+
+Use the isolated `artifacts/worktrees/m4-0.5.0` worktree on `dev/0.5.0-incomplete`. The verified specification checkpoint `2470191c9242e1a038e4f0101dfe6d45c8f0e4c4` was privately pushed and remote-matched above base `b2fae59760988e0973be2c6c8ee30e93e8fa5c69`. Draft PR #7 is `https://github.com/ccss5565/fire-alarm-design-studio/pull/7`; keep it draft and unmerged. Application metadata is 0.5.0; specification/schema remain 0.1.0/1. No migration is planned.
+
+The owner approved the design direction in sections. The written specification is `docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md`: smoke detectors only; one confirmed rectangular room and confirmed scale; flat/smooth/unobstructed ceilings; exact reviewed adopted-code/manufacturer evidence; deterministic offline Decimal grids; ghost preview and Accept/Modify/Reject/Undo; per-device rationale; and additive sealed schema-1 decision records. No generic spacing default, AI coordinates, routing/circuits, production NFPA package, or placement implementation is included.
+
+The clean baseline and subsequent design-checkpoint verification each passed TypeScript, production build, all 149 Node tests and all 34 Chromium scenarios with zero failures/skips using Node 24.19.0 and PowerShell 7.5.4 from the existing local M3 toolset. The active Node 24.21.0 lacked Argon2; another invocation lacked `pwsh`. No production code changed. See `evidence/m4.md` and the retained diagnostic logs.
+
+Next - Review the written M4 specification. After explicit written-spec approval, prepare a separate test-first implementation plan and obtain its approval before implementation. Documentation/version metadata only; no merge, release, professional approval, or production use.
 
 ## December 14, 2026 · Juniper Office battery sample verified
 
@@ -6,7 +90,9 @@ Use the isolated `artifacts/worktrees/m3-0.4.0` worktree on `dev/0.4.0-incomplet
 
 `src/sample.ts` exports `batterySample()` with fresh native office geometry, 21 devices, five routes, the approved base battery worksheet and explicit synthetic zero-load device contributions. `src/main.tsx` adds the third sample card without changing Meridian Commons or Oakwood Clinic. Focused and complete results, including 149 Node tests and 34 Chromium scenarios with zero failures/skips, are recorded in `evidence/juniper-office-sample.md`.
 
-Next - The owner opens Juniper Office, checks 6.468 Ah required and 0.532 Ah remaining, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Keep draft PR #6 draft/unmerged. Existing M3 interactive, independent review, office, field and release gates remain separate.
+The owner merged PR #6 as `3270a5ac1eec27bf640c31ea87d9c5e383266068`. Its tree `0c76f2adbd2e89102a7de22daaa7a10df94a4fbc` exactly matches development head `ae5713cccecbff79818d738522e739951b6d6a0b`; the development branch is retained. Codex completed code review on that head with no findings; no security review was recorded by its summary.
+
+Next - The owner opens Juniper Office, checks 6.468 Ah required and 0.532 Ah remaining, changes the selected battery, applies and reloads, then opens a fresh sample copy to confirm 7 Ah remains unchanged. Existing M3 interactive, independent manual software/security/professional, office, field and release gates remain separate. The merge is development history only, not a release.
 
 ## December 14, 2026 · Task 14 in progress
 

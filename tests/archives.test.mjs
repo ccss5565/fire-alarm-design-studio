@@ -11,6 +11,8 @@ import { signedIn } from './local-user.mjs'
 import { makeProject, uid } from '../shared/design.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import { sealedSourcedCalculationRun } from './fixtures/saved-run.mjs'
+import { acceptedPlacementFixture } from './fixtures/placement-decision.mjs'
+import { reproducePlacementDecision } from '../shared/placementDecisions.ts'
 
 test('recover encrypted revisions into a new profile and preserve originals', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'history-'))
@@ -288,3 +290,50 @@ for (const corruption of ['snapshot-digest-mismatch', 'engineering-schema-invali
     assert.equal((await (await load(restoredEndpoint)).json()).revision, 2)
   })
 }
+
+
+test('encrypted restore preserves and replays placement evidence without catalog or source originals', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'placement-history-'))
+  const source = await start(0, join(root, 'studio.sqlite'))
+  let sourceOpen = true
+  t.after(async () => { if (sourceOpen) await source.close() })
+  const admin = await signedIn(source)
+  const { project, decision } = await acceptedPlacementFixture({ modified: true })
+  const importedResponse = await admin(source.url + '/api/v1/projects/import', {
+    method: 'POST',
+    headers: { origin: source.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ project }),
+  })
+  assert.equal(importedResponse.status, 200)
+  const imported = await importedResponse.json()
+  const id = imported.project.id
+  const originalLatest = await (await admin(source.url + '/api/v1/projects/' + id)).json()
+  const backup = await admin(source.url + '/api/v1/backups', {
+    method: 'POST', headers: { origin: source.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ hours: 1, keep: 1, now: true }),
+  })
+  assert.equal(backup.status, 200)
+  const status = await backup.json()
+  const archive = readdirSync(status.destination).find((name) => name.endsWith('.fadsenc'))
+  assert.ok(archive)
+  await source.close()
+  sourceOpen = false
+
+  const destination = join(root, 'restored')
+  await restore(join(status.destination, archive), status.keyPath, destination)
+  assert.equal(existsSync(join(destination, 'studio.catalog.sqlite')), false)
+  assert.equal(existsSync(join(destination, 'studio.catalog.sqlite.sources')), false)
+  const restored = await start(0, join(destination, 'studio.sqlite'))
+  t.after(() => restored.close())
+  const load = await signedIn(restored)
+  const latest = await (await load(restored.url + '/api/v1/projects/' + id)).json()
+  assert.deepEqual(latest, originalLatest)
+  assert.deepEqual(latest.project.engineering.placementDecisions, [decision])
+  assert.equal(latest.project.engineering.placementDecisions[0].digest, decision.digest)
+  assert.deepEqual(latest.project.floors[0].devices, project.floors[0].devices)
+  assert.deepEqual(await (await load(restored.url + '/api/v1/catalog/packages')).json(), [])
+  const replayed = await reproducePlacementDecision(latest.project.engineering.placementDecisions[0])
+  assert.deepEqual(replayed.outputs, decision.content.acceptedOutputs)
+  assert.deepEqual(replayed.findings, decision.content.findings)
+  assert.equal(replayed.inputDigest, decision.content.inputDigest)
+})

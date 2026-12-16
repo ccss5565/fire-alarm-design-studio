@@ -876,6 +876,122 @@ button.active:hover:not(:disabled) {
   }
 }
 
+.placementPanel {
+  position: absolute;
+  z-index: 4;
+  top: 14px;
+  right: 14px;
+  bottom: 14px;
+  width: min(470px, calc(100% - 28px));
+  background: white;
+  border: 1px solid #d9dfe6;
+  border-radius: 12px;
+  box-shadow: 0 12px 42px #1022382b;
+  overflow: hidden;
+}
+.placementPanel > header {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+}
+.placementPanel > header button {
+  padding: 4px;
+}
+.placementScroll {
+  height: calc(100% - 75px);
+  overflow: auto;
+  padding: 0 18px 20px;
+}
+.placementScroll > section {
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+}
+.placementScroll h3 {
+  margin-bottom: 12px;
+}
+.placementScroll label {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-weight: 600;
+}
+.placementScroll select {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #ccd5df;
+  border-radius: 7px;
+  background: white;
+}
+.placementScroll p {
+  margin-top: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.placementScroll code {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.placementMetrics {
+  margin: 12px 0;
+}
+.placementMetrics div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--shade);
+}
+.placementMetrics dt {
+  color: var(--muted);
+}
+.placementMetrics dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.placementEvidence,
+.placementPoints {
+  margin-top: 15px;
+}
+.placementPoints button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  margin-top: 7px;
+  border: 1px solid var(--line);
+  line-height: 1.5;
+}
+.placementPoints button.selected {
+  border-color: #2a78df;
+  background: #2a78df0c;
+}
+.placementControls {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.placementGhost {
+  cursor: pointer;
+}
+dialog:has(.placementRationale) {
+  width: min(700px, 94%);
+}
+dialog:has(.placementRationale) > section {
+  max-height: 88vh;
+  overflow: auto;
+}
+.placementRationale h3 {
+  margin-top: 20px;
+}
+.placementRationale p {
+  margin-top: 9px;
+  overflow-wrap: anywhere;
+}
+.placementRationale code {
+  font-size: 11px;
+}
+
 [hidden] {
   display: none !important;
 }

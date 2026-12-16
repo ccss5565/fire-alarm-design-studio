@@ -13,6 +13,10 @@ import {
   syntheticPackage,
   syntheticSource,
 } from './fixtures/catalog.mjs'
+import {
+  syntheticPlacementCodeProfile,
+  syntheticPlacementDefinition,
+} from './fixtures/placement-rules.mjs'
 
 const mutation = (app, body, method = 'POST') => ({
   method,
@@ -240,4 +244,57 @@ test('catalog corruption leaves projects available and reports only sanitized st
   assert.equal(state.integrity, 'unavailable')
   assert.ok(!state.failure.includes(dir))
   await error(await admin(app.url + '/api/v1/catalog/packages'), 503, 'storage-unavailable')
+})
+
+
+test('placement evidence is an exact authenticated read and viewer mutations stay denied', async (t) => {
+  const { app, admin, viewer } = await fixture(t, true)
+  const placementDefinition = await syntheticPlacementDefinition()
+  const created = await admin(app.url + '/api/v1/catalog/drafts', mutation(app, {
+    kind: 'rules', packageId: 'synthetic.placement', baseRevision: 0, reason: 'Synthetic placement API test',
+  }))
+  assert.equal(created.status, 200)
+  const draft = await created.json()
+  const updated = await admin(app.url + '/api/v1/catalog/drafts/' + draft.id, mutation(app, {
+    revision: 1,
+    content: {
+      definitions: [], placementDefinitions: [placementDefinition], codeProfile: syntheticPlacementCodeProfile(),
+    },
+  }, 'PUT'))
+  assert.equal(updated.status, 200)
+  const publishedResponse = await admin(app.url + '/api/v1/catalog/drafts/' + draft.id + '/publish', mutation(app, {
+    revision: 2, reason: 'Publish synthetic placement evidence',
+  }))
+  assert.equal(publishedResponse.status, 200)
+  const published = await publishedResponse.json()
+  const exact = app.url + '/api/v1/catalog/packages/rules/synthetic.placement/1'
+  const evidenceUrl = exact + '/placement-evidence'
+  await error(await fetch(evidenceUrl), 401, 'unauthenticated')
+  const initial = await viewer(evidenceUrl)
+  assert.equal(initial.status, 200)
+  const initialEvidence = await initial.json()
+  assert.equal(initialEvidence.package.digest, published.digest)
+  assert.deepEqual(initialEvidence.comparisons, [])
+  assert.deepEqual(initialEvidence.reviews, [])
+
+  for (const [gate, decision] of [['G3', 'reconciled'], ['G4', 'reviewed']]) {
+    const attested = await admin(exact + '/attestations', mutation(app, {
+      digest: published.digest, subjectDigest: published.digest, reviewer: 'Synthetic ' + gate + ' reviewer',
+      scope: 'rectangular-smoke-grid@1', decision, note: 'Synthetic review only', gate,
+    }))
+    assert.equal(attested.status, 200)
+  }
+  const evidence = await (await viewer(evidenceUrl)).json()
+  assert.equal(evidence.comparisons.length, 1)
+  assert.equal(evidence.reviews.length, 1)
+  assert.equal(evidence.comparisons[0].decision, 'reconciled')
+  assert.equal(evidence.reviews[0].decision, 'reviewed')
+  await error(await viewer(exact + '/attestations', mutation(app, {
+    digest: published.digest, subjectDigest: published.digest, reviewer: 'Viewer',
+    scope: 'rectangular-smoke-grid@1', decision: 'reviewed', note: 'Denied', gate: 'G4',
+  })), 403, 'forbidden')
+  await error(await viewer(app.url + '/api/v1/catalog/packages/rules/synthetic.placement/99/placement-evidence'), 404, 'not-found')
+
+  assert.equal((await admin(app.url + '/api/v1/catalog/packages/import', mutation(app, syntheticPackage))).status, 200)
+  await error(await viewer(app.url + '/api/v1/catalog/packages/rules/synthetic.catalog/1/placement-evidence'), 404, 'not-found')
 })

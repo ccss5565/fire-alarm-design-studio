@@ -78,6 +78,46 @@ test('create, draw, undo, lock, autosave and reopen a draft with a user scale', 
   await expect(page.getByText('Draft 45 (copy)')).toBeVisible()
   await expect(page.getByTestId('device')).toHaveCount(1)
 })
+test('ordinary edits remain available while an earlier autosave is pending', async ({ page }) => {
+  await page.goto('/')
+  await btn(page, 'New project').click()
+  await page.getByLabel('Project name').fill('Autosave concurrency')
+  await btn(page, 'Create project').click()
+
+  let notifyStarted!: () => void
+  const requestStarted = new Promise<void>((resolve) => { notifyStarted = resolve })
+  let releaseSave!: () => void
+  const holdSave = new Promise<void>((resolve) => { releaseSave = resolve })
+  let holdNext = true
+  await page.route('**/api/v1/projects/*', async (route) => {
+    const request = route.request()
+    const projectSave = request.method() === 'PUT' &&
+      /^\/api\/v1\/projects\/[^/]+$/.test(new URL(request.url()).pathname)
+    if (holdNext && projectSave) {
+      holdNext = false
+      notifyStarted()
+      await holdSave
+    }
+    await route.continue()
+  })
+
+  await btn(page, 'Rename floor').click()
+  await page.getByLabel('Floor name').fill('First name')
+  await btn(page, 'Save name').click()
+  await requestStarted
+  try {
+    await btn(page, 'Rename floor').click()
+    await page.getByLabel('Floor name').fill('Second name')
+    await btn(page, 'Save name').click()
+    await expect(btn(page, 'Second name')).toBeVisible()
+  } finally {
+    releaseSave()
+  }
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(btn(page, 'Second name')).toBeVisible()
+})
+
 test('print outputs only the current vector sheet with an unverified-draft marking', async ({
   page,
 }) => {

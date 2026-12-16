@@ -1,5 +1,17 @@
 # M1 recovery and verification
 
+## M4 acceptance-concurrency head recovery · December 15, 2026
+
+- Candidate: `dev/0.5.0-incomplete` at `dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37`, tree `d6b6619c8aed0c7f49b3f18259af0be1f8e22137`. Fresh clone `artifacts/recovery/dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37` matched independent GitHub IDs and 217 tracked files. Clean installation added 83 packages with zero reported vulnerabilities; TypeScript, production build, 200/200 Node tests and 46/46 Chromium scenarios passed, followed by clean status/diff checks and `git fsck --full`. Log: `artifacts/diagnostics/m4-concurrency-recovery.log`.
+- This green recovery did not cover the subsequent ordinary-autosave correction. Hosted runs of this same head exposed that timing-dependent regression; the new head requires its own fresh-clone verification. No destructive reset, production profile change, release, or engineering approval.
+
+## M4 exact-candidate recovery · December 15, 2026
+
+- Candidate: `dev/0.5.0-incomplete` at `8607a0a10132482e67834bb4eb6ac07766a68b7e`, tree `6ae281697e28bd3f173550bdffcd04887ff64f9c`. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration.
+- Fresh clone: `artifacts/recovery/8607a0a10132482e67834bb4eb6ac07766a68b7e` inside the M4 worktree. Independently obtained GitHub commit/tree IDs exactly matched `node scripts/check-recovery.mjs`; the recovered branch, HEAD, tree and remote tracking tip matched, with 217 tracked files and clean `git status --short` after verification. No recovery files were committed.
+- Clean installation added 83 packages and reported zero vulnerabilities. Under Node 24.19.0 and PowerShell 7.5.4, TypeScript, production build, 198/198 Node tests and 44/44 Chromium scenarios passed with zero failures/skips. Log: `artifacts/diagnostics/m4-placement-recovery.log`. Existing nonfatal chunk-size, Lucide, placementDecisions import and Chromium color warnings remain.
+- The same complete run separately passed the existing disposable-repository tests `recovery rejects an interrupted checkpoint, preserving untracked and staged work` and `disconnected fetch retains the local commit and rejects stale remote evidence`. These are automated synthetic recovery exercises, not a fresh human maintainer or separate-office review. No destructive reset, production profile change, real customer data, release, or engineering approval.
+
 December 13, 2026. Branch dev/0.1.0-incomplete, base e8e2a7aa82e54a3bd04d262f05eae65202a49ecc. Application 0.2.0, specification 0.1.0, project schema 1. No migration. See [prior review](m1-review.md) for the last installer checks. This exercise used synthetic data only.
 
 ## Startup and recovery

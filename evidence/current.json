@@ -1,6 +1,6 @@
 {
-  "checkpoint": "29791944005f35f1cafda3ae7d67e57bf1e667d0",
-  "tests": "M3 Task 14 software verification is complete at remote-matched 2979194. Fresh-clone verification and hosted push 49417594014 / PR 49417610254 passed all 148 Node tests, 33 Edge scenarios and 16 retention combinations with zero failures/skips, plus isolated packaged replay, catalog-independent reinstall replay and disposable installation. Installer hashes are recorded in evidence/m3.md. Owner interactive, independent software/security/professional, office, field and release gates remain separate. Task 13 real-equipment acceptance remains field-only and was not performed.",
+  "checkpoint": "dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37",
+  "tests": "All eight M4 tasks are complete. Five Codex P2 findings are addressed. Hosted verification of dc6aa13 exposed an ordinary-autosave regression in the broad acceptance guard; atomic placement/upgrade transaction blocking is now separate from routine autosave serialization. The deterministic ordinary-save RED/green and focused 8/8 evidence is retained. Complete clean verification passed TypeScript, production build, 200/200 Node tests and 47/47 Chromium scenarios with zero failures/skips. Follow-up review, hosted Windows and fresh-clone recovery for the corrected head remain pending before merge. Owner synthetic acceptance and independent review gates remain separate. See evidence/m4.md and evidence/recovery.md.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -123,10 +123,20 @@
       "evidence/m3-source-validation.md owner closeout and disabled real candidates",
       "evidence/m3-source-validation.md §21 and public/coverage.json. Task 13 owner review is closed; all five real candidates remain disabled and no production fact or pairing is enabled."
     ],
+    "55": [
+      "In progress",
+      "shared/placement.ts, shared/placementDecisions.ts, shared/rules.ts, shared/design.ts, src/placementActions.ts, src/useProject.ts, src/Placement.tsx, src/Sheet.tsx, server/engineering.ts, server/catalog.ts, server/catalogApi.ts, server/api.ts and src/Editor.tsx. Tasks 1–8 are complete; precision, restore, pairwise, rationale and acceptance-concurrency fixes are remote-matched, and the ordinary-autosave regression is corrected in the working tree.",
+      "Implementation plan owner-approved December 15, 2026; the scoped transaction guard passed focused 8/8 Chromium checks and clean 200/200 Node and 47/47 Chromium verification. Follow-up review, hosted Windows and fresh-clone recovery are pending before merge; owner acceptance and independent review remain required."
+    ],
     "57": [
       "In progress",
-      "shared/electrical.ts, src/Calculations.tsx and ENGINEERING.md",
-      "tests/electrical.test.mjs and tests/worksheet.spec.ts"
+      "shared/electrical.ts, src/Calculations.tsx, ENGINEERING.md and docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md",
+      "tests/electrical.test.mjs and tests/worksheet.spec.ts. M4 Room edit invalidation and conservative Modify recalculation are implemented and pass complete Task 3 verification."
+    ],
+    "60": [
+      "In progress",
+      "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md and docs/superpowers/plans/2026-12-15-m4-smoke-placement.md. Smoke-placement ghost preview, transactional Accept/Modify/Reject/Undo and complete rationale are implemented; routes and other devices remain deferred.",
+      "Implementation plan owner-approved December 15, 2026; Tasks 1–8 are complete. Ghost-precision, exact-restore, bounded pairwise-persistence, damaged-rationale-link and acceptance-concurrency corrections are implemented; the scoped transaction correction passes clean 200/200 Node and 47/47 Chromium verification. Its new head requires follow-up review, hosted Windows and fresh-clone recovery before merge. Owner acceptance and independent review remain required."
     ],
     "70": [
       "In progress",
@@ -380,6 +390,50 @@
     ]
   },
   "runs": [
+    {
+      "commit": "da15e0b4c659a173b26b16ad6acb22852846f02a",
+      "completed": "2026-12-16T01:20:10Z",
+      "job": 153064611428,
+      "suites": "PR (199 Node, 44 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 259,
+      "passed": 259,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "da15e0b4c659a173b26b16ad6acb22852846f02a",
+      "completed": "2026-12-16T01:21:24Z",
+      "job": 153064576936,
+      "suites": "Push (199 Node, 44 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 259,
+      "passed": 259,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "8607a0a10132482e67834bb4eb6ac07766a68b7e",
+      "completed": "2026-12-15T22:14:37Z",
+      "job": 152954901266,
+      "suites": "PR (198 Node, 44 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 258,
+      "passed": 258,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "8607a0a10132482e67834bb4eb6ac07766a68b7e",
+      "completed": "2026-12-15T22:14:24Z",
+      "job": 152954864905,
+      "suites": "Push (198 Node, 44 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 258,
+      "passed": 258,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
     {
       "commit": "29791944005f35f1cafda3ae7d67e57bf1e667d0",
       "completed": "2026-12-14T23:22:17Z",

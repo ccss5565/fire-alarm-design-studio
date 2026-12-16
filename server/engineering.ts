@@ -8,13 +8,18 @@ import {
   type SelectionContent,
 } from '../shared/engineering.ts'
 import type { CatalogPackage, PackagePin } from '../shared/catalog.ts'
-import type { Project } from '../shared/design.ts'
+import { canonicalPoint, generateSmokeGrid } from '../shared/placement.ts'
+import {
+  reproducePlacementDecision,
+  type PlacementAcceptanceIntent,
+} from '../shared/placementDecisions.ts'
+import { projectSchema, type Device, type Project } from '../shared/design.ts'
 import { type RuleDefinition, type RulePackage } from '../shared/rules.ts'
 import { contentDigest } from '../shared/canonical.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import { CatalogError, type CatalogStore, type PackageKind, type PublishedPackage } from './catalog.ts'
 
-export type EngineeringCatalog = Pick<CatalogStore, 'getPackage'>
+export type EngineeringCatalog = Pick<CatalogStore, 'getPackage' | 'listAttestations'>
 
 const emptyEngineering = (): Engineering => ({
   catalogPackages: [],
@@ -51,6 +56,7 @@ export async function validateEngineeringTransition(
     actor: string
     replacementSelections?: string[]
     historicalRestore?: boolean
+    acceptedPlacementDecisionId?: string
   },
 ): Promise<boolean> {
   if (beforeValue === undefined && afterValue === undefined) return false
@@ -70,6 +76,21 @@ export async function validateEngineeringTransition(
   }
   const newRuns = after.calculationRuns.slice(before.calculationRuns.length)
   if (newRuns.length && !authority) return validation('Server project authority and actor are required for new runs')
+  const beforeDecisions = before.placementDecisions ?? []
+  const afterDecisions = after.placementDecisions ?? []
+  for (const [index, decision] of beforeDecisions.entries()) {
+    if (!same(afterDecisions[index], decision)) {
+      return validation('Historical placement decisions are immutable and cannot be edited, removed, or reordered')
+    }
+  }
+  const newDecisions = afterDecisions.slice(beforeDecisions.length)
+  if (newDecisions.length && !authority) {
+    return validation('Server project authority and actor are required for new placement decisions')
+  }
+  if (newDecisions.length && (newDecisions.length !== 1 ||
+      newDecisions[0].content.decisionId !== authority?.acceptedPlacementDecisionId)) {
+    return validation('A new placement decision requires one matching server-validated placement acceptance intent')
+  }
   const afterSelections = new Map(after.selections.map((selection) => [selection.content.selectionId, selection]))
   for (const selection of before.selections) {
     if (!same(afterSelections.get(selection.content.selectionId), selection) &&
@@ -118,6 +139,150 @@ export async function validateEngineeringTransition(
     await validateCalculationRun(run, after, load, authority!)
   }
   return true
+}
+
+export async function validatePlacementAcceptance(
+  beforeValue: Project,
+  afterValue: Project,
+  intent: PlacementAcceptanceIntent,
+  catalog: EngineeringCatalog,
+  actor: string,
+  revision: number,
+): Promise<void> {
+  if (!Number.isSafeInteger(revision) || revision < 1) {
+    return validation('Placement acceptance requires a positive existing-project revision')
+  }
+  const beforeResult = projectSchema.safeParse(beforeValue)
+  const afterResult = projectSchema.safeParse(afterValue)
+  if (!beforeResult.success || !afterResult.success) {
+    return validation('Placement acceptance requires strict valid before and after projects')
+  }
+  const before = beforeResult.data
+  const after = afterResult.data
+  if (before.id !== after.id) return validation('Placement acceptance cannot change project identity')
+  if (await verifyEngineeringIntegrity(before.engineering).then((items) => items.length)) {
+    return validation('Placement acceptance requires a clean stored engineering base')
+  }
+  const beforeEngineering = parse(before.engineering)
+  const afterEngineering = parse(after.engineering)
+  const beforeDecisions = beforeEngineering.placementDecisions ?? []
+  const afterDecisions = afterEngineering.placementDecisions ?? []
+  if (afterDecisions.length !== beforeDecisions.length + 1) {
+    return validation('Placement acceptance must append exactly one decision')
+  }
+  for (const [index, historical] of beforeDecisions.entries()) {
+    if (!same(afterDecisions[index], historical)) {
+      return validation('Historical placement decisions must remain byte-identical and ordered')
+    }
+  }
+  const envelope = afterDecisions[afterDecisions.length - 1]
+  const decision = envelope.content
+  if (intent.baseRevision !== revision) {
+    throw new CatalogError('revision-conflict', 'revision-conflict: Placement base revision changed')
+  }
+  if (decision.decisionId !== intent.decisionId || decision.proposalId !== intent.proposalId ||
+      decision.inputDigest !== intent.inputDigest) {
+    return validation('Placement decision identity or input digest does not match the acceptance intent')
+  }
+  if (envelope.digest !== intent.decisionDigest) {
+    throw new CatalogError('digest-conflict', 'digest-conflict: Placement decision digest does not match the acceptance intent')
+  }
+  if (decision.acceptedBy !== actor || decision.acceptedRevision !== revision + 1) {
+    return validation('Placement acceptance actor or accepted revision is not authoritative')
+  }
+
+  const floor = before.floors.find((candidate) => candidate.id === decision.floorId)
+  const room = floor?.routes.find((candidate) => candidate.id === decision.roomId)
+  if (!floor || !room || room.kind !== 'Room') {
+    return validation('Placement target floor or Room is not present in the stored project')
+  }
+  if (room.geometryConfirmation?.polygonDigest !== decision.geometry.polygonDigest ||
+      !same(room.points.map(canonicalPoint), decision.geometry.polygon)) {
+    return validation('Placement Room geometry or confirmation differs from the stored project')
+  }
+  if (!same(beforeEngineering.codeProfile ?? null, decision.codeProfile)) {
+    return validation('Placement code profile differs from the stored project')
+  }
+
+  let published: PublishedPackage
+  try {
+    published = catalog.getPackage('rules', decision.package.id, decision.package.revision)
+  } catch (error) {
+    if (error instanceof CatalogError) throw error
+    throw new CatalogError('source-unavailable', 'source-unavailable: Exact placement package is unavailable')
+  }
+  if (published.kind !== 'rules') return validation('Placement package pin is not a rule package')
+  if (published.digest !== decision.package.digest || await contentDigest(published) !== published.digest) {
+    throw new CatalogError('digest-conflict', 'digest-conflict: Placement package digest differs from the installed package')
+  }
+  if (!same(published, decision.package)) {
+    return validation('Placement definitions, sources, and facts differ from the exact installed package')
+  }
+  const comparisons = catalog.listAttestations('rules', published.id, published.revision, 'G3')
+  const reviews = catalog.listAttestations('rules', published.id, published.revision, 'G4')
+  if (!same(decision.reviewEvidence.comparisons, comparisons) ||
+      !same(decision.reviewEvidence.reviews, reviews)) {
+    return validation('Placement G3/G4 review evidence differs from the exact installed attestations')
+  }
+
+  const current = await generateSmokeGrid({
+    baseRevision: revision,
+    floor,
+    room,
+    evidence: { package: published, comparisons, reviews },
+    codeProfile: beforeEngineering.codeProfile ?? null,
+    ceiling: 'flat-smooth-unobstructed',
+    proposalId: decision.proposalId,
+    generatedAt: decision.generatedAt,
+    generatedBy: decision.generatedBy,
+  })
+  if (current.kind !== 'proposal' || current.inputDigest !== decision.inputDigest ||
+      !same(current.generatedOutputs, decision.generatedOutputs) ||
+      !same(current.constraints, decision.constraints) ||
+      !same(current.reviewReferences, decision.reviewReferences)) {
+    return validation('Current Room, scale, profile, package, or smoke-device inputs do not reproduce the proposal')
+  }
+  const replayed = await reproducePlacementDecision(envelope)
+  if (!replayed.outputs || replayed.inputDigest !== decision.inputDigest ||
+      !same(replayed.outputs, decision.acceptedOutputs) || !same(replayed.findings, decision.findings)) {
+    return validation(replayed.findings[0]?.code ?? 'Placement snapshot replay failed')
+  }
+
+  const usedLabels = new Set(floor.devices.map((device) => device.label))
+  let sequence = 1
+  const devices: Device[] = decision.devices.map((entry) => {
+    while (usedLabels.has(`S-${String(sequence).padStart(2, '0')}`)) sequence++
+    const label = `S-${String(sequence).padStart(2, '0')}`
+    usedLabels.add(label)
+    const at = { x: Number(entry.acceptedPlan.x), y: Number(entry.acceptedPlan.y) }
+    if (!Number.isFinite(at.x) || !Number.isFinite(at.y) || !same(canonicalPoint(at), entry.acceptedPlan)) {
+      return validation('Placement device coordinates cannot be converted exactly')
+    }
+    return { id: entry.deviceId, label, kind: 'S', at, angle: 0, locked: false }
+  })
+  const pin = {
+    packageId: published.id,
+    revision: published.revision,
+    digest: published.digest,
+  }
+  const existingPin = beforeEngineering.rulePackages.find((candidate) => candidate.packageId === pin.packageId)
+  if (existingPin && !same(existingPin, pin)) {
+    return validation('A different placement package revision is already pinned')
+  }
+  const expected = projectSchema.parse({
+    ...before,
+    floors: before.floors.map((candidate) => candidate.id === floor.id
+      ? { ...candidate, devices: [...candidate.devices, ...devices] }
+      : candidate),
+    engineering: {
+      ...beforeEngineering,
+      rulePackages: existingPin ? beforeEngineering.rulePackages : [...beforeEngineering.rulePackages, pin],
+      placementDecisions: [...beforeDecisions, envelope],
+    },
+  })
+  if (!same(expected, after)) {
+    return validation('Submitted project differs from the exact server-derived placement acceptance')
+  }
 }
 
 async function validateSelection(
