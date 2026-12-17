@@ -595,7 +595,7 @@ git commit -m "feat: add the project survey section and acceptance builder"
   - Save command accepts `{ survey: SurveyIntent }`; at most one of `upgrade`/`placement`/`equipment`/`survey`.
   - Client `save(project, revision, editor, intent)` routes a `SurveyIntent` via the `'surveyDigest' in intent` discriminator.
 
-- [ ] **Step 1: Write the failing tests (append to `tests/survey.test.mjs`)**
+- [x] **Step 1: Write the failing tests (append to `tests/survey.test.mjs`)**
 
 ```js
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -730,12 +730,12 @@ test('the save API applies a survey intent, rejects intent-less survey edits and
 })
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `... node.exe --test tests/survey.test.mjs`
 Expected: FAIL — `validateSurveyAcceptance` is not exported by `../server/engineering.ts`, and the API tests fail with 400 (`survey` is not an allowed command key; strict command schema strips it → intent-less guard also missing).
 
-- [ ] **Step 3: Implement the server validator**
+- [x] **Step 3: Implement the server validator**
 
 Modify `server/engineering.ts` — add to the imports from `../shared/placement.ts` (line 19 already imports `canonicalPoint`) — no change needed there; add a new import block after line 23 (`../shared/placementDecisions.ts` import):
 
@@ -875,7 +875,7 @@ export async function validateSurveyAcceptance(
 
 (`contentDigest` is already imported at line 26 of `server/engineering.ts`; `PublishedPackage` and `PackagePin` at line 28.)
 
-- [ ] **Step 4: Wire the API command**
+- [x] **Step 4: Wire the API command**
 
 Modify `server/api.ts`:
 
@@ -971,12 +971,12 @@ export function save(
 }
 ```
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 Run: `... node.exe --test tests/survey.test.mjs` → all tests PASS (11).
 Then `... node.exe ./node_modules/typescript/bin/tsc --noEmit` → clean; full Node suite → previous totals + new tests, only the 2 recorded environmental failures; focused regression `... node.exe --test tests/projects.test.mjs tests/engineering.test.mjs tests/equipment.test.mjs` → all pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add server/engineering.ts server/api.ts src/ui.tsx tests/survey.test.mjs CHANGELOG.md

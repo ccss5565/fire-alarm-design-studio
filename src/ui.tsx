@@ -65,15 +65,18 @@ export function save(
   editor?: string,
   intent?: import('../shared/upgrades.ts').ProjectUpgradeIntent |
     import('../shared/placementDecisions.ts').PlacementAcceptanceIntent |
-    import('../shared/equipment.ts').EquipmentIntent,
+    import('../shared/equipment.ts').EquipmentIntent |
+    import('../shared/survey.ts').SurveyIntent,
 ) {
   const command = intent && 'candidateDigest' in intent
     ? { equipment: intent }
-    : intent && 'decisionId' in intent
-      ? { placement: intent }
-      : intent
-        ? { upgrade: intent }
-        : {}
+    : intent && 'surveyDigest' in intent
+      ? { survey: intent }
+      : intent && 'decisionId' in intent
+        ? { placement: intent }
+        : intent
+          ? { upgrade: intent }
+          : {}
   return api('/' + project.id, {
     method: 'PUT',
     headers: { 'content-type': 'application/json', ...(editor ? { 'x-studio-editor': editor } : {}) },

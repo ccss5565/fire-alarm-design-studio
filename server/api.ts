@@ -22,9 +22,11 @@ import {
   validateEngineeringTransition,
   validateEquipmentAcceptance,
   validatePlacementAcceptance,
+  validateSurveyAcceptance,
   type EngineeringCatalog,
 } from './engineering.ts'
 import { equipmentIntentSchema } from '../shared/equipment.ts'
+import { surveyIntentSchema } from '../shared/survey.ts'
 
 const upgradeIntent = z.strictObject({
   kind: z.enum(['catalog', 'rules']),
@@ -47,8 +49,9 @@ const command = z.strictObject({
   upgrade: upgradeIntent.optional(),
   placement: placementIntent.optional(),
   equipment: equipmentIntentSchema.optional(),
+  survey: surveyIntentSchema.optional(),
 }).superRefine((input, context) => {
-  if ([input.upgrade, input.placement, input.equipment].filter(Boolean).length > 1) {
+  if ([input.upgrade, input.placement, input.equipment, input.survey].filter(Boolean).length > 1) {
     context.addIssue({ code: 'custom', message: 'A project save permits at most one engineering command' })
   }
 })
@@ -612,11 +615,11 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         }
         const parsed = command.safeParse(body)
         if (!parsed.success || parsed.data.project.id !== id) return send(400)
-        const { revision, project, upgrade, placement, equipment } = parsed.data
+        const { revision, project, upgrade, placement, equipment, survey } = parsed.data
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
-        if ((staging && (!revision || upgrade || placement || equipment)) || (placement && !revision) ||
-            (equipment && !revision)) return send(400)
+        if ((staging && (!revision || upgrade || placement || equipment || survey)) || (placement && !revision) ||
+            (equipment && !revision) || (survey && !revision)) return send(400)
         const baseRow = latest.get(id)
         let baseProject
         if (baseRow) {
@@ -630,8 +633,9 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         let engineeringChanged: boolean
         let replacementSelections: string[] = []
         try {
-          const historicalRestore = !upgrade && !placement && !equipment && baseRow &&
-            canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) &&
+          const historicalRestore = !upgrade && !placement && !equipment && !survey && baseRow &&
+            (canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) ||
+              canonicalize(baseProject?.survey ?? null) !== canonicalize(project.survey ?? null)) &&
             exactHistoricalRestore(id, revision, project)
           await verifyRoomConfirmations(baseProject, project, actor.id, historicalRestore)
           if (upgrade) {
@@ -683,6 +687,18 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             replacementSelections.push(...await validateEquipmentAcceptance(
               projectSchema.parse(baseProject), project, equipment, exactCatalog, actor.id, revision,
             ))
+          }
+          if (survey) {
+            if (!baseProject || Number(baseRow?.revision) !== revision) {
+              throw new CatalogError('revision-conflict', 'Survey acceptance base revision changed')
+            }
+            await validateSurveyAcceptance(
+              projectSchema.parse(baseProject), project, survey, exactCatalog, actor.id, revision,
+            )
+          }
+          if (canonicalize(baseProject?.survey ?? null) !== canonicalize(project.survey ?? null) &&
+              !survey && !historicalRestore) {
+            throw new CatalogError('validation-failed', 'Survey evidence can only change through a survey acceptance intent')
           }
           engineeringChanged = await validateEngineeringTransition(
             baseProject?.engineering,
@@ -799,6 +815,13 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
                 revision: accepted.content.package.revision,
                 digest: accepted.content.package.digest,
               },
+            }))
+          }
+          if (survey) {
+            auth.audit(actor.id, 'Project survey evidence captured', id, JSON.stringify({
+              before: revision,
+              after: revision + 1,
+              surveyDigest: survey.surveyDigest,
             }))
           }
           db.exec('COMMIT')

@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { start } from '../server/api.ts'
+import { signedIn } from './local-user.mjs'
+import { validateSurveyAcceptance } from '../server/engineering.ts'
 import {
   currentSurvey, sealSurveyDevice, sealSurveyPathway, surveyDeviceRecordSchema,
   surveyDigest, surveyKinds, surveyPathwayRecordSchema, verifySurveyIntegrity,
@@ -149,4 +155,133 @@ test('buildSurveyAcceptance rejects bad bases, empty additions, unknown floors a
     () => buildSurveyAcceptance(project, 2, { devices: [record] }),
     /base revision does not match/,
   )
+})
+
+const stubCatalog = {
+  getPackage: () => { throw new Error('unavailable') },
+  listAttestations: () => [],
+}
+
+async function acceptedFixture(revision = 1) {
+  const base = surveyProject()
+  const record = surveyDeviceRecord({ baseRevision: revision, capturedBy: 'fixture-actor' })
+  const built = await buildSurveyAcceptance(base, revision, { devices: [record] })
+  return { base, record, built }
+}
+
+test('validateSurveyAcceptance accepts an exact appended capture and rejects every drift', async () => {
+  const { base, built } = await acceptedFixture()
+  await validateSurveyAcceptance(base, built.project, built.intent, stubCatalog, 'fixture-actor', 1)
+
+  await assert.rejects(
+    () => validateSurveyAcceptance(base, built.project, built.intent, stubCatalog, 'fixture-actor', 0),
+    /positive existing-project revision/,
+  )
+  await assert.rejects(
+    () => validateSurveyAcceptance(base, built.project, { ...built.intent, baseRevision: 2 }, stubCatalog, 'fixture-actor', 1),
+    /revision-conflict/,
+  )
+  await assert.rejects(
+    () => validateSurveyAcceptance(base, built.project, { ...built.intent, surveyDigest: '0'.repeat(64) }, stubCatalog, 'fixture-actor', 1),
+    /digest-conflict/,
+  )
+  await assert.rejects(
+    () => validateSurveyAcceptance(base, built.project, built.intent, stubCatalog, 'someone-else', 1),
+    /actor is not authoritative/,
+  )
+  // A change outside the survey section is rejected.
+  const drifted = { ...built.project, name: 'Renamed elsewhere' }
+  await assert.rejects(
+    () => validateSurveyAcceptance(base, drifted, built.intent, stubCatalog, 'fixture-actor', 1),
+    /differs from the exact server-derived survey acceptance/,
+  )
+})
+
+test('validateSurveyAcceptance requires a calibrated floor and a known supersede target', async () => {
+  const base = surveyProject()
+  base.floors[0].scale = null
+  const record = surveyDeviceRecord({ baseRevision: 1, capturedBy: 'fixture-actor' })
+  const built = await buildSurveyAcceptance(base, 1, { devices: [record] })
+  await assert.rejects(
+    () => validateSurveyAcceptance(base, built.project, built.intent, stubCatalog, 'fixture-actor', 1),
+    /calibrated floor/,
+  )
+  const base2 = surveyProject()
+  base2.id = base.id
+  base2.floors[0].scale = { ...base2.floors[0].scale, confirmed: false }
+  await assert.rejects(
+    () => validateSurveyAcceptance(base2, built.project, built.intent, stubCatalog, 'fixture-actor', 1),
+    /calibrated floor/,
+  )
+})
+
+test('validateSurveyAcceptance checks catalog model links against the exact installed package', async () => {
+  const base = surveyProject()
+  const record = surveyDeviceRecord({
+    baseRevision: 1,
+    capturedBy: 'fixture-actor',
+    catalogModel: {
+      package: { packageId: 'test.equipment', revision: 1, digest: 'f'.repeat(64) },
+      modelId: 'test-hs-a',
+      modelRevision: 1,
+    },
+  })
+  const built = await buildSurveyAcceptance(base, 1, { devices: [record] })
+  await assert.rejects(
+    () => validateSurveyAcceptance(base, built.project, built.intent, stubCatalog, 'fixture-actor', 1),
+    /source-unavailable/,
+  )
+})
+
+test('the save API applies a survey intent, rejects intent-less survey edits and command mixing', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-survey-'))
+  const api = await start(0, join(dir, 'projects.sqlite'))
+  t.after(async () => {
+    await api.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const fetch = await signedIn(api)
+  const actor = (await (await fetch(api.url + '/api/v1/session')).json()).user.id
+  const editor = randomUUID()
+  const put = (revision, project, extra = {}) =>
+    fetch(api.url + '/api/v1/projects/' + project.id, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', origin: api.url, 'x-studio-editor': editor },
+      body: JSON.stringify({ revision, project, ...extra }),
+    })
+
+  const project = surveyProject()
+  assert.equal((await put(0, project)).status, 200)
+  const lock = await fetch(api.url + '/api/v1/projects/' + project.id + '/lease', {
+    method: 'POST',
+    headers: { origin: api.url, 'x-studio-editor': editor, 'x-studio-revision': '1' },
+  })
+  assert.equal(lock.status, 200)
+  const record = surveyDeviceRecord({ baseRevision: 1, capturedBy: actor })
+  const built = await buildSurveyAcceptance(project, 1, { devices: [record] })
+  assert.equal((await put(1, built.project, { survey: built.intent })).status, 200)
+  const stored = await (await fetch(api.url + '/api/v1/projects/' + project.id)).json()
+  assert.equal(stored.revision, 2)
+  assert.equal(stored.project.survey.devices.length, 1)
+  assert.deepEqual(await verifySurveyIntegrity(stored.project.survey), [])
+
+  // Intent-less survey change is rejected and nothing persists.
+  const sneaked = {
+    ...stored.project,
+    survey: { devices: [], pathways: stored.project.survey.pathways },
+  }
+  const rejected = await put(2, sneaked)
+  assert.equal(rejected.status, 400)
+  const after = await (await fetch(api.url + '/api/v1/projects/' + project.id)).json()
+  assert.equal(after.project.survey.devices.length, 1)
+
+  // At most one engineering command per save.
+  const mixed = await put(2, stored.project, {
+    survey: built.intent,
+    placement: {
+      decisionId: randomUUID(), proposalId: 'x', baseRevision: 2,
+      inputDigest: '0'.repeat(64), decisionDigest: '0'.repeat(64),
+    },
+  })
+  assert.equal(mixed.status, 400)
 })
