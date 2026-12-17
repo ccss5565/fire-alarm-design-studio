@@ -1863,7 +1863,7 @@ git commit -m "feat: mark surveyed devices relocated or demolished with a sheet 
 **Interfaces:**
 - Consumes: everything from Tasks 1–5; the read-only account pattern from `tests/equipment.spec.ts` (account creation + `access` grant + factor confirmation via `confirmFactor` from `./signedIn.ts`); the failed-Apply retry pattern (`page.route` abort) from the same file.
 
-- [ ] **Step 1: Write the scenarios (append to `tests/survey.spec.ts`)**
+- [x] **Step 1: Write the scenarios (append to `tests/survey.spec.ts`)**
 
 ```ts
 test('survey mode requires a calibrated floor', async ({ page }) => {
@@ -2004,13 +2004,13 @@ Add `confirmFactor` to the `signedIn.ts` import at the top of the file:
 import { test, expect, confirmFactor, type Page } from './signedIn.ts'
 ```
 
-- [ ] **Step 2: Run the scenarios to verify they fail then pass**
+- [x] **Step 2: Run the scenarios to verify they fail then pass**
 
 These scenarios are new behavior coverage for already-implemented paths; run them and investigate any failure as a real defect before changing production code (test-first applies to the missing behaviors; if a scenario fails because of a genuine gap — e.g. the Survey button is enabled read-only — fix the production code minimally and record it). Rebuild `dist/` first:
 `... node.exe ./node_modules/@playwright/test/cli.js test tests/survey.spec.ts`
 Expected: all 7 scenarios PASS. Full Chromium suite → previous totals + 7, zero skips; full Node suite unchanged; `... node.exe ./node_modules/typescript/bin/tsc --noEmit` clean; `git diff --check`.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/survey.spec.ts CHANGELOG.md

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './signedIn.ts'
+import { test, expect, confirmFactor, type Page } from './signedIn.ts'
 import { verifySurveyIntegrity } from '../shared/survey.ts'
 
 const button = (page: Page, name: string | RegExp) =>
@@ -127,4 +127,135 @@ test('marking relocated and demolished supersedes records and the legend shows a
   await expect(legend.getByText('New')).toBeVisible()
   await expect(legend.getByText('Relocated')).toBeVisible()
   await expect(legend.getByText('Demolished')).toBeVisible()
+})
+
+test('survey mode requires a calibrated floor', async ({ page }) => {
+  test.setTimeout(60000)
+  await button(page, 'New project').click()
+  await page.getByLabel('Project name').fill('Uncalibrated survey')
+  await button(page, 'Create project').click()
+  await expect(button(page, 'Survey')).toBeDisabled()
+})
+
+test('cancel and Escape discard a staged capture without writing', async ({ page }) => {
+  test.setTimeout(90000)
+  await calibratedProject(page)
+  await button(page, 'Survey').click()
+  const puts: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'PUT' && request.url().includes('/api/v1/projects/')) puts.push(request.url())
+  })
+  await page.getByTestId('sheet').click({ position: { x: 220, y: 180 } })
+  await expect(page.getByLabel('Model')).toBeVisible()
+  await button(page, 'Cancel').click()
+  await expect(page.getByTestId('survey-device')).toHaveCount(0)
+  await page.getByTestId('sheet').click({ position: { x: 260, y: 180 } })
+  await expect(page.getByLabel('Model')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(500)
+  expect(puts).toHaveLength(0)
+  await expect(page.getByTestId('survey-device')).toHaveCount(0)
+  const stored = await storedProject(page)
+  expect(stored.project.survey ?? null).toBeNull()
+})
+
+test('a failed capture save keeps the staged form so it can be retried', async ({ page }) => {
+  test.setTimeout(90000)
+  await calibratedProject(page)
+  await button(page, 'Survey').click()
+  await page.getByTestId('sheet').click({ position: { x: 220, y: 180 } })
+  await page.getByLabel('Model').fill('Old Horn Strobe')
+  await page.route('**/api/v1/projects/*', (route) =>
+    route.request().method() === 'PUT' ? route.abort() : route.continue())
+  await button(page, 'Save capture').click()
+  await expect(page.locator('.surveyPanel p[role="alert"]')).toBeVisible()
+  await expect(page.getByLabel('Model')).toHaveValue('Old Horn Strobe')
+  await page.unroute('**/api/v1/projects/*')
+  const saving = waitForSave(page)
+  await button(page, 'Save capture').click()
+  if (!(await saving).ok()) throw Error('retry save failed')
+  await expect(page.getByTestId('survey-device')).toHaveCount(1)
+})
+
+test('a read-only user sees survey evidence without controls and a direct replay is rejected', async ({ page }) => {
+  test.setTimeout(120000)
+  await calibratedProject(page)
+  await button(page, 'Survey').click()
+  await page.getByTestId('sheet').click({ position: { x: 220, y: 180 } })
+  await page.getByLabel('Model').fill('Old Horn Strobe')
+  const saving = waitForSave(page)
+  await button(page, 'Save capture').click()
+  if (!(await saving).ok()) throw Error('capture save failed')
+  const id = page.url().split('#')[1]
+  const stored = await storedProject(page)
+
+  const username = 'viewer-' + Math.random().toString(36).slice(2, 10)
+  const password = 'Viewer-pass-' + Math.random().toString(36).slice(2, 10)
+  const created = await page.request.fetch(process.env.STUDIO_TEST_URL + '/api/v1/accounts', {
+    method: 'POST',
+    headers: { origin: process.env.STUDIO_TEST_URL!, 'content-type': 'application/json' },
+    data: { username, password, role: 'User', create: false, edit: false },
+  })
+  expect(created.status()).toBe(201)
+  const accounts = await (await page.request.get(process.env.STUDIO_TEST_URL + '/api/v1/accounts')).json()
+  const account = accounts.find((entry: any) => entry.username === username)
+  const access = await page.request.fetch(process.env.STUDIO_TEST_URL + '/api/v1/access', {
+    method: 'POST',
+    headers: { origin: process.env.STUDIO_TEST_URL!, 'content-type': 'application/json' },
+    data: JSON.stringify({ id: account.id, disabled: false, role: 'User', create: false, edit: false, projects: [id] }),
+  })
+  expect(access.status()).toBe(200)
+  await button(page, 'My account').click()
+  await button(page, 'Sign out').click()
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await button(page, 'Sign in').click()
+  await confirmFactor(page, true)
+  await page.goto('/#' + id)
+  await page.reload()
+  await expect(page.getByTestId('sheet')).toBeVisible()
+  await expect(page.getByTestId('survey-device')).toHaveCount(1)
+  await expect(button(page, 'Survey')).toBeDisabled()
+
+  // Replay a real survey save directly against the API as the read-only user.
+  const { buildSurveyAcceptance } = await import('../shared/surveyAcceptance.ts')
+  const { randomUUID } = await import('node:crypto')
+  const record = {
+    recordId: randomUUID(),
+    floorId: stored.project.floors[0].id,
+    at: { x: '300', y: '180' },
+    kind: 'HS' as const,
+    confidence: 'inferred' as const,
+    status: 'existing' as const,
+    capturedAt: new Date().toISOString(),
+    capturedBy: username,
+    baseRevision: stored.revision,
+    supersedes: null,
+  }
+  const built = await buildSurveyAcceptance(stored.project, stored.revision, { devices: [record] })
+  const replay = await page.request.fetch(process.env.STUDIO_TEST_URL + '/api/v1/projects/' + id, {
+    method: 'PUT',
+    headers: { origin: process.env.STUDIO_TEST_URL!, 'content-type': 'application/json' },
+    data: JSON.stringify({ project: built.project, revision: stored.revision, survey: built.intent }),
+  })
+  expect(replay.status()).toBe(403)
+})
+
+test('exported backup carries sealed survey evidence that verifies independently', async ({ page }) => {
+  test.setTimeout(90000)
+  await calibratedProject(page)
+  await button(page, 'Survey').click()
+  await page.getByTestId('sheet').click({ position: { x: 220, y: 180 } })
+  await page.getByLabel('Model').fill('Old Horn Strobe')
+  const saving = waitForSave(page)
+  await button(page, 'Save capture').click()
+  if (!(await saving).ok()) throw Error('capture save failed')
+  await expect(page.getByTestId('survey-device')).toHaveCount(1)
+  await button(page, 'Export').click()
+  const download = page.waitForEvent('download')
+  await button(page, 'Project backup').click()
+  const { readFile } = await import('node:fs/promises')
+  const data = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  expect(data.survey.devices).toHaveLength(1)
+  expect(await verifySurveyIntegrity(data.survey)).toEqual([])
 })
