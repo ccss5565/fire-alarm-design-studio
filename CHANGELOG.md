@@ -2,6 +2,8 @@
 
 ## 0.6.0 - In development - December 16, 2026
 
+- Panel documented-values row readability fix (owner feedback during acceptance): facts now render as labeled, separated values ("Standby: 120 mA", "Supply limit: 2000 mA") instead of concatenated raw worksheet paths. TypeScript and production build clean, equipment spec 10/10.
+
 - Saved indicator now shows live elapsed time (owner request during acceptance): a line under **Saved** counts from "Saved just now" through seconds and minutes, clamping at "Saved 1 hour ago"; it resets on every successful save (autosave and atomic equipment/placement/upgrade saves) and hides while saving or when unsaved. New browser scenario covers the fresh-project and post-Apply states. TypeScript and production build clean, worksheet spec 3/3, full Chromium 58/58. Owner acceptance item 7 (Escape/Cancel no-write) verified interactively.
 
 - Saved-evidence list is now collapsed by default in the Equipment dialog (owner feedback during acceptance); expanding the summary reveals the same entries. The post-reload evidence scenario expands the summary before asserting. TypeScript and production build clean, full Chromium 57/57.

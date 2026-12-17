@@ -66,6 +66,8 @@ Owner acceptance session December 16–17, 2026, against an isolated local servi
 9. ⏳ Pending.
 10. ⏳ Pending.
 
+- Panel documented-values row is now human-readable (owner feedback during acceptance): labels render as "Standby: 120 mA · Alarm: 180 mA · Supply limit: 2000 mA · Auxiliary limit: 500 mA" with spacing, instead of concatenated raw paths like "120 mA standby180 mA alarm".
+
 - The saved-evidence list in the Equipment dialog is collapsed by default (owner feedback); expand the summary to review entries.
 
 - Equipment gets its own top-level toolbar dialog (owner feedback during acceptance): a dedicated **Equipment** button (cable icon) sits left of **Review** and opens the equipment workflow in its own modal; the Review modal is issues-only again (the Task 6 tablist is removed). The **Place smoke detectors** button is retained — it is the entry to the auto-placement proposal flow (covered by `tests/placement.spec.ts`), not the manual placement the left panel already provides; removing it would strand that feature. Equipment tests updated to open the dialog via the new button. Verification: TypeScript and production build clean, full Chromium 57/57.

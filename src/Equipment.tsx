@@ -23,6 +23,14 @@ type Summary = { kind: 'catalog' | 'rules'; id: string; revision: number }
 const useKinds: Record<string, string[]> = { NAC: ['HS', 'V'], SLC: ['S', 'H', 'F'] }
 const groupLabels: Record<string, string> = { NAC: 'Horn-strobe model', SLC: 'SLC device model' }
 const settingLabel = (key: string) => key[0].toUpperCase() + key.slice(1) + ' setting'
+const factLabels: Record<string, string> = {
+  standby: 'Standby', alarm: 'Alarm', hours: 'Standby time', minutes: 'Alarm time',
+  factor: 'Adjustment factor', battery: 'Battery', aux: 'Auxiliary', other: 'Other',
+  supplyLimit: 'Supply limit', auxLimit: 'Auxiliary limit',
+}
+const factLabel = (path: string) =>
+  factLabels[path] ??
+  path.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase())
 
 export function Equipment({ project, rev, actor, readOnly, advanced, close, accept }: Props) {
   const [packages, setPackages] = useState<CatalogPackage[]>()
@@ -273,7 +281,7 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
       {panelEntry && (
         <div aria-label="Panel documented values">
           {panelFacts.map(({ fact, path }) => (
-            <span key={path} className="tag">{fact.value} {fact.unit} {path}</span>
+            <span key={path} className="tag">{factLabel(path)}: {fact.value} {fact.unit}</span>
           ))}
         </div>
       )}

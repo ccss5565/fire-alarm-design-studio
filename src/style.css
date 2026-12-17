@@ -336,6 +336,12 @@ footer svg.lucide,
   font-size: 10px;
   font-weight: 400;
 }
+.tag {
+  display: inline-block;
+  margin: 0 10px 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
 .table {
   max-height: 285px;
   overflow: auto;
