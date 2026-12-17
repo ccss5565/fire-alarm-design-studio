@@ -3,7 +3,7 @@ import { Minus, Plus, Maximize2 } from 'lucide-react'
 import { type Device, type Point, type Route, type Floor, symbols, distance } from '../shared/design.ts'
 import { layerFor, shapes } from '../shared/geometry.ts'
 import { Architecture, SymbolMark, Line } from './Plan.tsx'
-export type Tool = 'Select' | 'Detail' | 'Pan' | 'Scale' | Route['kind'] | keyof typeof symbols
+export type Tool = 'Select' | 'Detail' | 'Pan' | 'Scale' | 'Survey' | 'Survey pathway' | Route['kind'] | keyof typeof symbols
 export type Layers = {
   plan: boolean
   devices: boolean
@@ -11,6 +11,22 @@ export type Layers = {
   rooms: boolean
   walls: boolean
   restrictions: boolean
+}
+export type SurveyDeviceMark = {
+  id: string
+  at: Point
+  kind: Device['kind']
+  status: 'existing' | 'relocated' | 'demolished'
+  confidence: 'verified' | 'inferred'
+  label: string
+  title: string
+}
+export type SurveyPathwayMark = {
+  id: string
+  points: Point[]
+  label: string
+  status: 'existing' | 'demolished'
+  confidence: 'verified' | 'inferred'
 }
 type Props = {
   readOnly: boolean
@@ -28,6 +44,9 @@ type Props = {
   selectedGhost?: string
   pickGhost?: (id: string) => void
   moveGhost?: (id: string, at: Point) => void
+  surveyDevices?: SurveyDeviceMark[]
+  surveyPathways?: SurveyPathwayMark[]
+  stagedSurveyPath?: Point[]
 }
 const base = { x: 0, y: 0, zoom: 1 }
 export function Sheet({
@@ -46,6 +65,9 @@ export function Sheet({
   selectedGhost = '',
   pickGhost = () => {},
   moveGhost = () => {},
+  surveyDevices = [],
+  surveyPathways = [],
+  stagedSurveyPath = [],
 }: Props) {
   const area = useRef<HTMLDivElement>(null)
   const paper = useRef<SVGSVGElement>(null)
@@ -324,6 +346,58 @@ export function Sheet({
               <Line route={r} active={r.id === selected} />
             </g>
           ))}
+        {surveyPathways.map((pathway) => (
+          <g data-testid="survey-pathway" data-survey-id={pathway.id} key={pathway.id} pointerEvents="none">
+            <polyline
+              points={pathway.points.map((point) => `${point.x},${point.y}`).join(' ')}
+              fill="none"
+              stroke={pathway.status === 'demolished' ? '#b91c1c' : '#6b7280'}
+              strokeWidth={3}
+              strokeDasharray="8 5"
+            />
+            <text x={pathway.points[0].x + 6} y={pathway.points[0].y - 8} fontSize={11} fill="#4b5563">
+              {pathway.label}
+              {pathway.status === 'demolished' ? ' · Demolished' : ''}
+            </text>
+          </g>
+        ))}
+        {surveyDevices.map((mark) => (
+          <g
+            data-testid="survey-device"
+            data-survey-id={mark.id}
+            key={mark.id}
+            transform={`translate(${mark.at.x} ${mark.at.y})`}
+            opacity={mark.status === 'demolished' ? 0.45 : 0.85}
+          >
+            <title>{mark.title}</title>
+            <g style={{ filter: 'grayscale(1)' }}>
+              <SymbolMark kind={mark.kind} />
+            </g>
+            <circle
+              r="21"
+              fill="none"
+              stroke={mark.status === 'existing' ? '#6b7280' : mark.status === 'relocated' ? '#b45309' : '#b91c1c'}
+              strokeWidth="2"
+              strokeDasharray={mark.confidence === 'verified' ? undefined : '4 3'}
+            />
+            {mark.status === 'demolished' && (
+              <line x1={-16} y1={-16} x2={16} y2={16} stroke="#b91c1c" strokeWidth="3" />
+            )}
+            <text x="17" y="-12" fontSize="10" fontWeight="600" fill="#4b5563" stroke="white" strokeWidth="3" paintOrder="stroke">
+              {mark.label}
+            </text>
+          </g>
+        ))}
+        {stagedSurveyPath.length > 0 && (
+          <polyline
+            data-testid="survey-path-staged"
+            points={stagedSurveyPath.map((point) => `${point.x},${point.y}`).join(' ')}
+            fill="none"
+            stroke="#6b7280"
+            strokeWidth={3}
+            strokeDasharray="4 4"
+          />
+        )}
         {layers.devices && floor.devices.map(device)}
         {ghosts.map((ghost) => (
           <g
@@ -344,7 +418,17 @@ export function Sheet({
             <SymbolMark kind="S" />
           </g>
         ))}
-        {drawing && <Line route={path} active />}
+        {drawing && tool !== 'Survey pathway' && <Line route={path} active />}
+        {drawing && tool === 'Survey pathway' && (
+          <polyline
+            data-testid="survey-path-drawing"
+            points={(cursor ? [...points, cursor] : points).map((point) => `${point.x},${point.y}`).join(' ')}
+            fill="none"
+            stroke="#6b7280"
+            strokeWidth={3}
+            strokeDasharray="4 4"
+          />
+        )}
       </svg>
       <footer className="printFooter">UNVERIFIED DRAFT · {f.name} · NOT FOR CONSTRUCTION</footer>
       <div className="zoom">

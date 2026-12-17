@@ -1,0 +1,78 @@
+import { test, expect, type Page } from './signedIn.ts'
+import { verifySurveyIntegrity } from '../shared/survey.ts'
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' })
+
+async function waitForSave(page: Page) {
+  const saving = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && response.url().includes('/api/v1/projects/'))
+  return saving
+}
+
+async function calibratedProject(page: Page) {
+  await button(page, 'New project').click()
+  await page.getByLabel('Project name').fill('Survey example')
+  await button(page, 'Create project').click()
+  await button(page, 'Calibrate').click()
+  await button(page, 'Use another dimension').click()
+  await page.getByTestId('sheet').click({ position: { x: 100, y: 120 } })
+  await page.getByTestId('sheet').click({ position: { x: 300, y: 120 } })
+  await page.getByLabel('Known distance (inches)').fill('1200')
+  await page.getByLabel('I confirmed this dimension').check()
+  const saving = waitForSave(page)
+  await button(page, 'Set scale').click()
+  const saved = await saving
+  if (!saved.ok()) throw Error(`calibration save failed: ${saved.status()} ${await saved.text()}`)
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+}
+
+async function storedProject(page: Page) {
+  const id = page.url().split('#')[1]
+  return (await page.request.get(`/api/v1/projects/${id}`)).json()
+}
+
+test('Survey mode captures existing devices and a pathway that persist across reload', async ({ page }) => {
+  test.setTimeout(90000)
+  await calibratedProject(page)
+  await button(page, 'Survey').click()
+  // First device: full capture, verified on-site.
+  await page.getByTestId('sheet').click({ position: { x: 220, y: 180 } })
+  await page.getByLabel('Device kind').selectOption('HS')
+  await page.getByLabel('Model').fill('Old Horn Strobe')
+  await page.getByLabel('Address').fill('D-101')
+  await page.getByLabel('Circuit ID').fill('NAC-1')
+  await page.getByLabel('Verified on-site').check()
+  let saving = waitForSave(page)
+  await button(page, 'Save capture').click()
+  if (!(await saving).ok()) throw Error('first capture save failed')
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+  // Fast re-entry: form values are retained for the next tap.
+  await page.getByTestId('sheet').click({ position: { x: 300, y: 180 } })
+  await expect(page.getByLabel('Model')).toHaveValue('Old Horn Strobe')
+  saving = waitForSave(page)
+  await button(page, 'Save capture').click()
+  if (!(await saving).ok()) throw Error('second capture save failed')
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+  await expect(page.getByTestId('survey-device')).toHaveCount(2)
+  // Pathway.
+  await button(page, 'Survey pathway').click()
+  await page.getByTestId('sheet').click({ position: { x: 150, y: 400 } })
+  await page.getByTestId('sheet').click({ position: { x: 450, y: 400 } })
+  await button(page, 'Finish').click()
+  await page.getByLabel('Pathway label').fill('Corridor conduit')
+  saving = waitForSave(page)
+  await button(page, 'Save pathway').click()
+  if (!(await saving).ok()) throw Error('pathway save failed')
+  await expect(page.getByTestId('survey-pathway')).toHaveCount(1)
+  // Evidence is sealed, persisted and never enters the design arrays.
+  const stored = await storedProject(page)
+  expect(stored.project.survey.devices).toHaveLength(2)
+  expect(stored.project.survey.pathways).toHaveLength(1)
+  expect(stored.project.floors[0].devices).toHaveLength(0)
+  expect(stored.project.floors[0].routes).toHaveLength(0)
+  expect(await verifySurveyIntegrity(stored.project.survey)).toEqual([])
+  await page.reload()
+  await expect(page.getByTestId('survey-device')).toHaveCount(2)
+  await expect(page.getByTestId('survey-pathway')).toHaveCount(1)
+})

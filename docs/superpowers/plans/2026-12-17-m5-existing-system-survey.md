@@ -1006,7 +1006,7 @@ git commit -m "feat: accept existing-system survey evidence through a guarded se
   - `Survey` panel component props:
     `{ project: Project; floor: Floor; rev: number; actor: string; readOnly: boolean; staged: Point | null; stagedPath: Point[]; clearStaged: () => void; accept: (next: Project, intent: SurveyIntent) => Promise<boolean> }`
 
-- [ ] **Step 1: Write the failing browser scenario**
+- [x] **Step 1: Write the failing browser scenario**
 
 Create `tests/survey.spec.ts`:
 
@@ -1091,13 +1091,13 @@ test('Survey mode captures existing devices and a pathway that persist across re
 })
 ```
 
-- [ ] **Step 2: Run the scenario to verify it fails**
+- [x] **Step 2: Run the scenario to verify it fails**
 
 Rebuild first (test server serves `dist/`): `... node.exe ./node_modules/vite/bin/vite.js build` — or run the npm scripts via the m4 npm if configured; the established session pattern is invoking each verify step with the m4 node binary directly, e.g. `... node.exe ./node_modules/typescript/bin/tsc --noEmit`, `... node.exe ./node_modules/vite/bin/vite.js build ...`. Then:
 `... node.exe ./node_modules/@playwright/test/cli.js test tests/survey.spec.ts`
 Expected: FAIL — no `Survey` button exists.
 
-- [ ] **Step 3: Implement the client transaction**
+- [x] **Step 3: Implement the client transaction**
 
 Modify `src/useProject.ts` — insert after `acceptEquipment` (after line 233):
 
@@ -1141,7 +1141,7 @@ Modify `src/useProject.ts` — insert after `acceptEquipment` (after line 233):
 
 and add `acceptSurvey,` to the returned object (after `acceptEquipment,` line 256).
 
-- [ ] **Step 4: Implement the Survey panel**
+- [x] **Step 4: Implement the Survey panel**
 
 Create `src/Survey.tsx`:
 
@@ -1406,7 +1406,7 @@ export function Survey({ project, floor, rev, actor, readOnly, staged, stagedPat
 }
 ```
 
-- [ ] **Step 5: Wire the Editor**
+- [x] **Step 5: Wire the Editor**
 
 Modify `src/Editor.tsx`:
 
@@ -1567,7 +1567,7 @@ import { currentSurvey, type SurveyDeviceEnvelope, type SurveyPathwayEnvelope } 
 
 (Confirm the exact prop sources `p`, `f`, `rev`, `actor`, `readOnly`, `store` against the surrounding Editor code — mirror the Equipment usage at lines 1090–1098. If the revision or actor bindings have different local names, use those and record the deviation.)
 
-- [ ] **Step 6: Implement the Sheet rendering**
+- [x] **Step 6: Implement the Sheet rendering**
 
 Modify `src/Sheet.tsx`:
 
@@ -1681,7 +1681,7 @@ Destructure with defaults `surveyDevices = []`, `surveyPathways = []`, `stagedSu
 
 (Remove the original `{drawing && <Line route={path} active />}` line this replaces.)
 
-- [ ] **Step 7: Styles**
+- [x] **Step 7: Styles**
 
 Append to `src/style.css`:
 
@@ -1738,13 +1738,13 @@ Append to `src/style.css`:
 }
 ```
 
-- [ ] **Step 8: Build and run the scenario to verify it passes**
+- [x] **Step 8: Build and run the scenario to verify it passes**
 
 Run: `... node.exe ./node_modules/typescript/bin/tsc --noEmit` → clean; rebuild `dist/`; then
 `... node.exe ./node_modules/@playwright/test/cli.js test tests/survey.spec.ts`
 Expected: scenario 1 PASS. Then the full Chromium suite → previous 59 scenarios + 1 new, zero skips; full Node suite unchanged except prior totals; `git diff --check`.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add src/useProject.ts src/Survey.tsx src/Editor.tsx src/Sheet.tsx src/style.css tests/survey.spec.ts CHANGELOG.md
