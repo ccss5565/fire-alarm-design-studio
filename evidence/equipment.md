@@ -61,7 +61,8 @@ Owner acceptance session December 16–17, 2026, against an isolated local servi
 7. ✅ Verified — staged candidate dismissed with Escape, restaged and dismissed with Cancel; no save occurred (revision and Saved indicator unchanged).
 7b. Owner addition: the Saved indicator now shows live elapsed time ("Saved just now" → "Saved 1 hour ago", clamped), resetting on every successful save.
 
-8. ⏳ Pending.
+8. ✅ Verified — after a successful Apply, switching the panel to TEST-P2 shows the "Panel changed — dependent group evidence requires review" alert and no save occurs.
+
 9. ⏳ Pending.
 10. ⏳ Pending.
 
