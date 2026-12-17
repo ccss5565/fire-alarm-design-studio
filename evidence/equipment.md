@@ -63,6 +63,8 @@ Owner acceptance session December 16–17, 2026, against an isolated local servi
 9. ⏳ Pending.
 10. ⏳ Pending.
 
+- Saved-evidence list readability (owner feedback during acceptance): each entry now reads `<Panel worksheet|device label> · <manufacturer> <model> rev <n>` (e.g. "HS-01 · Synthetic TEST-HS-A rev 1") instead of `device · … · <actor UUID>`; the raw actor identifier is retained in the sealed evidence itself, just not rendered. Verification: TypeScript and production build clean, equipment spec 10/10.
+
 ### Post-acceptance fixes (December 17, 2026)
 
 - Owner request: the estimate preview block now carries a visible **Estimated power** heading (`src/Equipment.tsx`).

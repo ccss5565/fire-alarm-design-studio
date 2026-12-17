@@ -222,13 +222,19 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
         <details open>
           <summary>Saved equipment evidence ({savedSelections.length})</summary>
           <ul>
-            {savedSelections.map((envelope) => (
-              <li key={envelope.content.selectionId}>
-                {envelope.content.target.kind} · {envelope.content.model.manufacturer}{' '}
-                {envelope.content.model.model} rev {envelope.content.model.revision} ·{' '}
-                {envelope.content.appliedBy}
-              </li>
-            ))}
+            {savedSelections.map((envelope) => {
+              const target = envelope.content.target
+              const label = target.kind === 'worksheet'
+                ? 'Panel worksheet'
+                : project.floors.flatMap((floor) => floor.devices)
+                    .find((device) => device.id === target.id)?.label ?? 'Removed device'
+              return (
+                <li key={envelope.content.selectionId}>
+                  {label} · {envelope.content.model.manufacturer}{' '}
+                  {envelope.content.model.model} rev {envelope.content.model.revision}
+                </li>
+              )
+            })}
           </ul>
         </details>
       )}
