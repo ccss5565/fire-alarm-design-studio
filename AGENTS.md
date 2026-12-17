@@ -6,6 +6,10 @@ At startup read MASTER_PROMPT.md, REQUIREMENTS.md, PROGRESS.md, HANDOFF.md, TASK
 
 Checkpoint coherent work after each task, before migrations, major changes, context loss or handoff, and every 15 minutes of active work where timing permits. Use task boundaries if interrupted. Keep work on a clearly marked incomplete branch. Preserve the spec and record IDs, changed files, base, results, failures, decisions, blockers, migration state and next actions in PROGRESS, HANDOFF, TASKS and evidence. Run npm run status, verify, commit, push privately and compare the remote SHA. Keep unfinished changes labelled and never claim remote durability while offline. Never commit real customer data or secrets. No scope reductions or releases without owner approval.
 
+## Independent review gate
+
+Per ADR 006 (owner decision, December 17, 2026), independent software/security review is required exactly once per release, performed on the release candidate before that release. It is not required for each version milestone merge. Milestone merges still require the draft PR, green Windows verification on the exact candidate, recorded owner acceptance and owner approval. The single pre-release review covers the aggregate changes since the last release; keep per-milestone evidence current so that review can proceed without rework.
+
 Recover by cloning the latest development branch into a clean folder without relying on chat, reading the above, comparing versions and rerunning the baseline. For interruptions inspect code and surviving local changes before trusting the dashboard. If offline, preserve local commits and reconcile divergence before pushing. Record differences. Exercise interrupted and disconnected recovery separately and have a fresh maintainer confirm the next task. Never use a passing software test as engineering approval.
 
 ## Always maintain the changelog

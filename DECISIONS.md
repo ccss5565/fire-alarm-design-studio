@@ -15,3 +15,11 @@ Owner decision, December 13, 2026. Supersedes the enforcement dependency in ADR 
 Use an incomplete development branch and a pull request. Before merging, verify the current Windows job and record independent review on the PR. Keep the local main push guard. This process relies on contributors following the procedure. GitHub does not block a direct push or an unreviewed merge. The original specification remains intact for traceability. No test, review, engineering or release approval is implied.
 
 M1 development can close on the verified foundation. The owner separately asked to keep the office workstation test pending. It remains part of release acceptance under FAS-225 and FAS-230. No deployment or installation authorized.
+
+## ADR 006. Independent review once per release, not per milestone
+
+Owner decision, December 17, 2026. Supersedes the per-merge independent-review expectation in ADR 005 and the "record independent review" wording previously in the milestone procedure. Independent software/security review is required exactly once per release, performed on the release candidate before that release is published. Milestone merges into main no longer each require an independent review; they still require the version's own draft PR, green Windows verification on the exact merge candidate, recorded owner acceptance and explicit owner approval.
+
+Rationale: per-milestone reviews duplicated effort across small increments while the release itself remained the actual decision point. The single pre-release review covers the aggregate changes since the last release, using the per-milestone evidence (acceptance records, verification logs, review summaries) maintained under the continuity procedure. Reviews already completed for individual milestones (such as the 0.6.0 review of December 17, 2026) remain valid evidence feeding that release review.
+
+This changes process timing only. It does not weaken any release gate: no release, migration, installation, production NFPA content, real-equipment enablement or engineering approval is implied by any milestone merge.
