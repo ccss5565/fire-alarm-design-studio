@@ -2,6 +2,8 @@
 
 ## 0.6.0 - In development - December 16, 2026
 
+- Owner synthetic acceptance complete (December 16–17, 2026): all 10 checklist items verified, including offline independent `verifyEngineeringIntegrity` of the owner's exported backup (zero findings; HS-04 untargeted with no load). Details in `evidence/equipment.md`. Independent software/security review, merge, release, migration, real-equipment enablement and professional approval remain separate pending gates.
+
 - Device rows in the Equipment dialog no longer show the internal device-ID suffix (owner feedback); rows now read "HS-01 · Floor 1". TypeScript and production build clean, equipment spec 11/11.
 
 - Unassigned-device warnings (owner feedback during acceptance): the "New unassigned devices" block now renders as a red alert, and clicking **Apply equipment** while any staged group has unassigned new devices shows a confirmation naming them ("HS-04 is not assigned to a group and will keep its current values. Apply equipment anyway?"); cancelling writes nothing, confirming applies with those devices untouched. The prohibited-compatibility and panel-changed alerts also use the red alert style (owner's earlier plain-text observation). New browser scenario covers dismiss/accept and verifies HS-04 keeps no selection and no load. Recorded observation for owner decision: re-applying equipment appends new sealed selections per target rather than replacing them, so the evidence list shows duplicates after a second Apply (visible as the 12-item list during acceptance) — replacing per target is a sealed-evidence semantics change pending owner direction. TypeScript and production build clean, equipment spec 11/11, full Chromium 59/59.

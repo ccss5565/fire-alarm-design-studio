@@ -67,7 +67,9 @@ Owner acceptance session December 16–17, 2026, against an isolated local servi
 
 Observation for owner decision: re-applying equipment appends new sealed selections per target instead of replacing them — the evidence list then shows duplicates (this produced the 12-item list seen during acceptance). Whether a re-Apply should supersede prior selections per target is a sealed-evidence semantics decision pending owner direction.
 
-10. ⏳ Pending.
+10. ✅ Verified — the owner's exported backup (`Acceptance.fads`, 99,687 bytes) passed independent offline `verifyEngineeringIntegrity` with zero findings. It carries 16 sealed selections from the owner's three Applies (6 + 6 + 4: panel worksheet, TEST-HS-A/TEST-HS-P horn-strobes, TEST-SLC-1 smoke detectors), consistent with the append-not-replace observation above. HS-04 remains untargeted by evidence with no load, confirming the unassigned-device guard.
+
+All 10 acceptance items are now Verified. Independent software/security review, qualified professional review, office/field acceptance and release remain separate gates. A passing test suite is not engineering approval.
 
 - Panel documented-values row is now human-readable (owner feedback during acceptance): labels render as "Standby: 120 mA · Alarm: 180 mA · Supply limit: 2000 mA · Auxiliary limit: 500 mA" with spacing, instead of concatenated raw paths like "120 mA standby180 mA alarm".
 
