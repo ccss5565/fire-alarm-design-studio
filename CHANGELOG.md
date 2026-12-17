@@ -2,6 +2,8 @@
 
 ## 0.6.0 - In development - December 16, 2026
 
+- Milestone merge candidate verified: `main` (2 commits from PR #7, 0.5.0 autosave/placement fixes) merged cleanly into `dev/0.6.0-incomplete` with no content changes beyond what the branch already contained (`368ebc9..candidate` tree diff empty). Full local verification on the merged candidate: TypeScript clean, production build clean, Node 216 pass / 3 fail — two are the recorded environmental `spawnSync pwsh ENOENT` cases and the third (`launcher setup code`) is load flakiness that passes in isolation (2/2 on re-run); Chromium e2e 59/59 with zero skips (`artifacts/diagnostics/merge-verify.log`, `merge-e2e.log`). One environment note: `npm run verify` resolves a shim Node (v24.21.0) lacking Argon2, causing spurious 500s in account tests; steps must run with the m4 runtime Node (v24.19.0) explicitly.
+
 - Independent software/security review completed with no changes requested (owner-confirmed December 17, 2026); outcome recorded in `evidence/review-0.6.0.md`. Docs-only change. Merge of PR #9, release, migration, real-equipment enablement and professional approval remain unauthorized pending owner decision.
 
 - Hosted Windows checks on draft PR #9 succeeded at head `d37232bd009589fb37ac664773df5acae94d7367` (two "Windows verification" runs, completed 2026-12-17 ~18:33 UTC); `evidence/review-0.6.0.md` updated so reviewers see the confirmed CI result alongside the local and recovery-clone verification. Docs-only change.
