@@ -1,5 +1,18 @@
 # Resume 0.7.0 on dev/0.7.0-incomplete
 
+## December 17, 2026 · Implementation and verification complete; acceptance gates pending
+
+All seven tasks of the owner-approved plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md` are complete on `dev/0.7.0-incomplete`, executed inline, test-first, without subagents, in `artifacts/worktrees/survey-0.7.0`. Verified head (remote-matched): see the commit recorded in `git rev-parse HEAD`/`origin/dev/0.7.0-incomplete` — the implementation head is `ba899238688ee9652a27a3acad0b8f730934021a` with verification-docs head `eca92f79f3ff6b17cfa0dbdda28e8f7bb456ebf8` above it. Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration.
+
+Verification at `eca92f7` (logs `artifacts/diagnostics/survey-local.log`, `survey-e2e.log`): TypeScript clean, production build clean, Node 229 pass / 2 fail (both the recorded `spawnSync pwsh ENOENT` environmental cases in `tests/office.test.mjs`), Chromium 66/66 with zero skips, status regeneration/check and `git diff --check` clean. Hosted Windows push run 50181580274/job 154755576004 succeeded at `eca92f7`; draft PR #11 (0.7.0) is open and its PR-event run is triggered by this handoff push. Fresh-clone recovery at `eca92f7` matched independent GitHub commit/tree IDs (238 tracked files), installed with zero vulnerabilities, and repeated the same totals plus the 3/3 disposable recovery exercises with a clean tree and `git fsck --full` (`artifacts/diagnostics/survey-recovery.log`, `evidence/recovery.md`).
+
+Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0); the session-default Node 24.21.0 shim lacks Argon2. Rebuild `dist/` before any Playwright run after UI source changes. A fresh worktree needs `npm ci --ignore-scripts` plus the full build before tests (`dist/coverage.json` is untracked).
+
+Pending gates: owner synthetic acceptance (`evidence/survey.md` checklist, all 7 Pending) and independent software/security review. A merge of PR #11, release, migration, production NFPA content, real-equipment enablement and professional approval remain unauthorized. Existing M3/M4 acceptance and independent review gates remain separate.
+
+Next - Confirm the PR #11 hosted Windows run succeeds at the handoff head and record its ID in a follow-up docs commit. Then await owner direction for synthetic acceptance.
+
+
 ## December 17, 2026 · Plan owner-approved; Task 1 executing
 
 Continue inline without subagents in `artifacts/worktrees/survey-0.7.0` on `dev/0.7.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The plan checkpoint is remote-matched at `6cbb630546f17d597997e05a3485d8044752d7d5`. Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration.
