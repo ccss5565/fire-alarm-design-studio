@@ -338,6 +338,14 @@ export async function applyEquipmentCandidate(input: {
   const engineering: Engineering = existing ?? {
     catalogPackages: [], rulePackages: [], selections: [], calculationRuns: [],
   }
+  // A re-Apply supersedes the previous selection for each affected target;
+  // history remains available through project revisions.
+  const supersededTargets = new Set(
+    selections.map((selection) => `${selection.content.target.kind}:${selection.content.target.id}`),
+  )
+  const retained = engineering.selections.filter(
+    (selection) => !supersededTargets.has(`${selection.content.target.kind}:${selection.content.target.id}`),
+  )
   const pins = [...engineering.catalogPackages]
   for (const selection of selections) {
     if (!pins.some((pin) => pin.packageId === selection.content.package.packageId)) {
@@ -351,7 +359,7 @@ export async function applyEquipmentCandidate(input: {
   return {
     project: projectSchema.parse({
       ...next,
-      engineering: { ...engineering, catalogPackages: pins, selections: [...engineering.selections, ...selections] },
+      engineering: { ...engineering, catalogPackages: pins, selections: [...retained, ...selections] },
     }),
     selections,
   }

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { projectSchema } from '../shared/design.ts'
 import { openCatalog } from '../server/catalog.ts'
-import { validateEquipmentAcceptance } from '../server/engineering.ts'
+import { validateEngineeringTransition, validateEquipmentAcceptance } from '../server/engineering.ts'
 import {
   applyEquipmentCandidate, candidateDigest, equipmentCandidateSchema,
 } from '../shared/equipment.ts'
@@ -107,6 +107,58 @@ test('a group failing final compatibility cannot be smuggled past the server', a
     await assert.rejects(
       validateEquipmentAcceptance(before, after, smuggled, catalog, 'admin', 1),
       /compatible|prohibited|selection/i,
+    )
+  } finally {
+    cleanup()
+  }
+})
+
+test('re-applying supersedes only the applied targets and reports them', async () => {
+  const { catalog, cleanup, after, intent } = await prepared()
+  try {
+    const pkg = await equipmentCatalog()
+    const reapplied = await applyEquipmentCandidate({
+      project: after, candidate: intent.candidate, packages: [pkg], actor: 'admin',
+    })
+    assert.equal(reapplied.project.engineering.selections.length, 6)
+    const superseded = await validateEquipmentAcceptance(after, reapplied.project, intent, catalog, 'admin', 1)
+    const previousIds = after.engineering.selections.map((s) => s.content.selectionId)
+    assert.deepEqual([...superseded].sort(), [...previousIds].sort())
+    // Removing an unrelated selection is still rejected.
+    const forged = structuredClone(reapplied.project)
+    forged.engineering.selections = forged.engineering.selections.slice(1)
+    await assert.rejects(
+      validateEquipmentAcceptance(after, forged, intent, catalog, 'admin', 1),
+      /selection/i,
+    )
+  } finally {
+    cleanup()
+  }
+})
+
+test('the full engineering transition accepts a superseding re-apply', async () => {
+  const { catalog, cleanup, after, intent } = await prepared()
+  try {
+    const pkg = await equipmentCatalog()
+    const reapplied = await applyEquipmentCandidate({
+      project: after, candidate: intent.candidate, packages: [pkg], actor: 'admin',
+    })
+    const superseded = await validateEquipmentAcceptance(after, reapplied.project, intent, catalog, 'admin', 1)
+    const changed = await validateEngineeringTransition(
+      after.engineering, reapplied.project.engineering, catalog,
+      { project: reapplied.project, actor: 'admin', replacementSelections: superseded },
+    )
+    assert.equal(changed, true)
+    assert.equal(reapplied.project.engineering.selections.length, 6)
+    // An unlisted removal still fails instead of throwing on a missing selection.
+    const forged = structuredClone(reapplied.project)
+    forged.engineering.selections = forged.engineering.selections.slice(1)
+    await assert.rejects(
+      validateEngineeringTransition(
+        after.engineering, forged.engineering, catalog,
+        { project: forged, actor: 'admin', replacementSelections: [] },
+      ),
+      /cannot be edited or removed/,
     )
   } finally {
     cleanup()

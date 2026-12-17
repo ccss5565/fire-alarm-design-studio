@@ -395,8 +395,8 @@ test('applying with unassigned new devices warns and honors the choice', async (
   expect(message).toContain('HS-04')
   const stored = await storedProject(page)
   const selections = stored.project.engineering.selections
-  // Panel worksheet + 3 horn-strobes re-applied; HS-04 stays out of the group.
-  expect(selections).toHaveLength(10)
+  // The re-Apply supersedes the panel worksheet and 3 horn-strobe selections; HS-04 stays out.
+  expect(selections).toHaveLength(6)
   const hs04 = stored.project.floors[0].devices.find((device: any) => device.label === 'HS-04')
   expect(selections.filter((envelope: any) => envelope.content.target.id === hs04.id)).toEqual([])
   expect(hs04.load ?? {}).toEqual({})

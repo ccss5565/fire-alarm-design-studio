@@ -680,9 +680,9 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             if (!baseProject || Number(baseRow?.revision) !== revision) {
               throw new CatalogError('revision-conflict', 'Equipment acceptance base revision changed')
             }
-            await validateEquipmentAcceptance(
+            replacementSelections.push(...await validateEquipmentAcceptance(
               projectSchema.parse(baseProject), project, equipment, exactCatalog, actor.id, revision,
-            )
+            ))
           }
           engineeringChanged = await validateEngineeringTransition(
             baseProject?.engineering,

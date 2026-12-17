@@ -128,8 +128,9 @@ export async function validateEngineeringTransition(
   }
   const afterSelections = new Map(after.selections.map((selection) => [selection.content.selectionId, selection]))
   for (const selection of before.selections) {
-    if (!same(afterSelections.get(selection.content.selectionId), selection) &&
-        !authority?.replacementSelections?.includes(selection.content.selectionId)) {
+    if (authority?.replacementSelections?.includes(selection.content.selectionId)) continue
+    const current = afterSelections.get(selection.content.selectionId)
+    if (!current || !same(current, selection)) {
       return validation('Existing selections cannot be edited or removed by a normal save')
     }
   }
@@ -506,7 +507,7 @@ export async function validateEquipmentAcceptance(
   catalog: EngineeringCatalog,
   actor: string,
   revision: number,
-): Promise<void> {
+): Promise<string[]> {
   if (!Number.isSafeInteger(revision) || revision < 1) {
     return validation('Equipment acceptance requires a positive existing-project revision')
   }
@@ -606,11 +607,14 @@ export async function validateEquipmentAcceptance(
   // New selections must be exactly one per target with matching model/compatibility/previous values.
   const beforeEngineering = parse(before.engineering)
   const afterEngineering = parse(after.engineering)
-  const newSelections = afterEngineering.selections.slice(beforeEngineering.selections.length)
+  const beforeIds = new Set(beforeEngineering.selections.map((selection) => selection.content.selectionId))
+  const afterIds = new Set(afterEngineering.selections.map((selection) => selection.content.selectionId))
+  const newSelections = afterEngineering.selections.filter(
+    (selection) => !beforeIds.has(selection.content.selectionId))
   const expectedTargets = new Set<string>([...expectedLoads.keys()])
   if (panelMappings.length) expectedTargets.add(before.id)
   if (newSelections.length !== expectedTargets.size) {
-    return validation('Equipment acceptance must append exactly one sealed selection per affected target')
+    return validation('Equipment acceptance must add exactly one sealed selection per affected target')
   }
   const seenTargets = new Set<string>()
   for (const envelope of newSelections) {
@@ -673,4 +677,15 @@ export async function validateEquipmentAcceptance(
   if (!projectEqual(expected, after)) {
     return validation('Submitted project differs from the exact server-derived equipment acceptance')
   }
+
+  // A re-Apply may supersede only selections whose targets this acceptance applies.
+  const superseded = beforeEngineering.selections.filter(
+    (selection) => !afterIds.has(selection.content.selectionId))
+  for (const selection of superseded) {
+    const key = selection.content.target.kind === 'worksheet' ? before.id : selection.content.target.id
+    if (!expectedTargets.has(key)) {
+      return validation('Equipment acceptance can only supersede selections for the targets it applies')
+    }
+  }
+  return superseded.map((selection) => selection.content.selectionId)
 }

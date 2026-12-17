@@ -230,6 +230,29 @@ test('candidate application matches the independently derived fixture arithmetic
   assert.equal(project.floors[0].devices[0].load, undefined)
 })
 
+test('re-applying equipment supersedes the previous selection per target', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const first = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project), packages: [catalog], actor: 'admin',
+  })
+  assert.equal(first.project.engineering.selections.length, 6)
+  const second = await applyEquipmentCandidate({
+    project: first.project,
+    candidate: await candidate(catalog, first.project),
+    packages: [catalog],
+    actor: 'admin',
+  })
+  const selections = second.project.engineering.selections
+  assert.equal(selections.length, 6, 'superseded selections are replaced, not duplicated')
+  const firstIds = new Set(first.selections.map((s) => s.content.selectionId))
+  assert.equal(selections.filter((s) => firstIds.has(s.content.selectionId)).length, 0,
+    'no first-run selection survives a re-Apply of the same targets')
+  // Deselected targets from the first run are never resurrected or removed.
+  const targets = selections.map((s) => `${s.content.target.kind}:${s.content.target.id}`)
+  assert.equal(new Set(targets).size, 6)
+})
+
 test('deselecting one horn-strobe matches the independent deselection arithmetic', async () => {
   const catalog = await equipmentCatalog()
   const project = equipmentProject()
