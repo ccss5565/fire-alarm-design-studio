@@ -1,5 +1,9 @@
 # Resume 0.6.0 on dev/0.6.0-incomplete
 
+## December 17, 2026 · acceptance items 1–6 verified; heading added; test race fixed
+
+Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. This checkpoint extends the December 16 verified head with: owner-verified acceptance items 1–6 (results and two observations in `evidence/equipment.md`), a visible **Estimated power** heading in the equipment preview (`src/Equipment.tsx`, owner request), and a test-only race fix in the deselection browser scenario (wait for the Saved indicator before opening Review; the `acceptEquipment` guard correctly refused an Apply issued during an in-flight autosave — no application code changed). Verification after the changes: TypeScript and production build clean, equipment spec 10/10, full Chromium 57/57, Node 213 pass / 2 fail (recorded `spawnSync pwsh ENOENT` environmental cases). Items 7–10 of the owner acceptance checklist remain Pending, then independent review; merge of PR #9, release, migration, real-equipment enablement and professional approval remain unauthorized.
+
 ## December 16, 2026 · 0.6.0 equipment review verified; owner acceptance next
 
 Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. Verified head `29a6687801ca0e85cadda7e46456eefdf174c29e` (tree `81573e2b562beb59cb87fed7c4c7d1c9e3051f15`), above implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b`; this handoff commit extends them with documentation only. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #9 (draft, 0.6.0) is open against `main`; PR #7 merged earlier and `dev/0.5.0-incomplete` is retained untouched.

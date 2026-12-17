@@ -429,7 +429,8 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
         </>
       )}
       {preview?.estimates && (
-        <div aria-label="Equipment estimate preview">
+        <div aria-label="Estimated power">
+          <h3>Estimated power</h3>
           {panelChanged && <p className="tag">Stale — panel change under review</p>}
           <p>
             Required {number(preview.estimates.required, 'Ah')} ·{' '}

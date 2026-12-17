@@ -145,6 +145,7 @@ test('deselected horn-strobe keeps explicit manual zeros and preview matches app
   await button(page, 'Apply changes').click()
   const saved = await saving
   if (!saved.ok()) throw Error(`device save failed: ${saved.status()} ${await saved.text()}`)
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
   await openEquipment(page)
   await stagePanel(page)
   await stageModels(page)

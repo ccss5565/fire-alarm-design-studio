@@ -48,17 +48,25 @@ Using the recorded Node 24.19.0 binary (`artifacts/runtime/m4-node/node_modules/
 
 Hosted Windows checks, fresh-clone recovery, and the interrupted/disconnected rehearsals passed at this head; records are in `evidence/recovery.md` and the final `HANDOFF.md` entry. Hosted push run 49944878711/job 153941980726 and PR #9 run 49944884634/job 153942000517 succeeded at verification-docs head `29a6687801ca0e85cadda7e46456eefdf174c29e`; the recovery clone matched independent GitHub commit/tree IDs (228 tracked files) and repeated the same totals (`artifacts/diagnostics/equipment-recovery.log`). One non-reproducing PR-run failure at Task 5 head `cc7fddb` is recorded in `evidence/recovery.md`.
 
-## Owner synthetic acceptance checklist (all Pending)
+## Owner synthetic acceptance checklist
 
-1. Open a new project, place 3 horn-strobes and 2 smoke detectors, and set the battery worksheet (24 h standby, 30 min alarm, factor 1.2, 7 Ah battery, 50 mA base auxiliary, 0 mA other).
-2. Open **Review → Equipment**, choose manufacturer `Synthetic`, panel `TEST-P1`, horn-strobe model `TEST-HS-A` and SLC model `TEST-SLC-1`; confirm the unsaved preview shows Required 5.13876 Ah and Remaining 1.86124 Ah with provenance tags, then **Apply equipment** and confirm the Saved indicator and six sealed selections.
-3. Reload and reopen Review → Equipment; confirm the saved evidence lists TEST-P1 and per-device selections.
-4. Give HS-01 explicit zero loads in Calculations → Devices, then deselect HS-01 in Equipment; confirm Required 4.77576 Ah / Remaining 2.22424 Ah and that Apply leaves HS-01's zeros untouched.
-5. Choose `TEST-HS-B`; confirm the prohibited alert, disabled Apply and that no save occurs.
-6. Choose `TEST-HS-P`; confirm undocumented values stay Unavailable (never zero) and Apply records only documented fields.
-7. Stage a candidate and dismiss with Escape, then Cancel; confirm nothing was written.
-8. After a successful Apply, select panel `TEST-P2`; confirm the panel-change review alert and that no save occurs.
-9. Place another horn-strobe after saved evidence; confirm it is excluded (`3 selected`, listed under New unassigned devices) until **Add to group** (`4 selected`).
-10. Export a project backup and confirm the sealed equipment evidence is present.
+Owner acceptance session December 16–17, 2026, against an isolated local service (synthetic catalog, setup code `equipment-acceptance`). Items 1–6 verified interactively by the owner; items 7–10 remain Pending.
+
+1. ✅ Verified — project "Acceptance": 3 horn-strobes and 2 smoke detectors placed; battery worksheet set (24 h standby, 30 min alarm, factor 1.2, 7 Ah battery, 50 mA base auxiliary, 0 mA other).
+2. ✅ Verified — panel TEST-P1, TEST-HS-A, TEST-SLC-1; preview and Apply succeeded. Saved evidence at Rev 10: standby 154 mA / alarm 394 mA, 5.139 Ah required, 1.861 Ah remaining, supply used 264 mA / remaining 1,536 mA, with catalog-derived provenance.
+3. ✅ Verified — saved evidence (TEST-P1 and per-device selections) visible after reload.
+4. ✅ Verified — HS-01 given explicit zeros, then deselected: Rev 11 showed 144/324 mA, 4.776 Ah required, 2.224 Ah remaining, supply 194/1,606 mA; HS-01's zeros untouched.
+5. ✅ Verified with observation — `TEST-HS-B` shows the prohibited-compatibility text and disables Apply with no save. Owner observation: the alert renders as plain text, not red-styled like other alerts — recorded as a minor UI follow-up, not fixed during acceptance.
+6. ✅ Verified with clarification — `TEST-HS-P` overwrites only documented fields (standby → 9 mA); undocumented fields retain the previously saved values, so the preview correctly shows **Mixed** provenance tags (Catalog where documented, prior Manual/Unavailable elsewhere). The original "everything Unavailable" expectation applies only to a fresh project without prior values.
+7. ⏳ Pending.
+8. ⏳ Pending.
+9. ⏳ Pending.
+10. ⏳ Pending.
+
+### Post-acceptance fixes (December 17, 2026)
+
+- Owner request: the estimate preview block now carries a visible **Estimated power** heading (`src/Equipment.tsx`).
+- Test-only race fixed in `tests/equipment.spec.ts` (deselection scenario): the scenario proceeded to **Apply equipment** while the post-Calculations autosave was still in flight, so `acceptEquipment` correctly refused with "Save the current project and resolve editing access before applying equipment." The scenario now waits for the Saved indicator before opening Review, matching every other Apply-based scenario. Diagnosis confirmed by an instrumented probe (dialog error text; the only in-flight PUT was the autosave without an equipment intent). No application code changed; the guard behaved as designed, as the owner's successful interactive Applies already showed.
+- Verification after both changes: TypeScript clean, production build clean, equipment spec 10/10, full Chromium 57/57, Node 213 pass / 2 fail (the same recorded `spawnSync pwsh ENOENT` environmental cases).
 
 Acceptance, independent software/security review, qualified professional review, office/field acceptance and release remain separate gates. A passing test suite is not engineering approval.
