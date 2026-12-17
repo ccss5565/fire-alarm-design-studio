@@ -336,6 +336,17 @@ footer svg.lucide,
   font-size: 10px;
   font-weight: 400;
 }
+.alert {
+  background: #fff0f1;
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  color: var(--red);
+  padding: 10px 12px;
+}
+.alert button {
+  margin-left: 8px;
+}
+
 .tag {
   display: inline-block;
   margin: 0 10px 4px 0;

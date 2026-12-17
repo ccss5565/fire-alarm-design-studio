@@ -358,6 +358,50 @@ test('devices placed after saved evidence stay out of the group until explicitly
   await expect(page.getByText('4 selected', { exact: true })).toBeVisible()
 })
 
+test('applying with unassigned new devices warns and honors the choice', async ({ page }) => {
+  test.setTimeout(90000)
+  await seedCatalog(page)
+  await fixtureProject(page)
+  await openEquipment(page)
+  await stagePanel(page)
+  await stageModels(page)
+  await applyAndWait(page)
+  await button(page, 'Horn / strobe').click()
+  const saving = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && response.url().includes('/api/v1/projects/'))
+  await page.getByTestId('sheet').click({ position: { x: 220, y: 320 } })
+  if (!(await saving).ok()) throw Error('placement save failed')
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+  await openEquipment(page)
+  await stagePanel(page)
+  await page.getByLabel('Horn-strobe model').selectOption('test-hs-a')
+  await expect(page.getByText('3 selected', { exact: true })).toBeVisible()
+  const unassigned = page.getByLabel('NAC unassigned devices')
+  await expect(unassigned).toHaveClass(/alert/)
+  let message = ''
+  let allow = false
+  page.on('dialog', (dialog) => {
+    message = dialog.message()
+    void (allow ? dialog.accept() : dialog.dismiss())
+  })
+  const puts = countPuts(page)
+  await button(page, 'Apply equipment').click()
+  await expect(page.getByText(/New unassigned devices/)).toBeVisible()
+  expect(message).toContain('HS-04')
+  await page.waitForTimeout(400)
+  expect(puts()).toBe(0)
+  allow = true
+  await applyAndWait(page)
+  expect(message).toContain('HS-04')
+  const stored = await storedProject(page)
+  const selections = stored.project.engineering.selections
+  // Panel worksheet + 3 horn-strobes re-applied; HS-04 stays out of the group.
+  expect(selections).toHaveLength(10)
+  const hs04 = stored.project.floors[0].devices.find((device: any) => device.label === 'HS-04')
+  expect(selections.filter((envelope: any) => envelope.content.target.id === hs04.id)).toEqual([])
+  expect(hs04.load ?? {}).toEqual({})
+})
+
 test('exported backup carries sealed equipment evidence that verifies independently', async ({ page }) => {
   test.setTimeout(90000)
   await seedCatalog(page)

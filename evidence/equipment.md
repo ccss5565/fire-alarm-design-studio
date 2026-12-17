@@ -63,7 +63,10 @@ Owner acceptance session December 16–17, 2026, against an isolated local servi
 
 8. ✅ Verified — after a successful Apply, switching the panel to TEST-P2 shows the "Panel changed — dependent group evidence requires review" alert and no save occurs.
 
-9. ⏳ Pending.
+9. ✅ Verified (with refinements) — the owner's screenshot shows "3 selected" with HS-04 unchecked and listed under "New unassigned devices". Per owner feedback, the block is now a red alert and Apply confirms by name when unassigned devices remain (cancel writes nothing; confirm applies with them untouched). The "Add to group → 4 selected" transition is covered by the browser scenario.
+
+Observation for owner decision: re-applying equipment appends new sealed selections per target instead of replacing them — the evidence list then shows duplicates (this produced the 12-item list seen during acceptance). Whether a re-Apply should supersede prior selections per target is a sealed-evidence semantics decision pending owner direction.
+
 10. ⏳ Pending.
 
 - Panel documented-values row is now human-readable (owner feedback during acceptance): labels render as "Standby: 120 mA · Alarm: 180 mA · Supply limit: 2000 mA · Auxiliary limit: 500 mA" with spacing, instead of concatenated raw paths like "120 mA standby180 mA alarm".

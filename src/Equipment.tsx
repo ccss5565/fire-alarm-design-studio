@@ -163,6 +163,17 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
 
   async function apply() {
     if (!candidate || !preview?.next || preview.failures.length || readOnly) return
+    const unassigned = Object.entries(choices)
+      .filter(([, modelId]) => modelId)
+      .flatMap(([intendedUse]) =>
+        project.floors.flatMap((floor) => floor.devices)
+          .filter((device) => useKinds[intendedUse]?.includes(device.kind))
+          .filter((device) => hasEvidence && !savedTargets.has(device.id) && !added[intendedUse]?.[device.id])
+          .map((device) => device.label))
+    if (unassigned.length && !window.confirm(
+      `${unassigned.join(', ')} ${unassigned.length === 1 ? 'is' : 'are'} not assigned to a group and will keep ` +
+      `${unassigned.length === 1 ? 'its' : 'their'} current values. Apply equipment anyway?`,
+    )) return
     setBusy(true)
     setError('')
     try {
@@ -222,7 +233,7 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
     <section className="equipment" aria-label="Equipment selection">
       {error && <p className="notice" role="alert">{error}</p>}
       {panelChanged && (
-        <p className="notice" role="alert">
+        <p className="alert" role="alert">
           Panel changed — dependent group evidence requires review
         </p>
       )}
@@ -397,7 +408,7 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
                   const unassigned = devices.filter(({ device }) =>
                     !savedTargets.has(device.id) && !added[intendedUse]?.[device.id])
                   return unassigned.length > 0 && (
-                    <div aria-label={`${intendedUse} unassigned devices`}>
+                    <div className="alert" role="alert" aria-label={`${intendedUse} unassigned devices`}>
                       <p>New unassigned devices</p>
                       {unassigned.map(({ device, floor }) => (
                         <p key={device.id}>
@@ -418,7 +429,7 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
                   )
                 })()}
                 {evaluation && evaluation.state !== 'compatible' && (
-                  <p role="alert">
+                  <p className="alert" role="alert">
                     {groupLabels[intendedUse]}: {evaluation.state} — required documented evidence is not
                     satisfied for the exact settings, count and topology.
                   </p>
