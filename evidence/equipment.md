@@ -46,7 +46,7 @@ Using the recorded Node 24.19.0 binary (`artifacts/runtime/m4-node/node_modules/
 - `scripts/status.mjs` regeneration and `--check`: passed. `git diff --check`: passed.
 - Limitation: `npm ci` was not rerun this session — the shimmed npm CLI is bound to a managed Node 24.21.0 without Argon2 support; the dependency tree is unchanged from the verified baseline and verification used the recorded runtime directly.
 
-Hosted Windows checks, fresh-clone recovery, and the interrupted/disconnected rehearsals are recorded in `evidence/recovery.md` and the final `HANDOFF.md` entry.
+Hosted Windows checks, fresh-clone recovery, and the interrupted/disconnected rehearsals passed at this head; records are in `evidence/recovery.md` and the final `HANDOFF.md` entry. Hosted push run 49944878711/job 153941980726 and PR #9 run 49944884634/job 153942000517 succeeded at verification-docs head `29a6687801ca0e85cadda7e46456eefdf174c29e`; the recovery clone matched independent GitHub commit/tree IDs (228 tracked files) and repeated the same totals (`artifacts/diagnostics/equipment-recovery.log`). One non-reproducing PR-run failure at Task 5 head `cc7fddb` is recorded in `evidence/recovery.md`.
 
 ## Owner synthetic acceptance checklist (all Pending)
 

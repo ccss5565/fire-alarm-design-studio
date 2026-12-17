@@ -1,5 +1,15 @@
 # Resume 0.6.0 on dev/0.6.0-incomplete
 
+## December 16, 2026 · 0.6.0 equipment review verified; owner acceptance next
+
+Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. Verified head `29a6687801ca0e85cadda7e46456eefdf174c29e` (tree `81573e2b562beb59cb87fed7c4c7d1c9e3051f15`), above implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b`; this handoff commit extends them with documentation only. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #9 (draft, 0.6.0) is open against `main`; PR #7 merged earlier and `dev/0.5.0-incomplete` is retained untouched.
+
+All eight tasks of the owner-approved plan are complete. Verification at the verified head: TypeScript, production build, 213/215 Node tests (both failures are the recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs`), 57/57 Chromium scenarios with zero skips, status/diff checks (log `artifacts/diagnostics/equipment-implementation-local.log`); hosted Windows push run 49944878711/job 153941980726 and PR run 49944884634/job 153942000517 both succeeded; fresh-clone recovery matched independent GitHub commit/tree IDs (228 tracked files), installed with zero vulnerabilities, passed the same totals plus the disposable interrupted/disconnected recovery exercises, and ended with a clean tree and `git fsck --full` (log `artifacts/diagnostics/equipment-recovery.log`, record `evidence/recovery.md`). One earlier PR run at Task 5 head `cc7fddb` failed `npm run verify` without a retrievable log this session; the identical step passes on every later head — if the owner retrieves that log and it shows a real defect, treat the head as suspect until explained.
+
+Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe`; the session-default Node 24.21.0 shim lacks Argon2 and its npm CLI is bound to the managed runtime (plain `npm ci --ignore-scripts` worked in the recovery clone). Rebuild `dist/` before any Playwright run after UI source changes.
+
+Next - Owner performs the synthetic acceptance checklist in `evidence/equipment.md` (all items Pending), then independent software/security review of `dev/0.6.0-incomplete`. Merge of PR #9, release, migration, production NFPA content, real-equipment enablement and professional approval all remain unauthorized pending those gates. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 16, 2026 · Implementation verified locally; hosted checks and recovery next
 
 Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. Remote-matched implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b` (`test: verify equipment review edge cases and failure paths`). Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
