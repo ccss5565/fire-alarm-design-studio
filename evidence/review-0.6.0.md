@@ -41,7 +41,7 @@ Local and fresh-clone recovery (`artifacts/worktrees/recovery-review`, `evidence
 - Node: 217 pass / 2 fail — both the recorded environmental `spawnSync pwsh ENOENT` cases in `tests/office.test.mjs` (PowerShell 7 unavailable this session).
 - Chromium: 59/59, zero skips.
 - Recovery clone matched independent GitHub commit/tree IDs (228 files), `npm ci --ignore-scripts` zero vulnerabilities, same test totals, status/diff checks and `git fsck --full` clean.
-- Hosted Windows checks previously passed at `29a6687`; the post-acceptance heads are local-verified (hosted runs on push are tracked in PR #9 checks).
+- Hosted Windows checks on PR #9: **success** at head `d37232bd009589fb37ac664773df5acae94d7367` (two "Windows verification" runs, completed 2026-12-17 ~18:33 UTC). Earlier heads `29a6687` and post-acceptance heads were also local-verified.
 
 ## Security-relevant notes for the reviewer
 
