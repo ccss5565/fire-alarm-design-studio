@@ -1,5 +1,16 @@
 # Milestones
 
+## December 17, 2026 · 0.7.0 existing-system survey implementation verified locally
+
+All seven tasks of the owner-approved plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md` are complete on `dev/0.7.0-incomplete`, executed inline and test-first without subagents. Remote-matched implementation head `ba899238688ee9652a27a3acad0b8f730934021a`. Application/specification/schema remain 0.7.0/0.1.0/1; no migration. The merged 0.6.0 state on `main` and all prior version branches remain untouched.
+
+Delivered: sealed survey device/pathway contracts with supersede-chain reduction and independent-digest fixtures; the additive optional project `survey` section and `buildSurveyAcceptance`; the guarded server `survey` intent with structural equality, intent-less-change guard, mutual exclusion and audit; the success-only `acceptSurvey` client transaction; the Survey canvas mode (calibrated-floor-gated) with capture/pathway forms, gray existing-system markers, fast re-entry and the SVG status legend; and seven browser scenarios covering capture/marking persistence, calibration gating, Cancel/Escape no-write, failed-save staged retry, read-only enforcement with API replay rejection, and export integrity.
+
+Local verification under the recorded Node 24.19.0 binary passed TypeScript, production build, 229/231 Node tests (both failures are the recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs`), 66/66 Chromium scenarios with zero skips, status regeneration/check and `git diff --check`; logs `artifacts/diagnostics/survey-local.log` and `survey-e2e.log`. Red/green record, deviations and the owner synthetic acceptance checklist are in `evidence/survey.md`.
+
+Next - Check the hosted Windows runs for the pushed head, perform fresh-clone recovery plus interrupted/disconnected rehearsals, then record the final handoff. Owner synthetic acceptance (`evidence/survey.md` checklist), independent software/security review and a separate 0.7.0 draft PR remain pending gates. No merge, release, migration, real-equipment enablement, or professional approval.
+
+
 ## December 17, 2026 · 0.7.0 survey implementation plan prepared
 
 The completed test-first implementation plan is `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`, above specification-approval checkpoint `e4407606a9ca2d387ed73ef201b854ea68bf9b55`. Seven inline test-first tasks: sealed survey contracts with supersede reduction and independent fixtures; the additive project `survey` section and acceptance builder; the guarded server `survey` intent; the success-only `acceptSurvey` transaction; the Survey canvas mode with capture/pathway forms; relocated/demolished marking with the SVG legend; edge/failure browser coverage; and complete local/hosted/recovery verification. Self-review recorded spec coverage, placeholder freedom and type consistency in the plan document. Application/source specification/project schema remain `0.7.0` / `0.1.0` / `1`.
