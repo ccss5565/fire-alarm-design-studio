@@ -255,6 +255,15 @@ export function Gate({ children }: { children: (user: Account) => ReactNode }) {
           ...credentials(data),
           ...(setup ? { code: data.get('code') } : {}),
         })
+        if (next?.user) {
+          // The service has the authenticator check temporarily disabled; a session was issued directly.
+          const confirmed: Session = await accountRequest('session')
+          if (!confirmed.user || confirmed.user.id !== next.user.id)
+            throw Error('Sign-in requires session cookies. Allow cookies for this workspace.')
+          set(confirmed)
+          notify()
+          return
+        }
         challenge(next)
         return
       }

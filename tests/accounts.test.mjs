@@ -174,3 +174,39 @@ test('first admin, local roles, logout, expiry and lockout are enforced on the s
   assert.equal((await call('login', '', viewer)).status, 401)
   await enroll(await call('login', '', { username: viewer.username, password: recover.password }))
 })
+
+test('STUDIO_FACTOR=off issues a direct session without an authenticator', async (t) => {
+  process.env.STUDIO_FACTOR = 'off'
+  t.after(() => {
+    delete process.env.STUDIO_FACTOR
+  })
+  let now = 10
+  const app = await start(0, ':memory:', () => now)
+  t.after(() => app.close())
+  const base = app.url + '/api/v1/'
+  let probe = ''
+  const call = (path, cookie = '', data) =>
+    fetch(base + path, {
+      method: data ? 'POST' : 'GET',
+      headers: {
+        origin: app.url,
+        'content-type': 'application/json',
+        cookie: [probe, cookie].filter(Boolean).join('; '),
+      },
+      body: data && JSON.stringify(data),
+    })
+  probe = (await call('session')).headers.get('set-cookie').split(';')[0]
+  const password = uid()
+  const setup = await call('setup', '', { username: 'Solo', password, code: app.setupCode })
+  assert.equal(setup.status, 200)
+  const body = await setup.json()
+  assert.equal(body.user.username, 'Solo')
+  assert.equal(body.kit, undefined)
+  const cookie = setup.headers.get('set-cookie').split(';')[0]
+  const confirmed = await (await call('session', cookie)).json()
+  assert.equal(confirmed.user.username, 'Solo')
+  const login = await call('login', '', { username: 'Solo', password })
+  assert.equal(login.status, 200)
+  assert.equal((await login.json()).user.username, 'Solo')
+  assert.equal((await call('login', '', { username: 'Solo', password: uid() })).status, 401)
+})

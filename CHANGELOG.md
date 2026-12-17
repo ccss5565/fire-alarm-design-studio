@@ -2,6 +2,8 @@
 
 ## 0.6.0 - In development - December 16, 2026
 
+- Temporary authenticator bypass (owner request during acceptance): setting `STUDIO_FACTOR=off` in the service environment makes setup/login issue a session directly after password verification, skipping authenticator enrollment and codes; the sign-in page handles the direct session. Existing enrolled factors are untouched and the normal challenge flow returns when the variable is unset. Recorded as a temporary development/acceptance configuration, not a security-model change; it must not ship enabled. New Node scenario covers direct setup/login sessions and password rejection under the flag. TypeScript and production build clean, Node 214 pass / 2 environmental, full Chromium 58/58.
+
 - Panel documented-values row readability fix (owner feedback during acceptance): facts now render as labeled, separated values ("Standby: 120 mA", "Supply limit: 2000 mA") instead of concatenated raw worksheet paths. TypeScript and production build clean, equipment spec 10/10.
 
 - Saved indicator now shows live elapsed time (owner request during acceptance): a line under **Saved** counts from "Saved just now" through seconds and minutes, clamping at "Saved 1 hour ago"; it resets on every successful save (autosave and atomic equipment/placement/upgrade saves) and hides while saving or when unsaved. New browser scenario covers the fresh-project and post-Apply states. TypeScript and production build clean, worksheet spec 3/3, full Chromium 58/58. Owner acceptance item 7 (Escape/Cancel no-write) verified interactively.
