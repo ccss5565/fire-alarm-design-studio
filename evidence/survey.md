@@ -46,7 +46,7 @@ Using the recorded Node 24.19.0 binary (`artifacts/runtime/m4-node/node_modules/
 - `scripts/status.mjs` regeneration and `--check`: passed. `git diff --check`: passed.
 - `npm ci --ignore-scripts` completed in the fresh worktree with zero vulnerabilities.
 
-Hosted Windows checks, fresh-clone recovery and the interrupted/disconnected rehearsals are recorded in `evidence/recovery.md` and the final `HANDOFF.md` entry once run.
+Hosted Windows checks: push run 50181580274/job 154755576004 succeeded at verification-docs head `eca92f7`, and run 50183687679/job 154762886503 succeeded at handoff head `aedf101` with draft PR #11's required check passing via that run (no separate pull_request-event run was created by GitHub; see `evidence/recovery.md`). Fresh-clone recovery and the interrupted/disconnected rehearsals are recorded in `evidence/recovery.md` (log `artifacts/diagnostics/survey-recovery.log`).
 
 ## Owner synthetic acceptance checklist (all Pending)
 

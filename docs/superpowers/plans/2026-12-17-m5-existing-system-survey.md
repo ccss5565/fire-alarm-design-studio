@@ -2029,7 +2029,7 @@ git commit -m "test: verify survey edge cases and failure paths"
 **Interfaces:**
 - Consumes: all prior tasks; the recorded Node 24.19.0 binary; the `evidence/recovery.md` rehearsal procedure; `scripts/check-recovery.mjs`.
 
-- [ ] **Step 1: Complete local verification**
+- [x] **Step 1: Complete local verification**
 
 Run each step with the m4 Node binary, capturing output to `artifacts/diagnostics/survey-local.log` and `survey-e2e.log`:
 
@@ -2039,7 +2039,7 @@ Run each step with the m4 Node binary, capturing output to `artifacts/diagnostic
 4. `... node.exe ./node_modules/@playwright/test/cli.js test` → all scenarios pass with zero skips
 5. `... node.exe scripts/status.mjs` and `git diff --check` → clean
 
-- [ ] **Step 2: Evidence and continuity records**
+- [x] **Step 2: Evidence and continuity records**
 
 Create `evidence/survey.md` containing: the per-task red/green record, every deviation from this plan (expected candidates: lucide icon choice, Editor prop binding names, catalog-package pin shape), the environmental limits, and the **owner synthetic acceptance checklist** (all Pending):
 
@@ -2053,7 +2053,7 @@ Create `evidence/survey.md` containing: the per-task red/green record, every dev
 
 Update `CHANGELOG.md` (Task 7 verification results), `PROGRESS.md`, `TASKS.md`, `HANDOFF.md` and `evidence/current.json` (checkpoint = this head; FAS-063/064/117 status text updated to implemented-pending-acceptance).
 
-- [ ] **Step 3: Commit and push; compare remote SHA**
+- [x] **Step 3: Commit and push; compare remote SHA**
 
 ```bash
 git add -A
@@ -2066,15 +2066,15 @@ git rev-parse origin/dev/0.7.0-incomplete
 
 Expected: identical SHAs.
 
-- [ ] **Step 4: Hosted Windows checks**
+- [x] **Step 4: Hosted Windows checks**
 
 Open the draft 0.7.0 PR (separate from all prior PRs, kept draft) and confirm both hosted Windows runs (push + PR) succeed at the pushed head. Record run IDs in `evidence/survey.md`. A failed run without a retrievable log is recorded as non-reproducing only if the identical step passes on a sibling run at the same head and locally.
 
-- [ ] **Step 5: Fresh-clone recovery rehearsal**
+- [x] **Step 5: Fresh-clone recovery rehearsal**
 
 Per `evidence/recovery.md`: clone `dev/0.7.0-incomplete` into a fresh disposable directory, verify the remote head by commit and compare the tree with independently obtained GitHub IDs (`node scripts/check-recovery.mjs COMMIT_SHA TREE_SHA`), `npm ci --ignore-scripts`, run the same verification totals, exercise the interrupted and disconnected recovery probes separately, end with a clean tree and `git fsck --full`. Log to `artifacts/diagnostics/survey-recovery.log`; record in `evidence/recovery.md`.
 
-- [ ] **Step 6: Final handoff checkpoint**
+- [x] **Step 6: Final handoff checkpoint**
 
 Update `HANDOFF.md` (new top section: verified head, totals, pending gates — owner synthetic acceptance, independent software/security review; merge, release, migration, real-equipment enablement and professional approval remain unauthorized), commit as `docs: record 0.7.0 survey implementation and verification`, push, fetch and compare exact SHAs.
 

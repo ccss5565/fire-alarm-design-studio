@@ -10,7 +10,9 @@ Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/
 
 Pending gates: owner synthetic acceptance (`evidence/survey.md` checklist, all 7 Pending) and independent software/security review. A merge of PR #11, release, migration, production NFPA content, real-equipment enablement and professional approval remain unauthorized. Existing M3/M4 acceptance and independent review gates remain separate.
 
-Next - Confirm the PR #11 hosted Windows run succeeds at the handoff head and record its ID in a follow-up docs commit. Then await owner direction for synthetic acceptance.
+Hosted at the handoff head: Windows verification run 50183687679/job 154762886503 succeeded (push trigger) and draft PR #11's required check passes via that run; no separate pull_request-event run exists (recorded in `evidence/recovery.md`).
+
+Next - Await owner direction for synthetic acceptance (`evidence/survey.md` checklist).
 
 
 ## December 17, 2026 · Plan owner-approved; Task 1 executing
