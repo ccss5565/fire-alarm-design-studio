@@ -2,6 +2,8 @@
 
 ## 0.6.0 - In development - December 16, 2026
 
+- Saved indicator now shows live elapsed time (owner request during acceptance): a line under **Saved** counts from "Saved just now" through seconds and minutes, clamping at "Saved 1 hour ago"; it resets on every successful save (autosave and atomic equipment/placement/upgrade saves) and hides while saving or when unsaved. New browser scenario covers the fresh-project and post-Apply states. TypeScript and production build clean, worksheet spec 3/3, full Chromium 58/58. Owner acceptance item 7 (Escape/Cancel no-write) verified interactively.
+
 - Saved-evidence list is now collapsed by default in the Equipment dialog (owner feedback during acceptance); expanding the summary reveals the same entries. The post-reload evidence scenario expands the summary before asserting. TypeScript and production build clean, full Chromium 57/57.
 
 - Equipment becomes a top-level toolbar dialog (owner feedback during acceptance): a dedicated **Equipment** button opens the equipment workflow in its own modal, and the Review modal returns to issues-only (Task 6 tablist removed). The **Place smoke detectors** button is retained because it is the only entry to the auto-placement proposal flow (not the manual placement the left panel provides); removing it would strand that feature. Equipment browser scenarios updated accordingly. TypeScript and production build clean, full Chromium 57/57.

@@ -601,10 +601,13 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
         </button>
         <div className="spacer" />
         {!readOnly && (
-          <small className="save">
-            <CloudCheck />
-            {store.error ? 'Unsaved' : store.saving ? 'Saving…' : 'Saved'}
-          </small>
+          <span className="saveBox">
+            <small className="save">
+              <CloudCheck />
+              {store.error ? 'Unsaved' : store.saving ? 'Saving…' : 'Saved'}
+            </small>
+            {!store.error && !store.saving && <SavedAgo at={store.savedAt} />}
+          </span>
         )}
         <i />
         <button
@@ -1319,4 +1322,23 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
       )}
     </main>
   )
+}
+
+function SavedAgo({ at }: { at: number }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (Date.now() - at < 3_600_000) tick((n) => n + 1)
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [at])
+  const seconds = Math.max(0, Math.floor((Date.now() - at) / 1000))
+  const text = seconds >= 3600
+    ? 'Saved 1 hour ago'
+    : seconds >= 60
+      ? `Saved ${Math.floor(seconds / 60)} minute${Math.floor(seconds / 60) === 1 ? '' : 's'} ago`
+      : seconds === 0
+        ? 'Saved just now'
+        : `Saved ${seconds} second${seconds === 1 ? '' : 's'} ago`
+  return <small className="saveAgo">{text}</small>
 }

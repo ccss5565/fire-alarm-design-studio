@@ -13,6 +13,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   const [upgradeFailed, setUpgradeFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [rev, setRev] = useState(snapshot.revision)
+  const [savedAt, setSavedAt] = useState(Date.now())
   const [past, setPast] = useState<Project[]>([])
   const [future, setFuture] = useState<Project[]>([])
   const lease = useEditorLease(snapshot.project.id, snapshot.revision)
@@ -75,6 +76,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
         const result = await save(project, rev, lease.editor)
         setRev(result.revision)
         setStored(project)
+        setSavedAt(Date.now())
       } catch (e) {
         if (e instanceof LeaseLost) return lease.lost()
         setError(e instanceof Error ? e.message : 'Save failed. Export a backup.')
@@ -143,6 +145,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       })
       setRev(result.revision)
       setStored(next)
+      setSavedAt(Date.now())
       setError('')
       return true
     } catch (cause) {
@@ -179,6 +182,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       set(next)
       setStored(next)
       setRev(result.revision)
+      setSavedAt(Date.now())
       setError('')
       return true
     } catch (cause) {
@@ -213,6 +217,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       set(next)
       setStored(next)
       setRev(result.revision)
+      setSavedAt(Date.now())
       setError('')
       return true
     } catch (cause) {
@@ -243,6 +248,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     canUndo: !readOnly && !atomicSave && !atomic.current && !!past.length,
     canRedo: !readOnly && !atomicSave && !atomic.current && !!future.length,
     rev,
+    savedAt,
     saving: saving || changed,
     error,
     acceptUpgrade,

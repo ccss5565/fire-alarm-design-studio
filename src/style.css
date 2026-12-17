@@ -325,6 +325,17 @@ footer svg.lucide,
   width: 15px;
   height: 15px;
 }
+.saveBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+.saveAgo {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
 .table {
   max-height: 285px;
   overflow: auto;

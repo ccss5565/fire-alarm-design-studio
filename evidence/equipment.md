@@ -58,7 +58,9 @@ Owner acceptance session December 16–17, 2026, against an isolated local servi
 4. ✅ Verified — HS-01 given explicit zeros, then deselected: Rev 11 showed 144/324 mA, 4.776 Ah required, 2.224 Ah remaining, supply 194/1,606 mA; HS-01's zeros untouched.
 5. ✅ Verified with observation — `TEST-HS-B` shows the prohibited-compatibility text and disables Apply with no save. Owner observation: the alert renders as plain text, not red-styled like other alerts — recorded as a minor UI follow-up, not fixed during acceptance.
 6. ✅ Verified with clarification — `TEST-HS-P` overwrites only documented fields (standby → 9 mA); undocumented fields retain the previously saved values, so the preview correctly shows **Mixed** provenance tags (Catalog where documented, prior Manual/Unavailable elsewhere). The original "everything Unavailable" expectation applies only to a fresh project without prior values.
-7. ⏳ Pending.
+7. ✅ Verified — staged candidate dismissed with Escape, restaged and dismissed with Cancel; no save occurred (revision and Saved indicator unchanged).
+7b. Owner addition: the Saved indicator now shows live elapsed time ("Saved just now" → "Saved 1 hour ago", clamped), resetting on every successful save.
+
 8. ⏳ Pending.
 9. ⏳ Pending.
 10. ⏳ Pending.
