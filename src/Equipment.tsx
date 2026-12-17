@@ -219,7 +219,7 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
         </p>
       )}
       {savedSelections.length > 0 && (
-        <details open>
+        <details>
           <summary>Saved equipment evidence ({savedSelections.length})</summary>
           <ul>
             {savedSelections.map((envelope) => {

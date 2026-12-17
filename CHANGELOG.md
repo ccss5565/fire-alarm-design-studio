@@ -2,6 +2,8 @@
 
 ## 0.6.0 - In development - December 16, 2026
 
+- Saved-evidence list is now collapsed by default in the Equipment dialog (owner feedback during acceptance); expanding the summary reveals the same entries. The post-reload evidence scenario expands the summary before asserting. TypeScript and production build clean, full Chromium 57/57.
+
 - Equipment becomes a top-level toolbar dialog (owner feedback during acceptance): a dedicated **Equipment** button opens the equipment workflow in its own modal, and the Review modal returns to issues-only (Task 6 tablist removed). The **Place smoke detectors** button is retained because it is the only entry to the auto-placement proposal flow (not the manual placement the left panel provides); removing it would strand that feature. Equipment browser scenarios updated accordingly. TypeScript and production build clean, full Chromium 57/57.
 
 - Saved-evidence readability fix (owner feedback during acceptance): the Review → Equipment saved-evidence list now renders `Panel worksheet` or the device label (e.g. "HS-01 · Synthetic TEST-HS-A rev 1") instead of the raw target kind and actor UUID; the actor remains recorded inside the sealed evidence. TypeScript and production build clean, equipment spec 10/10.

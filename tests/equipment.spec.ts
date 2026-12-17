@@ -80,7 +80,8 @@ test('Simple mode completes panel and device equipment selection through the Equ
   expect(stored.project.worksheet.standby).toBe(120)
   await page.reload()
   await button(page, 'Equipment').click()
-  await expect(page.getByText(/TEST-P1/).first()).toBeVisible()
+  await page.getByText(/Saved equipment evidence \(6\)/).click()
+  await expect(page.getByText('Panel worksheet · Synthetic TEST-P1 rev 1', { exact: true })).toBeVisible()
 })
 
 // ---------- Task 7 edge cases ----------
