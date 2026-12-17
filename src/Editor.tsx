@@ -49,6 +49,7 @@ import {
   Info,
   Map as MapIcon,
   Printer,
+  Cable,
 } from 'lucide-react'
 import {
   type Floor,
@@ -97,7 +98,6 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
   const [selected, pick] = useState('')
   const [points, mark] = useState<Point[]>([])
   const [modal, show] = useState('')
-  const [reviewTab, setReviewTab] = useState<'equipment' | 'issues'>('issues')
   const [placementRoom, setPlacementRoom] = useState('')
   const [drawer, toggle] = useState(innerWidth > 780)
   useEffect(() => {
@@ -608,6 +608,14 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
         )}
         <i />
         <button
+          title="Equipment"
+          aria-label="Equipment"
+          onClick={() => show('equipment')}
+        >
+          <Cable />
+          <span>Equipment</span>
+        </button>
+        <button
           className="review"
           aria-label="Review issues"
           title="Review issues"
@@ -1073,24 +1081,21 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
           close={() => show('')}
         />
       )}
+      {modal === 'equipment' && (
+        <Modal title="Equipment" close={() => show('')}>
+          <Equipment
+            project={p}
+            rev={rev}
+            actor={actor}
+            readOnly={readOnly}
+            advanced={advanced}
+            close={() => show('')}
+            accept={store.acceptEquipment}
+          />
+        </Modal>
+      )}
       {modal === 'review' && (
         <Modal title="Review" close={() => show('')}>
-          <div role="tablist" aria-label="Review sections">
-            <button role="tab" aria-selected={reviewTab === 'equipment'} onClick={() => setReviewTab('equipment')}>Equipment</button>
-            <button role="tab" aria-selected={reviewTab === 'issues'} onClick={() => setReviewTab('issues')}>Issues</button>
-          </div>
-          {reviewTab === 'equipment' ? (
-            <Equipment
-              project={p}
-              rev={rev}
-              actor={actor}
-              readOnly={readOnly}
-              advanced={advanced}
-              close={() => show('')}
-              accept={store.acceptEquipment}
-            />
-          ) : (
-            <>
           <p className="notice">
             <TriangleAlert />
             Submission blocked · {unresolved} unresolved
@@ -1114,8 +1119,6 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
               )}
             </div>
           ))}
-            </>
-          )}
         </Modal>
       )}
       {modal === 'layers' && (

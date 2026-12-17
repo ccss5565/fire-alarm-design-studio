@@ -52,12 +52,11 @@ async function fixtureProject(page: Page) {
   await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
 }
 
-test('Simple mode completes panel and device equipment selection through Review → Equipment', async ({ page }) => {
+test('Simple mode completes panel and device equipment selection through the Equipment dialog', async ({ page }) => {
   test.setTimeout(90000)
   await seedCatalog(page)
   await fixtureProject(page)
-  await button(page, 'Review issues').click()
-  await page.getByRole('tab', { name: 'Equipment', exact: true }).click()
+  await button(page, 'Equipment').click()
   await page.getByLabel('Panel manufacturer').selectOption('Synthetic')
   await page.getByLabel('Panel model').selectOption('test-panel-1')
   await expect(page.getByText(/120 mA/).first()).toBeVisible()
@@ -80,16 +79,14 @@ test('Simple mode completes panel and device equipment selection through Review 
   expect(stored.project.engineering.selections).toHaveLength(6)
   expect(stored.project.worksheet.standby).toBe(120)
   await page.reload()
-  await button(page, 'Review issues').click()
-  await page.getByRole('tab', { name: 'Equipment', exact: true }).click()
+  await button(page, 'Equipment').click()
   await expect(page.getByText(/TEST-P1/).first()).toBeVisible()
 })
 
 // ---------- Task 7 edge cases ----------
 
 async function openEquipment(page: Page) {
-  await button(page, 'Review issues').click()
-  await page.getByRole('tab', { name: 'Equipment', exact: true }).click()
+  await button(page, 'Equipment').click()
 }
 
 async function stagePanel(page: Page, panel = 'test-panel-1') {
