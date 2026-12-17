@@ -1,5 +1,13 @@
 # Milestones
 
+## December 17, 2026 · 0.7.0 existing-system survey specification prepared
+
+The M5 survey slice began on `dev/0.7.0-incomplete` at verified, remote-matched parent `e64d582` in isolated worktree `artifacts/worktrees/survey-0.7.0`. The owner approved the design direction in sections. The written specification is `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md`: on-plan survey capture on a calibrated floor plan; structured device capture (kind, model, address, circuit, notes, verified/inferred confidence) without photos (deferred post-release); simple verified/inferred pathway capture as evidence; a separate additive digest-sealed `survey` section that never enters design arrays or calculations; existing/new/relocated/demolished marking via superseding sealed records; a server `survey` intent with the equipment-style validation guards; and success-only client writes. Deficiencies (FAS-065) and the reuse bridge are deferred. Application/source specification/project schema are 0.7.0/0.1.0/1; no migration.
+
+Changed package.json, package-lock.json, windows/Studio.cs, windows/START.txt, docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md, evidence/current.json. Documentation and version metadata only; no production or test code changed.
+
+Next - Obtain explicit owner approval of the written specification. Only then prepare and privately checkpoint a separate test-first implementation plan and obtain its approval before any production or test implementation. Keep PR #9 merged state and all prior version branches untouched. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 17, 2026 · 0.6.0 catalog-first equipment review merged into main
 
 The 0.6.0 milestone is complete. PR #9 merged into `main` as merge commit `aff59abe51c65751e238649f4b580d71e59a7c1b` (tree `df5510753cb59b99d19cc6956eb1e043535ef9e5`, parents `1870df5` + `a8b8b07`), verified against independently fetched `origin/main`. `main` (two commits from PR #7) merged cleanly into the branch first with an empty resulting tree diff versus the pre-merge head. Owner synthetic acceptance was 10/10 (`evidence/equipment.md`) and the independent software/security review completed with no changes requested (owner-confirmed; `evidence/review-0.6.0.md`).

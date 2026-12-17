@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 - In development - December 17, 2026
+
+- M5 survey-slice branch created: `dev/0.7.0-incomplete` at verified, remote-matched parent `e64d582` (0.6.0 milestone completion), with isolated worktree `artifacts/worktrees/survey-0.7.0`. Application metadata bumped to 0.7.0 (`package.json`, `package-lock.json`, `windows/Studio.cs` AssemblyVersion, `windows/START.txt`); source specification/project schema remain 0.1.0/1. No production or test code changed.
+- Written design specification `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` prepared from the owner-approved design direction: on-plan survey capture only (no free-form), structured capture without photos (photos deferred post-release by owner decision), surveyed devices/pathways as a separate additive sealed-record existing-system layer that never enters calculations, no deficiency capture (FAS-065 deferred entirely by owner decision), and capture-and-mark only with no reuse bridge. Covers FAS-063 (partial), FAS-064 (marking half) and FAS-117 (capture half). The specification awaits explicit owner approval; no implementation, merge, release, migration, real-equipment enablement, or professional approval is authorized.
+
 ## 0.6.0 - In development - December 16, 2026
 
 - Milestone merge complete: PR #9 merged into `main` with merge commit `aff59abe51c65751e238649f4b580d71e59a7c1b` (tree `df5510753cb59b99d19cc6956eb1e043535ef9e5`, parents `1870df5` + `a8b8b07`), verified against independently fetched `origin/main`. Two hosted Windows runs started on the candidate head: one succeeded (run 50150599512, 20:35 UTC); the other (run 50150613208) failed without a retrievable log — the identical step passed on the sibling run at the same head and in the full local verification, so it is recorded as non-reproducing (same pattern as the earlier `cc7fddb` run in `evidence/recovery.md`). The version branch `dev/0.6.0-incomplete` and all prior versions are retained. This merge is development history only: no release, migration, installation, real-equipment enablement, or engineering approval.

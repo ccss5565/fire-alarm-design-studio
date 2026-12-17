@@ -1,4 +1,14 @@
-# Resume after 0.6.0 milestone merge
+# Resume 0.7.0 on dev/0.7.0-incomplete
+
+## December 17, 2026 · M5 survey specification awaiting owner approval
+
+Continue inline without subagents in `artifacts/worktrees/survey-0.7.0` on `dev/0.7.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at verified, remote-matched 0.6.0 milestone-completion base `e64d582` (above the PR #9 merge into main). Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration. All prior version branches and the merged 0.6.0 state remain untouched.
+
+The owner approved the design direction in sections. The written specification is `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md`: on-plan survey capture on a calibrated floor plan (no free-form mode); structured device capture (kind, model with optional installed-catalog link, address, circuit ID, notes, verified/inferred confidence) without photos — photos deferred post-release by owner decision, FAS-063 stays partially open; simple verified/inferred pathway capture as evidence; a separate additive digest-sealed `survey` section beside `engineering` that never enters design arrays, calculations, coverage, BOM or rules; existing/new/relocated/demolished marking via superseding sealed records (latest-per-ID reduction); a server `survey` intent with positive base revision, strict schema, digest recomputation, whole-project structural equality outside `survey`, and mutual exclusion with upgrade/placement/equipment intents; success-only client writes with staged-capture retry; read-only viewer enforcement; archive/integrity coverage. Deficiency capture (FAS-065) and the reuse/spare-capacity bridge are deferred by owner decision.
+
+Changed package.json, package-lock.json, windows/Studio.cs, windows/START.txt, the new specification, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md, evidence/current.json. Documentation and version metadata only; no production or test code changed. No verification rerun needed for this documentation checkpoint; the pre-branch verified state is recorded in the 0.6.0 entries below. Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0, resolved from the main checkout root); the session-default Node 24.21.0 shim lacks Argon2.
+
+Next - Obtain explicit owner approval of the written specification. Only after that approval, prepare and privately checkpoint a separate test-first implementation plan, then obtain explicit plan approval before any implementation. No merge, release, migration, production NFPA content, real-equipment enablement, or professional approval. Existing M3/M4 acceptance and independent review gates remain separate.
 
 ## December 17, 2026 · 0.6.0 merged into main; milestone complete
 
