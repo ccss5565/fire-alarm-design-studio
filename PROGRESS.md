@@ -1,5 +1,13 @@
 # Milestones
 
+## December 17, 2026 · 0.7.0 survey implementation plan prepared
+
+The completed test-first implementation plan is `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`, above specification-approval checkpoint `e4407606a9ca2d387ed73ef201b854ea68bf9b55`. Seven inline test-first tasks: sealed survey contracts with supersede reduction and independent fixtures; the additive project `survey` section and acceptance builder; the guarded server `survey` intent; the success-only `acceptSurvey` transaction; the Survey canvas mode with capture/pathway forms; relocated/demolished marking with the SVG legend; edge/failure browser coverage; and complete local/hosted/recovery verification. Self-review recorded spec coverage, placeholder freedom and type consistency in the plan document. Application/source specification/project schema remain `0.7.0` / `0.1.0` / `1`.
+
+Changed docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md. Documentation only; no production or test implementation has occurred.
+
+Next - Obtain explicit owner approval of the implementation plan. Only then load `superpowers:executing-plans` and execute inline from Task 1, red-first; no subagents. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 17, 2026 · 0.7.0 survey specification owner-approved
 
 The owner explicitly approved `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` on December 17, 2026 with "approved", above specification checkpoint `9fcb047e311a4c814e76c3ad5d65879e6caecc47`. This records written-specification approval only. No implementation, migration, merge, release, installation, production NFPA content, real-equipment enablement, or engineering approval is authorized by that approval. Application/source specification/project schema remain `0.7.0` / `0.1.0` / `1`.

@@ -1,5 +1,15 @@
 # Resume 0.7.0 on dev/0.7.0-incomplete
 
+## December 17, 2026 · Implementation plan awaiting owner approval
+
+Continue inline without subagents in `artifacts/worktrees/survey-0.7.0` on `dev/0.7.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The specification-approval checkpoint is remote-matched at `e4407606a9ca2d387ed73ef201b854ea68bf9b55`. Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration.
+
+The completed test-first implementation plan is `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`. It contains seven inline tasks covering sealed survey record contracts with supersede-chain reduction and independent fixtures, the additive project `survey` section and acceptance builder, the guarded server `survey` intent with structural equality and intent-less-change guard, the success-only `acceptSurvey` transaction, the Survey canvas mode with capture/pathway forms and fast re-entry, relocated/demolished marking with the SVG status legend, edge/failure browser coverage including a read-only API replay, and complete local/hosted/recovery verification. Self-review recorded spec coverage, placeholder freedom and type consistency in the plan document.
+
+The plan awaits explicit owner approval. No production or test implementation has occurred; planning changed documentation only. Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0, resolved from the main checkout root); the session-default Node 24.21.0 shim lacks Argon2.
+
+Next - Obtain explicit owner approval of the implementation plan. Only then load `superpowers:executing-plans` and execute inline from Task 1, red-first; no subagents. No merge, release, migration, production NFPA content, real-equipment enablement, or professional approval. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 17, 2026 · M5 survey specification owner-approved; implementation plan next
 
 The owner explicitly approved the written specification `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` on December 17, 2026 with "approved", above specification checkpoint `9fcb047e311a4c814e76c3ad5d65879e6caecc47`. This records written-specification approval only: on-plan structured survey capture without photos, a separate additive digest-sealed `survey` layer that never enters calculations, superseding existing/new/relocated/demolished records, a guarded server `survey` intent and success-only client writes. No implementation, implementation planning beyond preparing the plan document, migration, merge, release, production NFPA content, real-equipment enablement, or engineering approval is authorized by that approval. Application/source specification/project schema remain `0.7.0` / `0.1.0` / `1`.
