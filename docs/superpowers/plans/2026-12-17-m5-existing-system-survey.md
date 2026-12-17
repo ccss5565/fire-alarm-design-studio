@@ -1763,7 +1763,7 @@ git commit -m "feat: capture existing devices and pathways in survey mode"
 - Consumes: Task 4 `SurveyDeviceMark`/`SurveyPathwayMark`, the Task 4 `Mark relocated`/`Mark demolished` panel actions (already in `src/Survey.tsx`), supersede chains (Task 1).
 - Produces: an SVG `survey-legend` group inside the Sheet (therefore present in both canvas and print/SVG export) whenever the floor has survey marks: four rows — **Existing** (gray ring), **New** (red design symbol note), **Relocated** (amber ring), **Demolished** (red strike).
 
-- [ ] **Step 1: Write the failing scenario (append to `tests/survey.spec.ts`)**
+- [x] **Step 1: Write the failing scenario (append to `tests/survey.spec.ts`)**
 
 ```ts
 test('marking relocated and demolished supersedes records and the legend shows all statuses', async ({ page }) => {
@@ -1811,12 +1811,12 @@ test('marking relocated and demolished supersedes records and the legend shows a
 })
 ```
 
-- [ ] **Step 2: Run the scenario to verify it fails**
+- [x] **Step 2: Run the scenario to verify it fails**
 
 Rebuild `dist/`, then `... node.exe ./node_modules/@playwright/test/cli.js test tests/survey.spec.ts`
 Expected: FAIL — `survey-legend` does not exist.
 
-- [ ] **Step 3: Implement the SVG legend**
+- [x] **Step 3: Implement the SVG legend**
 
 Modify `src/Sheet.tsx` — insert immediately after the `stagedSurveyPath` polyline block from Task 4:
 
@@ -1842,11 +1842,11 @@ Modify `src/Sheet.tsx` — insert immediately after the `stagedSurveyPath` polyl
         )}
 ```
 
-- [ ] **Step 4: Run the scenario to verify it passes**
+- [x] **Step 4: Run the scenario to verify it passes**
 
 Rebuild `dist/`; `... node.exe ./node_modules/@playwright/test/cli.js test tests/survey.spec.ts` → both scenarios PASS. Full Chromium suite → previous totals + 2, zero skips; `git diff --check`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/Sheet.tsx tests/survey.spec.ts CHANGELOG.md

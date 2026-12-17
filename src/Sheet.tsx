@@ -398,6 +398,25 @@ export function Sheet({
             strokeDasharray="4 4"
           />
         )}
+        {(surveyDevices.length > 0 || surveyPathways.length > 0) && (
+          <g data-testid="survey-legend" pointerEvents="none" transform={`translate(10 ${f.height - 92})`}>
+            <rect width="196" height="82" fill="white" stroke="#9ca3af" strokeWidth="1" opacity="0.94" rx="4" />
+            <text x="10" y="16" fontSize="10" fontWeight="700" fill="#374151">
+              System status
+            </text>
+            <circle cx="17" cy="30" r="6" fill="none" stroke="#6b7280" strokeWidth="2" />
+            <text x="30" y="34" fontSize="10" fill="#374151">Existing (surveyed)</text>
+            <circle cx="17" cy="47" r="6" fill="#d62432" />
+            <text x="30" y="51" fontSize="10" fill="#374151">New (this design)</text>
+            <circle cx="17" cy="64" r="6" fill="none" stroke="#b45309" strokeWidth="2" />
+            <text x="30" y="68" fontSize="10" fill="#374151">Relocated</text>
+            <g transform="translate(17 78)">
+              <circle r="6" fill="none" stroke="#b91c1c" strokeWidth="2" />
+              <line x1={-5} y1={-5} x2={5} y2={5} stroke="#b91c1c" strokeWidth="2" />
+            </g>
+            <text x="30" y="82" fontSize="10" fill="#374151">Demolished</text>
+          </g>
+        )}
         {layers.devices && floor.devices.map(device)}
         {ghosts.map((ghost) => (
           <g
