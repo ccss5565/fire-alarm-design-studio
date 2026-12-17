@@ -1,5 +1,15 @@
 # Resume 0.7.0 on dev/0.7.0-incomplete
 
+## December 17, 2026 · Plan owner-approved; Task 1 executing
+
+Continue inline without subagents in `artifacts/worktrees/survey-0.7.0` on `dev/0.7.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The plan checkpoint is remote-matched at `6cbb630546f17d597997e05a3485d8044752d7d5`. Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration.
+
+The owner explicitly approved `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md` on December 17, 2026 ("YES" in direct response to the plan-approval request). This authorizes test-first implementation of that plan only, executed inline with `superpowers:executing-plans`; no subagents. No merge, release, migration, production NFPA content, real-equipment enablement, or professional approval is authorized.
+
+Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0, resolved from the main checkout root); the session-default Node 24.21.0 shim lacks Argon2. Rebuild `dist/` before any Playwright run after UI source changes.
+
+Next - Execute the plan from Task 1 (survey contracts, independent fixtures, supersede reduction), red-first, checkpointing each task per AGENTS.md. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 17, 2026 · Implementation plan awaiting owner approval
 
 Continue inline without subagents in `artifacts/worktrees/survey-0.7.0` on `dev/0.7.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The specification-approval checkpoint is remote-matched at `e4407606a9ca2d387ed73ef201b854ea68bf9b55`. Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration.
