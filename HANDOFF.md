@@ -1,4 +1,16 @@
-# Resume 0.6.0 on dev/0.6.0-incomplete
+# Resume after 0.6.0 milestone merge
+
+## December 17, 2026 · 0.6.0 merged into main; milestone complete
+
+The 0.6.0 catalog-first equipment-review milestone is complete. PR #9 was merged into `main` with merge commit `aff59abe51c65751e238649f4b580d71e59a7c1b` (tree `df5510753cb59b99d19cc6956eb1e043535ef9e5`, parents `1870df5924da4b3046ff33b6e54e5f1a9791751c` + `a8b8b0767f09a882c7a3d761c8ca61e38bc7d8ef`), verified against independently fetched `origin/main`. The version branch `dev/0.6.0-incomplete` and all prior versions are retained; its tip is `9eecf3aef1518ef6d8938b9110aa3a35ba63818a` (docs-only above the merged candidate), remote-matched. Work continues in `artifacts/worktrees/equipment-0.6.0` for any post-merge records only; new versions need their own `dev/<version>-incomplete` branch per AGENTS.md.
+
+Gates passed before merge: owner synthetic acceptance 10/10 (`evidence/equipment.md`), independent software/security review completed with no changes requested (owner-confirmed December 17, recorded in `evidence/review-0.6.0.md`), and verification on the exact merge candidate — TypeScript and production build clean, Node 216 pass / 3 fail (two recorded environmental `spawnSync pwsh ENOENT` cases in `tests/office.test.mjs`; the third, `launcher setup code`, is load flakiness that passes 2/2 in isolation), Chromium e2e 59/59 with zero skips (logs `artifacts/diagnostics/merge-verify.log`, `merge-e2e.log`). Hosted Windows run 50150599512 succeeded on the candidate head; sibling run 50150613208 failed without a retrievable log (private-repo sign-in wall) — the identical step passed on the sibling run at the same head and locally, recorded as non-reproducing like the earlier `cc7fddb` case in `evidence/recovery.md`. If its log is ever retrieved and shows a real defect, treat the head as suspect until explained.
+
+Environment note: plain `npm run verify` on this machine resolves a shim Node (v24.21.0) lacking Argon2, causing spurious 500s in account tests. Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (v24.19.0); rebuild `dist/` before any Playwright run after UI source changes.
+
+This merge is development history only. Release, migration, installation, production NFPA content, real-equipment enablement and qualified professional approval all remain unauthorized. The temporary acceptance-only `STUDIO_FACTOR=off` bypass is off by default and must not ship enabled. Remaining separate gates: M3/M4 independent reviews, office/field acceptance, release.
+
+Next - Await owner direction. No pending task.
 
 ## December 17, 2026 · acceptance items 1–6 verified; heading added; test race fixed
 

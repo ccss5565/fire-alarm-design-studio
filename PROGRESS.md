@@ -1,5 +1,15 @@
 # Milestones
 
+## December 17, 2026 · 0.6.0 catalog-first equipment review merged into main
+
+The 0.6.0 milestone is complete. PR #9 merged into `main` as merge commit `aff59abe51c65751e238649f4b580d71e59a7c1b` (tree `df5510753cb59b99d19cc6956eb1e043535ef9e5`, parents `1870df5` + `a8b8b07`), verified against independently fetched `origin/main`. `main` (two commits from PR #7) merged cleanly into the branch first with an empty resulting tree diff versus the pre-merge head. Owner synthetic acceptance was 10/10 (`evidence/equipment.md`) and the independent software/security review completed with no changes requested (owner-confirmed; `evidence/review-0.6.0.md`).
+
+Exact-candidate verification: TypeScript and production build clean; Node 216 pass / 3 fail (two recorded environmental `spawnSync pwsh ENOENT` cases; one launcher flake passing 2/2 in isolation); Chromium e2e 59/59 with zero skips. Hosted Windows run 50150599512 succeeded on the candidate head; sibling run 50150613208 failed without a retrievable log and is recorded as non-reproducing. The version branch `dev/0.6.0-incomplete` is retained at `9eecf3a` (remote-matched). Application/specification/project schema remain 0.6.0/0.1.0/1; no migration.
+
+This merge is development history only: no release, migration, installation, production NFPA content, real-equipment enablement, or engineering approval. The temporary acceptance-only `STUDIO_FACTOR=off` bypass is off by default and must not ship enabled.
+
+Next - Await owner direction. Remaining separate gates: M3/M4 independent reviews, office/field acceptance, release.
+
 ## December 16, 2026 · 0.6.0 equipment-review implementation verified locally
 
 All eight tasks of the owner-approved plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` are complete on `dev/0.6.0-incomplete`, executed inline and test-first without subagents. Remote-matched implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b`. Application/specification/schema remain 0.6.0/0.1.0/1; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
