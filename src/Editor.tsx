@@ -2,6 +2,7 @@ import { shapes, areaFeet, validShape, layerFor, isCircuit, isArea, pathOf } fro
 import { History } from './History.tsx'
 import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
+import { Equipment } from './Equipment.tsx'
 import { ProjectImpact } from './ProjectImpact.tsx'
 import { calculate } from '../shared/electrical.ts'
 import { canonicalize } from '../shared/canonical.ts'
@@ -48,6 +49,7 @@ import {
   Info,
   Map as MapIcon,
   Printer,
+  Cable,
 } from 'lucide-react'
 import {
   type Floor,
@@ -599,12 +601,23 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
         </button>
         <div className="spacer" />
         {!readOnly && (
-          <small className="save">
-            <CloudCheck />
-            {store.error ? 'Unsaved' : store.saving ? 'Saving…' : 'Saved'}
-          </small>
+          <span className="saveBox">
+            <small className="save">
+              <CloudCheck />
+              {store.error ? 'Unsaved' : store.saving ? 'Saving…' : 'Saved'}
+            </small>
+            {!store.error && !store.saving && <SavedAgo at={store.savedAt} />}
+          </span>
         )}
         <i />
+        <button
+          title="Equipment"
+          aria-label="Equipment"
+          onClick={() => show('equipment')}
+        >
+          <Cable />
+          <span>Equipment</span>
+        </button>
         <button
           className="review"
           aria-label="Review issues"
@@ -1071,8 +1084,21 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
           close={() => show('')}
         />
       )}
+      {modal === 'equipment' && (
+        <Modal title="Equipment" close={() => show('')}>
+          <Equipment
+            project={p}
+            rev={rev}
+            actor={actor}
+            readOnly={readOnly}
+            advanced={advanced}
+            close={() => show('')}
+            accept={store.acceptEquipment}
+          />
+        </Modal>
+      )}
       {modal === 'review' && (
-        <Modal title="Review issues" close={() => show('')}>
+        <Modal title="Review" close={() => show('')}>
           <p className="notice">
             <TriangleAlert />
             Submission blocked · {unresolved} unresolved
@@ -1296,4 +1322,23 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
       )}
     </main>
   )
+}
+
+function SavedAgo({ at }: { at: number }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (Date.now() - at < 3_600_000) tick((n) => n + 1)
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [at])
+  const seconds = Math.max(0, Math.floor((Date.now() - at) / 1000))
+  const text = seconds >= 3600
+    ? 'Saved 1 hour ago'
+    : seconds >= 60
+      ? `Saved ${Math.floor(seconds / 60)} minute${Math.floor(seconds / 60) === 1 ? '' : 's'} ago`
+      : seconds === 0
+        ? 'Saved just now'
+        : `Saved ${seconds} second${seconds === 1 ? '' : 's'} ago`
+  return <small className="saveAgo">{text}</small>
 }

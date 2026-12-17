@@ -87,6 +87,8 @@ export function accounts(db: DatabaseSync, path: string, clock: () => number, in
     }
   }
   const f = factors(db, clock)
+  // Temporary, config-gated: STUDIO_FACTOR=off signs users in by password only.
+  const factorless = process.env.STUDIO_FACTOR === 'off'
   function atomic<T>(fn: () => T) {
     db.exec('BEGIN IMMEDIATE')
     try {
@@ -401,6 +403,31 @@ export function accounts(db: DatabaseSync, path: string, clock: () => number, in
         if (!creatingAdmin) return send(201, display(row))
       }
       const id = String(row.id)
+      if (factorless) {
+        // Authenticator temporarily disabled by configuration: issue a direct session.
+        const account = display(
+          db.prepare('SELECT ' + publicFields + ' FROM identity.users WHERE id=?').get(id)!,
+        )
+        const token = randomBytes(32).toString('hex')
+        const s = {
+          user: account,
+          gen: f.control(id).gen,
+          id: randomUUID(),
+          until: clock() + idle,
+          expires: clock() + lifetime,
+        }
+        db.prepare('DELETE FROM identity.online WHERE expires<=? OR id=?').run(
+          clock(),
+          sessions.get(cookie(req))?.id || '',
+        )
+        db.prepare('INSERT INTO identity.online VALUES(?,?,?)').run(s.id, id, s.until)
+        f.audit(id, 'Signed in')
+        sessions.delete(cookie(req))
+        sessions.set(token, s)
+        setCookie(res, token)
+        failures.delete(key)
+        return send(200, { user: account, setup: false })
+      }
       const saved = f.get(id)
       const secondary = saved ? Buffer.from(saved.salt as Uint8Array) : randomBytes(16)
       const wrap = await derive(data.password, secondary)

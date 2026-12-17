@@ -1,0 +1,446 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  candidateDigest,
+  equipmentCandidateSchema,
+  equipmentIntentSchema,
+} from '../shared/equipment.ts'
+import {
+  selectionSettings,
+  settingsContext,
+  sealSnapshot,
+  runContextSchema,
+} from '../shared/engineering.ts'
+import { equipmentCatalog, equipmentProject } from './fixtures/equipment.mjs'
+
+test('equipment candidate and intent schemas enforce strict shapes', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const group = {
+    id: 'group-hs-a',
+    package: { packageId: catalog.id, revision: 1, digest: catalog.digest },
+    modelId: 'test-hs-a', modelRevision: 1, intendedUse: 'NAC',
+    settings: {
+      waveform: 'filtered-dc', candela: '15', tone: 'continuous',
+      mode: 'audible-visual', sync: 'off', voltage: '24',
+    },
+    modules: [], endOfLineConditions: [],
+    deviceIds: project.floors[0].devices.filter((d) => d.kind === 'HS').map((d) => d.id),
+  }
+  const candidate = {
+    baseRevision: 1,
+    panel: { package: group.package, modelId: 'test-panel-1', modelRevision: 1 },
+    groups: [group],
+  }
+  assert.ok(equipmentCandidateSchema.safeParse(candidate).success)
+  const intent = { baseRevision: 1, candidateDigest: await candidateDigest(candidate), candidate }
+  assert.ok(equipmentIntentSchema.safeParse(intent).success)
+  assert.ok(!equipmentCandidateSchema.safeParse({ ...candidate, extra: true }).success)
+  assert.ok(!equipmentCandidateSchema.safeParse({ ...candidate, groups: [{ ...group, deviceIds: [] }] }).success)
+  assert.ok(!equipmentIntentSchema.safeParse({ ...intent, candidateDigest: 'z'.repeat(64) }).success)
+})
+
+test('run contexts accept optional setting groups and historical runs still parse', () => {
+  const base = {
+    catalogPackages: [], rulePackages: [], selections: [], models: [], facts: [],
+    sources: [], assertions: [], settings: {}, assignments: [], routes: [],
+    calibration: [], codeProfile: null, operationVersions: ['continuous-capacity@1'],
+  }
+  assert.ok(runContextSchema.safeParse(base).success, 'legacy flat context remains valid')
+  const grouped = {
+    ...base,
+    settingGroups: [{
+      id: 'group-1', modelId: 'test-hs-a', modelRevision: 1,
+      settings: { candela: '15' },
+    }],
+  }
+  assert.ok(runContextSchema.safeParse(grouped).success)
+  assert.ok(!runContextSchema.safeParse({
+    ...base, settingGroups: [{ id: 'group-1', modelId: 'm', modelRevision: 1, settings: {}, unknown: 1 }],
+  }).success)
+})
+
+test('settingsContext groups selections deterministically without latest-selection bleed', async () => {
+  const catalog = await equipmentCatalog()
+  const hsA = catalog.models.find((m) => m.id === 'test-hs-a')
+  const assertion = catalog.compatibility.find((a) => a.id === 'test-nac-hs-a')
+  const make = async (selectionId, baseModel, compat, conditions) => (await sealSnapshot({
+    selectionId, package: { packageId: catalog.id, revision: 1, digest: catalog.digest },
+    model: { ...baseModel, facts: baseModel.facts.map((f) => ({ ...f, conditions })) },
+    sources: catalog.sources, compatibility: compat,
+    target: { kind: 'device', id: selectionId }, appliedFields: [],
+    appliedAt: '2026-12-16T00:00:00.000Z', appliedBy: 'Fixture',
+  })).content
+  const hsA15 = await make('s1', hsA, [assertion], { candela: '15' })
+  const hsA30 = await make('s2', hsA, [
+    { ...assertion, settings: { ...assertion.settings, candela: '30' } },
+  ], { candela: '30' })
+  const single = settingsContext([hsA15])
+  assert.deepEqual(single.settingGroups, undefined)
+  assert.equal(single.settings.candela, '15')
+  const multi = settingsContext([hsA15, hsA30])
+  assert.deepEqual(multi.settings, {})
+  assert.equal(multi.settingGroups.length, 2)
+  assert.deepEqual(settingsContext([hsA30, hsA15]), multi, 'order-independent grouping')
+  assert.deepEqual(settingsContext([]), { settings: {} })
+  assert.equal(selectionSettings(hsA15).candela, '15')
+})
+
+import {
+  panelOptions, shortlistModels, settingChoices, resolveModelFacts, evaluateGroup,
+} from '../shared/equipment.ts'
+
+test('panel options and shortlists come only from installed packages', async () => {
+  const catalog = await equipmentCatalog()
+  const panels = panelOptions([catalog])
+  assert.deepEqual(panels.map((entry) => entry.model.id).sort(), ['test-panel-1', 'test-panel-2'])
+  const nac = shortlistModels(catalog, panels[0].model, 'NAC')
+  assert.deepEqual(nac.map((r) => r.model.id).sort(), ['test-hs-a', 'test-hs-b', 'test-hs-p'])
+  const slc = shortlistModels(catalog, panels[0].model, 'SLC')
+  assert.deepEqual(slc.map((r) => r.model.id), ['test-slc-1'])
+  assert.deepEqual(shortlistModels(catalog, panels[0].model, 'IDC'), [])
+})
+
+test('setting choices are documented catalog values only', async () => {
+  const catalog = await equipmentCatalog()
+  const panel = catalog.models.find((m) => m.id === 'test-panel-1')
+  const hsA = catalog.models.find((m) => m.id === 'test-hs-a')
+  const choices = settingChoices(catalog, panel, hsA, 'NAC')
+  assert.deepEqual(Object.keys(choices).sort(), ['candela', 'mode', 'sync', 'tone', 'voltage', 'waveform'])
+  assert.deepEqual(choices.candela, ['15'])
+})
+
+test('fact resolution honors setting conditions, aliases, zeros and partial facts', async () => {
+  const catalog = await equipmentCatalog()
+  const hsA = catalog.models.find((m) => m.id === 'test-hs-a')
+  const mapped = resolveModelFacts(hsA, {
+    waveform: 'filtered-dc', candela: '15', tone: 'continuous',
+    mode: 'audible-visual', sync: 'off', voltage: '24',
+  }, 'device')
+  const byPath = Object.fromEntries(mapped.map((m) => [m.path, m.fact.value]))
+  assert.deepEqual(byPath, { standby: '10', alarm: '70', nacMa: '70', slcMa: '0', aux: '0', other: '0' })
+  const wrongSetting = resolveModelFacts(hsA, {
+    waveform: 'filtered-dc', candela: '30', tone: 'continuous',
+    mode: 'audible-visual', sync: 'off', voltage: '24',
+  }, 'device')
+  assert.deepEqual(Object.fromEntries(wrongSetting.map((m) => [m.path, m.fact.value])), {
+    standby: '10', slcMa: '0', aux: '0', other: '0',
+  }, 'conditioned facts never apply to another setting')
+  const hsP = catalog.models.find((m) => m.id === 'test-hs-p')
+  assert.deepEqual(resolveModelFacts(hsP, {}, 'device').map((m) => m.path), ['standby'])
+  const panel = catalog.models.find((m) => m.id === 'test-panel-1')
+  assert.deepEqual(
+    Object.fromEntries(resolveModelFacts(panel, {}, 'worksheet').map((m) => [m.path, m.fact.value])),
+    { standby: '120', alarm: '180', supplyLimit: '2000', auxLimit: '500' },
+  )
+})
+
+test('final group evaluation distinguishes compatible, prohibited and unknown', async () => {
+  const catalog = await equipmentCatalog()
+  const panel = catalog.models.find((m) => m.id === 'test-panel-1')
+  const project = equipmentProject()
+  const hsIds = project.floors[0].devices.filter((d) => d.kind === 'HS').map((d) => d.id)
+  const group = {
+    id: 'g1', package: { packageId: catalog.id, revision: 1, digest: catalog.digest },
+    modelId: 'test-hs-a', modelRevision: 1, intendedUse: 'NAC',
+    settings: {
+      waveform: 'filtered-dc', candela: '15', tone: 'continuous',
+      mode: 'audible-visual', sync: 'off', voltage: '24',
+    },
+    modules: [], endOfLineConditions: [], deviceIds: hsIds,
+  }
+  const ok = evaluateGroup(catalog, panel, group)
+  assert.equal(ok.state, 'compatible')
+  assert.deepEqual(ok.assertionIds, ['test-nac-hs-a'])
+  const prohibited = evaluateGroup(catalog, panel, { ...group, modelId: 'test-hs-b' })
+  assert.equal(prohibited.state, 'prohibited')
+  const overCount = evaluateGroup(catalog, panel, {
+    ...group, deviceIds: [...hsIds, ...hsIds, ...hsIds],
+  })
+  assert.equal(overCount.state, 'prohibited', 'count above the documented limit fails final validation')
+})
+
+import { applyEquipmentCandidate, previewEquipment } from '../shared/equipment.ts'
+
+const pin = (catalog) => ({ packageId: catalog.id, revision: 1, digest: catalog.digest })
+const six = {
+  waveform: 'filtered-dc', candela: '15', tone: 'continuous',
+  mode: 'audible-visual', sync: 'off', voltage: '24',
+}
+
+async function candidate(catalog, project, { dropHs = false, modelId = 'test-hs-a' } = {}) {
+  const devices = project.floors[0].devices
+  const hs = devices.filter((d) => d.kind === 'HS').map((d) => d.id)
+  const slc = devices.filter((d) => d.kind === 'S').map((d) => d.id)
+  return {
+    baseRevision: 1,
+    panel: { package: pin(catalog), modelId: 'test-panel-1', modelRevision: 1 },
+    groups: [
+      {
+        id: 'group-hs', package: pin(catalog), modelId, modelRevision: 1, intendedUse: 'NAC',
+        settings: { ...six }, modules: [], endOfLineConditions: [],
+        deviceIds: dropHs ? hs.slice(1) : hs,
+      },
+      {
+        id: 'group-slc', package: pin(catalog), modelId: 'test-slc-1', modelRevision: 1,
+        intendedUse: 'SLC', settings: { ...six }, modules: [], endOfLineConditions: [],
+        deviceIds: slc,
+      },
+    ],
+  }
+}
+
+test('candidate application matches the independently derived fixture arithmetic', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const result = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project), packages: [catalog], actor: 'admin',
+  })
+  const out = previewEquipment(result.project)
+  // Independent reference values from the approved specification §12.2.
+  assert.equal(out.standby, 154)
+  assert.equal(out.alarm, 394)
+  assert.equal(out.raw, 3.893)
+  assert.equal(out.adjusted, 4.6716)
+  assert.equal(out.required, 5.13876)
+  assert.equal(out.batteryRemaining, 1.86124)
+  assert.equal(out.aux.used, 50)
+  assert.equal(out.aux.remaining, 400)
+  assert.equal(out.supply.used, 264)
+  assert.equal(out.supply.remaining, 1536)
+  // One sealed selection per affected device plus one panel worksheet selection.
+  assert.equal(result.selections.length, 6)
+  const targets = result.selections.map((s) => `${s.content.target.kind}:${s.content.target.id}`)
+  assert.equal(new Set(targets).size, 6)
+  const hs = result.project.floors[0].devices[0]
+  assert.deepEqual(
+    (({ standby, alarm, nacMa, slcMa, aux, other }) => ({ standby, alarm, nacMa, slcMa, aux, other }))(hs.load),
+    { standby: 10, alarm: 70, nacMa: 70, slcMa: 0, aux: 0, other: 0 },
+  )
+  assert.match(hs.load.source, /TEST-HS-A rev 1 · TEST-DOC A/)
+  assert.equal(result.project.worksheet.standby, 120)
+  assert.equal(result.project.worksheet.supplyLimit, 2000)
+  assert.equal(result.project.worksheet.aux, 50, 'existing manual auxiliary base load retained')
+  // Previous-value evidence.
+  const deviceSelection = result.selections.find((s) => s.content.target.id === hs.id)
+  assert.equal(deviceSelection.content.appliedFields.length, 6)
+  assert.equal(deviceSelection.content.appliedFields[0].previousValue, null)
+  // The input project is never mutated.
+  assert.equal(project.worksheet.standby, undefined)
+  assert.equal(project.floors[0].devices[0].load, undefined)
+})
+
+test('re-applying equipment supersedes the previous selection per target', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const first = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project), packages: [catalog], actor: 'admin',
+  })
+  assert.equal(first.project.engineering.selections.length, 6)
+  const second = await applyEquipmentCandidate({
+    project: first.project,
+    candidate: await candidate(catalog, first.project),
+    packages: [catalog],
+    actor: 'admin',
+  })
+  const selections = second.project.engineering.selections
+  assert.equal(selections.length, 6, 'superseded selections are replaced, not duplicated')
+  const firstIds = new Set(first.selections.map((s) => s.content.selectionId))
+  assert.equal(selections.filter((s) => firstIds.has(s.content.selectionId)).length, 0,
+    'no first-run selection survives a re-Apply of the same targets')
+  // Deselected targets from the first run are never resurrected or removed.
+  const targets = selections.map((s) => `${s.content.target.kind}:${s.content.target.id}`)
+  assert.equal(new Set(targets).size, 6)
+})
+
+test('deselecting one horn-strobe matches the independent deselection arithmetic', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  // Engine semantics: an absent load makes project totals unknown (missing never
+  // becomes zero). The approved §12.2 deselection arithmetic therefore presupposes
+  // the deselected device carries explicit zero values; the fixture sets them here.
+  project.floors[0].devices[0].load = {
+    standby: 0, alarm: 0, aux: 0, other: 0, nacMa: 0, slcMa: 0, addresses: 0,
+  }
+  const result = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project, { dropHs: true }), packages: [catalog], actor: 'admin',
+  })
+  const out = previewEquipment(result.project)
+  assert.equal(out.standby, 144)
+  assert.equal(out.alarm, 324)
+  assert.equal(out.raw, 3.618)
+  assert.equal(out.required, 4.77576)
+  assert.equal(out.batteryRemaining, 2.22424)
+  assert.equal(out.supply.used, 194)
+  assert.equal(out.supply.remaining, 1606)
+  assert.equal(result.selections.length, 5)
+  assert.deepEqual(
+    result.project.floors[0].devices[0].load,
+    { standby: 0, alarm: 0, aux: 0, other: 0, nacMa: 0, slcMa: 0, addresses: 0 },
+    'deselected device untouched',
+  )
+})
+
+test('failed required group validation rejects the whole candidate and writes nothing', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const prohibited = await candidate(catalog, project, { modelId: 'test-hs-b' })
+  await assert.rejects(
+    applyEquipmentCandidate({ project, candidate: prohibited, packages: [catalog], actor: 'admin' }),
+    /compatible|prohibited/i,
+  )
+  const c = await candidate(catalog, project)
+  const duplicated = { ...c, groups: [c.groups[0], { ...c.groups[1], deviceIds: [c.groups[0].deviceIds[0]] }] }
+  await assert.rejects(
+    applyEquipmentCandidate({ project, candidate: duplicated, packages: [catalog], actor: 'admin' }),
+    /one group|already/i,
+  )
+  const missing = { ...c, groups: [{ ...c.groups[0], deviceIds: [crypto.randomUUID()] }] }
+  await assert.rejects(
+    applyEquipmentCandidate({ project, candidate: missing, packages: [catalog], actor: 'admin' }),
+    /not found|unknown/i,
+  )
+  await assert.rejects(
+    applyEquipmentCandidate({ project, candidate: c, packages: [], actor: 'admin' }),
+    /package|unavailable/i,
+  )
+  assert.equal(project.engineering, undefined)
+})
+
+import { equipmentRunContext } from '../shared/equipment.ts'
+import { createCalculationRun, currentRunBasis, calculationStaleness } from '../src/engineeringActions.ts'
+
+async function ruleFixture() {
+  const withoutDigest = {
+    id: 'studio.continuous', packageId: 'studio.electrical', revision: 1,
+    title: 'Studio continuous reserve', kind: 'studio-policy', operation: 'continuous-capacity',
+    operationVersion: 1,
+    inputs: {
+      used: { type: 'decimal', unit: 'A', sourceRequired: false },
+      limit: { type: 'decimal', unit: 'A', sourceRequired: false },
+    },
+    applicability: { op: 'always' }, exceptions: [], unresolvedConditions: [],
+    threshold: { output: 'remaining', comparison: 'gte', value: '0' },
+    explanation: 'Synthetic studio policy only.', sourceLocators: [], professionalReview: 'none',
+    verification: 'source-checked', jurisdiction: null, adoptedEdition: null, amendments: [],
+    effectiveApplicability: null, sourceFactIds: [],
+  }
+  const { contentDigest } = await import('../shared/canonical.ts')
+  const definition = { ...withoutDigest, digest: await contentDigest(withoutDigest) }
+  const pkgWithoutDigest = {
+    kind: 'rules', id: 'studio.electrical', revision: 1, definitions: [definition], codeProfile: null,
+    createdAt: '2026-12-16T00:00:00.000Z', createdBy: 'Fixture', reason: 'Synthetic rules', rollbackOf: null,
+  }
+  return { definition, pkg: { ...pkgWithoutDigest, digest: await contentDigest(pkgWithoutDigest) } }
+}
+
+test('equipment run context records every group without latest-selection bleed', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const { definition, pkg } = await ruleFixture()
+  const applied = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project), packages: [catalog], actor: 'admin',
+  })
+  const engineering = applied.project.engineering
+  const sourceFacts = engineering.selections.flatMap((s) =>
+    s.content.model.facts.filter((f) => ['source-checked', 'engineering-reviewed'].includes(f.verification)))
+  const context = await equipmentRunContext({
+    project: applied.project,
+    selections: engineering.selections,
+    rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+    definitions: [definition],
+    sourceFacts,
+  })
+  assert.ok(context.settingGroups, 'multi-group run carries setting groups')
+  // Deviation from the plan: three groups, not two — the panel worksheet selection is
+  // its own group with empty settings (no assertion settings, unconditional facts).
+  assert.equal(context.settingGroups.length, 3)
+  assert.deepEqual(
+    context.settingGroups.map((g) => g.settings.candela ?? 'none').sort(),
+    ['15', '15', 'none'],
+    'panel plus device groups retain their own settings',
+  )
+  assert.equal(context.selections.length, engineering.selections.length)
+  // Deviation from the plan: zero assignments — the fixture assigns no devices to
+  // circuits, and assignments track route assignment (load.nac/load.slc), unchanged
+  // from the existing currentRunBasis computation so runs do not go spuriously stale.
+  assert.equal(context.assignments.length, 0)
+  const run = await createCalculationRun({
+    project: applied.project, actor: 'admin', context,
+    inputs: {
+      used: { value: '0.264', unit: 'A', verification: 'unverified' },
+      limit: { value: '2', unit: 'A', verification: 'unverified' },
+    },
+    units: { used: 'A', limit: 'A' }, ruleDefinitions: [definition], sourceFacts,
+    manualOverrides: [], assumptions: ['Synthetic arithmetic only'],
+  })
+  // Mirror the client flow: the run and its rule-package pins are saved into the
+  // project engineering together (as CatalogSelection does), so staleness compares
+  // against the saved project.
+  const savedProject = {
+    ...applied.project,
+    engineering: {
+      ...engineering,
+      rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+      calculationRuns: [run],
+    },
+  }
+  const basis = await currentRunBasis(savedProject, run)
+  assert.equal(await calculationStaleness(run, basis), 'current')
+})
+
+test('staleness reconstructs per-group settings and legacy runs are untouched', async () => {
+  const catalog = await equipmentCatalog()
+  const project = equipmentProject()
+  const { definition, pkg } = await ruleFixture()
+  const applied = await applyEquipmentCandidate({
+    project, candidate: await candidate(catalog, project), packages: [catalog], actor: 'admin',
+  })
+  const engineering = applied.project.engineering
+  const sourceFacts = engineering.selections.flatMap((s) =>
+    s.content.model.facts.filter((f) => ['source-checked', 'engineering-reviewed'].includes(f.verification)))
+  const context = await equipmentRunContext({
+    project: applied.project, selections: engineering.selections,
+    rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+    definitions: [definition], sourceFacts,
+  })
+  const run = await createCalculationRun({
+    project: applied.project, actor: 'admin', context,
+    inputs: {
+      used: { value: '0.264', unit: 'A', verification: 'unverified' },
+      limit: { value: '2', unit: 'A', verification: 'unverified' },
+    },
+    units: { used: 'A', limit: 'A' }, ruleDefinitions: [definition], sourceFacts,
+    manualOverrides: [], assumptions: ['Synthetic arithmetic only'],
+  })
+  const savedProject = {
+    ...applied.project,
+    engineering: {
+      ...engineering,
+      rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+      calculationRuns: [run],
+    },
+  }
+  const edited = {
+    ...savedProject,
+    floors: savedProject.floors.map((floor) => ({
+      ...floor,
+      devices: floor.devices.map((d, i) => i === 0 ? { ...d, load: { ...d.load, nacMa: 71 } } : d),
+    })),
+  }
+  assert.equal(await calculationStaleness(run, await currentRunBasis(edited, run)), 'stale')
+  // A legacy flat run (no settingGroups) keeps flat behavior. The undefined-valued
+  // key must be omitted entirely: canonical content rejects undefined values.
+  const { settingGroups: _omitted, ...flatContext } = context
+  const legacy = await createCalculationRun({
+    project: applied.project, actor: 'admin', context: { ...flatContext, settings: { candela: '15' } },
+    inputs: {
+      used: { value: '0.264', unit: 'A', verification: 'unverified' },
+      limit: { value: '2', unit: 'A', verification: 'unverified' },
+    },
+    units: { used: 'A', limit: 'A' }, ruleDefinitions: [definition], sourceFacts,
+    manualOverrides: [], assumptions: ['Synthetic arithmetic only'],
+  })
+  const legacyBasis = await currentRunBasis(savedProject, legacy)
+  assert.equal(legacyBasis.context.settingGroups, undefined)
+})

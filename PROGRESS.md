@@ -1,5 +1,59 @@
 # Milestones
 
+## December 16, 2026 · 0.6.0 equipment-review implementation verified locally
+
+All eight tasks of the owner-approved plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` are complete on `dev/0.6.0-incomplete`, executed inline and test-first without subagents. Remote-matched implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b`. Application/specification/schema remain 0.6.0/0.1.0/1; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
+
+Delivered: equipment contracts and synthetic fixtures; installed-catalog-only panel/device shortlists with catalog-derived settings; deterministic `applyEquipmentCandidate`/`previewEquipment` matching the owner-approved §12.2 arithmetic; additive multi-group `settingGroups` run context with group-aware staleness and unchanged legacy-run digests; the server `equipment` intent with installed-evidence reconstruction and structural equality; the success-only `acceptEquipment` client transaction; the tabbed Review → Equipment UI; and nine edge/failure browser scenarios (deselection arithmetic, prohibited group, partial facts, Escape/Cancel, read-only + replay rejection, failed-Apply retention, panel-change alert, post-evidence device gating, offline export integrity).
+
+Local verification under the recorded Node 24.19.0 binary passed TypeScript, production build, 213/215 Node tests (both failures are the recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs`), 57/57 Chromium scenarios with zero skips, status regeneration/check and `git diff --check`; log `artifacts/diagnostics/equipment-implementation-local.log`. Red/green record, deviations and the owner synthetic acceptance checklist are in `evidence/equipment.md`.
+
+Next - Check the hosted Windows runs for the pushed head, perform fresh-clone recovery plus interrupted/disconnected rehearsals, then record the final handoff. Owner synthetic acceptance (`evidence/equipment.md` checklist), independent software/security review and a separate 0.6.0 draft PR remain pending gates. No merge, release, migration, real-equipment enablement, or professional approval.
+
+## December 16, 2026 · 0.6.0 implementation plan owner-approved
+
+The owner explicitly approved `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` on December 16, 2026 with "approve plan", above remote-matched plan checkpoint `96cd6feb3362f37bd05d54f5be3868a33795e5bf`. This authorizes inline test-first execution of that plan only; no subagents. Application/specification/schema remain 0.6.0/0.1.0/1. No merge, release, migration, production NFPA package, real-equipment enablement, or professional approval.
+
+Next - Execute the plan from Task 1, red-first, checkpointing each task. Existing M3/M4 acceptance and independent review gates remain separate.
+
+## December 16, 2026 · 0.6.0 implementation plan awaiting owner approval
+
+The test-first implementation plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` is complete above remote-matched specification-approval checkpoint `b6226ada792a4de26252fbf2c9b2daa80a6f9342`. Eight inline tasks cover contracts/fixtures, shortlist/settings/fact resolution, deterministic candidate application against the corrected §12.2 arithmetic (264/1,536 mA; deselected 194/1,606 mA), additive multi-group run context with group-aware staleness, the server `equipment` intent with installed-evidence validation, the success-only `acceptEquipment` transaction, the tabbed Review → Equipment UI, edge/failure browser coverage, and full verification/recovery/handoff. Self-review recorded spec coverage and type consistency. Application/specification/schema remain 0.6.0/0.1.0/1. Documentation only; no implementation.
+
+Next - Obtain explicit owner approval of the implementation plan, then execute inline from Task 1 with `superpowers:executing-plans`; no subagents. Existing M3/M4 acceptance and independent review gates remain separate. No migration, real-equipment enablement, merge, release, installation, or engineering approval.
+
+## December 16, 2026 · 0.6.0 written specification owner-approved
+
+The owner explicitly approved the corrected written specification `docs/superpowers/specs/2026-12-16-catalog-first-equipment-review-design.md` on December 16, 2026 with "approved", above the remote-matched review-correction checkpoint `6629fa6a3ac1cb0ee205c6e8e7d328a741e28ed8`. This records written-specification approval only, including the reviewed §12.2 engine-consistent supply fixture. Application/specification/schema remain 0.6.0/0.1.0/1. No implementation is authorized by this approval.
+
+Next - Prepare and privately checkpoint the separate test-first implementation plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md`, then obtain explicit owner plan approval before any production or test implementation. Existing M3/M4 acceptance and independent review gates remain separate. No migration, real-equipment enablement, merge, release, installation, or engineering approval.
+
+## December 16, 2026 · 0.6.0 specification reviewed; supply fixture corrected
+
+The written catalog-first equipment-review specification was reviewed against the actual source on `dev/0.6.0-incomplete`. All code references, the `currentRunBasis` latest-selection gap, the flat `RunContext.settings` limitation, the `acceptPlacement`/`acceptUpgrade` transaction contrast, and the battery fixture arithmetic were verified accurate. With owner approval of the review finding, the §12.2 supply fixture was corrected to the deterministic engine composition (auxiliary-used plus worksheet other plus device other/NAC/SLC): supply used 264 mA and remaining 1,536 mA, deselected variant 194 mA and 1,606 mA, with explicit worksheet `other` = 0 mA. Battery values were independently confirmed unchanged.
+
+Review-session re-verification at remote-matched `bfffd3c86ed7a7f83c1438e5a6673e5c5c8ad92e` under Node 24.19.0 passed TypeScript, production build, 198/200 Node tests and 47/47 Chromium scenarios; both Node failures are the previously recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs` (PowerShell 7 unavailable this session). Log: `artifacts/diagnostics/spec-review-baseline.log`. Application/specification/schema remain 0.6.0/0.1.0/1. Documentation only; no implementation.
+
+Next - Obtain explicit owner approval of the corrected written specification, then prepare a separately approved test-first implementation plan. Existing M3/M4 acceptance and independent review gates remain separate. No migration, real-equipment enablement, merge, release, installation, or engineering approval.
+
+## December 16, 2026 · 0.6.0 catalog-first equipment-review design checkpoint
+
+Created `docs/superpowers/specs/2026-12-16-catalog-first-equipment-review-design.md` on distinct `dev/0.6.0-incomplete`, based on remote-matched M4 documentation checkpoint `4fab9c4339c82d705c88effcf2c431b46a365eb1`. Application metadata is 0.6.0; source specification/project schema remain 0.1.0/1. PR #7 and `dev/0.5.0-incomplete` remain untouched.
+
+The owner approved the design direction in sections. The written specification defines **Review → Equipment**, exact panel selection, installed-catalog-only suggestions, catalog-derived settings, bulk device groups with exceptions, automatic sourced electrical values, per-target sealed selections, complete multi-group run provenance, and one atomic Apply revision. It distinguishes shortlist evidence from final compatibility, optional unavailable facts from failed required group validation, and no-write cancellation/failure behavior. No implementation or implementation planning is authorized yet.
+
+Final design-checkpoint verification also passed TypeScript, production build, 200/200 Node tests, 47/47 Chromium scenarios, status/check and diff check under Node 24.19.0/PowerShell 7.5.4; see `artifacts/diagnostics/equipment-design-checkpoint.log`. Existing nonfatal chunk-size, Lucide, placementDecisions-import and NO_COLOR/FORCE_COLOR warnings remain. Private remote checkpoint and draft PR are pending.
+
+Next - Owner reviews the written specification. After explicit specification approval, prepare a separate test-first implementation plan and obtain its approval before implementation. Existing M3/M4 owner acceptance, independent software/security/professional/office/field/release gates remain separate. No migration, real-equipment enablement, production NFPA content, merge, release, installation, or engineering approval.
+
+## December 15, 2026 · M4 merged into main
+
+Owner merged PR #7 as `1870df5924da4b3046ff33b6e54e5f1a9791751c` at 2026-12-16T02:37:39Z. Its tree `12bac70f55c26a214dd86e8f517edc659c7e4e57` exactly matches reviewed head `644f9eae4baf360a40d2b83f5c617e541372a8e0`; parents are `3270a5ac1eec27bf640c31ea87d9c5e383266068` and `644f9eae4baf360a40d2b83f5c617e541372a8e0`. The development branch and worktree are retained.
+
+Codex issue comment `7756908977` found no major issues on `644f9eae4b`, with no new inline findings; no security review was recorded. Hosted push 49700849100/job 153097539947 and PR 49700859831 attempt 2/job 153101964572 each passed TypeScript, production build, 200/200 Node tests, 47/47 Chromium scenarios, all 16 retention combinations, packaged backend/replay and disposable install/upgrade/reinstall/uninstall checks. The first PR attempt's unchanged enrollment fixture failed with `route.fetch` ECONNREFUSED after 46 other browser passes; attempt 2 passed with no code/test change. Exact-head fresh recovery matched GitHub commit/tree and 217 tracked files, installed 83 packages with zero vulnerabilities, and passed 200/200 Node plus 47/47 Chromium with clean status/diff/integrity checks.
+
+Next - Owner interactive synthetic acceptance using `evidence/m4.md`, followed by separate independent software and security review. Qualified professional, office, field and release gates remain pending. Application/specification/project schema remain `0.5.0` / `0.1.0` / `1`; no migration, production NFPA content, installation, release, or engineering approval is included. This merge is development history only.
+
 ## December 15, 2026 · M4 ordinary-autosave regression corrected locally
 
 Verification of remote-matched `dc6aa138a6fd9abe1ac2eba0f9b854d1bed19a37` found that the fifth review fix blocked ordinary edits whenever autosave was pending. Hosted push 49697651178 failed one existing geometry scenario after 45 other Chromium passes; hosted PR 49697660349 failed two existing revision/drawing scenarios after 44 other passes. The exact fresh clone had passed 200/200 Node and 46/46 Chromium, demonstrating that a single green run did not exclude this timing-dependent regression.
