@@ -1,5 +1,15 @@
 # Resume 0.6.0 on dev/0.6.0-incomplete
 
+## December 16, 2026 · Implementation verified locally; hosted checks and recovery next
+
+Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. Remote-matched implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b` (`test: verify equipment review edge cases and failure paths`). Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
+
+All eight tasks of the owner-approved plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` are complete. Local verification under the recorded Node 24.19.0 binary passed TypeScript, production build, 213/215 Node tests (both failures are the recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs`), 57/57 Chromium scenarios with zero skips, status regeneration/check and `git diff --check`; log `artifacts/diagnostics/equipment-implementation-local.log`. The per-task red/green record, all deviations and the owner synthetic acceptance checklist (all Pending) are in `evidence/equipment.md`.
+
+Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe`; the session-default Node 24.21.0 shim lacks Argon2 and its npm CLI is bound to the managed runtime. `npm ci` was not rerun this session; the dependency tree is unchanged from the verified baseline. Rebuild `dist/` before any Playwright run after UI source changes (the test server serves `dist/`).
+
+Next - Check the hosted Windows runs for the pushed head, perform exact-head fresh-clone recovery plus interrupted and disconnected rehearsals per `evidence/recovery.md`, then record the final handoff. Owner synthetic acceptance, independent software/security review, a separate 0.6.0 draft PR, merge, release, migration, real-equipment enablement and professional approval all remain unauthorized/pending gates.
+
 ## December 16, 2026 · Plan owner-approved; Task 1 executing
 
 Continue inline without subagents in `artifacts/worktrees/equipment-0.6.0` on `dev/0.6.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at remote-matched M4 documentation base `4fab9c4339c82d705c88effcf2c431b46a365eb1`; the implementation-plan checkpoint is remote-matched at `96cd6feb3362f37bd05d54f5be3868a33795e5bf`. Application/source specification/project schema are `0.6.0` / `0.1.0` / `1`; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.

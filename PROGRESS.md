@@ -1,5 +1,15 @@
 # Milestones
 
+## December 16, 2026 · 0.6.0 equipment-review implementation verified locally
+
+All eight tasks of the owner-approved plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` are complete on `dev/0.6.0-incomplete`, executed inline and test-first without subagents. Remote-matched implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b`. Application/specification/schema remain 0.6.0/0.1.0/1; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.
+
+Delivered: equipment contracts and synthetic fixtures; installed-catalog-only panel/device shortlists with catalog-derived settings; deterministic `applyEquipmentCandidate`/`previewEquipment` matching the owner-approved §12.2 arithmetic; additive multi-group `settingGroups` run context with group-aware staleness and unchanged legacy-run digests; the server `equipment` intent with installed-evidence reconstruction and structural equality; the success-only `acceptEquipment` client transaction; the tabbed Review → Equipment UI; and nine edge/failure browser scenarios (deselection arithmetic, prohibited group, partial facts, Escape/Cancel, read-only + replay rejection, failed-Apply retention, panel-change alert, post-evidence device gating, offline export integrity).
+
+Local verification under the recorded Node 24.19.0 binary passed TypeScript, production build, 213/215 Node tests (both failures are the recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs`), 57/57 Chromium scenarios with zero skips, status regeneration/check and `git diff --check`; log `artifacts/diagnostics/equipment-implementation-local.log`. Red/green record, deviations and the owner synthetic acceptance checklist are in `evidence/equipment.md`.
+
+Next - Check the hosted Windows runs for the pushed head, perform fresh-clone recovery plus interrupted/disconnected rehearsals, then record the final handoff. Owner synthetic acceptance (`evidence/equipment.md` checklist), independent software/security review and a separate 0.6.0 draft PR remain pending gates. No merge, release, migration, real-equipment enablement, or professional approval.
+
 ## December 16, 2026 · 0.6.0 implementation plan owner-approved
 
 The owner explicitly approved `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` on December 16, 2026 with "approve plan", above remote-matched plan checkpoint `96cd6feb3362f37bd05d54f5be3868a33795e5bf`. This authorizes inline test-first execution of that plan only; no subagents. Application/specification/schema remain 0.6.0/0.1.0/1. No merge, release, migration, production NFPA package, real-equipment enablement, or professional approval.

@@ -61,3 +61,7 @@ Final design-checkpoint verification using Node `24.19.0` and PowerShell `7.5.4`
 - Existing nonfatal warnings remain: chunk size, Lucide `use client`, static/dynamic `placementDecisions` import, and NO_COLOR/FORCE_COLOR.
 
 Commit SHA, remote SHA comparison, and draft PR: **Pending**. These verification results cover the inherited application and documentation consistency only; they do not verify the proposed Equipment behavior or close any requirement/acceptance gate.
+
+## December 16, 2026 · Implementation record moved
+
+Implementation evidence for the owner-approved plan now lives in `evidence/equipment.md`: per-task red/green record, recorded deviations, observed verification at implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b`, and the owner synthetic acceptance checklist (all Pending).
