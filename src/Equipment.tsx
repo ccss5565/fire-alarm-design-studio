@@ -399,7 +399,7 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
                             }
                           }}
                         />
-                        {device.label} · {floor} · …{device.id.slice(-6)}
+                        {device.label} · {floor}
                       </label>
                     ))}
                   </div>
@@ -412,7 +412,7 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
                       <p>New unassigned devices</p>
                       {unassigned.map(({ device, floor }) => (
                         <p key={device.id}>
-                          {device.label} · {floor} · …{device.id.slice(-6)}{' '}
+                          {device.label} · {floor}{' '}
                           <button
                             type="button"
                             disabled={readOnly}
