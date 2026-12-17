@@ -64,7 +64,7 @@
   - `currentSurvey(survey: Survey): { devices: SurveyDeviceEnvelope[]; pathways: SurveyPathwayEnvelope[] }` — latest-per-ID reduction; throws on unknown/duplicate/self/cyclic supersedes
   - `verifySurveyIntegrity(value: unknown): Promise<IntegrityFinding[]>` — `undefined` → `[]`; bad schema → `survey-schema-invalid`; bad envelope digest → `snapshot-digest-mismatch`; bad chain → `survey-chain-invalid`
 
-- [ ] **Step 1: Write the failing fixture and tests**
+- [x] **Step 1: Write the failing fixture and tests**
 
 Create `tests/fixtures/survey.mjs`:
 
@@ -222,12 +222,12 @@ test('currentSurvey reduces supersede chains latest-per-ID and rejects bad chain
 })
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `C:/Users/ccss5/OneDrive/Documents/ChatGPT/Fire Alarm Design Studio/artifacts/runtime/m4-node/node_modules/node/bin/node.exe --test tests/survey.test.mjs`
 Expected: FAIL — cannot find module `../shared/survey.ts`.
 
-- [ ] **Step 3: Implement `shared/survey.ts`**
+- [x] **Step 3: Implement `shared/survey.ts`**
 
 ```ts
 import { z } from 'zod'
@@ -398,14 +398,14 @@ export async function verifySurveyIntegrity(value: unknown): Promise<IntegrityFi
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `C:/Users/ccss5/OneDrive/Documents/ChatGPT/Fire Alarm Design Studio/artifacts/runtime/m4-node/node_modules/node/bin/node.exe --test tests/survey.test.mjs`
 Expected: PASS, 5 tests. Then run the full suite to confirm nothing broke:
 `... node.exe --test tests/*.test.mjs` → 217 pass / 2 environmental fail (the recorded `spawnSync pwsh ENOENT` cases), plus the 5 new tests.
 Also `... node.exe ./node_modules/typescript/bin/tsc --noEmit` → clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add shared/survey.ts tests/survey.test.mjs tests/fixtures/survey.mjs CHANGELOG.md
@@ -428,7 +428,7 @@ git commit -m "feat: add sealed existing-system survey record contracts"
   - `Project` gains optional `survey?: Survey` — every later task reads `project.survey`.
   - `buildSurveyAcceptance(currentProject: Project, baseRevision: number, additions: { devices?: SurveyDeviceRecord[]; pathways?: SurveyPathwayRecord[] }): Promise<{ project: Project; intent: SurveyIntent }>` in `shared/surveyAcceptance.ts`. Throws on non-positive base revision, empty additions, unknown floor, mismatched record base revision, unknown supersede target.
 
-- [ ] **Step 1: Write the failing tests (append to `tests/survey.test.mjs`)**
+- [x] **Step 1: Write the failing tests (append to `tests/survey.test.mjs`)**
 
 ```js
 import { buildSurveyAcceptance } from '../shared/surveyAcceptance.ts'
@@ -491,12 +491,12 @@ test('buildSurveyAcceptance rejects bad bases, empty additions, unknown floors a
 })
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `... node.exe --test tests/survey.test.mjs`
 Expected: FAIL — cannot find module `../shared/surveyAcceptance.ts`; the survey-section parse test also fails (strict project schema strips/rejects `survey`).
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Modify `shared/design.ts` — add the import after line 5 (`import { engineeringSchema, type Engineering } from './engineering.ts'`):
 
@@ -566,12 +566,12 @@ export async function buildSurveyAcceptance(
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `... node.exe --test tests/survey.test.mjs` → 8 tests PASS.
 Then `... node.exe ./node_modules/typescript/bin/tsc --noEmit` → clean, and the full Node suite → previous totals + new tests, only the 2 recorded environmental failures.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add shared/design.ts shared/surveyAcceptance.ts tests/survey.test.mjs CHANGELOG.md

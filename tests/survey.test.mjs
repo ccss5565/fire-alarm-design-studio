@@ -5,8 +5,9 @@ import {
   currentSurvey, sealSurveyDevice, sealSurveyPathway, surveyDeviceRecordSchema,
   surveyDigest, surveyKinds, surveyPathwayRecordSchema, verifySurveyIntegrity,
 } from '../shared/survey.ts'
-import { symbols } from '../shared/design.ts'
-import { surveyDeviceRecord, surveyPathwayRecord } from './fixtures/survey.mjs'
+import { symbols, projectSchema } from '../shared/design.ts'
+import { buildSurveyAcceptance } from '../shared/surveyAcceptance.ts'
+import { surveyDeviceRecord, surveyPathwayRecord, surveyProject } from './fixtures/survey.mjs'
 
 // Independent canonicalizer: sorted keys, JSON string values, no production imports.
 function independentCanonical(value) {
@@ -93,4 +94,59 @@ test('currentSurvey reduces supersede chains latest-per-ID and rejects bad chain
   const findings = await verifySurveyIntegrity({ devices: [sealedA, sealedB], pathways: [] })
   assert.equal(findings.length, 1)
   assert.equal(findings[0].code, 'survey-chain-invalid')
+})
+
+test('projects parse with or without a survey section; malformed sections are rejected', async () => {
+  const project = surveyProject()
+  assert.equal(projectSchema.safeParse(project).success, true)
+  const withSurvey = {
+    ...project,
+    survey: { devices: [await sealSurveyDevice(surveyDeviceRecord())], pathways: [] },
+  }
+  assert.equal(projectSchema.safeParse(withSurvey).success, true)
+  assert.equal(
+    projectSchema.safeParse({ ...project, survey: { devices: [{}], pathways: [] } }).success,
+    false,
+  )
+})
+
+test('buildSurveyAcceptance appends sealed records and a matching intent digest', async () => {
+  const project = surveyProject()
+  const device = surveyDeviceRecord({ baseRevision: 1 })
+  const pathway = surveyPathwayRecord({ baseRevision: 1 })
+  const built = await buildSurveyAcceptance(project, 1, { devices: [device], pathways: [pathway] })
+  assert.equal(built.project.survey.devices.length, 1)
+  assert.equal(built.project.survey.pathways.length, 1)
+  assert.equal(built.project.survey.devices[0].digest, independentDigest(device))
+  assert.equal(built.intent.baseRevision, 1)
+  assert.equal(built.intent.surveyDigest, await surveyDigest(built.project.survey))
+  // Original project untouched (no input mutation).
+  assert.equal(project.survey, undefined)
+  // A superseding record appends and keeps history.
+  const moved = surveyDeviceRecord({
+    recordId: randomUUID(), status: 'demolished',
+    supersedes: device.recordId, baseRevision: 2,
+  })
+  const second = await buildSurveyAcceptance(built.project, 2, { devices: [moved] })
+  assert.equal(second.project.survey.devices.length, 2)
+  assert.equal(currentSurvey(second.project.survey).devices[0].content.status, 'demolished')
+})
+
+test('buildSurveyAcceptance rejects bad bases, empty additions, unknown floors and supersedes', async () => {
+  const project = surveyProject()
+  const record = surveyDeviceRecord({ baseRevision: 1 })
+  await assert.rejects(() => buildSurveyAcceptance(project, 0, { devices: [record] }), /positive base revision/)
+  await assert.rejects(() => buildSurveyAcceptance(project, 1, {}), /at least one record/)
+  await assert.rejects(
+    () => buildSurveyAcceptance(project, 1, { devices: [surveyDeviceRecord({ floorId: randomUUID(), baseRevision: 1 })] }),
+    /floor is not present/,
+  )
+  await assert.rejects(
+    () => buildSurveyAcceptance(project, 1, { devices: [surveyDeviceRecord({ supersedes: randomUUID(), baseRevision: 1 })] }),
+    /supersedes a record that is not in the project/,
+  )
+  await assert.rejects(
+    () => buildSurveyAcceptance(project, 2, { devices: [record] }),
+    /base revision does not match/,
+  )
 })
