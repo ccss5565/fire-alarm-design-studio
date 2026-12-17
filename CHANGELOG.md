@@ -2,6 +2,8 @@
 
 ## 0.6.0 - In development - December 16, 2026
 
+- Independent software/security review completed with no changes requested (owner-confirmed December 17, 2026); outcome recorded in `evidence/review-0.6.0.md`. Docs-only change. Merge of PR #9, release, migration, real-equipment enablement and professional approval remain unauthorized pending owner decision.
+
 - Hosted Windows checks on draft PR #9 succeeded at head `d37232bd009589fb37ac664773df5acae94d7367` (two "Windows verification" runs, completed 2026-12-17 ~18:33 UTC); `evidence/review-0.6.0.md` updated so reviewers see the confirmed CI result alongside the local and recovery-clone verification. Docs-only change.
 
 - Review-preparation checkpoint: fresh-clone recovery at `9114d76` matched independent GitHub commit/tree IDs (228 files), installed with zero vulnerabilities, and passed TypeScript, production build, Node 217/2 environmental, Chromium 59/59, status/diff checks and `git fsck --full` (`evidence/recovery.md`). `evidence/review-0.6.0.md` prepared for independent software/security review. Merge, release, migration, real-equipment enablement and professional approval remain unauthorized.

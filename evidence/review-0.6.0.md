@@ -49,6 +49,10 @@ Local and fresh-clone recovery (`artifacts/worktrees/recovery-review`, `evidence
 - `STUDIO_FACTOR=off` bypasses second-factor verification entirely when set (setup/login issue direct sessions). It is opt-in, undocumented in user-facing copy, and intended for local acceptance only — reviewer should confirm it cannot be enabled accidentally in packaged builds.
 - Sealed selections remain immutable except through server-authorized replacement (equipment supersede, upgrade comparison).
 
+## Independent review outcome (December 17, 2026)
+
+Independent software/security review completed with **no changes requested**. Owner confirmed completion.
+
 ## Open gates (all unauthorized)
 
-Merge of PR #9, release, migration, production NFPA content, real-equipment enablement, and qualified professional approval. A passing test suite and owner acceptance are not engineering approval.
+Merge of PR #9, release, migration, production NFPA content, real-equipment enablement, and qualified professional approval. A passing test suite, owner acceptance, and independent review are not engineering approval.
