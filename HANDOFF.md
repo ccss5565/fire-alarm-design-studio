@@ -1,5 +1,11 @@
 # Resume 0.7.0 on dev/0.7.0-incomplete
 
+## December 17, 2026 · M5 survey specification owner-approved; implementation plan next
+
+The owner explicitly approved the written specification `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` on December 17, 2026 with "approved", above specification checkpoint `9fcb047e311a4c814e76c3ad5d65879e6caecc47`. This records written-specification approval only: on-plan structured survey capture without photos, a separate additive digest-sealed `survey` layer that never enters calculations, superseding existing/new/relocated/demolished records, a guarded server `survey` intent and success-only client writes. No implementation, implementation planning beyond preparing the plan document, migration, merge, release, production NFPA content, real-equipment enablement, or engineering approval is authorized by that approval. Application/source specification/project schema remain `0.7.0` / `0.1.0` / `1`.
+
+Next - Prepare and privately checkpoint the separate test-first implementation plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`, then obtain explicit owner plan approval before any production or test implementation. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 17, 2026 · M5 survey specification awaiting owner approval
 
 Continue inline without subagents in `artifacts/worktrees/survey-0.7.0` on `dev/0.7.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at verified, remote-matched 0.6.0 milestone-completion base `e64d582` (above the PR #9 merge into main). Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration. All prior version branches and the merged 0.6.0 state remain untouched.

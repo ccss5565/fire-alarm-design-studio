@@ -1,5 +1,11 @@
 # Milestones
 
+## December 17, 2026 · 0.7.0 survey specification owner-approved
+
+The owner explicitly approved `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` on December 17, 2026 with "approved", above specification checkpoint `9fcb047e311a4c814e76c3ad5d65879e6caecc47`. This records written-specification approval only. No implementation, migration, merge, release, installation, production NFPA content, real-equipment enablement, or engineering approval is authorized by that approval. Application/source specification/project schema remain `0.7.0` / `0.1.0` / `1`.
+
+Next - Prepare and privately checkpoint the separate test-first implementation plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`, then obtain explicit owner plan approval before any production or test implementation. Existing M3/M4 acceptance and independent review gates remain separate.
+
 ## December 17, 2026 · 0.7.0 existing-system survey specification prepared
 
 The M5 survey slice began on `dev/0.7.0-incomplete` at verified, remote-matched parent `e64d582` in isolated worktree `artifacts/worktrees/survey-0.7.0`. The owner approved the design direction in sections. The written specification is `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md`: on-plan survey capture on a calibrated floor plan; structured device capture (kind, model, address, circuit, notes, verified/inferred confidence) without photos (deferred post-release); simple verified/inferred pathway capture as evidence; a separate additive digest-sealed `survey` section that never enters design arrays or calculations; existing/new/relocated/demolished marking via superseding sealed records; a server `survey` intent with the equipment-style validation guards; and success-only client writes. Deficiencies (FAS-065) and the reuse bridge are deferred. Application/source specification/project schema are 0.7.0/0.1.0/1; no migration.

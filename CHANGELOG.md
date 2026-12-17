@@ -2,6 +2,8 @@
 
 ## 0.7.0 - In development - December 17, 2026
 
+- Written specification owner-approved December 17, 2026 ("approved"), above specification checkpoint `9fcb047`. This records approval of `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` only. Next is a separately approved test-first implementation plan at `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`. No implementation, migration, merge, release, installation, real-equipment enablement, or engineering approval is authorized.
+
 - M5 survey-slice branch created: `dev/0.7.0-incomplete` at verified, remote-matched parent `e64d582` (0.6.0 milestone completion), with isolated worktree `artifacts/worktrees/survey-0.7.0`. Application metadata bumped to 0.7.0 (`package.json`, `package-lock.json`, `windows/Studio.cs` AssemblyVersion, `windows/START.txt`); source specification/project schema remain 0.1.0/1. No production or test code changed.
 - Written design specification `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` prepared from the owner-approved design direction: on-plan survey capture only (no free-form), structured capture without photos (photos deferred post-release by owner decision), surveyed devices/pathways as a separate additive sealed-record existing-system layer that never enters calculations, no deficiency capture (FAS-065 deferred entirely by owner decision), and capture-and-mark only with no reuse bridge. Covers FAS-063 (partial), FAS-064 (marking half) and FAS-117 (capture half). The specification awaits explicit owner approval; no implementation, merge, release, migration, real-equipment enablement, or professional approval is authorized.
 
