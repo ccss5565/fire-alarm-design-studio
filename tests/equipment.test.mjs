@@ -93,8 +93,7 @@ import {
 test('panel options and shortlists come only from installed packages', async () => {
   const catalog = await equipmentCatalog()
   const panels = panelOptions([catalog])
-  assert.equal(panels.length, 1)
-  assert.equal(panels[0].model.id, 'test-panel-1')
+  assert.deepEqual(panels.map((entry) => entry.model.id).sort(), ['test-panel-1', 'test-panel-2'])
   const nac = shortlistModels(catalog, panels[0].model, 'NAC')
   assert.deepEqual(nac.map((r) => r.model.id).sort(), ['test-hs-a', 'test-hs-b', 'test-hs-p'])
   const slc = shortlistModels(catalog, panels[0].model, 'SLC')

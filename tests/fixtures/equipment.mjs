@@ -51,6 +51,12 @@ export async function equipmentCatalog() {
     fact('test-panel-1', 'p-supply', 'supplyLimit', '2000', 'mA', {}, sd),
     fact('test-panel-1', 'p-aux', 'auxLimit', '500', 'mA', {}, sd),
   ])
+  const panel2 = model('test-panel-2', 'TEST-P2', 'panel', [
+    fact('test-panel-2', 'q-standby', 'standbyCurrent', '150', 'mA', {}, sd),
+    fact('test-panel-2', 'q-alarm', 'alarmCurrent', '200', 'mA', {}, sd),
+    fact('test-panel-2', 'q-supply', 'supplyLimit', '2000', 'mA', {}, sd),
+    fact('test-panel-2', 'q-aux', 'auxLimit', '500', 'mA', {}, sd),
+  ])
   const hsA = model('test-hs-a', 'TEST-HS-A', 'notification-appliance', [
     fact('test-hs-a', 'a-standby', 'standbyCurrent', '10', 'mA', {}, sd),
     fact('test-hs-a', 'a-alarm', 'alarmCurrent', '70', 'mA', six, sd, { verifier: 'Reviewer B' }),
@@ -85,7 +91,7 @@ export async function equipmentCatalog() {
     ],
     requiredModules: [], endOfLineConditions: [],
     countLimit: extras.countLimit ?? 8,
-    currentLimit: extras.currentLimit ?? { value: '1000', unit: 'mA' },
+    currentLimit: extras.currentLimit === undefined ? { value: '1000', unit: 'mA' } : extras.currentLimit,
     factIds: extras.factIds ?? ['a-alarm'],
     verification: 'source-checked', conflicts: [],
   })
@@ -95,11 +101,11 @@ export async function equipmentCatalog() {
     pair('test-slc-slc-1', 'TEST-SLC-1', {
       circuitType: 'SLC', countLimit: 16, currentLimit: { value: '500', unit: 'mA' }, factIds: ['s-slc', 's-standby'],
     }),
-    pair('test-nac-hs-p', 'TEST-HS-P', { factIds: ['p2-standby', 'p-standby'] }),
+    pair('test-nac-hs-p', 'TEST-HS-P', { factIds: ['p2-standby', 'p-standby'], currentLimit: null }),
   ]
   const withoutDigest = {
     kind: 'catalog', id: 'test.equipment', revision: 1,
-    sources: [source], models: [panel, hsA, hsB, hsP, slc], compatibility,
+    sources: [source], models: [panel, panel2, hsA, hsB, hsP, slc], compatibility,
     createdAt: '2026-12-16T00:00:00.000Z', createdBy: 'Fixture',
     reason: 'Synthetic equipment fixture', rollbackOf: null,
   }

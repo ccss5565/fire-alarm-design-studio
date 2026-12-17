@@ -56,6 +56,17 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
   )
   const savedSelections: SnapshotEnvelope<SelectionContent>[] =
     (project.engineering as Engineering | undefined)?.selections ?? []
+  const savedTargets = new Set(savedSelections
+    .filter((envelope) => envelope.content.target.kind === 'device')
+    .map((envelope) => envelope.content.target.id))
+  const savedPanel = savedSelections.find((envelope) => envelope.content.target.kind === 'worksheet')
+    ?.content.model
+  const hasEvidence = savedSelections.length > 0
+  // Devices placed after saved equipment evidence exists are never silently
+  // included in a staged group; they need an explicit Add to group action.
+  const [added, setAdded] = useState<Record<string, Record<string, true>>>({})
+  const panelChanged = !!(panelEntry && savedPanel &&
+    (savedPanel.id !== panelEntry.model.id || savedPanel.revision !== panelEntry.model.revision))
 
   function chooseModel(intendedUse: string, modelId: string) {
     setChoices((current) => ({ ...current, [intendedUse]: modelId }))
@@ -85,6 +96,7 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
       if (Object.keys(documented).some((key) => !settings[key])) return undefined
       const ids = project.floors.flatMap((floor) => floor.devices)
         .filter((device) => useKinds[intendedUse]?.includes(device.kind))
+        .filter((device) => !hasEvidence || savedTargets.has(device.id) || added[intendedUse]?.[device.id])
         .map((device) => device.id)
         .filter((id) => !deselected[intendedUse]?.[id])
       if (!ids.length) return undefined
@@ -109,7 +121,7 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
       groups,
     }
     return equipmentCandidateSchema.safeParse(built).success ? built : undefined
-  }, [panelEntry, choices, groupSettings, deselected, project, rev])
+  }, [panelEntry, choices, groupSettings, deselected, added, project, rev])
 
   const [preview, setPreview] = useState<{
     next?: Project
@@ -162,16 +174,37 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
     value === null || value === undefined
       ? 'Unavailable'
       : `${value.toLocaleString('en-US', { maximumFractionDigits: 12 })} ${unit}`
-  const provenance = (path: string, target: 'device' | 'worksheet') => {
-    if (!candidate || !panelEntry) return 'Unavailable'
-    if (target === 'worksheet') {
-      return resolveModelFacts(panelEntry.model, {}, 'worksheet').some((mapping) => mapping.path === path)
-        ? 'Catalog'
-        : project.worksheet && (project.worksheet as Record<string, unknown>)[path] !== undefined
-          ? 'Manual'
-          : 'Unavailable'
+
+  // Provenance per preview value: Catalog when every contributing field comes
+  // from the staged candidate, Manual when none do, Mixed otherwise, and
+  // Unavailable whenever the engine cannot compute the value.
+  const provenanceFor = (
+    worksheetPaths: string[],
+    devicePaths: string[],
+    value: number | null | undefined,
+  ): 'Catalog' | 'Manual' | 'Mixed' | 'Unavailable' => {
+    if (value === null || value === undefined) return 'Unavailable'
+    if (!panelEntry || !candidate) return 'Manual'
+    const catalogWorksheet = new Set(panelFacts.map((mapping) => mapping.path))
+    const grouped = new Set(candidate.groups.flatMap((group) => group.deviceIds))
+    const sources = new Set<string>()
+    for (const path of worksheetPaths) {
+      if (catalogWorksheet.has(path)) sources.add('catalog')
+      else if ((project.worksheet as Record<string, unknown> | undefined)?.[path] !== undefined) {
+        sources.add('manual')
+      }
     }
-    return 'Catalog'
+    for (const floor of project.floors) {
+      for (const device of floor.devices) {
+        const load = device.load as Record<string, unknown> | undefined
+        for (const path of devicePaths) {
+          if (grouped.has(device.id)) sources.add('catalog')
+          else if (load?.[path] !== undefined) sources.add('manual')
+        }
+      }
+    }
+    if (!sources.size) return 'Unavailable'
+    return sources.size > 1 ? 'Mixed' : sources.has('catalog') ? 'Catalog' : 'Manual'
   }
 
   const searchMatches = (text: string) => !search.trim() ||
@@ -180,6 +213,11 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
   return (
     <section className="equipment" aria-label="Equipment selection">
       {error && <p className="notice" role="alert">{error}</p>}
+      {panelChanged && (
+        <p className="notice" role="alert">
+          Panel changed — dependent group evidence requires review
+        </p>
+      )}
       {savedSelections.length > 0 && (
         <details open>
           <summary>Saved equipment evidence ({savedSelections.length})</summary>
@@ -210,7 +248,12 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
       </label>
       <label>
         Panel model
-        <select value={panelId} onChange={(event) => setPanelId(event.target.value)}>
+        <select value={panelId} onChange={(event) => {
+          setPanelId(event.target.value)
+          setChoices({})
+          setDeselected({})
+          setAdded({})
+        }}>
           <option value="">Choose…</option>
           {panels
             .filter((entry) => entry.model.manufacturer === manufacturer)
@@ -253,7 +296,13 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
               floor.devices
                 .filter((device) => useKinds[intendedUse].includes(device.kind))
                 .map((device) => ({ device, floor: floor.name })))
-            const selectedCount = devices.filter(({ device }) => !deselected[intendedUse]?.[device.id]).length
+            // A device is in the staged group only when the candidate builder will
+            // include it: saved targets (or everything before first evidence) plus
+            // explicitly added new devices, minus checkbox deselections.
+            const included = (id: string) =>
+              (!hasEvidence || savedTargets.has(id) || !!added[intendedUse]?.[id]) &&
+              !deselected[intendedUse]?.[id]
+            const selectedCount = devices.filter(({ device }) => included(device.id)).length
             const evaluation = entry && candidate?.groups.find((group) => group.intendedUse === intendedUse)
               ? evaluateGroup(
                   panelEntry.package, panelEntry.model,
@@ -303,19 +352,57 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
                       <label key={device.id}>
                         <input
                           type="checkbox"
-                          checked={!deselected[intendedUse]?.[device.id]}
-                          onChange={(event) => setDeselected((current) => {
-                            const next = { ...current[intendedUse] }
-                            if (event.target.checked) delete next[device.id]
-                            else next[device.id] = true
-                            return { ...current, [intendedUse]: next }
-                          })}
+                          checked={included(device.id)}
+                          onChange={(event) => {
+                            if (event.target.checked) {
+                              setDeselected((current) => {
+                                const next = { ...current[intendedUse] }
+                                delete next[device.id]
+                                return { ...current, [intendedUse]: next }
+                              })
+                              if (hasEvidence && !savedTargets.has(device.id)) {
+                                setAdded((current) => ({
+                                  ...current,
+                                  [intendedUse]: { ...current[intendedUse], [device.id]: true },
+                                }))
+                              }
+                            } else {
+                              setDeselected((current) => ({
+                                ...current,
+                                [intendedUse]: { ...current[intendedUse], [device.id]: true },
+                              }))
+                            }
+                          }}
                         />
                         {device.label} · {floor} · …{device.id.slice(-6)}
                       </label>
                     ))}
                   </div>
                 )}
+                {entry && hasEvidence && (() => {
+                  const unassigned = devices.filter(({ device }) =>
+                    !savedTargets.has(device.id) && !added[intendedUse]?.[device.id])
+                  return unassigned.length > 0 && (
+                    <div aria-label={`${intendedUse} unassigned devices`}>
+                      <p>New unassigned devices</p>
+                      {unassigned.map(({ device, floor }) => (
+                        <p key={device.id}>
+                          {device.label} · {floor} · …{device.id.slice(-6)}{' '}
+                          <button
+                            type="button"
+                            disabled={readOnly}
+                            onClick={() => setAdded((current) => ({
+                              ...current,
+                              [intendedUse]: { ...current[intendedUse], [device.id]: true },
+                            }))}
+                          >
+                            Add to group
+                          </button>
+                        </p>
+                      ))}
+                    </div>
+                  )
+                })()}
                 {evaluation && evaluation.state !== 'compatible' && (
                   <p role="alert">
                     {groupLabels[intendedUse]}: {evaluation.state} — required documented evidence is not
@@ -343,10 +430,26 @@ export function Equipment({ project, rev, actor, readOnly, advanced, close, acce
       )}
       {preview?.estimates && (
         <div aria-label="Equipment estimate preview">
-          <p>Required {number(preview.estimates.required, 'Ah')} · {provenance('standby', 'worksheet')}</p>
-          <p>Remaining {number(preview.estimates.batteryRemaining, 'Ah')}</p>
-          <p>Supply remaining {number(preview.estimates.supply.remaining, 'mA')}</p>
-          <p>Auxiliary remaining {number(preview.estimates.aux.remaining, 'mA')}</p>
+          {panelChanged && <p className="tag">Stale — panel change under review</p>}
+          <p>
+            Required {number(preview.estimates.required, 'Ah')} ·{' '}
+            {provenanceFor(['standby', 'alarm', 'hours', 'minutes', 'factor', 'battery'],
+              ['standby', 'alarm'], preview.estimates.required)}
+          </p>
+          <p>
+            Remaining {number(preview.estimates.batteryRemaining, 'Ah')} ·{' '}
+            {provenanceFor(['standby', 'alarm', 'hours', 'minutes', 'factor', 'battery'],
+              ['standby', 'alarm'], preview.estimates.batteryRemaining)}
+          </p>
+          <p>
+            Supply remaining {number(preview.estimates.supply.remaining, 'mA')} ·{' '}
+            {provenanceFor(['supplyLimit', 'other', 'aux'], ['other', 'nacMa', 'slcMa', 'aux'],
+              preview.estimates.supply.remaining)}
+          </p>
+          <p>
+            Auxiliary remaining {number(preview.estimates.aux.remaining, 'mA')} ·{' '}
+            {provenanceFor(['auxLimit', 'aux'], ['aux'], preview.estimates.aux.remaining)}
+          </p>
           {advanced && preview.estimates.issues.length > 0 && (
             <ul>
               {preview.estimates.issues.map((issue, index) => (
