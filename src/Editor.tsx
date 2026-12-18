@@ -631,8 +631,8 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
           <span>Calculations</span>
         </button>
         <button
-          title="Place smoke detectors"
-          aria-label="Place smoke detectors"
+          title="Place devices"
+          aria-label="Place devices"
           onClick={() => {
             setPlacementRoom(selected)
             setTool('Select')
@@ -642,7 +642,7 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
           }}
         >
           <Plus />
-          <span>Place smoke detectors</span>
+          <span>Place devices</span>
         </button>
         <button
           title="Project impact"
