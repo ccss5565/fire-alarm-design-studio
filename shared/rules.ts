@@ -105,7 +105,7 @@ export const placementOperationSchema = z.enum([
 ])
 export type PlacementOperation = z.infer<typeof placementOperationSchema>
 
-const GRID_PLACEMENT_OPERATIONS: PlacementOperation[] = ['rectangular-smoke-grid', 'rectangular-heat-grid']
+export const GRID_PLACEMENT_OPERATIONS: PlacementOperation[] = ['rectangular-smoke-grid', 'rectangular-heat-grid']
 const GRID_CONSTRAINT_KEYS = ['spacingU', 'spacingV', 'wallU', 'wallV'] as const
 
 export const placementDefinitionSchema = z.strictObject({

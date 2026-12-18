@@ -42,11 +42,16 @@ type PlacementProps = {
 }
 
 const feet = (value: string | number) => `${Number(value).toFixed(2).replace(/\.00$/, '')} ft`
+const gridConstraintText = (constraints: PlacementProposal['constraints']) => {
+  const { spacingU, spacingV, wallU, wallV } = constraints
+  if (!spacingU || !spacingV || !wallU || !wallV) return null
+  return `U spacing ${feet(spacingU.value)}, V spacing ${feet(spacingV.value)}, U wall ${feet(wallU.value)}, V wall ${feet(wallV.value)}`
+}
 const pointText = (point: { x: string | number; y: string | number }) => `x ${point.x}, y ${point.y}`
 const noManufacturerConstraint = 'No manufacturer or model was selected; no manufacturer placement constraint was applied.'
 
 type PlacementEvidenceSnapshot = Pick<PlacementProposal, 'package' | 'reviewEvidence'>
-type PlacementLocator = NonNullable<PlacementProposal['constraints']['spacingU']['fact']['locator']>
+type PlacementLocator = NonNullable<NonNullable<PlacementProposal['constraints']['spacingU']>['fact']['locator']>
 
 function locatorText(locator: PlacementLocator) {
   return Object.entries(locator).filter((entry): entry is [string, string | number] => entry[1] !== null)
@@ -344,7 +349,7 @@ export function Placement({
                 <p>Input digest <code>{proposal.inputDigest}</code></p>
                 <p>Adopted edition: {proposal.codeProfile.adoptedEdition}. Amendments: {proposal.codeProfile.amendments.length ? proposal.codeProfile.amendments.join('; ') : 'None recorded'}.</p>
                 <p>Operation {proposal.operation} version {proposal.operationVersion}; algorithm version {proposal.algorithmVersion}.</p>
-                <p>Constraints: U spacing {feet(proposal.constraints.spacingU.value)}, V spacing {feet(proposal.constraints.spacingV.value)}, U wall {feet(proposal.constraints.wallU.value)}, V wall {feet(proposal.constraints.wallV.value)}.</p>
+                {gridConstraintText(proposal.constraints) && <p>Constraints: {gridConstraintText(proposal.constraints)}.</p>}
                 <PlacementEvidenceDetails snapshot={proposal} />
               </div>
               <div><h4>Assumptions and exclusions</h4>{proposal.assumptions.map((assumption) => <p key={assumption}>{assumption}</p>)}</div>
@@ -418,7 +423,7 @@ export function PlacementRationale({ project, deviceId, replayed, close }: {
         <p>{decision.generatedOutputs.countU} columns × {decision.generatedOutputs.countV} rows; U pitch {feet(decision.generatedOutputs.pitchU)}, V pitch {feet(decision.generatedOutputs.pitchV)}. Wall clearances U start {feet(decision.generatedOutputs.wallUStart)}, U end {feet(decision.generatedOutputs.wallUEnd)}, V start {feet(decision.generatedOutputs.wallVStart)}, V end {feet(decision.generatedOutputs.wallVEnd)}.</p>
         <h3>Sources and reviews</h3>
         <p>{decision.package.id} revision {decision.package.revision}; {decision.operation} operation version {decision.operationVersion}; algorithm version {decision.algorithmVersion}.</p>
-        <p>Constraints U spacing {feet(decision.constraints.spacingU.value)}, V spacing {feet(decision.constraints.spacingV.value)}, U wall {feet(decision.constraints.wallU.value)}, V wall {feet(decision.constraints.wallV.value)}.</p>
+        {gridConstraintText(decision.constraints) && <p>Constraints {gridConstraintText(decision.constraints)}.</p>}
         <PlacementEvidenceDetails snapshot={decision} />
         <p>Adopted edition {decision.codeProfile.adoptedEdition}; amendments {decision.codeProfile.amendments.join('; ') || 'None recorded'}.</p>
         <h3>Assumptions, findings, and modifications</h3>
