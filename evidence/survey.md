@@ -48,6 +48,10 @@ Using the recorded Node 24.19.0 binary (`artifacts/runtime/m4-node/node_modules/
 
 Hosted Windows checks: push run 50181580274/job 154755576004 succeeded at verification-docs head `eca92f7`, and run 50183687679/job 154762886503 succeeded at handoff head `aedf101` with draft PR #11's required check passing via that run (no separate pull_request-event run was created by GitHub; see `evidence/recovery.md`). Fresh-clone recovery and the interrupted/disconnected rehearsals are recorded in `evidence/recovery.md` (log `artifacts/diagnostics/survey-recovery.log`).
 
+## Owner acceptance bundle (December 17, 2026)
+
+Unsigned portable development bundle built at handoff head `d2cff3d` for the acceptance walkthrough below: `artifacts/Studio-AqPGBu` (git-ignored) with `Studio.exe`, bundled Node v24.19.0 (verified — Argon2-capable), rebuilt `dist`, `service.mjs`, notices and START.txt; `tests/package.mjs` smoke test passed. Build/packaging was run directly with the recorded 24.19.0 binary because the session PATH `node` is the Kimi Electron shim (24.21.0), which fails packaging and would bundle the wrong runtime; the official Node.js v24.19.0 LICENSE was fetched from `nodejs/node` and placed beside the runtime `node.exe` (the npm-installed runtime lacked it). Not a release; no installation or production use authorized.
+
 ## Owner synthetic acceptance checklist (all Pending)
 
 1. ⏳ Pending — create a project, calibrate a floor, capture three existing devices (mixed verified/inferred, one with model/address/circuit/notes, one with no optional fields — confirm it shows "Model unknown").
