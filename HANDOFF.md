@@ -1,5 +1,11 @@
 # Resume 0.7.0 on dev/0.7.0-incomplete
 
+## December 17, 2026 · Owner synthetic acceptance complete (7/7); independent review pending
+
+Owner acceptance of the full `evidence/survey.md` checklist is complete — all 7 items accepted on unsigned development bundles (items 1–3 at handoff head `d2cff3d`, items 4–7 on rebuilt bundle `artifacts/Studio-eIgpu6` at amended head `6d177ca3ba5690de101aeb9832c077a60b4c2b80`). Amendment 1 (owner-directed, December 17): relocated/demolished survey marking is hidden in Simple mode for New construction projects (`advanced || project.work === 'Existing system'` gate in `src/Survey.tsx`; presentational only; spec Amendment 1 appended). Verified at the amended head: TypeScript clean, Node 229/231 (2 recorded environmental `spawnSync pwsh ENOENT`), Chromium 68/68 zero skips, status/diff clean (log `artifacts/diagnostics/survey-marking-gate.log`). Item 6 part 2 (read-only) was accepted on automated evidence (no read-only user in this single-operator workspace, owner decision).
+
+Pending gates: independent software/security review, then the merge question for draft PR #11 per the milestone procedure. A merge, release, migration, installation, production NFPA content, real-equipment enablement and professional approval remain unauthorized. Existing M3/M4 acceptance and independent review gates remain separate. `STUDIO_FACTOR=off` stays off.
+
 ## December 17, 2026 · Implementation and verification complete; acceptance gates pending
 
 All seven tasks of the owner-approved plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md` are complete on `dev/0.7.0-incomplete`, executed inline, test-first, without subagents, in `artifacts/worktrees/survey-0.7.0`. Verified head (remote-matched): see the commit recorded in `git rev-parse HEAD`/`origin/dev/0.7.0-incomplete` — the implementation head is `ba899238688ee9652a27a3acad0b8f730934021a` with verification-docs head `eca92f79f3ff6b17cfa0dbdda28e8f7bb456ebf8` above it. Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration.

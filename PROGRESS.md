@@ -1,5 +1,11 @@
 # Milestones
 
+## December 17, 2026 · 0.7.0 owner synthetic acceptance complete — 7/7
+
+The owner completed the synthetic acceptance walkthrough (`evidence/survey.md`) on unsigned development bundles at the handoff head and amended head: **all 7 checklist items accepted**. During item 4 the owner directed Amendment 1 (relocated/demolished marking hidden in Simple mode for New construction projects; presentational only), implemented test-first at `6d177ca3ba5690de101aeb9832c077a60b4c2b80` with TypeScript clean, Node 229/231 (both recorded environmental `spawnSync pwsh ENOENT`), Chromium 68/68 zero skips (log `artifacts/diagnostics/survey-marking-gate.log`), and re-accepted on the rebuilt bundle. Spec Amendment 1 is appended to the approved specification. Application/specification/schema remain 0.7.0/0.1.0/1; no migration; `main` and all prior version branches untouched.
+
+Next - Independent software/security review, then the merge question for draft PR #11 per the milestone procedure. No merge, release, migration, installation, production NFPA content, real-equipment enablement, or professional approval.
+
 ## December 17, 2026 · 0.7.0 existing-system survey implementation verified locally
 
 All seven tasks of the owner-approved plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md` are complete on `dev/0.7.0-incomplete`, executed inline and test-first without subagents. Remote-matched implementation head `ba899238688ee9652a27a3acad0b8f730934021a`. Application/specification/schema remain 0.7.0/0.1.0/1; no migration. The merged 0.6.0 state on `main` and all prior version branches remain untouched.
