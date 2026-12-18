@@ -50,6 +50,10 @@ Using the recorded Node 24.19.0 binary (`artifacts/runtime/m4-node/node_modules/
 
 Hosted Windows checks: push run 50328660539/job 155250197785 succeeded at verification-docs head `24c9324f046e19cbfe06455ecf396811cdfd59a6` (2026-12-18). Fresh-clone recovery and the interrupted/disconnected rehearsals are recorded in `evidence/recovery.md` (log `artifacts/diagnostics/spatial-recovery.log`). Draft PR #13 (0.9.0) is open against `main`.
 
+## Owner acceptance bundle (December 18, 2026)
+
+Unsigned portable development bundle built at final head `1a3031c15d32bf6d395f8a32c8f208abb4fc788d` for the acceptance walkthrough below: `artifacts/Studio-8xq617` (git-ignored, inside the spatial worktree) with `Studio.exe`, bundled Node v24.19.0 (verified — Argon2-capable), rebuilt `dist`, `service.mjs`, notices and START.txt; the packaged-service smoke test passed (service, isolated dependencies, static assets, orderly shutdown, project persistence, synthetic publication, Decimal calculation and restart replay verified). Build/packaging was run directly with the recorded 24.19.0 binary because the session PATH `node` is the Kimi Electron shim (24.21.0), which fails packaging and would bundle the wrong runtime. Not a release; no installation or production use authorized.
+
 ## Owner synthetic acceptance checklist — ALL PENDING
 
 1. ⬜ Pending — create a New construction project, calibrate a floor, draw a Room; Place devices → Place smoke detectors; confirm the spacing-grid ghost preview, Accept, and that `S-01…` devices persist across reload.
