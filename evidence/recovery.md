@@ -1,5 +1,15 @@
 # M1 recovery and verification
 
+## 0.7.0 existing-system survey head recovery · December 17, 2026
+
+- Candidate: `dev/0.7.0-incomplete` at `eca92f79f3ff6b17cfa0dbdda28e8f7bb456ebf8`, tree `793a0119178c47b9a22a86a456e5c058374c4ac9`. Application/specification/project schema remain `0.7.0` / `0.1.0` / `1`; no migration.
+- Fresh clone `artifacts/recovery/eca92f79f3ff6b17cfa0dbdda28e8f7bb456ebf8` inside the survey worktree. Independently obtained GitHub commit/tree IDs exactly matched `node scripts/check-recovery.mjs eca92f79f3ff6b17cfa0dbdda28e8f7bb456ebf8 793a0119178c47b9a22a86a456e5c058374c4ac9`: branch, HEAD, remote tracking tip and tree matched, with 238 tracked files, clean `git status --short --untracked-files=all` after verification, and clean `git fsck --full`. No recovery files were committed.
+- Clean `npm ci --ignore-scripts` reported zero vulnerabilities. Under the recorded Node 24.19.0 binary: TypeScript passed, production build passed, 229/231 Node tests passed (both failures are the recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs`), 66/66 Chromium scenarios passed with zero skips, status regeneration/check and `git diff --check` passed. Log: `artifacts/diagnostics/survey-recovery.log`.
+- The same complete run included the disposable-repository exercises `recovery rejects an interrupted checkpoint, preserving untracked and staged work`, `disconnected fetch retains the local commit and rejects stale remote evidence` and `a patch requires its own matching branch even for the same tree` (tests/recovery.test.mjs, 3/3). These are automated synthetic recovery exercises, not a fresh human maintainer or separate-office review.
+- Hosted Windows checks: push run 50181580274/job 154755576004 succeeded at this head (2026-12-17T23:17Z). At handoff head `aedf101788352b86a867827e8c1253f8fc5641bc`, push run 50183687679/job 154762886503 succeeded and draft PR #11's required "Windows verification" check passed via that same run; GitHub created no separate pull_request-event run for PR #11 (at PR-open the head was already verified, and on synchronize the check attached to the push run).
+- No destructive reset, branch deletion, production profile change, release, or engineering approval.
+
+
 ## 0.6.0 equipment-review head recovery · December 16, 2026
 
 - Candidate: `dev/0.6.0-incomplete` at `29a6687801ca0e85cadda7e46456eefdf174c29e`, tree `81573e2b562beb59cb87fed7c4c7d1c9e3051f15` (verification-docs commit above implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b`). Application/specification/project schema remain `0.6.0` / `0.1.0` / `1`; no migration.

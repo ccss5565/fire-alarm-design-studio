@@ -1,6 +1,6 @@
 {
-  "checkpoint": "29a6687801ca0e85cadda7e46456eefdf174c29e",
-  "tests": "0.6.0 catalog-first equipment-review implementation complete on dev/0.6.0-incomplete above remote-matched implementation head 787f401cfa53d0fbefccccf126bd6b2e7438ef4b. All eight tasks of the owner-approved plan executed inline, test-first, without subagents: contracts/fixtures, shortlist/settings/fact resolution, deterministic candidate application against the owner-approved §12.2 arithmetic (154/394 mA, 5.13876 Ah required; deselected 144/324 mA, 4.77576 Ah; supply 264/1,536 mA and deselected 194/1,606 mA), additive multi-group settingGroups run context with group-aware staleness and unchanged legacy-run behavior, the server equipment intent with installed-evidence validation, the success-only acceptEquipment transaction, the tabbed Review > Equipment UI, and nine edge/failure browser scenarios. Local verification under Node 24.19.0 passed TypeScript, production build, 213/215 Node tests (both failures are the recorded spawnSync pwsh ENOENT environmental limitation in tests/office.test.mjs), 57/57 Chromium scenarios with zero skips, status regeneration/check and diff check; log artifacts/diagnostics/equipment-implementation-local.log. npm ci was not rerun (shimmed npm bound to a managed Argon2-less Node); the dependency tree is unchanged. See evidence/equipment.md for the red/green record, deviations and the owner synthetic acceptance checklist (all Pending). Hosted Windows push run 49944878711 and PR #9 run 49944884634 succeeded at 29a6687801ca0e85cadda7e46456eefdf174c29e; fresh-clone recovery matched independent GitHub commit/tree IDs (228 tracked files) with the same totals (artifacts/diagnostics/equipment-recovery.log, evidence/recovery.md). Owner synthetic acceptance (evidence/equipment.md checklist, all Pending), independent software/security review and PR #9 merge remain pending gates. No merge, release, migration, real-equipment enablement, or professional approval.",
+  "checkpoint": "ba89923",
+  "tests": "0.7.0 M5 existing-system survey implementation complete on dev/0.7.0-incomplete above remote-matched head ba899238688ee9652a27a3acad0b8f730934021a. All seven tasks of the owner-approved plan docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md executed inline, test-first, without subagents: sealed survey record/pathway contracts with supersede-chain reduction and independent-digest fixtures; the additive optional project survey section and buildSurveyAcceptance; the guarded server survey intent (actor/base-revision/calibration/supersede/exact-catalog-pin validation, whole-project structural equality outside survey, intent-less-change guard, mutual exclusion, audit); the success-only acceptSurvey store transaction; the Survey canvas mode with capture/pathway forms, gray existing-system markers and fast re-entry; relocated/demolished marking with the SVG status legend; and six edge/failure browser scenarios including a read-only API replay and export integrity. Local verification under Node 24.19.0 passed TypeScript, production build, 229/231 Node tests (both failures are the recorded spawnSync pwsh ENOENT environmental limitation in tests/office.test.mjs), 66/66 Chromium scenarios with zero skips, status regeneration/check and git diff --check; logs artifacts/diagnostics/survey-local.log and survey-e2e.log. See evidence/survey.md for the red/green record, deviations and the owner synthetic acceptance checklist (all Pending). Hosted Windows runs, fresh-clone recovery and a separate 0.7.0 draft PR remain pending. Earlier verified state: 0.6.0 catalog-first equipment-review implementation complete on dev/0.6.0-incomplete above remote-matched implementation head 787f401cfa53d0fbefccccf126bd6b2e7438ef4b (213/215 Node, 57/57 Chromium; artifacts/diagnostics/equipment-implementation-local.log; evidence/equipment.md), with hosted runs 49944878711 and 49944884634 succeeded at 29a6687801ca0e85cadda7e46456eefdf174c29e and fresh-clone recovery matched (artifacts/diagnostics/equipment-recovery.log, evidence/recovery.md). Owner synthetic acceptance (evidence/survey.md checklist, all Pending), independent software/security review and merge remain pending gates. No merge, release, migration, real-equipment enablement, or professional approval.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -138,6 +138,16 @@
       "docs/superpowers/specs/2026-12-14-m4-smoke-placement-design.md and docs/superpowers/plans/2026-12-15-m4-smoke-placement.md. Smoke-placement ghost preview, transactional Accept/Modify/Reject/Undo and complete rationale are implemented; routes and other devices remain deferred.",
       "Implementation plan owner-approved December 15, 2026; Tasks 1–8 and all five review corrections are complete. Reviewed head 644f9eae4baf360a40d2b83f5c617e541372a8e0 passed clear follow-up review, hosted Windows and fresh recovery; PR 7 merged as 1870df5924da4b3046ff33b6e54e5f1a9791751c with the exact reviewed tree. Owner acceptance and independent review remain required."
     ],
+    "63": [
+      "In progress",
+      "shared/survey.ts, shared/surveyAcceptance.ts, src/Survey.tsx, src/Editor.tsx, src/Sheet.tsx, server/engineering.ts, server/api.ts",
+      "On-plan structured survey capture implemented on dev/0.7.0-incomplete (sealed records, verified/inferred confidence, calibrated-floor gate); photos element deferred post-release by owner decision, so FAS-063 remains partially open. Implemented pending owner synthetic acceptance (evidence/survey.md checklist)."
+    ],
+    "64": [
+      "In progress",
+      "shared/survey.ts, src/Survey.tsx, src/Sheet.tsx",
+      "Existing/new/relocated/demolished marking implemented via superseding sealed records with the canvas/SVG status legend. Spare-capacity/compatibility evaluation half deferred with routing. Implemented pending owner synthetic acceptance (evidence/survey.md checklist)."
+    ],
     "70": [
       "In progress",
       "src/Editor.tsx, main.tsx, Sheet.tsx",
@@ -177,6 +187,11 @@
       "Awaiting verification",
       "M2 import, identification, calibration, geometry, revisions and print implementation",
       "tests/import.spec.ts, geometry.spec.ts, revisions.spec.ts, workspace.spec.ts and evidence/m2.md. Hosted Windows checks passed; independent review pending."
+    ],
+    "117": [
+      "In progress",
+      "shared/survey.ts, src/Survey.tsx, src/Sheet.tsx",
+      "Survey and pathway capture as sealed evidence implemented on dev/0.7.0-incomplete; pathway reuse in routing deferred with FAS-058. Implemented pending owner synthetic acceptance (evidence/survey.md checklist)."
     ],
     "115": [
       "In progress",

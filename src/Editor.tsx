@@ -3,6 +3,8 @@ import { History } from './History.tsx'
 import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
 import { Equipment } from './Equipment.tsx'
+import { Survey } from './Survey.tsx'
+import { currentSurvey, type SurveyDeviceEnvelope, type SurveyPathwayEnvelope } from '../shared/survey.ts'
 import { ProjectImpact } from './ProjectImpact.tsx'
 import { calculate } from '../shared/electrical.ts'
 import { canonicalize } from '../shared/canonical.ts'
@@ -20,6 +22,7 @@ import { importPlan, usePlan } from './importPlan.ts'
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import {
   Calculator,
+  ClipboardList,
   FileUp,
   GitCompare,
   MousePointer2,
@@ -95,6 +98,8 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
   const [floorId, go] = useState(p.floors[0].id)
   const f = p.floors.find((item) => item.id === floorId) || p.floors[0]
   const [tool, setTool] = useState<Tool>('Select')
+  const [stagedSurveyPoint, setStagedSurveyPoint] = useState<Point | null>(null)
+  const [stagedSurveyPath, setStagedSurveyPath] = useState<Point[]>([])
   const [selected, pick] = useState('')
   const [points, mark] = useState<Point[]>([])
   const [modal, show] = useState('')
@@ -312,6 +317,8 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
   const drawingTool = [...shapes, 'SLC', 'NAC'].find((k) => k === tool) as Route['kind'] | undefined
   const painting = !!drawingTool
   function choose(t: Tool = 'Select') {
+    setStagedSurveyPoint(null)
+    setStagedSurveyPath([])
     setTool(t)
     mark([])
     pick('')
@@ -356,6 +363,15 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
   }
   function place(at: Point) {
     if (readOnly) return
+    if (tool === 'Survey') {
+      setStagedSurveyPoint(at)
+      return
+    }
+    if (tool === 'Survey pathway') {
+      if (points.length && distance(at, points.at(-1)!) < 1) return
+      mark([...points, at])
+      return
+    }
     if (tool in symbols) {
       const kind = tool as Device['kind']
       let n = 1
@@ -394,8 +410,15 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
       }
     }
   }
-  const canFinish = validShape(tool, points)
+  const canFinish = validShape(tool, points) || (tool === 'Survey pathway' && points.length >= 2)
   function finish() {
+    if (tool === 'Survey pathway') {
+      if (points.length >= 2 && !readOnly) {
+        setStagedSurveyPath(points)
+        mark([])
+      }
+      return
+    }
     if (!drawingTool || !canFinish || readOnly) return
     const route = {
       id: uid(),
@@ -408,6 +431,36 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
     choose()
     pick(route.id)
   }
+  const surveying = tool === 'Survey' || tool === 'Survey pathway'
+  const floorCalibrated = !!f.scale && f.scale.confirmed !== false
+  const surveyView = (() => {
+    try {
+      return p.survey ? currentSurvey(p.survey) : { devices: [] as SurveyDeviceEnvelope[], pathways: [] as SurveyPathwayEnvelope[] }
+    } catch {
+      return { devices: [] as SurveyDeviceEnvelope[], pathways: [] as SurveyPathwayEnvelope[] }
+    }
+  })()
+  const surveyDeviceMarks = surveyView.devices
+    .filter((item) => item.content.floorId === f.id)
+    .map((item, index) => ({
+      id: item.content.recordId,
+      at: { x: Number(item.content.at.x), y: Number(item.content.at.y) },
+      kind: item.content.kind,
+      status: item.content.status,
+      confidence: item.content.confidence,
+      label: `${item.content.kind}-E${index + 1}`,
+      title: `${item.content.model ?? 'Model unknown'} · ${
+        item.content.confidence === 'verified' ? 'Verified on-site' : 'Drawing-inferred'}`,
+    }))
+  const surveyPathwayMarks = surveyView.pathways
+    .filter((item) => item.content.floorId === f.id)
+    .map((item) => ({
+      id: item.content.recordId,
+      points: item.content.points.map((point) => ({ x: Number(point.x), y: Number(point.y) })),
+      label: item.content.label,
+      status: item.content.status,
+      confidence: item.content.confidence,
+    }))
   function undo() {
     if (points.length) mark(points.slice(0, -1))
     else {
@@ -502,9 +555,13 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
               : tool === 'Door'
                 ? 'Mark both door jambs'
                 : 'Mark endpoints and bends'
-            : tool === 'Pan'
-              ? 'Drag to pan'
-              : 'Click to place a ' + (symbols[tool as Device['kind']] || '').toLowerCase()
+            : tool === 'Survey'
+              ? 'Tap the plan to capture an existing device'
+              : tool === 'Survey pathway'
+                ? 'Mark pathway points, then finish'
+                : tool === 'Pan'
+                  ? 'Drag to pan'
+                  : 'Click to place a ' + (symbols[tool as Device['kind']] || '').toLowerCase()
   return (
     <main className="studio">
       <nav className="toolbar">
@@ -618,6 +675,28 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
           <Cable />
           <span>Equipment</span>
         </button>
+        <button
+          title={floorCalibrated ? 'Survey existing system' : 'Import and calibrate a floor plan before surveying'}
+          aria-label="Survey"
+          disabled={readOnly || !floorCalibrated}
+          className={tool === 'Survey' ? 'active' : ''}
+          onClick={() => choose(tool === 'Survey' ? 'Select' : 'Survey')}
+        >
+          <ClipboardList />
+          <span>Survey</span>
+        </button>
+        {surveying && (
+          <button
+            title="Survey pathway"
+            aria-label="Survey pathway"
+            disabled={readOnly}
+            className={tool === 'Survey pathway' ? 'active' : ''}
+            onClick={() => choose(tool === 'Survey pathway' ? 'Survey' : 'Survey pathway')}
+          >
+            <Waypoints />
+            <span>Pathway</span>
+          </button>
+        )}
         <button
           className="review"
           aria-label="Review issues"
@@ -882,6 +961,9 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
                     pick={pick}
                     place={place}
                     change={change}
+                    surveyDevices={surveyDeviceMarks}
+                    surveyPathways={surveyPathwayMarks}
+                    stagedSurveyPath={stagedSurveyPath}
                     {...ghostProps}
                   />
                 )}
@@ -900,13 +982,33 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
                 pick={pick}
                 place={place}
                 change={change}
+                surveyDevices={surveyDeviceMarks}
+                surveyPathways={surveyPathwayMarks}
+                stagedSurveyPath={stagedSurveyPath}
               />
             )
+          )}
+          {surveying && (
+            <Survey
+              project={p}
+              floor={f}
+              rev={rev}
+              actor={actor}
+              readOnly={readOnly}
+              advanced={advanced}
+              staged={stagedSurveyPoint}
+              stagedPath={stagedSurveyPath}
+              clearStaged={() => {
+                setStagedSurveyPoint(null)
+                setStagedSurveyPath([])
+              }}
+              accept={store.acceptSurvey}
+            />
           )}
           {tool !== 'Select' && (
             <div className="toast">
               {instruction}
-              {painting && (
+              {(painting || tool === 'Survey pathway') && (
                 <button className="primary" disabled={!canFinish} onClick={finish}>
                   Finish
                 </button>

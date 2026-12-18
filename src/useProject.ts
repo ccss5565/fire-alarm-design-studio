@@ -231,6 +231,41 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       setSaving(false)
     }
   }
+  async function acceptSurvey(
+    next: Project,
+    intent: import('../shared/survey.ts').SurveyIntent,
+  ): Promise<boolean> {
+    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+      throw new Error('Save the current project and resolve editing access before saving survey evidence.')
+    }
+    if (intent.baseRevision !== rev || !projectSchema.safeParse(next).success) {
+      throw new Error('This survey capture is no longer current. Restage it from the saved project.')
+    }
+    blocked.current = true
+    atomic.current = true
+    setAtomicSave(true)
+    setSaving(true)
+    try {
+      const result = await save(next, rev, lease.editor, intent)
+      setPast([...past.slice(-39), project])
+      setFuture([])
+      set(next)
+      setStored(next)
+      setRev(result.revision)
+      setSavedAt(Date.now())
+      setError('')
+      return true
+    } catch (cause) {
+      if (cause instanceof LeaseLost) lease.lost()
+      setError(cause instanceof Error ? cause.message : 'Survey save failed. The staged capture is still available.')
+      throw cause
+    } finally {
+      blocked.current = false
+      atomic.current = false
+      setAtomicSave(false)
+      setSaving(false)
+    }
+  }
   return {
     project,
     edit,
@@ -254,6 +289,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     acceptUpgrade,
     acceptPlacement,
     acceptEquipment,
+    acceptSurvey,
     upgradeFailed,
     retry: () => {
       if (!upgradeFailed) setError('')

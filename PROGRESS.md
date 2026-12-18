@@ -1,5 +1,54 @@
 # Milestones
 
+## December 17, 2026 · 0.7.0 owner synthetic acceptance complete — 7/7
+
+The owner completed the synthetic acceptance walkthrough (`evidence/survey.md`) on unsigned development bundles at the handoff head and amended head: **all 7 checklist items accepted**. During item 4 the owner directed Amendment 1 (relocated/demolished marking hidden in Simple mode for New construction projects; presentational only), implemented test-first at `6d177ca3ba5690de101aeb9832c077a60b4c2b80` with TypeScript clean, Node 229/231 (both recorded environmental `spawnSync pwsh ENOENT`), Chromium 68/68 zero skips (log `artifacts/diagnostics/survey-marking-gate.log`), and re-accepted on the rebuilt bundle. Spec Amendment 1 is appended to the approved specification. Application/specification/schema remain 0.7.0/0.1.0/1; no migration; `main` and all prior version branches untouched.
+
+Next - Await owner direction on the merge question for draft PR #11 per the milestone procedure. Owner decision (December 17, 2026): the independent software/security review is deferred until right before the release candidate; it is not a pre-merge gate for 0.7.0. No merge, release, migration, installation, production NFPA content, real-equipment enablement, or professional approval.
+
+## December 17, 2026 · 0.7.0 existing-system survey implementation verified locally
+
+All seven tasks of the owner-approved plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md` are complete on `dev/0.7.0-incomplete`, executed inline and test-first without subagents. Remote-matched implementation head `ba899238688ee9652a27a3acad0b8f730934021a`. Application/specification/schema remain 0.7.0/0.1.0/1; no migration. The merged 0.6.0 state on `main` and all prior version branches remain untouched.
+
+Delivered: sealed survey device/pathway contracts with supersede-chain reduction and independent-digest fixtures; the additive optional project `survey` section and `buildSurveyAcceptance`; the guarded server `survey` intent with structural equality, intent-less-change guard, mutual exclusion and audit; the success-only `acceptSurvey` client transaction; the Survey canvas mode (calibrated-floor-gated) with capture/pathway forms, gray existing-system markers, fast re-entry and the SVG status legend; and seven browser scenarios covering capture/marking persistence, calibration gating, Cancel/Escape no-write, failed-save staged retry, read-only enforcement with API replay rejection, and export integrity.
+
+Local verification under the recorded Node 24.19.0 binary passed TypeScript, production build, 229/231 Node tests (both failures are the recorded `spawnSync pwsh ENOENT` environmental limitation in `tests/office.test.mjs`), 66/66 Chromium scenarios with zero skips, status regeneration/check and `git diff --check`; logs `artifacts/diagnostics/survey-local.log` and `survey-e2e.log`. Red/green record, deviations and the owner synthetic acceptance checklist are in `evidence/survey.md`.
+
+Next - Check the hosted Windows runs for the pushed head, perform fresh-clone recovery plus interrupted/disconnected rehearsals, then record the final handoff. Owner synthetic acceptance (`evidence/survey.md` checklist), independent software/security review and a separate 0.7.0 draft PR remain pending gates. No merge, release, migration, real-equipment enablement, or professional approval.
+
+
+## December 17, 2026 · 0.7.0 survey implementation plan prepared
+
+The completed test-first implementation plan is `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`, above specification-approval checkpoint `e4407606a9ca2d387ed73ef201b854ea68bf9b55`. Seven inline test-first tasks: sealed survey contracts with supersede reduction and independent fixtures; the additive project `survey` section and acceptance builder; the guarded server `survey` intent; the success-only `acceptSurvey` transaction; the Survey canvas mode with capture/pathway forms; relocated/demolished marking with the SVG legend; edge/failure browser coverage; and complete local/hosted/recovery verification. Self-review recorded spec coverage, placeholder freedom and type consistency in the plan document. Application/source specification/project schema remain `0.7.0` / `0.1.0` / `1`.
+
+Changed docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md. Documentation only; no production or test implementation has occurred.
+
+Next - Obtain explicit owner approval of the implementation plan. Only then load `superpowers:executing-plans` and execute inline from Task 1, red-first; no subagents. Existing M3/M4 acceptance and independent review gates remain separate.
+
+## December 17, 2026 · 0.7.0 survey specification owner-approved
+
+The owner explicitly approved `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` on December 17, 2026 with "approved", above specification checkpoint `9fcb047e311a4c814e76c3ad5d65879e6caecc47`. This records written-specification approval only. No implementation, migration, merge, release, installation, production NFPA content, real-equipment enablement, or engineering approval is authorized by that approval. Application/source specification/project schema remain `0.7.0` / `0.1.0` / `1`.
+
+Next - Prepare and privately checkpoint the separate test-first implementation plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`, then obtain explicit owner plan approval before any production or test implementation. Existing M3/M4 acceptance and independent review gates remain separate.
+
+## December 17, 2026 · 0.7.0 existing-system survey specification prepared
+
+The M5 survey slice began on `dev/0.7.0-incomplete` at verified, remote-matched parent `e64d582` in isolated worktree `artifacts/worktrees/survey-0.7.0`. The owner approved the design direction in sections. The written specification is `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md`: on-plan survey capture on a calibrated floor plan; structured device capture (kind, model, address, circuit, notes, verified/inferred confidence) without photos (deferred post-release); simple verified/inferred pathway capture as evidence; a separate additive digest-sealed `survey` section that never enters design arrays or calculations; existing/new/relocated/demolished marking via superseding sealed records; a server `survey` intent with the equipment-style validation guards; and success-only client writes. Deficiencies (FAS-065) and the reuse bridge are deferred. Application/source specification/project schema are 0.7.0/0.1.0/1; no migration.
+
+Changed package.json, package-lock.json, windows/Studio.cs, windows/START.txt, docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md, evidence/current.json. Documentation and version metadata only; no production or test code changed.
+
+Next - Obtain explicit owner approval of the written specification. Only then prepare and privately checkpoint a separate test-first implementation plan and obtain its approval before any production or test implementation. Keep PR #9 merged state and all prior version branches untouched. Existing M3/M4 acceptance and independent review gates remain separate.
+
+## December 17, 2026 · 0.6.0 catalog-first equipment review merged into main
+
+The 0.6.0 milestone is complete. PR #9 merged into `main` as merge commit `aff59abe51c65751e238649f4b580d71e59a7c1b` (tree `df5510753cb59b99d19cc6956eb1e043535ef9e5`, parents `1870df5` + `a8b8b07`), verified against independently fetched `origin/main`. `main` (two commits from PR #7) merged cleanly into the branch first with an empty resulting tree diff versus the pre-merge head. Owner synthetic acceptance was 10/10 (`evidence/equipment.md`) and the independent software/security review completed with no changes requested (owner-confirmed; `evidence/review-0.6.0.md`).
+
+Exact-candidate verification: TypeScript and production build clean; Node 216 pass / 3 fail (two recorded environmental `spawnSync pwsh ENOENT` cases; one launcher flake passing 2/2 in isolation); Chromium e2e 59/59 with zero skips. Hosted Windows run 50150599512 succeeded on the candidate head; sibling run 50150613208 failed without a retrievable log and is recorded as non-reproducing. The version branch `dev/0.6.0-incomplete` is retained at `9eecf3a` (remote-matched). Application/specification/project schema remain 0.6.0/0.1.0/1; no migration.
+
+This merge is development history only: no release, migration, installation, production NFPA content, real-equipment enablement, or engineering approval. The temporary acceptance-only `STUDIO_FACTOR=off` bypass is off by default and must not ship enabled.
+
+Next - Await owner direction. Remaining separate gates: M3/M4 independent reviews, office/field acceptance, release.
+
 ## December 16, 2026 · 0.6.0 equipment-review implementation verified locally
 
 All eight tasks of the owner-approved plan `docs/superpowers/plans/2026-12-16-catalog-first-equipment-review.md` are complete on `dev/0.6.0-incomplete`, executed inline and test-first without subagents. Remote-matched implementation head `787f401cfa53d0fbefccccf126bd6b2e7438ef4b`. Application/specification/schema remain 0.6.0/0.1.0/1; no migration. PR #7 and `dev/0.5.0-incomplete` remain untouched.

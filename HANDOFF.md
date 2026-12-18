@@ -1,4 +1,73 @@
-# Resume 0.6.0 on dev/0.6.0-incomplete
+# Resume 0.7.0 on dev/0.7.0-incomplete
+
+## December 17, 2026 · Owner synthetic acceptance complete (7/7); independent review pending
+
+Owner acceptance of the full `evidence/survey.md` checklist is complete — all 7 items accepted on unsigned development bundles (items 1–3 at handoff head `d2cff3d`, items 4–7 on rebuilt bundle `artifacts/Studio-eIgpu6` at amended head `6d177ca3ba5690de101aeb9832c077a60b4c2b80`). Amendment 1 (owner-directed, December 17): relocated/demolished survey marking is hidden in Simple mode for New construction projects (`advanced || project.work === 'Existing system'` gate in `src/Survey.tsx`; presentational only; spec Amendment 1 appended). Verified at the amended head: TypeScript clean, Node 229/231 (2 recorded environmental `spawnSync pwsh ENOENT`), Chromium 68/68 zero skips, status/diff clean (log `artifacts/diagnostics/survey-marking-gate.log`). Item 6 part 2 (read-only) was accepted on automated evidence (no read-only user in this single-operator workspace, owner decision).
+
+Pending gates: the independent software/security review is deferred by owner decision (December 17, 2026) until right before the release candidate — it is not a pre-merge gate for 0.7.0. The merge question for draft PR #11 per the milestone procedure remains with the owner. A merge, release, migration, installation, production NFPA content, real-equipment enablement and professional approval remain unauthorized. Existing M3/M4 acceptance and independent review gates remain separate. `STUDIO_FACTOR=off` stays off.
+
+## December 17, 2026 · Implementation and verification complete; acceptance gates pending
+
+All seven tasks of the owner-approved plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md` are complete on `dev/0.7.0-incomplete`, executed inline, test-first, without subagents, in `artifacts/worktrees/survey-0.7.0`. Verified head (remote-matched): see the commit recorded in `git rev-parse HEAD`/`origin/dev/0.7.0-incomplete` — the implementation head is `ba899238688ee9652a27a3acad0b8f730934021a` with verification-docs head `eca92f79f3ff6b17cfa0dbdda28e8f7bb456ebf8` above it. Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration.
+
+Verification at `eca92f7` (logs `artifacts/diagnostics/survey-local.log`, `survey-e2e.log`): TypeScript clean, production build clean, Node 229 pass / 2 fail (both the recorded `spawnSync pwsh ENOENT` environmental cases in `tests/office.test.mjs`), Chromium 66/66 with zero skips, status regeneration/check and `git diff --check` clean. Hosted Windows push run 50181580274/job 154755576004 succeeded at `eca92f7`; draft PR #11 (0.7.0) is open and its PR-event run is triggered by this handoff push. Fresh-clone recovery at `eca92f7` matched independent GitHub commit/tree IDs (238 tracked files), installed with zero vulnerabilities, and repeated the same totals plus the 3/3 disposable recovery exercises with a clean tree and `git fsck --full` (`artifacts/diagnostics/survey-recovery.log`, `evidence/recovery.md`).
+
+Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0); the session-default Node 24.21.0 shim lacks Argon2. Rebuild `dist/` before any Playwright run after UI source changes. A fresh worktree needs `npm ci --ignore-scripts` plus the full build before tests (`dist/coverage.json` is untracked).
+
+Pending gates: owner synthetic acceptance (`evidence/survey.md` checklist, all 7 Pending) and independent software/security review. A merge of PR #11, release, migration, production NFPA content, real-equipment enablement and professional approval remain unauthorized. Existing M3/M4 acceptance and independent review gates remain separate.
+
+Hosted at the handoff head: Windows verification run 50183687679/job 154762886503 succeeded (push trigger) and draft PR #11's required check passes via that run; no separate pull_request-event run exists (recorded in `evidence/recovery.md`).
+
+Next - Await owner direction for synthetic acceptance (`evidence/survey.md` checklist).
+
+
+## December 17, 2026 · Plan owner-approved; Task 1 executing
+
+Continue inline without subagents in `artifacts/worktrees/survey-0.7.0` on `dev/0.7.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The plan checkpoint is remote-matched at `6cbb630546f17d597997e05a3485d8044752d7d5`. Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration.
+
+The owner explicitly approved `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md` on December 17, 2026 ("YES" in direct response to the plan-approval request). This authorizes test-first implementation of that plan only, executed inline with `superpowers:executing-plans`; no subagents. No merge, release, migration, production NFPA content, real-equipment enablement, or professional approval is authorized.
+
+Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0, resolved from the main checkout root); the session-default Node 24.21.0 shim lacks Argon2. Rebuild `dist/` before any Playwright run after UI source changes.
+
+Next - Execute the plan from Task 1 (survey contracts, independent fixtures, supersede reduction), red-first, checkpointing each task per AGENTS.md. Existing M3/M4 acceptance and independent review gates remain separate.
+
+## December 17, 2026 · Implementation plan awaiting owner approval
+
+Continue inline without subagents in `artifacts/worktrees/survey-0.7.0` on `dev/0.7.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The specification-approval checkpoint is remote-matched at `e4407606a9ca2d387ed73ef201b854ea68bf9b55`. Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration.
+
+The completed test-first implementation plan is `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`. It contains seven inline tasks covering sealed survey record contracts with supersede-chain reduction and independent fixtures, the additive project `survey` section and acceptance builder, the guarded server `survey` intent with structural equality and intent-less-change guard, the success-only `acceptSurvey` transaction, the Survey canvas mode with capture/pathway forms and fast re-entry, relocated/demolished marking with the SVG status legend, edge/failure browser coverage including a read-only API replay, and complete local/hosted/recovery verification. Self-review recorded spec coverage, placeholder freedom and type consistency in the plan document.
+
+The plan awaits explicit owner approval. No production or test implementation has occurred; planning changed documentation only. Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0, resolved from the main checkout root); the session-default Node 24.21.0 shim lacks Argon2.
+
+Next - Obtain explicit owner approval of the implementation plan. Only then load `superpowers:executing-plans` and execute inline from Task 1, red-first; no subagents. No merge, release, migration, production NFPA content, real-equipment enablement, or professional approval. Existing M3/M4 acceptance and independent review gates remain separate.
+
+## December 17, 2026 · M5 survey specification owner-approved; implementation plan next
+
+The owner explicitly approved the written specification `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` on December 17, 2026 with "approved", above specification checkpoint `9fcb047e311a4c814e76c3ad5d65879e6caecc47`. This records written-specification approval only: on-plan structured survey capture without photos, a separate additive digest-sealed `survey` layer that never enters calculations, superseding existing/new/relocated/demolished records, a guarded server `survey` intent and success-only client writes. No implementation, implementation planning beyond preparing the plan document, migration, merge, release, production NFPA content, real-equipment enablement, or engineering approval is authorized by that approval. Application/source specification/project schema remain `0.7.0` / `0.1.0` / `1`.
+
+Next - Prepare and privately checkpoint the separate test-first implementation plan `docs/superpowers/plans/2026-12-17-m5-existing-system-survey.md`, then obtain explicit owner plan approval before any production or test implementation. Existing M3/M4 acceptance and independent review gates remain separate.
+
+## December 17, 2026 · M5 survey specification awaiting owner approval
+
+Continue inline without subagents in `artifacts/worktrees/survey-0.7.0` on `dev/0.7.0-incomplete`; fetch and compare the latest remote checkpoint before editing. The branch began at verified, remote-matched 0.6.0 milestone-completion base `e64d582` (above the PR #9 merge into main). Application/source specification/project schema are `0.7.0` / `0.1.0` / `1`; no migration. All prior version branches and the merged 0.6.0 state remain untouched.
+
+The owner approved the design direction in sections. The written specification is `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md`: on-plan survey capture on a calibrated floor plan (no free-form mode); structured device capture (kind, model with optional installed-catalog link, address, circuit ID, notes, verified/inferred confidence) without photos — photos deferred post-release by owner decision, FAS-063 stays partially open; simple verified/inferred pathway capture as evidence; a separate additive digest-sealed `survey` section beside `engineering` that never enters design arrays, calculations, coverage, BOM or rules; existing/new/relocated/demolished marking via superseding sealed records (latest-per-ID reduction); a server `survey` intent with positive base revision, strict schema, digest recomputation, whole-project structural equality outside `survey`, and mutual exclusion with upgrade/placement/equipment intents; success-only client writes with staged-capture retry; read-only viewer enforcement; archive/integrity coverage. Deficiency capture (FAS-065) and the reuse/spare-capacity bridge are deferred by owner decision.
+
+Changed package.json, package-lock.json, windows/Studio.cs, windows/START.txt, the new specification, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md, evidence/current.json. Documentation and version metadata only; no production or test code changed. No verification rerun needed for this documentation checkpoint; the pre-branch verified state is recorded in the 0.6.0 entries below. Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0, resolved from the main checkout root); the session-default Node 24.21.0 shim lacks Argon2.
+
+Next - Obtain explicit owner approval of the written specification. Only after that approval, prepare and privately checkpoint a separate test-first implementation plan, then obtain explicit plan approval before any implementation. No merge, release, migration, production NFPA content, real-equipment enablement, or professional approval. Existing M3/M4 acceptance and independent review gates remain separate.
+
+## December 17, 2026 · 0.6.0 merged into main; milestone complete
+
+The 0.6.0 catalog-first equipment-review milestone is complete. PR #9 was merged into `main` with merge commit `aff59abe51c65751e238649f4b580d71e59a7c1b` (tree `df5510753cb59b99d19cc6956eb1e043535ef9e5`, parents `1870df5924da4b3046ff33b6e54e5f1a9791751c` + `a8b8b0767f09a882c7a3d761c8ca61e38bc7d8ef`), verified against independently fetched `origin/main`. The version branch `dev/0.6.0-incomplete` and all prior versions are retained; its tip is `9eecf3aef1518ef6d8938b9110aa3a35ba63818a` (docs-only above the merged candidate), remote-matched. Work continues in `artifacts/worktrees/equipment-0.6.0` for any post-merge records only; new versions need their own `dev/<version>-incomplete` branch per AGENTS.md.
+
+Gates passed before merge: owner synthetic acceptance 10/10 (`evidence/equipment.md`), independent software/security review completed with no changes requested (owner-confirmed December 17, recorded in `evidence/review-0.6.0.md`), and verification on the exact merge candidate — TypeScript and production build clean, Node 216 pass / 3 fail (two recorded environmental `spawnSync pwsh ENOENT` cases in `tests/office.test.mjs`; the third, `launcher setup code`, is load flakiness that passes 2/2 in isolation), Chromium e2e 59/59 with zero skips (logs `artifacts/diagnostics/merge-verify.log`, `merge-e2e.log`). Hosted Windows run 50150599512 succeeded on the candidate head; sibling run 50150613208 failed without a retrievable log (private-repo sign-in wall) — the identical step passed on the sibling run at the same head and locally, recorded as non-reproducing like the earlier `cc7fddb` case in `evidence/recovery.md`. If its log is ever retrieved and shows a real defect, treat the head as suspect until explained.
+
+Environment note: plain `npm run verify` on this machine resolves a shim Node (v24.21.0) lacking Argon2, causing spurious 500s in account tests. Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (v24.19.0); rebuild `dist/` before any Playwright run after UI source changes.
+
+This merge is development history only. Release, migration, installation, production NFPA content, real-equipment enablement and qualified professional approval all remain unauthorized. The temporary acceptance-only `STUDIO_FACTOR=off` bypass is off by default and must not ship enabled. Remaining separate gates: M3/M4 independent reviews, office/field acceptance, release.
+
+Next - Await owner direction. No pending task.
 
 ## December 17, 2026 · acceptance items 1–6 verified; heading added; test race fixed
 

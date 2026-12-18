@@ -3,6 +3,7 @@ import { activeScale, hintSchema, insideBox } from './scales.ts'
 import { architectureCandidateSchema } from './architecture.ts'
 import { planComparisonSchema, revisionChangeSchema } from './revisions.ts'
 import { engineeringSchema, type Engineering } from './engineering.ts'
+import { surveySchema } from './survey.ts'
 import { sha256Schema } from './catalog.ts'
 import { z } from 'zod'
 
@@ -167,6 +168,7 @@ const projectRecord = (engineering: z.ZodType) => z
     floors: z.array(floorSchema).min(1).max(100),
     comparisons: z.array(planComparisonSchema).max(100).optional(),
     engineering: engineering.optional(),
+    survey: surveySchema.optional(),
   })
   .refine(
     (p) =>

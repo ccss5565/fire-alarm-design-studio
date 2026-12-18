@@ -21,6 +21,12 @@ import {
   reproducePlacementDecision,
   type PlacementAcceptanceIntent,
 } from '../shared/placementDecisions.ts'
+import {
+  surveyIntentSchema,
+  surveyDigest,
+  verifySurveyIntegrity,
+  type SurveyIntent,
+} from '../shared/survey.ts'
 import { projectSchema, type Device, type Project } from '../shared/design.ts'
 import { type RuleDefinition, type RulePackage } from '../shared/rules.ts'
 import { contentDigest } from '../shared/canonical.ts'
@@ -688,4 +694,125 @@ export async function validateEquipmentAcceptance(
     }
   }
   return superseded.map((selection) => selection.content.selectionId)
+}
+
+export async function validateSurveyAcceptance(
+  beforeValue: Project,
+  afterValue: Project,
+  intent: SurveyIntent,
+  catalog: EngineeringCatalog,
+  actor: string,
+  revision: number,
+): Promise<void> {
+  if (!Number.isSafeInteger(revision) || revision < 1) {
+    return validation('Survey acceptance requires a positive existing-project revision')
+  }
+  const parsedIntent = surveyIntentSchema.safeParse(intent)
+  const beforeResult = projectSchema.safeParse(beforeValue)
+  const afterResult = projectSchema.safeParse(afterValue)
+  if (!parsedIntent.success || !beforeResult.success || !afterResult.success) {
+    return validation('Survey acceptance requires strict valid intent and projects')
+  }
+  if (parsedIntent.data.baseRevision !== revision) {
+    throw new CatalogError('revision-conflict', 'revision-conflict: Survey base revision changed')
+  }
+  const before = beforeResult.data
+  const after = afterResult.data
+  if (before.id !== after.id) return validation('Survey acceptance cannot change project identity')
+  if (await verifySurveyIntegrity(before.survey).then((items) => items.length)) {
+    return validation('Survey acceptance requires a clean stored survey base')
+  }
+  if (await verifySurveyIntegrity(after.survey).then((items) => items.length)) {
+    return validation('Submitted survey evidence failed integrity verification')
+  }
+  const beforeDevices = before.survey?.devices ?? []
+  const beforePathways = before.survey?.pathways ?? []
+  const afterDevices = after.survey?.devices ?? []
+  const afterPathways = after.survey?.pathways ?? []
+  for (const [index, record] of beforeDevices.entries()) {
+    if (!same(afterDevices[index], record)) {
+      return validation('Historical survey device records are immutable and must remain ordered')
+    }
+  }
+  for (const [index, record] of beforePathways.entries()) {
+    if (!same(afterPathways[index], record)) {
+      return validation('Historical survey pathway records are immutable and must remain ordered')
+    }
+  }
+  const newDevices = afterDevices.slice(beforeDevices.length)
+  const newPathways = afterPathways.slice(beforePathways.length)
+  if (!newDevices.length && !newPathways.length) {
+    return validation('Survey acceptance must append at least one record')
+  }
+  const floors = new Map(before.floors.map((floor) => [floor.id, floor]))
+  const numeric = (value: { x: string; y: string }, floor: { width: number; height: number }) => {
+    const at = { x: Number(value.x), y: Number(value.y) }
+    if (!Number.isFinite(at.x) || !Number.isFinite(at.y) ||
+        at.x < 0 || at.y < 0 || at.x > floor.width || at.y > floor.height ||
+        !same(canonicalPoint(at), value)) {
+      return validation('Survey coordinates cannot be converted exactly')
+    }
+    return at
+  }
+  const catalogModelChecks: { package: PackagePin; modelId: string; modelRevision: number }[] = []
+  for (const envelope of newDevices) {
+    const record = envelope.content
+    if (record.capturedBy !== actor) return validation('Survey record actor is not authoritative')
+    if (record.baseRevision !== revision) return validation('Survey record base revision is not current')
+    const floor = floors.get(record.floorId)
+    if (!floor) return validation('Survey record floor is not present in the stored project')
+    if (!floor.scale || floor.scale.confirmed === false) {
+      return validation('Survey capture requires a calibrated floor')
+    }
+    numeric(record.at, floor)
+    if (record.supersedes !== null &&
+        !beforeDevices.some((prior) => prior.content.recordId === record.supersedes)) {
+      return validation('Survey record supersedes a record that is not in the stored project')
+    }
+    if (record.catalogModel) catalogModelChecks.push(record.catalogModel)
+  }
+  for (const envelope of newPathways) {
+    const record = envelope.content
+    if (record.capturedBy !== actor) return validation('Survey record actor is not authoritative')
+    if (record.baseRevision !== revision) return validation('Survey record base revision is not current')
+    const floor = floors.get(record.floorId)
+    if (!floor) return validation('Survey record floor is not present in the stored project')
+    if (!floor.scale || floor.scale.confirmed === false) {
+      return validation('Survey capture requires a calibrated floor')
+    }
+    for (const point of record.points) numeric(point, floor)
+    if (record.supersedes !== null &&
+        !beforePathways.some((prior) => prior.content.recordId === record.supersedes)) {
+      return validation('Survey record supersedes a record that is not in the stored project')
+    }
+  }
+  for (const link of catalogModelChecks) {
+    let published: PublishedPackage
+    try {
+      published = catalog.getPackage('catalog', link.package.packageId, link.package.revision)
+    } catch {
+      throw new CatalogError('source-unavailable', 'source-unavailable: Exact survey catalog package is unavailable')
+    }
+    if (published.kind !== 'catalog' || published.digest !== link.package.digest) {
+      throw new CatalogError('digest-conflict', 'digest-conflict: Survey catalog package pin differs from the installed package')
+    }
+    // Mirrors the equipment validator: package digests are computed over
+    // digest-less content, so the digest field is stripped before recomputation.
+    const { digest, ...withoutDigest } = published
+    if (await contentDigest(withoutDigest) !== digest) {
+      throw new CatalogError('digest-conflict', 'digest-conflict: Survey catalog package content does not match its digest')
+    }
+    if (!published.models.some((model) =>
+      model.id === link.modelId && model.revision === link.modelRevision)) {
+      return validation('Survey catalog model revision is not in the installed package')
+    }
+  }
+  const afterSurvey = after.survey ?? { devices: [], pathways: [] }
+  if (await surveyDigest(afterSurvey) !== parsedIntent.data.surveyDigest) {
+    throw new CatalogError('digest-conflict', 'digest-conflict: Survey section digest does not match the survey intent')
+  }
+  const expected = projectSchema.parse({ ...before, survey: after.survey })
+  if (!projectEqual(expected, after)) {
+    return validation('Submitted project differs from the exact server-derived survey acceptance')
+  }
 }
