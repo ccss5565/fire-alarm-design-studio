@@ -36,6 +36,9 @@
 
 - M5 survey-slice branch created: `dev/0.7.0-incomplete` at verified, remote-matched parent `e64d582` (0.6.0 milestone completion), with isolated worktree `artifacts/worktrees/survey-0.7.0`. Application metadata bumped to 0.7.0 (`package.json`, `package-lock.json`, `windows/Studio.cs` AssemblyVersion, `windows/START.txt`); source specification/project schema remain 0.1.0/1. No production or test code changed.
 - Written design specification `docs/superpowers/specs/2026-12-17-m5-existing-system-survey-design.md` prepared from the owner-approved design direction: on-plan survey capture only (no free-form), structured capture without photos (photos deferred post-release by owner decision), surveyed devices/pathways as a separate additive sealed-record existing-system layer that never enters calculations, no deficiency capture (FAS-065 deferred entirely by owner decision), and capture-and-mark only with no reuse bridge. Covers FAS-063 (partial), FAS-064 (marking half) and FAS-117 (capture half). The specification awaits explicit owner approval; no implementation, merge, release, migration, real-equipment enablement, or professional approval is authorized.
+## Governance - December 17, 2026
+
+- ADR 006 (owner decision): independent software/security review is now required exactly once per release, on the release candidate, instead of once per milestone merge. AGENTS.md gains an "Independent review gate" section; the per-merge review expectation in ADR 005 is superseded. Milestone merges still require the draft PR, green Windows verification on the exact candidate, recorded owner acceptance and owner approval. Process documentation only; no application change.
 
 ## 0.6.0 - In development - December 16, 2026
 
