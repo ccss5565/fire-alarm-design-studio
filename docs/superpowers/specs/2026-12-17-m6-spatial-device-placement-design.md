@@ -180,7 +180,16 @@ simple and fast.
 - **Automatic room detection from imported plans** is a separate,
   owner-directed future milestone with parallel-agent execution explicitly
   authorized ("I want this! And Swarm it!"); it requires its own specification,
-  plan and acceptance cycle and is not part of this milestone.
+  plan and acceptance cycle and is not part of this milestone. Detection also
+  infers the room *type* from plan evidence (for example, dwelling + window +
+  closet ⇒ likely bedroom). The inference is an evidence-assisted suggestion
+  that the user confirms, never a silent code conclusion.
+- **Room requirements engine.** The owner directed that the software identify
+  exactly what each room requires, with code citations ("it didn't tell me
+  exactly what needed to be in that room. Thats the whole point of this
+  software"). Confirmed room types feed this proposed future engine. It is
+  proposed to follow the M7 manufacturer-data milestone; its priority remains
+  to be confirmed by the owner, and it is not part of this milestone.
 - **Acceptance-environment seeding (not product behavior).** The owner
   acceptance walkthrough also exposed that UI-created projects cannot reach a
   proposal in a fresh profile: placement requires installed reviewed rule
