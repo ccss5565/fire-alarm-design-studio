@@ -56,7 +56,7 @@ Unsigned portable development bundle built at handoff head `d2cff3d` for the acc
 
 1. ✅ Accepted December 17, 2026 (owner: "looks good") — create a project, calibrate a floor, capture three existing devices (mixed verified/inferred, one with model/address/circuit/notes, one with no optional fields — confirm it shows "Model unknown"). Verified by the owner in the unsigned acceptance bundle `artifacts/Studio-AqPGBu` at head `d2cff3d`.
 2. ✅ Accepted December 17, 2026 (owner: "its ok") — capture a pathway with a label; confirm the gray dashed rendering and label. Verified by the owner in the unsigned acceptance bundle `artifacts/Studio-AqPGBu` at head `d2cff3d`.
-3. ⏳ Pending — confirm surveyed items never appear as design devices/routes and the Calculations results are unchanged by capture.
+3. ✅ Accepted December 17, 2026 (owner: "yes") — confirm surveyed items never appear as design devices/routes and the Calculations results are unchanged by capture. Verified by the owner in the unsigned acceptance bundle `artifacts/Studio-AqPGBu` at head `d2cff3d`.
 4. ⏳ Pending — mark one device relocated, one demolished; confirm marker styles, the four-row legend, and that the history trail (4 sealed records) survives reload.
 5. ⏳ Pending — confirm Cancel/Escape writes nothing.
 6. ⏳ Pending — confirm the Survey button is disabled before calibration and for a read-only user.
