@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { placementDefinitionSchema, placementOperationSchema } from '../shared/rules.ts'
 import { contentDigest } from '../shared/canonical.ts'
+import { makeProject } from '../shared/design.ts'
 import {
   generateCeilingStrobeCoverage,
   generateHeatGrid,
@@ -14,13 +15,25 @@ import {
   placementProposalSchema,
 } from '../shared/placement.ts'
 import {
+  buildPlacementAcceptance,
+  familyLabelPrefix,
+  reproducePlacementDecision,
+} from '../shared/placementDecisions.ts'
+import { validatePlacementAcceptance } from '../server/engineering.ts'
+import { placementProposalFixture } from './fixtures/placement-decision.mjs'
+import {
   sealPlacementDefinition,
   syntheticPlacementCodeProfile,
   syntheticPlacementDefinition,
   syntheticPlacementEvidence,
   syntheticPlacementPackage,
 } from './fixtures/placement-rules.mjs'
-import { syntheticAppliancePackage, syntheticFact, syntheticModel } from './fixtures/catalog.mjs'
+import {
+  syntheticAppliancePackage,
+  syntheticFact,
+  syntheticModel,
+  syntheticSource,
+} from './fixtures/catalog.mjs'
 
 const adjacencyRadius = {
   value: '5',
@@ -386,4 +399,190 @@ test('smoke generation digest is unchanged by the family generalization', async 
     'f3abaefb2391104d92625275587e51f7355d3c143084552e0f0cf2fd4e8b5d30',
     'smoke proposal input digest must remain byte-identical to the pre-generalization engine',
   )
+})
+
+
+// --- Task 3: per-family acceptance and server validation ------------------
+
+async function strobeCatalog(options) {
+  const model = strobeModel(options)
+  const source = syntheticSource({ packageId: 'synthetic.strobe.catalog' })
+  const withoutDigest = {
+    kind: 'catalog', id: 'synthetic.strobe.catalog', revision: 1,
+    sources: [source], models: [model], compatibility: [],
+    createdAt: '2026-12-15T00:00:00.000Z', createdBy: 'Fixture',
+    reason: 'Synthetic fixture', rollbackOf: null,
+  }
+  const pkg = { ...withoutDigest, digest: await contentDigest(withoutDigest) }
+  return {
+    model,
+    pkg,
+    catalogModel: {
+      package: { packageId: pkg.id, revision: pkg.revision, digest: pkg.digest },
+      modelId: model.id,
+      modelRevision: model.revision,
+      model,
+    },
+  }
+}
+
+const FAMILY_DOORS = [
+  {
+    id: '55555555-5555-4555-8555-555555555555', label: 'Door 1', locked: false, kind: 'Door',
+    ceilingFt: 8, note: 'Synthetic door', points: [{ x: 350, y: 150 }, { x: 450, y: 150 }],
+  },
+  {
+    id: '66666666-6666-4666-8666-666666666666', label: 'Door 2', locked: false, kind: 'Door',
+    ceilingFt: 8, note: 'Synthetic door', points: [{ x: 150, y: 250 }, { x: 150, y: 350 }],
+  },
+]
+
+async function familyProjectFixture({ definition, family, catalogModel = null, sleepingArea, doors = [] }) {
+  const project = makeProject('Synthetic family placement')
+  const points = FAMILY_ROOM.map((point) => ({ ...point }))
+  const room = {
+    id: '33333333-3333-4333-8333-333333333333', label: 'Synthetic family room', locked: false,
+    kind: 'Room', points,
+    geometryConfirmation: {
+      polygonDigest: await geometryConfirmationDigest(points),
+      confirmedAt: '2026-12-15T02:00:00.000Z', confirmedBy: 'Synthetic administrator',
+    },
+  }
+  project.floors[0] = {
+    ...project.floors[0], width: 10000, height: 10000,
+    scale: { ...FAMILY_SCALE, a: { ...FAMILY_SCALE.a }, b: { ...FAMILY_SCALE.b } },
+    devices: [], routes: [room, ...doors],
+  }
+  const evidence = await familyEvidence(definition)
+  const codeProfile = syntheticPlacementCodeProfile()
+  project.engineering = {
+    catalogPackages: [],
+    rulePackages: [{
+      packageId: evidence.package.id, revision: evidence.package.revision, digest: evidence.package.digest,
+    }],
+    selections: [], calculationRuns: [], codeProfile,
+  }
+  const generated = await generatePlacement({
+    baseRevision: 7, floor: project.floors[0], room, evidence, codeProfile,
+    ceiling: 'flat-smooth-unobstructed',
+    ...(family ? { family } : {}),
+    ...(catalogModel ? { catalogModel } : {}),
+    ...(sleepingArea !== undefined ? { sleepingArea } : {}),
+    proposalId: 'synthetic-family-proposal',
+    generatedAt: '2026-12-15T03:00:00.000Z', generatedBy: 'Synthetic administrator',
+  })
+  assert.equal(generated.kind, 'proposal', JSON.stringify(generated.findings))
+  return { project, proposal: generated, evidence, codeProfile, room }
+}
+
+test('strobe acceptance allocates family devices and replays from sealed evidence', async () => {
+  const { catalogModel, pkg } = await strobeCatalog({ mounting: 'wall', tone: 'low-frequency-520hz' })
+  const fixture = await familyProjectFixture({
+    definition: await strobeDefinition('wall-strobe-coverage'),
+    family: 'V', catalogModel,
+  })
+  const before = structuredClone(fixture.project)
+  const acceptance = await buildPlacementAcceptance(
+    fixture.project, 7, fixture.proposal, 'Synthetic administrator', '2026-12-15T05:00:00.000Z',
+    { catalogPackage: pkg },
+  )
+  assert.deepEqual(fixture.project, before)
+  assert.equal(familyLabelPrefix('V'), 'V')
+  assert.deepEqual(
+    acceptance.project.floors[0].devices.map((device) => device.label), ['V-01', 'V-02'])
+  assert.ok(acceptance.project.floors[0].devices.every((device) => device.kind === 'V'))
+  assert.equal(acceptance.decision.content.family, 'V')
+  assert.equal(acceptance.decision.content.operation, 'wall-strobe-coverage')
+  assert.deepEqual(acceptance.decision.content.catalogModel, {
+    package: catalogModel.package, modelId: catalogModel.modelId, modelRevision: catalogModel.modelRevision,
+  })
+  const replay = await reproducePlacementDecision(acceptance.decision, { catalogPackage: pkg })
+  assert.deepEqual(replay.outputs, acceptance.decision.content.acceptedOutputs)
+  assert.deepEqual(replay.findings, acceptance.decision.content.findings)
+  assert.equal(replay.inputDigest, acceptance.decision.content.inputDigest)
+  const shallow = await reproducePlacementDecision(acceptance.decision)
+  assert.deepEqual(shallow.outputs, acceptance.decision.content.acceptedOutputs)
+  assert.equal(shallow.inputDigest, acceptance.decision.content.inputDigest)
+})
+
+test('strobe acceptance rejects a tampered catalog model pin', async () => {
+  const { catalogModel, pkg } = await strobeCatalog({ mounting: 'wall' })
+  const fixture = await familyProjectFixture({
+    definition: await strobeDefinition('wall-strobe-coverage'),
+    family: 'V', catalogModel,
+  })
+  const tampered = {
+    ...fixture.proposal,
+    catalogModel: { ...fixture.proposal.catalogModel, modelRevision: 2 },
+  }
+  await assert.rejects(
+    buildPlacementAcceptance(
+      fixture.project, 7, tampered, 'Synthetic administrator', '2026-12-15T05:00:00.000Z',
+      { catalogPackage: pkg },
+    ),
+    /catalog model|catalog package/i,
+  )
+})
+
+test('server validation accepts a pull-station acceptance and rejects tampering and intent replay', async () => {
+  const fixture = await familyProjectFixture({
+    definition: await pullDefinition(),
+    doors: FAMILY_DOORS.map((door) => ({ ...door, points: door.points.map((point) => ({ ...point })) })),
+  })
+  assert.equal(fixture.proposal.operation, 'exit-adjacent-pull-station')
+  assert.equal(fixture.proposal.exitDoors?.length, 2)
+  const acceptance = await buildPlacementAcceptance(
+    fixture.project, 7, fixture.proposal, 'Synthetic administrator', '2026-12-15T05:00:00.000Z',
+  )
+  assert.deepEqual(
+    acceptance.project.floors[0].devices.map((device) => device.label), ['F-01', 'F-02'])
+  assert.ok(acceptance.project.floors[0].devices.every((device) => device.kind === 'F'))
+  assert.equal(acceptance.decision.content.family, 'F')
+  assert.equal(acceptance.decision.content.exitDoors?.length, 2)
+  const replay = await reproducePlacementDecision(acceptance.decision)
+  assert.deepEqual(replay.outputs, acceptance.decision.content.acceptedOutputs)
+  const catalog = {
+    getPackage(kind, id, revision) {
+      if (kind === 'rules' && id === fixture.evidence.package.id &&
+          revision === fixture.evidence.package.revision) {
+        return fixture.evidence.package
+      }
+      throw new Error('not found')
+    },
+    listAttestations(kind, id, revision, gate) {
+      return gate === 'G3' ? fixture.evidence.comparisons : fixture.evidence.reviews
+    },
+  }
+  await validatePlacementAcceptance(
+    fixture.project, acceptance.project, acceptance.intent, catalog, 'Synthetic administrator', 7,
+  )
+  const swapped = structuredClone(acceptance.project)
+  swapped.floors[0].devices = swapped.floors[0].devices.map((device) => ({ ...device, kind: 'S' }))
+  await assert.rejects(
+    validatePlacementAcceptance(
+      fixture.project, swapped, acceptance.intent, catalog, 'Synthetic administrator', 7,
+    ),
+    /server-derived|reproduce/i,
+  )
+  await assert.rejects(
+    validatePlacementAcceptance(
+      acceptance.project, acceptance.project, acceptance.intent, catalog, 'Synthetic administrator', 8,
+    ),
+    /append exactly one decision|revision-conflict/,
+  )
+})
+
+test('smoke acceptance keeps legacy behavior and seals the smoke family', async () => {
+  const fixture = await placementProposalFixture()
+  const acceptance = await buildPlacementAcceptance(
+    fixture.project, 7, fixture.proposal, 'Synthetic administrator', '2026-12-15T05:00:00.000Z',
+  )
+  assert.equal(acceptance.decision.content.family, 'S')
+  assert.equal(acceptance.decision.content.ceiling, 'flat-smooth-unobstructed')
+  assert.deepEqual(
+    acceptance.project.floors[0].devices.map((device) => device.label), ['S-01', 'S-02'])
+  assert.ok(acceptance.project.floors[0].devices.every((device) => device.kind === 'S'))
+  const replay = await reproducePlacementDecision(acceptance.decision)
+  assert.deepEqual(replay.outputs, acceptance.decision.content.acceptedOutputs)
+  assert.equal(replay.inputDigest, acceptance.decision.content.inputDigest)
 })

@@ -432,6 +432,11 @@ export const placementCatalogModelPinSchema = z.strictObject({
   modelRevision: z.int().positive(),
 })
 export type PlacementCatalogModelPin = z.infer<typeof placementCatalogModelPinSchema>
+export const placementExitDoorSchema = z.strictObject({
+  id: z.uuid(),
+  points: z.array(canonicalPointSchema).min(2).max(500),
+})
+export type PlacementExitDoor = z.infer<typeof placementExitDoorSchema>
 export const placementFindingSchema = z.strictObject({
   code: z.string().trim().min(1).max(160),
   message: z.string().trim().min(1).max(2000),
@@ -524,6 +529,7 @@ export const placementProposalSchema = z.strictObject({
   family: placementFamilySchema.optional(),
   catalogModel: placementCatalogModelPinSchema.optional(),
   sleepingArea: z.boolean().optional(),
+  exitDoors: z.array(placementExitDoorSchema).max(500).optional(),
   constraints: resolvedPlacementConstraintsSchema,
   assumptions: z.array(z.string().trim().min(1).max(1000)),
   generatedOutputs: placementOutputsSchema,
@@ -565,6 +571,7 @@ export const placementDecisionSchema = z.strictObject({
   family: placementFamilySchema.optional(),
   catalogModel: placementCatalogModelPinSchema.optional(),
   sleepingArea: z.boolean().optional(),
+  exitDoors: z.array(placementExitDoorSchema).max(500).optional(),
   inputDigest: sha256Schema,
   constraints: resolvedPlacementConstraintsSchema,
   assumptions: z.array(placementRequiredText(1000)),
@@ -631,6 +638,7 @@ export type PlacementCanonicalInput = {
   assumptions: string[]
   catalogModel?: PlacementCatalogModelPin
   sleepingArea?: boolean
+  exitDoors?: PlacementExitDoor[]
 }
 
 export function placementCanonicalInput(
@@ -654,6 +662,7 @@ export function placementCanonicalInput(
     assumptions: input.assumptions,
     ...(input.catalogModel ? { catalogModel: input.catalogModel } : {}),
     ...(input.sleepingArea !== undefined ? { sleepingArea: input.sleepingArea } : {}),
+    ...(input.exitDoors ? { exitDoors: input.exitDoors } : {}),
   }
 }
 
@@ -869,6 +878,7 @@ async function finalizeProposal(
     ceiling?: 'flat-smooth-unobstructed'
     catalogModel?: PlacementCatalogModelPin
     sleepingArea?: boolean
+    exitDoors?: PlacementExitDoor[]
   },
 ): Promise<PlacementProposal> {
   const lengthU = scaleLength(prepared.frame.lengthU, prepared.scale)
@@ -897,6 +907,7 @@ async function finalizeProposal(
     assumptions: [...spec.assumptions],
     ...(spec.catalogModel ? { catalogModel: spec.catalogModel } : {}),
     ...(spec.sleepingArea !== undefined ? { sleepingArea: spec.sleepingArea } : {}),
+    ...(spec.exitDoors ? { exitDoors: spec.exitDoors } : {}),
   }
   return {
     kind: 'proposal', proposalId: input.proposalId, baseRevision: input.baseRevision,
@@ -908,6 +919,7 @@ async function finalizeProposal(
     family: spec.family,
     ...(spec.catalogModel ? { catalogModel: spec.catalogModel } : {}),
     ...(spec.sleepingArea !== undefined ? { sleepingArea: spec.sleepingArea } : {}),
+    ...(spec.exitDoors ? { exitDoors: spec.exitDoors } : {}),
     constraints: spec.constraints,
     assumptions: [...spec.assumptions], generatedOutputs: spec.outputs, outputs: spec.outputs,
     modifications: [], findings: [],
@@ -1259,6 +1271,7 @@ async function pullStrategy(
     const edges = polygon.map((point, index) =>
       [point, polygon[(index + 1) % polygon.length]] as [DecimalPoint, DecimalPoint])
     const points: PlacementOutputs['points'] = []
+    const exitDoors: PlacementExitDoor[] = []
     const doors = input.floor.routes.filter((route) => route.kind === 'Door' && route.id !== input.room.id)
     for (const door of doors) {
       let crossing: { mid: DecimalPoint; normal: DecimalPoint } | null = null
@@ -1286,6 +1299,7 @@ async function pullStrategy(
       }, prepared)
       if ('findings' in converted) return converted
       points.push({ proposalPointId: `point-${points.length + 1}`, ...converted })
+      exitDoors.push({ id: door.id, points: door.points.map(canonicalPoint) })
     }
     if (!points.length) {
       return failure('placement-exit-unmarked', 'No Door route crosses the Room boundary; mark the Room exits before pull-station placement.')
@@ -1301,7 +1315,7 @@ async function pullStrategy(
     }
     return finalizeProposal(input, prepared, {
       operation: 'exit-adjacent-pull-station', family: 'F', constraints: resolved[0].constraints,
-      assumptions: pullStationAssumptions, outputs,
+      assumptions: pullStationAssumptions, outputs, exitDoors,
     })
   } catch {
     return failure('placement-arithmetic-invalid', 'Placement arithmetic or coordinate conversion failed; no coordinates were generated.')
