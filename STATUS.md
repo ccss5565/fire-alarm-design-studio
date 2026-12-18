@@ -1,6 +1,6 @@
 # Development status
 
-Application 0.7.0 · specification 0.1.0 · **Pre-production, release blocked**
+Application 0.9.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 5 of 223 source requirements verified (2.2%). Scope includes compound requirements. This count does not measure effort or approval.
 
