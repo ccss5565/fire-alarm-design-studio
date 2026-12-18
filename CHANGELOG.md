@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 - December 17, 2026
+
+- Milestone merge complete: PR #11 merged into `main` with merge commit `61bb2ad4465c2a5124b25391b5b4bd87c587e9c4` (tree `984ca1dcd33adccf60f0b6ad6e7929ece1855df8`, parents `e46a12e` + `ed153c7`), verified against independently fetched `origin/main` — merged tree identical to the verified candidate tree. ADR 006 (`e46a12e`, PR #10) was merged into the branch first (docs-only CHANGELOG conflict, both entries kept); the exact candidate `ed153c7` passed local verification (TypeScript clean, Node 229/231 — both recorded environmental `spawnSync pwsh ENOENT` cases, Chromium 68/68 zero skips; log `artifacts/diagnostics/survey-merge-candidate.log`) and two hosted Windows verification runs before merge. ADR 006 prerequisites met: draft PR, green Windows on the exact candidate, recorded owner acceptance 7/7, owner merge approval. Version branch and all prior versions retained. Development history only: no release, migration, installation, real-equipment enablement, or engineering approval; the independent review happens once on the release candidate per ADR 006.
+
 ## 0.7.0 - In development - December 17, 2026
 
 - Owner decision (December 17, 2026): the independent software/security review is deferred until right before the release candidate and is not a pre-merge gate for 0.7.0. HANDOFF.md and PROGRESS.md updated accordingly; the merge question for draft PR #11 remains with the owner. No review was performed at this time and no merge, release, migration, real-equipment enablement, or professional approval is authorized.

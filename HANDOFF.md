@@ -1,4 +1,8 @@
-# Resume 0.7.0 on dev/0.7.0-incomplete
+# 0.7.0 milestone merged — start new work from main
+
+## December 17, 2026 · Milestone merge complete; no work in progress
+
+0.7.0 (existing-system survey + Amendment 1) is merged into `main`: merge commit `61bb2ad4465c2a5124b25391b5b4bd87c587e9c4` (tree `984ca1dcd33adccf60f0b6ad6e7929ece1855df8`, parents `e46a12e` + `ed153c7`), verified against independently fetched `origin/main`. Owner acceptance 7/7; exact candidate `ed153c7` locally verified (TypeScript clean, Node 229/231 environmental, Chromium 68/68) with two green hosted Windows runs. ADR 006 (PR #10, merged into the branch first) governs review: independent software/security review happens once, on the release candidate. The version branch `dev/0.7.0-incomplete` and its worktree `artifacts/worktrees/survey-0.7.0` are retained as history; **new development starts from a fresh branch at the verified `origin/main` checkpoint** per the continuity procedure. This merge is development history only — no release, migration, installation, production NFPA content, real-equipment enablement, or professional approval.
 
 ## December 17, 2026 · Owner synthetic acceptance complete (7/7); independent review pending
 
