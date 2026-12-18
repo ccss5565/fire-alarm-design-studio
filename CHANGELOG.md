@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 - In development - December 17, 2026
+
+- M5 pathway-reuse slice branch created: `dev/0.8.0-incomplete` at verified, remote-matched parent `61bb2ad4465c2a5124b25391b5b4bd87c587e9c4` (0.7.0 milestone merge), with isolated worktree `artifacts/worktrees/reuse-0.8.0`. Application metadata bumped to 0.8.0 (`package.json`, `package-lock.json`, `windows/Studio.cs` AssemblyVersion, `windows/START.txt`); source specification/project schema remain 0.1.0/1. Baseline verification at the parent checkpoint before any editing: production build, TypeScript, Node 229/231 (both recorded environmental `spawnSync pwsh ENOENT`), Chromium 68/68 zero skips (log `artifacts/diagnostics/reuse-baseline.log`). No production or test code changed.
+
 ## 0.7.0 - In development - December 17, 2026
 
 - Owner decision (December 17, 2026): the independent software/security review is deferred until right before the release candidate and is not a pre-merge gate for 0.7.0. HANDOFF.md and PROGRESS.md updated accordingly; the merge question for draft PR #11 remains with the owner. No review was performed at this time and no merge, release, migration, real-equipment enablement, or professional approval is authorized.
