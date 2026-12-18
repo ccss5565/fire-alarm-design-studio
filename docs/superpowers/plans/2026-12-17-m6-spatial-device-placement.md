@@ -4,7 +4,7 @@
 
 **Goal:** Extend the placement engine from smoke-only to heat, strobe, horn/strobe and pull stations with honest per-family coverage overlays, per the owner-approved specification `docs/superpowers/specs/2026-12-17-m6-spatial-device-placement-design.md` (approved December 17, 2026, checkpoint `ab50c4d664e2cfcf77d796785a0a94e2ed37a3fc`).
 
-**Architecture:** One engine, per-family strategies dispatched by the rule-package definition `operation`. Smoke behavior is preserved verbatim. Strobe coverage ratings are catalog model facts (`fieldPath: 'coverage.visibleAreaSqFt'`, unit `sq ft`) — no catalog schema change. Pull stations are placed adjacent to `Door` routes crossing the Room boundary. Coverage overlays are a view preference rendering per-device coverage geometry; gaps stay visibly uncovered.
+**Architecture:** One engine, per-family strategies dispatched by the rule-package definition `operation`. Smoke behavior is preserved verbatim. Strobe coverage ratings and mounting are catalog model facts (`fieldPath: 'coverage.visibleAreaSqFt'` unit `sq ft`; `fieldPath: 'mounting'` value `wall` | `ceiling` as a sourced textual fact) — no catalog schema change. Wall-mount strobes place along walls; ceiling-mount place on a centered coverage grid. Sleeping-area rooms (user-attested per proposal) require horn/strobe models with a low-frequency tone fact (`fieldPath: 'audible.tone'`, value `low-frequency-520hz`) — a selection constraint, never an audibility claim. Pull stations are placed adjacent to `Door` routes crossing the Room boundary. Coverage overlays are a view preference rendering per-device coverage geometry; gaps stay visibly uncovered.
 
 **Tech Stack:** TypeScript (strict), zod, decimal.js, React, Playwright Chromium (`channel: msedge`), Node test runner.
 
@@ -14,7 +14,8 @@
 - Branch `dev/0.9.0-incomplete`, worktree `artifacts/worktrees/spatial-0.9.0`; all commands run there with the recorded Node 24.19.0 binary `C:/Users/ccss5/OneDrive/Documents/ChatGPT/Fire Alarm Design Studio/artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (the PATH `node` is the Kimi Electron shim — never use it).
 - Rebuild `dist` before any Playwright run after UI source changes: `"$NODE" node_modules/vite/bin/vite.js build && "$NODE" scripts/icons.mjs && "$NODE" scripts/ocr-assets.mjs && "$NODE" scripts/cache.mjs`.
 - No invented values: every placement parameter comes from an installed rule package definition or a catalog model fact; missing → finding, never a default.
-- No audibility claims anywhere (no dB, no audible overlay, no audible copy).
+- Spec Amendment 1 (owner directive December 17, 2026): ceiling-mount strobes via the model `mounting` fact with a dedicated `ceiling-strobe-coverage` operation; sleeping-area rooms (user-attested) require low-frequency-tone models for horn/strobes — a selection constraint with a blocking finding, not an audibility claim.
+- No audibility claims anywhere (no dB, no audible overlay, no audible copy; the low-frequency tone fact governs model eligibility only).
 - All catalog/rule content stays synthetic (`Synthetic` manufacturer, `TEST-*` models).
 - No real manufacturer data, production NFPA content, real-equipment enablement, or professional approval. `STUDIO_FACTOR=off` stays off.
 - Every task: update CHANGELOG.md in the same commit; `git push origin dev/0.9.0-incomplete` and confirm `git rev-parse HEAD` == `git rev-parse origin/dev/0.9.0-incomplete`.
@@ -44,7 +45,7 @@
 
 **Interfaces:**
 - Consumes: existing `placementConstraintSchema`, `factSchema` (unchanged).
-- Produces: `placementOperationSchema` (`z.enum(['rectangular-smoke-grid','rectangular-heat-grid','wall-strobe-coverage','exit-adjacent-pull-station'])`), `type PlacementOperation`; amended `placementDefinitionSchema` whose `constraints` fields are per-operation (see code). Later tasks import both.
+- Produces: `placementOperationSchema` (`z.enum(['rectangular-smoke-grid','rectangular-heat-grid','wall-strobe-coverage','ceiling-strobe-coverage','exit-adjacent-pull-station'])`), `type PlacementOperation`; amended `placementDefinitionSchema` whose `constraints` fields are per-operation (see code). Later tasks import both.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -87,9 +88,11 @@ test('grid operations require the four spacing constraints and reject adjacencyR
   assert.equal(placementDefinitionSchema.safeParse(missing).success, false)
 })
 
-test('strobe coverage takes no constraints; pull station takes adjacencyRadius only', () => {
-  const strobe = { ...base, operation: 'wall-strobe-coverage', operationVersion: 1, constraints: {} }
-  assert.equal(placementDefinitionSchema.safeParse(strobe).success, true)
+test('strobe coverage operations take no constraints; pull station takes adjacencyRadius only', () => {
+  for (const operation of ['wall-strobe-coverage', 'ceiling-strobe-coverage']) {
+    const strobe = { ...base, operation, operationVersion: 1, constraints: {} }
+    assert.equal(placementDefinitionSchema.safeParse(strobe).success, true, operation)
+  }
   const pull = {
     ...base, operation: 'exit-adjacent-pull-station', operationVersion: 1,
     constraints: { adjacencyRadius: constraint('5') },
@@ -110,7 +113,7 @@ test('smoke operation keeps requiring the four constraints (regression)', () => 
   assert.equal(placementDefinitionSchema.safeParse(smoke).success, true)
   assert.deepEqual(placementOperationSchema.options, [
     'rectangular-smoke-grid', 'rectangular-heat-grid',
-    'wall-strobe-coverage', 'exit-adjacent-pull-station',
+    'wall-strobe-coverage', 'ceiling-strobe-coverage', 'exit-adjacent-pull-station',
   ])
 })
 ```
@@ -129,6 +132,7 @@ export const placementOperationSchema = z.enum([
   'rectangular-smoke-grid',
   'rectangular-heat-grid',
   'wall-strobe-coverage',
+  'ceiling-strobe-coverage',
   'exit-adjacent-pull-station',
 ])
 export type PlacementOperation = z.infer<typeof placementOperationSchema>
@@ -190,14 +194,16 @@ CHANGELOG entry (Task 1 red/green + counts). `git add -A shared tests CHANGELOG.
 - Produces:
   - `generatePlacement(input: PlacementGenerationInput): Promise<PlacementProposal | PlacementFailure>` — dispatches on the validated definition's `operation`.
   - `generateHeatGrid(input)` — smoke algorithm with family `H` (shares the smoke code path; the only differences are the operation literal and the existing-device kind check).
-  - `generateStrobeCoverage(input)` — wall strategy; requires `input.catalogModel` (pinned installed model) with a verified fact `coverage.visibleAreaSqFt` (sq ft); places points along the longer room walls.
+  - `generateStrobeCoverage(input)` — wall strategy; requires `input.catalogModel` (pinned installed model) with a verified fact `coverage.visibleAreaSqFt` (sq ft) and a `mounting` fact equal to `wall` (mismatch → `placement-mounting-mismatch` finding); places points along the longer room walls.
+  - `generateCeilingStrobeCoverage(input)` — ceiling strategy; same rating requirement plus `mounting` equal to `ceiling`; `count = ceil(area / rating)` points arranged on the most-square centered grid (like the smoke grid's centering, driven by the coverage rating rather than rule spacing).
+  - Both strobe strategies honor the sleeping-area attestation (below): when `input.sleepingArea === true` and `family === 'HS'`, the model must carry a verified `audible.tone` fact equal to `low-frequency-520hz`, else a blocking `placement-low-frequency-required` finding.
   - `generatePullStationPlacement(input)` — one point per `Door` route crossing the Room boundary, inset by the definition's `adjacencyRadius`.
-  - Amended `placementProposalSchema` / `placementDecisionSchema`: `operation: placementOperationSchema`; additive optional `family: z.enum(['S','H','V','HS','F'])`; `ceiling` literal optional but required for grid operations (superRefine); additive optional `catalogModel` pin `{ package: PackagePin; modelId; modelRevision }` (import `packagePinSchema` from `./catalog.ts`), required for `wall-strobe-coverage`.
-  - `coverageFact(model): { value: string; unit: 'sq ft' } | null` helper exported for Task 4/5 (reads the model's verified facts).
+  - Amended `placementProposalSchema` / `placementDecisionSchema`: `operation: placementOperationSchema`; additive optional `family: z.enum(['S','H','V','HS','F'])`; `ceiling` literal optional but required for grid operations (superRefine); additive optional `catalogModel` pin `{ package: PackagePin; modelId; modelRevision }` (import `packagePinSchema` from `./catalog.ts`), required for both strobe operations; additive optional `sleepingArea: z.boolean()` (attested at generation; sealed into the proposal and decision like the ceiling confirmation).
+  - `coverageFact(model): { value: string; unit: 'sq ft' } | null` and `mountingFact(model): 'wall' | 'ceiling' | null` and `toneFact(model): string | null` helpers exported for Tasks 4/5 (read the model's verified facts).
 
 - [ ] **Step 1: Write the failing tests** (append to `tests/placement-families.test.mjs`)
 
-Strategy fixtures mirror `tests/placement.test.mjs`'s rectangle-room fixture style. Cover: (a) heat grid produces a proposal with `operation: 'rectangular-heat-grid'` and `family: 'H'`; (b) strobe coverage on a 40ft×30ft room with a 900 sq ft rating yields `ceil(1200/900)=2` points on the long walls, and a model without the rating returns a `placement-coverage-rating-missing` finding; (c) pull stations on a room with two Door routes yield two points inset `adjacencyRadius` inside the boundary, and a room with no Door returns a `placement-exit-unmarked` finding; (d) `generatePlacement` dispatches all four operations and rejects an unknown one; (e) smoke regression — the existing smoke fixture still yields an identical proposal digest as before this change.
+Strategy fixtures mirror `tests/placement.test.mjs`'s rectangle-room fixture style. Cover: (a) heat grid produces a proposal with `operation: 'rectangular-heat-grid'` and `family: 'H'`; (b) wall-strobe coverage on a 40ft×30ft room with a 900 sq ft rating yields `ceil(1200/900)=2` points on the long walls, and a model without the rating returns a `placement-coverage-rating-missing` finding; (b2) a `mounting: 'ceiling'` model under the wall operation returns `placement-mounting-mismatch`; (b3) ceiling-strobe coverage on the same room/rating yields 2 centered-grid points; (b4) an HS proposal with `sleepingArea: true` and a standard-tone model returns `placement-low-frequency-required`, while a low-frequency-tone model is accepted; (c) pull stations on a room with two Door routes yield two points inset `adjacencyRadius` inside the boundary, and a room with no Door returns a `placement-exit-unmarked` finding; (d) `generatePlacement` dispatches all five operations and rejects an unknown one; (e) smoke regression — the existing smoke fixture still yields an identical proposal digest as before this change.
 
 - [ ] **Step 2: Run to confirm red**
 
@@ -210,9 +216,9 @@ Expected: FAIL — `generatePlacement` / strategy functions not exported.
    - `resolvedPlacementConstraintsSchema`: the four spacing fields become `.optional()` and `adjacencyRadius: placementConstraintSchema.optional()` is added (mirrors Task 1).
    - `placementProposalSchema` and `placementDecisionSchema`: `operation: placementOperationSchema` (import from `./rules.ts`); add `family: z.enum(['S','H','V','HS','F']).optional()`; `ceiling: z.literal('flat-smooth-unobstructed').optional()`; add `catalogModel: z.strictObject({ package: packagePinSchema, modelId: z.string().trim().min(1).max(160), modelRevision: z.int().positive() }).optional()`; add a superRefine: grid operations require `ceiling`; `wall-strobe-coverage` requires `family` in `('V','HS')` and `catalogModel`; `exit-adjacent-pull-station` requires `family === 'F'`; grid operations require `family` in `('S','H')`.
 2. `generateHeatGrid`: extract the smoke body so smoke and heat share it; the shared body takes `operation` and `family` and checks existing devices of that family kind (`device.kind !== family` instead of `!== 'S'`).
-3. `generateStrobeCoverage`: same frame/confirmation/scale guards as smoke; resolves the coverage rating from `input.catalogModel`'s verified facts (`fieldPath === 'coverage.visibleAreaSqFt'`, `unit === 'sq ft'`, `verification.state === 'verified'`); missing → `placement-coverage-rating-missing` finding. `count = ceil(lengthU*lengthV / rating)`; if the rating is non-finite/<=0 → `placement-coverage-rating-invalid`. Places `count` points distributed on the two longer walls, offset `wallOffset = min(5% of the wall length, 6in)` inside the room (document the constant as Studio policy in `assumptions`), evenly spaced; pitch fields report the along-wall spacing; postconditions identical in spirit (finite, in-room, count matches).
+3. `generateStrobeCoverage` (wall) and `generateCeilingStrobeCoverage` (ceiling): same frame/confirmation/scale guards as smoke; resolve the coverage rating from `input.catalogModel`'s verified facts (`fieldPath === 'coverage.visibleAreaSqFt'`, `unit === 'sq ft'`, `verification.state === 'verified'`); missing → `placement-coverage-rating-missing`; non-finite/<=0 → `placement-coverage-rating-invalid`. The model's verified `mounting` fact must equal the strategy's mounting (`wall`/`ceiling`), else `placement-mounting-mismatch`; absent mounting fact → `placement-mounting-unknown`. Wall: `count = ceil(lengthU*lengthV / rating)` points distributed on the two longer walls, offset `wallOffset = min(5% of the wall length, 6in)` inside the room (documented as Studio policy in `assumptions`), evenly spaced. Ceiling: `count = ceil(area / rating)` points on the most-square centered grid (counts `countU×countV` chosen so `countU≥countV`, `countU = ceil(√(count·lengthU/lengthV))`, cells centered exactly like the smoke grid). Both report pitch fields from their layout and keep the smoke postconditions (finite, in-room, count matches). Sleeping-area rule (both): `input.sleepingArea === true` and `family === 'HS'` require `toneFact(model) === 'low-frequency-520hz'`, else a blocking `placement-low-frequency-required` finding.
 4. `generatePullStationPlacement`: collects `Door` routes on the floor whose polyline intersects the room rectangle boundary (use the existing `segmentsIntersect`); for each door, the point inset `adjacencyRadius` (scaled to plan units) inside the room at the door's midpoint along the boundary normal; no doors → `placement-exit-unmarked` finding; `count > 100` → `placement-count-bound`.
-5. `generatePlacement(input)`: validates the package once (`validatePlacementPackage`), then dispatches on `definitions[0].operation` to the four strategies; unknown operation → `placement-operation-unsupported` failure. `generateSmokeGrid` remains exported with unchanged behavior (delegates into the shared body).
+5. `generatePlacement(input)`: validates the package once (`validatePlacementPackage`), then dispatches on `definitions[0].operation` to the five strategies; unknown operation → `placement-operation-unsupported` failure. `generateSmokeGrid` remains exported with unchanged behavior (delegates into the shared body).
 
 - [ ] **Step 4: Run to green**
 
@@ -243,7 +249,7 @@ Acceptance: (a) a strobe proposal accepted end-to-end yields `kind: 'V'` devices
 
 - [ ] **Step 3: Implement**
 
-In `buildPlacementAcceptance`: dispatch regeneration through `generatePlacement` with the proposal's operation; replace the hardcoded `'S'` label prefix/kind with `familyLabelPrefix(family)` / `family` (family from the proposal, defaulting to `'S'` when absent for legacy smoke proposals); assert for `wall-strobe-coverage` that the model pin exactly matches an installed catalog model (same pin shape and digest recomputation pattern as `shared/surveyAcceptance.ts`). In `reproducePlacementDecision`: same dispatch. In `server/engineering.ts` `validatePlacementAcceptance`: accept all four operations (drop the smoke-operation literal assumption), recompute coverage facts server-side from the installed catalog for strobe proposals, and keep every existing guard (revision, identity, immutability, actor, structural equality).
+In `buildPlacementAcceptance`: dispatch regeneration through `generatePlacement` with the proposal's operation; replace the hardcoded `'S'` label prefix/kind with `familyLabelPrefix(family)` / `family` (family from the proposal, defaulting to `'S'` when absent for legacy smoke proposals); assert for both strobe operations that the model pin exactly matches an installed catalog model and recompute the mounting/coverage/tone facts server-side (same pin shape and digest recomputation pattern as `shared/surveyAcceptance.ts`). In `reproducePlacementDecision`: same dispatch. In `server/engineering.ts` `validatePlacementAcceptance`: accept all five operations (drop the smoke-operation literal assumption), recompute coverage/mounting/tone facts server-side from the installed catalog for strobe proposals, and keep every existing guard (revision, identity, immutability, actor, structural equality).
 
 - [ ] **Step 4: Run to green** — new tests + focused `tests/placement*.test.mjs tests/engineering.test.mjs`; then full suite (only the 2 environmental failures) + TypeScript clean.
 
@@ -259,9 +265,9 @@ In `buildPlacementAcceptance`: dispatch regeneration through `generatePlacement`
 
 **Interfaces:**
 - Consumes: `generatePlacement`, `coverageFact`, per-family packages via `loadPlacementPackages(operation)`.
-- Produces: `Placement` prop `family: 'S'|'H'|'V'|'HS'|'F'`; ghost rendering unchanged (points are operation-agnostic); catalog model picker for strobe families (installed models with a `coverage.visibleAreaSqFt` fact, filtered to device class `notification-appliance`); exit-door hint copy for pull stations.
+- Produces: `Placement` prop `family: 'S'|'H'|'V'|'HS'|'F'`; ghost rendering unchanged (points are operation-agnostic); catalog model picker for strobe families (installed models with a `coverage.visibleAreaSqFt` fact, filtered to device class `notification-appliance`, labeled with their `mounting`); a **Sleeping area** attestation checkbox shown for the HS family (sealed as `sleepingArea`); when checked, the picker is restricted to low-frequency-tone models; exit-door hint copy for pull stations.
 
-- [ ] **Step 1: Write the failing Chromium scenario** (`tests/placement-families.spec.ts`): open the seeded synthetic project (reuse `tests/placement.spec.ts` helpers), choose **Place devices → Strobe**, pick the synthetic model with a coverage rating, see the ghost preview and rationale, Accept, verify `V-01` devices persist across reload; **Place devices → Pull station** on a room with a Door route proposes points and accepts; Simple mode completes both flows.
+- [ ] **Step 1: Write the failing Chromium scenario** (`tests/placement-families.spec.ts`): open the seeded synthetic project (reuse `tests/placement.spec.ts` helpers), choose **Place devices → Strobe**, pick the synthetic wall-mount model with a coverage rating, see the ghost preview and rationale, Accept, verify `V-01` devices persist across reload; **Place devices → Horn/strobe** with the ceiling-mount model yields the centered-grid ghost; **Place devices → Horn/strobe** with **Sleeping area** checked shows only the low-frequency synthetic model; **Place devices → Pull station** on a room with a Door route proposes points and accepts; Simple mode completes the flows.
 
 - [ ] **Step 2: Run to confirm red** (rebuild `dist` first) — no `Place devices` button exists.
 
@@ -303,9 +309,11 @@ In `buildPlacementAcceptance`: dispatch regeneration through `generatePlacement`
 - [ ] **Step 1: Write the scenarios (red first where behavior is new)**
   1. Strobe family with no installed rated model → finding `placement-coverage-rating-missing`, no ghost, nothing saved.
   2. Pull station on a room with no Door route → finding `placement-exit-unmarked`, nothing saved.
-  3. Reject discards the ghost with zero PUTs; Modify then Accept yields a sealed decision with the modification recorded (per family).
-  4. Read-only user sees coverage overlays but no Place devices action.
-  5. Export/reopen carries per-family decisions and re-verifies integrity with zero findings.
+  3. HS in a sleeping-area room with only standard-tone models installed → blocking `placement-low-frequency-required` finding, nothing saved.
+  4. Ceiling-mount model selected for a wall strategy (direct generation call) → `placement-mounting-mismatch` finding.
+  5. Reject discards the ghost with zero PUTs; Modify then Accept yields a sealed decision with the modification recorded (per family).
+  6. Read-only user sees coverage overlays but no Place devices action.
+  7. Export/reopen carries per-family decisions and re-verifies integrity with zero findings.
 
 - [ ] **Step 2–4:** Run red where applicable, fix forward (production changes only when a scenario exposes a real defect), rebuild, run to green across the full Chromium suite.
 
@@ -326,8 +334,8 @@ In `buildPlacementAcceptance`: dispatch regeneration through `generatePlacement`
 
 ---
 
-## Self-review record (December 17, 2026)
+## Self-review record (December 17, 2026; updated for spec Amendment 1)
 
-- **Spec coverage:** decisions 1–6 map to Tasks 1–5 (strategies/engine → Tasks 1–3; no-invented-values → Task 1 schema + Task 2 missing-rating/parameter findings; no-audibility → Global Constraints + Task 5 no-audible-overlay; honest overlays → Task 5; M4 interaction contract → Task 4; Simple mode → Task 4 scenario). Error handling → Tasks 2/4/6 findings + staged-retry. Testing §5 → Tasks 1–7. FAS-055/116/164 partial coverage as scoped; exclusions respected (no ceilings work, no travel-distance compliance, no panel placement).
+- **Spec coverage:** decisions 1–6 map to Tasks 1–5 (strategies/engine → Tasks 1–3; no-invented-values → Task 1 schema + Task 2 missing-rating/parameter findings; no-audibility → Global Constraints + Task 5 no-audible-overlay; honest overlays → Task 5; M4 interaction contract → Task 4; Simple mode → Task 4 scenario). Amendment 1 (ceiling-mount strobes, low-frequency sleeping-area rule) maps to Task 1 (fifth operation), Task 2 (`generateCeilingStrobeCoverage`, mounting/tone facts, `sleepingArea` attestation), Task 3 (server-side fact recomputation), Task 4 (mounting-labeled picker, Sleeping area checkbox), Task 6 (scenarios 3–4). Error handling → Tasks 2/4/6 findings + staged-retry. Testing §5 → Tasks 1–7. FAS-055/116/164 partial coverage as scoped; exclusions respected (no ceilings work, no travel-distance compliance, no panel placement, no audibility claims — tone governs eligibility only).
 - **Placeholder scan:** no TBD/TODO; every code step shows code or exact edits; Task 2/3 steps reference only interfaces defined in Tasks 1–2 or existing verified exports (`generateSmokeGrid`, `validatePlacementPackage`, `packagePinSchema`, `segmentsIntersect`, `activeScale`).
-- **Type consistency:** `placementOperationSchema` values identical across Tasks 1–4; `familyLabelPrefix` defined Task 3, used only there; `coverageGeometry` shape (`'rect' | 'unknown'`) matches the Task 5 test IDs; `generatePlacement` signature identical in Tasks 2–4.
+- **Type consistency:** `placementOperationSchema` values (five operations) identical across Tasks 1–4; `coverageFact`/`mountingFact`/`toneFact` shapes identical in Tasks 2–5; `familyLabelPrefix` defined Task 3, used only there; `coverageGeometry` shape (`'rect' | 'unknown'`) matches the Task 5 test IDs; `generatePlacement` signature identical in Tasks 2–4; `sleepingArea` optional-boolean identical in Tasks 2–4.

@@ -139,3 +139,26 @@ test-first implementation plan follows. No merge, release, migration,
 installation, production NFPA content, real-equipment enablement, or
 professional approval is authorized by this document. The acceptance-only
 `STUDIO_FACTOR=off` bypass remains off by default and must not ship enabled.
+
+## 7. Amendment 1 (December 17, 2026, owner directive before plan approval)
+
+Owner directive: handle ceiling-mount horn strobes, and know where low-frequency
+horns are required.
+
+- **Mounting is model-documented.** Catalog strobe/horn-strobe models carry a
+  mounting fact (`mounting`: `wall` | `ceiling`). The placement engine has two
+  strobe strategies: `wall-strobe-coverage` (wall positions) and
+  `ceiling-strobe-coverage` (centered coverage grid from the model's coverage
+  rating). The UI derives the strategy from the selected model's mounting fact;
+  a model without mounting documentation cannot be placed (finding, never a
+  guess).
+- **Sleeping areas require low-frequency appliances.** The placement flow gains
+  a user-attested *sleeping area* flag for the room, sealed into the proposal
+  inputs (same attestation pattern as the ceiling confirmation). Horn/strobe
+  placement in a sleeping-area room requires a model whose documentation
+  declares a low-frequency (520 Hz) tone fact; otherwise a blocking finding —
+  never a silent substitution. This is a selection constraint only: still no
+  audibility, dB or audible-coverage claims anywhere.
+- Both facts remain synthetic catalog content (`TEST-*`) until verified
+  production content is enabled; the requirement structure and findings ship
+  now, real values later.
