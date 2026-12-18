@@ -1,4 +1,16 @@
-# Resume 0.7.0 on dev/0.7.0-incomplete
+# Resume 0.9.0 on dev/0.9.0-incomplete
+
+## December 18, 2026 · Implementation and verification complete; owner acceptance pending
+
+All seven tasks of the owner-approved plan `docs/superpowers/plans/2026-12-17-m6-spatial-device-placement.md` (including spec Amendment 1: ceiling-mount strobes, low-frequency sleeping-area rule) are complete on `dev/0.9.0-incomplete`, executed inline, test-first, without subagents, in `artifacts/worktrees/spatial-0.9.0`. Implementation head `ab77788f41ac3bbb59cce2b90636e7edd6e9867d` with verification-docs head `24c9324f046e19cbfe06455ecf396811cdfd59a6` above it; the handoff head is the commit of this entry. Application/source specification/project schema are `0.9.0` / `0.1.0` / `1`; no migration. `main` and all prior version branches are untouched; 0.8.0 stays reserved by the shelved pathway-reuse branch.
+
+Verification at `24c9324` (logs `artifacts/diagnostics/spatial-local.log`, `spatial-e2e.log`): TypeScript clean, production build clean, Node 244 pass / 3 fail (all recorded environmental cases — 2× `spawnSync pwsh ENOENT` in `tests/office.test.mjs`, 1× `System.Windows.Forms.Clipboard.GetText` in `tests/launcher.test.mjs`), Chromium 78/78 with zero skips, status regeneration/check and `git diff --check` clean. Hosted Windows push run 50328660539/job 155250197785 succeeded at `24c9324`. Draft PR #13 (0.9.0) is open. Fresh-clone recovery at `24c9324` matched independent GitHub commit/tree IDs (243 tracked files), installed with zero vulnerabilities, and repeated the same totals plus the 3/3 disposable recovery exercises with a clean tree and `git fsck --full` (`artifacts/diagnostics/spatial-recovery.log`, `evidence/recovery.md`).
+
+Invoke verification steps directly with `artifacts/runtime/m4-node/node_modules/node/bin/node.exe` (Node 24.19.0); the session-default Node 24.21.0 shim lacks Argon2. Rebuild `dist/` before any Playwright run after UI source changes (server-only changes need no rebuild). A fresh worktree needs `npm ci --ignore-scripts` plus the full build before tests (`dist/coverage.json` is untracked). The catalog store defaults to a shared `studio.catalog.sqlite` beside the project DB — isolated-service tests must pass an explicit `catalogPath` 6th argument to `start()`.
+
+Pending gates: owner synthetic acceptance (`evidence/spatial.md` checklist, all 7 Pending) and the milestone merge per ADR 006 prerequisites (draft PR, green Windows verification on the exact candidate, recorded owner acceptance, owner approval). The independent software/security review happens once on the release candidate (ADR 006) — it is not a pre-merge gate. A merge, release, migration, installation, production NFPA content, real-equipment enablement and professional approval remain unauthorized. Existing M3/M4 acceptance and independent review gates remain separate. `STUDIO_FACTOR=off` stays off.
+
+Next - Await owner direction for synthetic acceptance (`evidence/spatial.md` checklist).
 
 ## December 17, 2026 · Owner synthetic acceptance complete (7/7); independent review pending
 

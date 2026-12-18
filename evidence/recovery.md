@@ -1,5 +1,14 @@
 # M1 recovery and verification
 
+## 0.9.0 spatial device placement head recovery · December 18, 2026
+
+- Candidate: `dev/0.9.0-incomplete` at `24c9324f046e19cbfe06455ecf396811cdfd59a6`, tree `46264a90856b60335b1e1548571705e95da28163` (verification-docs commit above implementation head `ab77788f41ac3bbb59cce2b90636e7edd6e9867d`). Application/specification/project schema remain `0.9.0` / `0.1.0` / `1`; no migration.
+- Fresh single-branch clone `artifacts/worktrees/recovery-0.9.0`. Independently obtained GitHub commit/tree IDs exactly matched `node scripts/check-recovery.mjs 24c9324f046e19cbfe06455ecf396811cdfd59a6 46264a90856b60335b1e1548571705e95da28163`: branch, HEAD, remote tracking tip and tree matched, with 243 tracked files, clean `git status --short --untracked-files=all` after verification, and clean `git fsck --full`. No recovery files were committed.
+- Clean `npm ci --ignore-scripts` reported zero vulnerabilities. Under the recorded Node 24.19.0 binary: TypeScript passed, production build passed, 244/247 Node tests passed (all 3 failures are the recorded environmental cases — 2× `spawnSync pwsh ENOENT` in `tests/office.test.mjs`, 1× `System.Windows.Forms.Clipboard.GetText` in `tests/launcher.test.mjs`), 78/78 Chromium scenarios passed with zero skips, status regeneration/check and `git diff --check` passed. Log: `artifacts/diagnostics/spatial-recovery.log`.
+- The same complete run included the disposable-repository exercises `recovery rejects an interrupted checkpoint, preserving untracked and staged work`, `disconnected fetch retains the local commit and rejects stale remote evidence` and `a patch requires its own matching branch even for the same tree` (tests/recovery.test.mjs, 3/3). These are automated synthetic recovery exercises, not a fresh human maintainer or separate-office review.
+- Hosted Windows checks: push run 50328660539/job 155250197785 succeeded at this head (2026-12-18). Draft PR #13 (0.9.0) opened against `main` at this head; the PR required-check behavior at the handoff head is recorded in HANDOFF.md and the changelog.
+- No destructive reset, branch deletion, production profile change, release, or engineering approval.
+
 ## 0.7.0 existing-system survey head recovery · December 17, 2026
 
 - Candidate: `dev/0.7.0-incomplete` at `eca92f79f3ff6b17cfa0dbdda28e8f7bb456ebf8`, tree `793a0119178c47b9a22a86a456e5c058374c4ac9`. Application/specification/project schema remain `0.7.0` / `0.1.0` / `1`; no migration.

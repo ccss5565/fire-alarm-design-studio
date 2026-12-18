@@ -48,7 +48,7 @@ Using the recorded Node 24.19.0 binary (`artifacts/runtime/m4-node/node_modules/
 - Chromium: 78/78 passed, zero skips (72 inherited + 6 new Task 6 scenarios).
 - `scripts/status.mjs` regeneration and `--check`: passed. `git diff --check`: passed.
 
-Hosted Windows checks, fresh-clone recovery and the interrupted/disconnected rehearsals are recorded in `evidence/recovery.md` once complete.
+Hosted Windows checks: push run 50328660539/job 155250197785 succeeded at verification-docs head `24c9324f046e19cbfe06455ecf396811cdfd59a6` (2026-12-18). Fresh-clone recovery and the interrupted/disconnected rehearsals are recorded in `evidence/recovery.md` (log `artifacts/diagnostics/spatial-recovery.log`). Draft PR #13 (0.9.0) is open against `main`.
 
 ## Owner synthetic acceptance checklist — ALL PENDING
 
