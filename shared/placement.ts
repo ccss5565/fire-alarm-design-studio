@@ -196,6 +196,24 @@ function evidenceFailure(code: string, message: string): never {
   throw new PlacementEvidenceError(code, message)
 }
 
+type GridConstraints = {
+  spacingU: z.infer<typeof placementConstraintSchema>
+  spacingV: z.infer<typeof placementConstraintSchema>
+  wallU: z.infer<typeof placementConstraintSchema>
+  wallV: z.infer<typeof placementConstraintSchema>
+}
+
+function requireGridConstraints(definition: PlacementDefinition): GridConstraints {
+  const { spacingU, spacingV, wallU, wallV } = definition.constraints
+  if (!spacingU || !spacingV || !wallU || !wallV) {
+    evidenceFailure(
+      'placement-constraint-incomplete',
+      'A rectangular grid operation requires spacingU, spacingV, wallU, and wallV constraints.',
+    )
+  }
+  return { spacingU, spacingV, wallU, wallV }
+}
+
 function resolvedCodeProfile(profile: CodeProfile): boolean {
   return profile.verification === 'engineering-reviewed' && profile.jurisdiction !== null &&
     profile.projectDate !== null && profile.adoptedEdition !== null && profile.effectiveDates.length > 0 &&
@@ -338,10 +356,12 @@ export async function validatePlacementPackage(
     evidenceFailure('placement-g4-review-required', 'An exact reviewed G4 attestation is required for this placement package.')
   }
   const [first, ...others] = definitions
+  const firstConstraints = requireGridConstraints(first)
   for (const definition of others) {
+    const definitionConstraints = requireGridConstraints(definition)
     for (const axis of ['spacingU', 'spacingV', 'wallU', 'wallV'] as const) {
-      if (definition.constraints[axis].value !== first.constraints[axis].value ||
-          definition.constraints[axis].unit !== first.constraints[axis].unit) {
+      if (definitionConstraints[axis].value !== firstConstraints[axis].value ||
+          definitionConstraints[axis].unit !== firstConstraints[axis].unit) {
         evidenceFailure('placement-constraint-conflict', `Applicable definitions conflict for ${axis}.`)
       }
     }
@@ -663,7 +683,7 @@ export async function generateSmokeGrid(
     if (!lengthU.isFinite() || !lengthV.isFinite() || !lengthU.gt(0) || !lengthV.gt(0)) {
       return failure('placement-arithmetic-invalid', 'Scaled Room dimensions must be finite and positive.')
     }
-    const constraints = definitions[0].constraints
+    const constraints = requireGridConstraints(definitions[0])
     const spacingU = decimal(constraints.spacingU.value)
     const spacingV = decimal(constraints.spacingV.value)
     const wallU = decimal(constraints.wallU.value)

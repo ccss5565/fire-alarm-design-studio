@@ -96,6 +96,18 @@ export const placementConstraintSchema = z.strictObject({
   fact: factSchema,
 })
 
+export const placementOperationSchema = z.enum([
+  'rectangular-smoke-grid',
+  'rectangular-heat-grid',
+  'wall-strobe-coverage',
+  'ceiling-strobe-coverage',
+  'exit-adjacent-pull-station',
+])
+export type PlacementOperation = z.infer<typeof placementOperationSchema>
+
+const GRID_PLACEMENT_OPERATIONS: PlacementOperation[] = ['rectangular-smoke-grid', 'rectangular-heat-grid']
+const GRID_CONSTRAINT_KEYS = ['spacingU', 'spacingV', 'wallU', 'wallV'] as const
+
 export const placementDefinitionSchema = z.strictObject({
   id: requiredText(160),
   packageId,
@@ -103,13 +115,14 @@ export const placementDefinitionSchema = z.strictObject({
   digest: sha256Schema,
   title: requiredText(300),
   kind: z.enum(['manufacturer-constraint', 'adopted-code', 'studio-policy']),
-  operation: z.literal('rectangular-smoke-grid'),
+  operation: placementOperationSchema,
   operationVersion: z.literal(1),
   constraints: z.strictObject({
-    spacingU: placementConstraintSchema,
-    spacingV: placementConstraintSchema,
-    wallU: placementConstraintSchema,
-    wallV: placementConstraintSchema,
+    spacingU: placementConstraintSchema.optional(),
+    spacingV: placementConstraintSchema.optional(),
+    wallU: placementConstraintSchema.optional(),
+    wallV: placementConstraintSchema.optional(),
+    adjacencyRadius: placementConstraintSchema.optional(),
   }),
   sources: z.array(sourceDocumentSchema),
   applicability: applicabilitySchema,
@@ -124,9 +137,25 @@ export const placementDefinitionSchema = z.strictObject({
   effectiveApplicability: nullableText(500),
 }).superRefine((definition, context) => {
   for (const [name, constraint] of Object.entries(definition.constraints)) {
+    if (!constraint) continue
     if (constraint.fact.value !== constraint.value || constraint.fact.unit !== 'ft') {
       context.addIssue({ code: 'custom', message: `Constraint ${name} must exactly match its sourced fact` })
     }
+  }
+  const constraints = definition.constraints
+  if (GRID_PLACEMENT_OPERATIONS.includes(definition.operation)) {
+    if (GRID_CONSTRAINT_KEYS.some((key) => !constraints[key]) || constraints.adjacencyRadius) {
+      context.addIssue({
+        code: 'custom',
+        message: `Operation ${definition.operation} requires exactly the four spacing constraints`,
+      })
+    }
+  } else if (definition.operation === 'exit-adjacent-pull-station') {
+    if (!constraints.adjacencyRadius || GRID_CONSTRAINT_KEYS.some((key) => constraints[key])) {
+      context.addIssue({ code: 'custom', message: 'Pull-station placement requires exactly adjacencyRadius' })
+    }
+  } else if (GRID_CONSTRAINT_KEYS.some((key) => constraints[key]) || constraints.adjacencyRadius) {
+    context.addIssue({ code: 'custom', message: 'Strobe coverage placement takes no rule constraints' })
   }
 })
 export type PlacementDefinition = z.infer<typeof placementDefinitionSchema>
