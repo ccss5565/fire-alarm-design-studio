@@ -1,5 +1,9 @@
 # Changelog
 
+## December 18, 2026 · Owner roadmap decision
+
+Milestone 7 prioritizes selectable, source-backed Potter equipment for owner testing after M6 spatial placement. The previous server/API scope follows the manufacturer-data test. See TASKS.md for the sample-project acceptance criteria.
+
 ## 0.7.0 - In development - December 17, 2026
 
 - Owner decision (December 17, 2026): the independent software/security review is deferred until right before the release candidate and is not a pre-merge gate for 0.7.0. HANDOFF.md and PROGRESS.md updated accordingly; the merge question for draft PR #11 remains with the owner. No review was performed at this time and no merge, release, migration, real-equipment enablement, or professional approval is authorized.
