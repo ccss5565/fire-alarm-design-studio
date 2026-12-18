@@ -2,7 +2,7 @@
 
 ## December 18, 2026 · Owner roadmap decision
 
-Milestone 7 prioritizes selectable, source-backed Potter equipment for owner testing after M6 spatial placement. The previous server/API scope follows the manufacturer-data test. See TASKS.md for the sample-project acceptance criteria.
+Milestone 7 prioritizes selectable, source-backed Potter and System Sensor equipment for owner testing after M6 spatial placement. The previous server/API scope follows the manufacturer-data test. See TASKS.md for the sample-project acceptance criteria.
 
 ## 0.7.0 - In development - December 17, 2026
 
