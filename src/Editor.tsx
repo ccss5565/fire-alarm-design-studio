@@ -707,6 +707,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         <button
           title="Place devices"
           aria-label="Place devices"
+          disabled={readOnly}
           onClick={() => {
             setPlacementRoom(selected)
             setTool('Select')

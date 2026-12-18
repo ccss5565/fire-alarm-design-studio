@@ -12,6 +12,8 @@ import {
   generateSmokeGrid,
   generateStrobeCoverage,
   geometryConfirmationDigest,
+  localPointFromPlan,
+  modifySmokeGrid,
   placementProposalSchema,
 } from '../shared/placement.ts'
 import {
@@ -585,4 +587,60 @@ test('smoke acceptance keeps legacy behavior and seals the smoke family', async 
   const replay = await reproducePlacementDecision(acceptance.decision)
   assert.deepEqual(replay.outputs, acceptance.decision.content.acceptedOutputs)
   assert.equal(replay.inputDigest, acceptance.decision.content.inputDigest)
+})
+
+test('server validation accepts a modified heat acceptance with browser-realistic drop coordinates', async () => {
+  const fixture = await familyProjectFixture({
+    definition: await syntheticPlacementDefinition({ operation: 'rectangular-heat-grid' }),
+    family: 'H',
+  })
+  const first = fixture.proposal.outputs.points[0]
+  // A real ghost drop carries pointer-transform float noise; only x moves so
+  // the single-row V clearance stays at its exact centered value.
+  const plan = { x: 117.1858600841528, y: Number(first.plan.y) }
+  const modified = await modifySmokeGrid({
+    ...fixture.proposal,
+    outputs: fixture.proposal.generatedOutputs,
+    modifications: [],
+    findings: [],
+    acceptable: true,
+  }, [{
+    proposalPointId: first.proposalPointId,
+    action: 'move',
+    original: { local: first.local, plan: first.plan },
+    revised: {
+      local: localPointFromPlan(plan, fixture.proposal.geometry, fixture.proposal.scale),
+      plan: { x: String(plan.x), y: String(plan.y) },
+    },
+    actor: 'Synthetic administrator',
+    at: '2026-12-15T04:00:00.000Z',
+  }])
+  assert.equal(modified.acceptable, true, JSON.stringify(modified.findings))
+  assert.equal(modified.modifications.length, 1)
+  const acceptance = await buildPlacementAcceptance(
+    fixture.project, 7, modified, 'Synthetic administrator', '2026-12-15T05:00:00.000Z',
+  )
+  assert.deepEqual(
+    acceptance.project.floors[0].devices.map((device) => device.label), ['H-01', 'H-02'])
+  assert.ok(acceptance.project.floors[0].devices.every((device) => device.kind === 'H'))
+  assert.equal(acceptance.decision.content.modifications.length, 1)
+  const replay = await reproducePlacementDecision(acceptance.decision)
+  assert.deepEqual(replay.outputs, acceptance.decision.content.acceptedOutputs)
+  const catalog = {
+    getPackage(kind, id, revision) {
+      if (kind === 'rules' && id === fixture.evidence.package.id &&
+          revision === fixture.evidence.package.revision) {
+        return fixture.evidence.package
+      }
+      throw new Error('not found')
+    },
+    listAttestations(kind, id, revision, gate) {
+      return gate === 'G3' ? fixture.evidence.comparisons : fixture.evidence.reviews
+    },
+  }
+  // Device `at` values are binary fractions here; whole-project equality must
+  // use the fraction-tolerant structural compare, never canonicalize().
+  await validatePlacementAcceptance(
+    fixture.project, acceptance.project, acceptance.intent, catalog, 'Synthetic administrator', 7,
+  )
 })

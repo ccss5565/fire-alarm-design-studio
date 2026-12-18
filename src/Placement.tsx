@@ -158,6 +158,7 @@ export function Placement({
   const visibleModels = family === 'HS' && sleepingArea
     ? models.filter((candidate) => toneFact(candidate.model) === 'low-frequency-520hz')
     : models
+  const sleepingBlocked = family === 'HS' && sleepingArea && models.length > 0 && !visibleModels.length
 
   useEffect(() => {
     let active = true
@@ -343,7 +344,13 @@ export function Placement({
     }
   }
 
-  const findings = failure?.findings ?? proposal?.findings ?? []
+  const findings = [
+    ...(failure?.findings ?? proposal?.findings ?? []),
+    ...(sleepingBlocked ? [{
+      code: 'placement-low-frequency-required',
+      message: 'Sleeping-area horn/strobe placement requires a model with a documented low-frequency (520 Hz) tone. None of the installed rated models documents one; import and verify a low-frequency model or clear Sleeping area.',
+    }] : []),
+  ]
   const candidateOnly = floor.candidates?.filter((candidate) => candidate.kind === 'Room' && candidate.status !== 'confirmed') ?? []
   const ghosts = proposal?.outputs.points.map((point) => ({
     proposalPointId: point.proposalPointId,

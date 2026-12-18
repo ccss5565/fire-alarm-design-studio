@@ -363,7 +363,7 @@ export async function validatePlacementAcceptance(
       placementDecisions: [...beforeDecisions, envelope],
     },
   })
-  if (!same(expected, after)) {
+  if (!projectEqual(expected, after)) {
     return validation('Submitted project differs from the exact server-derived placement acceptance')
   }
 }
