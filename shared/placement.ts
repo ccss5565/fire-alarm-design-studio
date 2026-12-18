@@ -10,7 +10,7 @@ import {
   type EquipmentModel,
   type ReviewAttestation,
 } from './catalog.ts'
-import type { Floor, Point, Project, Route } from './design.ts'
+import type { Device, Floor, Point, Project, Route } from './design.ts'
 import { activeScale } from './scales.ts'
 import {
   codeProfileSchema,
@@ -778,6 +778,42 @@ export function toneFact(model: EquipmentModel): string | null {
   }
   if (tones.includes('low-frequency-520hz')) return 'low-frequency-520hz'
   return tones[0] ?? null
+}
+
+export type CoverageGeometry =
+  | { kind: 'rect'; center: Point; widthFt: string; heightFt: string }
+  | { kind: 'unknown' }
+
+// Overlay geometry is presentation only: grid families use the accepted pitch
+// box; strobes use the documented visible-coverage rating as a centered square
+// of side sqrt(rating). Missing or unresolvable evidence is never guessed.
+export function coverageGeometry(
+  device: Device,
+  decision: PlacementDecision,
+  model: EquipmentModel | null,
+): CoverageGeometry {
+  const family = decision.family ?? 'S'
+  if (family === 'S' || family === 'H') {
+    return {
+      kind: 'rect',
+      center: { ...device.at },
+      widthFt: decision.generatedOutputs.pitchU,
+      heightFt: decision.generatedOutputs.pitchV,
+    }
+  }
+  if (family === 'V' || family === 'HS') {
+    const rating = model ? coverageFact(model) : null
+    const area = rating ? new ExactDecimal(rating.value) : null
+    if (!area || !area.isFinite() || area.lte(0)) return { kind: 'unknown' }
+    const side = area.sqrt()
+    return {
+      kind: 'rect',
+      center: { ...device.at },
+      widthFt: side.toFixed(),
+      heightFt: side.toFixed(),
+    }
+  }
+  return { kind: 'unknown' }
 }
 
 type PreparedRoom = {

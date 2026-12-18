@@ -789,6 +789,7 @@ button.active:hover:not(:disabled) {
     height: calc(100dvh - 56px);
   }
   .divider,
+  .coverageToggle,
   .toolbar span,
   .toolbar i,
   .toolbar button[title='Pan'],

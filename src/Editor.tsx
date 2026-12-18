@@ -10,9 +10,11 @@ import { calculate } from '../shared/electrical.ts'
 import { canonicalize } from '../shared/canonical.ts'
 import type { Engineering } from '../shared/engineering.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
-import { reproducePlacementDecision } from '../shared/placementDecisions.ts'
+import { reproducePlacementDecision, placementStaleness } from '../shared/placementDecisions.ts'
+import { coverageGeometry } from '../shared/placement.ts'
+import { activeScale } from '../shared/scales.ts'
 import { calculationStaleness, currentRunBasis } from './engineeringActions.ts'
-import { clearChangedRoomConfirmations } from './placementActions.ts'
+import { clearChangedRoomConfirmations, loadStrobeCatalogModels } from './placementActions.ts'
 import { ruleOutcomeCountsSchema, type RuleOutcome } from '../shared/rules.ts'
 import { PickScale, EnterDistance, type Reference } from './Calibration.tsx'
 import { Identification } from './Identification.tsx'
@@ -70,13 +72,14 @@ import {
 } from '../shared/design.ts'
 import { useProject } from './useProject.ts'
 import { SymbolMark } from './Plan.tsx'
-import { Sheet, type Layers, type Tool } from './Sheet.tsx'
+import { Sheet, type CoverageLayer, type Layers, type Tool } from './Sheet.tsx'
 import { Modal, download } from './ui.tsx'
 import { Placement, PlacementRationale } from './Placement.tsx'
 
 type Props = {
   snapshot: Snapshot
   advanced: boolean
+  coverage: boolean
   actor: string
   role: 'Admin' | 'Manager' | 'User'
   dirty: (value: boolean) => void
@@ -92,7 +95,7 @@ const initialLayers = {
   restrictions: true,
 }
 const isRoute = (item: Device | Route): item is Route => 'points' in item
-export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }: Props) {
+export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door, setDoor }: Props) {
   const store = useProject(snapshot, dirty)
   const { project: p, edit, rev, readOnly, access } = store
   const [floorId, go] = useState(p.floors[0].id)
@@ -195,6 +198,70 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
     })()
     return () => { active = false }
   }, [p])
+  const [coverageLayers, setCoverageLayers] = useState<CoverageLayer[]>([])
+  useEffect(() => {
+    let active = true
+    if (!coverage) {
+      setCoverageLayers([])
+      return () => { active = false }
+    }
+    void (async () => {
+      const floorDecisions = placementDecisions.filter((decision) =>
+        decision.content.floorId === f.id && (decision.content.family ?? 'S') !== 'F')
+      const strobeNeeded = floorDecisions.some((decision) =>
+        ['V', 'HS'].includes(decision.content.family ?? 'S'))
+      const models = strobeNeeded ? await loadStrobeCatalogModels().catch(() => []) : []
+      const layers: CoverageLayer[] = []
+      for (const envelope of floorDecisions) {
+        const decision = envelope.content
+        const family = (decision.family ?? 'S') as CoverageLayer['family']
+        const polygon = decision.geometry.polygon.map((point) => ({ x: Number(point.x), y: Number(point.y) }))
+        const scale = activeScale(f, [...polygon, polygon[0]])
+        const pxPerFoot = scale ? distance(scale.a, scale.b) / scale.feet : 0
+        let layer = layers.find((candidate) => candidate.family === family)
+        if (!layer) {
+          layer = { family, gaps: [], rects: [], unknown: [] }
+          layers.push(layer)
+        }
+        let placed = 0
+        for (const linked of decision.devices) {
+          const device = f.devices.find((candidate) => candidate.id === linked.deviceId)
+          if (!device) continue
+          placed += 1
+          const pin = decision.catalogModel
+          const model = pin
+            ? models.find((entry) =>
+                entry.package.id === pin.package.packageId &&
+                entry.package.revision === pin.package.revision &&
+                entry.package.digest === pin.package.digest &&
+                entry.model.id === pin.modelId &&
+                entry.model.revision === pin.modelRevision)?.model ?? null
+            : null
+          const geometry = coverageGeometry(device, decision, model)
+          if (geometry.kind === 'rect' && pxPerFoot > 0) {
+            const width = Number(geometry.widthFt) * pxPerFoot
+            const height = Number(geometry.heightFt) * pxPerFoot
+            if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+              layer.rects.push({
+                deviceId: device.id,
+                x: device.at.x - width / 2,
+                y: device.at.y - height / 2,
+                width,
+                height,
+              })
+              continue
+            }
+          }
+          layer.unknown.push({ deviceId: device.id, at: device.at })
+        }
+        if (placed) layer.gaps.push(polygon)
+      }
+      if (active) {
+        setCoverageLayers(layers.filter((layer) => layer.rects.length + layer.unknown.length > 0))
+      }
+    })()
+    return () => { active = false }
+  }, [coverage, p, f.id])
   const outcomeCounts = ruleOutcomeCountsSchema.parse({
     Pass: 0, Fail: 0, 'Not Applicable': 0, 'Insufficient Information': 0,
     'Requires Professional Review': 0,
@@ -232,6 +299,13 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
       status: 'Requires Professional Review',
       detail: `Placement decision ${decision.content.decisionId} could not be reproduced from sealed evidence.`,
     })),
+    ...placementDecisions.flatMap((decision) =>
+      placementStaleness(p, decision.content).map((finding) => ({
+        code: 'placement-finding',
+        title: 'Placement finding',
+        status: 'Requires Professional Review',
+        detail: `${finding.code}: ${finding.message}`,
+      }))),
     ...(latestRun?.findings ?? []).map((finding) => ({
       code: 'rule-finding',
       title: finding.ruleId,
@@ -964,6 +1038,7 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
                     surveyDevices={surveyDeviceMarks}
                     surveyPathways={surveyPathwayMarks}
                     stagedSurveyPath={stagedSurveyPath}
+                    coverageLayers={coverageLayers}
                     {...ghostProps}
                   />
                 )}
@@ -985,6 +1060,7 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
                 surveyDevices={surveyDeviceMarks}
                 surveyPathways={surveyPathwayMarks}
                 stagedSurveyPath={stagedSurveyPath}
+                coverageLayers={coverageLayers}
               />
             )
           )}

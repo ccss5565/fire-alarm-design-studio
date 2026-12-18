@@ -37,8 +37,9 @@ function App({ user }: { user: Account }) {
   const [prefs, setPrefs] = useState({
     advanced: user.role === 'Admin' && localStorage.getItem('studio-mode') === 'advanced',
     door: '38.28',
+    coverage: false,
   })
-  const { advanced } = prefs
+  const { advanced, coverage } = prefs
   async function updatePrefs(next: typeof prefs) {
     setPrefs(next)
     try {
@@ -90,7 +91,7 @@ function App({ user }: { user: Account }) {
     fetch('/api/v1/preferences')
       .then((r) => r.json())
       .then((data) => {
-        if (typeof data.advanced === 'boolean') setPrefs(data)
+        if (typeof data.advanced === 'boolean') setPrefs({ coverage: false, ...data })
         else if (user.role === 'Admin' && localStorage.getItem('studio-mode')) void updatePrefs(prefs)
       })
       .catch(() => {})
@@ -168,6 +169,15 @@ function App({ user }: { user: Account }) {
             </button>
           ))}
         </div>
+        {snapshot && (
+          <button
+            className="box coverageToggle"
+            aria-pressed={coverage}
+            onClick={() => void updatePrefs({ ...prefs, coverage: !coverage })}
+          >
+            Coverage
+          </button>
+        )}
         <button className="box" onClick={() => setDialog('catalog')}>Catalog</button>
         <AccountButton user={user} dirty={dirty} />
         <button title="Help & about" aria-label="Help" onClick={() => setDialog('help')}>
@@ -181,6 +191,7 @@ function App({ user }: { user: Account }) {
           key={snapshot.project.id}
           snapshot={snapshot}
           advanced={advanced}
+          coverage={coverage}
           actor={user.id}
           role={user.role}
           dirty={setDirty}

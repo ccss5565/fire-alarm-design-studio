@@ -3,12 +3,14 @@ import { join } from 'node:path'
 import { start } from '../server/api.ts'
 import { test, expect, type Page } from './signedIn.ts'
 import { makeProject, uid } from '../shared/design.ts'
-import { geometryConfirmationDigest } from '../shared/placement.ts'
+import { generatePlacement, geometryConfirmationDigest } from '../shared/placement.ts'
+import { buildPlacementAcceptance } from '../shared/placementDecisions.ts'
 import { contentDigest } from '../shared/canonical.ts'
 import {
   sealPlacementDefinition,
   syntheticPlacementCodeProfile,
   syntheticPlacementDefinition,
+  syntheticPlacementEvidence,
   syntheticPlacementPackage,
 } from './fixtures/placement-rules.mjs'
 import { syntheticFact, syntheticModel, syntheticSource } from './fixtures/catalog.mjs'
@@ -330,4 +332,156 @@ test('pull station placement proposes door-adjacent points and accepts in Simple
   expect(decision.family).toBe('F')
   expect(decision.operation).toBe('exit-adjacent-pull-station')
   expect(decision.exitDoors).toHaveLength(1)
+})
+
+test('coverage overlays show family extents, gaps, and unknown coverage, persist, and print', async ({ page }) => {
+  test.setTimeout(90000)
+  const actor = 'Synthetic administrator'
+  const codeProfile = syntheticPlacementCodeProfile()
+  const smokePackage = await syntheticPlacementPackage()
+  const smokeEvidence = await syntheticPlacementEvidence({ package: smokePackage })
+  const strobeDefinition = await familyDefinition('wall-strobe-coverage', 'synthetic.coverage.strobe.rules')
+  const strobePackage = await syntheticPlacementPackage({
+    id: 'synthetic.coverage.strobe.rules',
+    placementDefinitions: [strobeDefinition],
+  })
+  const strobeEvidence = await syntheticPlacementEvidence({ package: strobePackage })
+  for (const row of [...strobeEvidence.comparisons, ...strobeEvidence.reviews]) {
+    row.scope = 'wall-strobe-coverage@1'
+  }
+  // The strobe catalog package is deliberately never published to the service:
+  // its pinned model is unresolvable at render time, exercising Unknown coverage.
+  const catalogSource = syntheticSource({
+    packageId: 'synthetic.coverage.strobe.catalog',
+    applicability: ['Synthetic strobe models'],
+  })
+  const catalogSourceDigest = await contentDigest(catalogSource)
+  const strobeFacts = [syntheticFact({
+    id: 'synthetic-coverage-strobe-rating',
+    subjectId: 'synthetic-coverage-strobe',
+    fieldPath: 'coverage.visibleAreaSqFt',
+    value: '900',
+    unit: 'sq ft',
+    conditions: { candela: '15', mounting: 'wall' },
+    source: { documentId: catalogSource.id, revision: catalogSource.revision, digest: catalogSourceDigest },
+  })]
+  const strobeModel = syntheticModel({
+    id: 'synthetic-coverage-strobe',
+    model: 'Wall Strobe C',
+    deviceClass: 'notification-appliance',
+    factIds: strobeFacts.map((fact) => fact.id),
+    facts: strobeFacts,
+  })
+  const unsignedCatalog = {
+    kind: 'catalog' as const,
+    id: 'synthetic.coverage.strobe.catalog',
+    revision: 1,
+    sources: [catalogSource],
+    models: [strobeModel],
+    compatibility: [],
+    createdAt: '2026-12-15T00:00:00.000Z',
+    createdBy: 'Synthetic fixture',
+    reason: 'Synthetic coverage fixture',
+    rollbackOf: null,
+  }
+  const catalog = { ...unsignedCatalog, digest: await contentDigest(unsignedCatalog) }
+
+  const project = makeProject(`Synthetic coverage overlay ${randomUUID().slice(0, 6)}`)
+  const points = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 200 }, { x: 0, y: 200 }]
+  const room = {
+    id: uid(), label: 'Synthetic confirmed Room', locked: false, kind: 'Room' as const, points,
+    geometryConfirmation: {
+      polygonDigest: await geometryConfirmationDigest(points),
+      confirmedAt: '2026-12-15T02:00:00.000Z',
+      confirmedBy: actor,
+    },
+  }
+  project.floors[0] = {
+    ...project.floors[0],
+    width: 10000,
+    height: 10000,
+    scale: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: 10, confirmed: true },
+    devices: [],
+    routes: [room],
+  }
+  project.engineering = {
+    catalogPackages: [],
+    rulePackages: [],
+    selections: [],
+    calculationRuns: [],
+    codeProfile,
+  }
+  const smokeProposal = await generatePlacement({
+    baseRevision: 2,
+    floor: project.floors[0],
+    room,
+    evidence: smokeEvidence,
+    codeProfile,
+    ceiling: 'flat-smooth-unobstructed',
+    family: 'S',
+    proposalId: 'coverage-smoke',
+    generatedAt: '2026-12-15T03:00:00.000Z',
+    generatedBy: actor,
+  })
+  if (smokeProposal.kind !== 'proposal') throw new Error('Synthetic smoke coverage proposal failed')
+  const smokeAcceptance = await buildPlacementAcceptance(
+    project, 2, smokeProposal, actor, '2026-12-15T05:00:00.000Z')
+  const strobeProposal = await generatePlacement({
+    baseRevision: 3,
+    floor: smokeAcceptance.project.floors[0],
+    room,
+    evidence: strobeEvidence,
+    codeProfile,
+    ceiling: 'flat-smooth-unobstructed',
+    family: 'V',
+    catalogModel: {
+      package: { packageId: catalog.id, revision: catalog.revision, digest: catalog.digest },
+      modelId: strobeModel.id,
+      modelRevision: strobeModel.revision,
+      model: strobeModel,
+    },
+    proposalId: 'coverage-strobe',
+    generatedAt: '2026-12-15T04:00:00.000Z',
+    generatedBy: actor,
+  })
+  if (strobeProposal.kind !== 'proposal') throw new Error('Synthetic strobe coverage proposal failed')
+  const strobeAcceptance = await buildPlacementAcceptance(
+    smokeAcceptance.project, 3, strobeProposal, actor, '2026-12-15T06:00:00.000Z',
+    { catalogPackage: catalog })
+  expect(strobeAcceptance.project.floors[0].devices.map((device) => device.label))
+    .toEqual(['S-01', 'S-02', 'V-01'])
+
+  const imported = await request(page, '/api/v1/projects/import', 'POST', {
+    project: strobeAcceptance.project,
+  })
+  expect(imported.status()).toBe(200)
+  const importedMeta = await imported.json()
+
+  await openProject(page, importedMeta.project.id)
+  const smokeLayer = page.getByTestId('coverage-smoke')
+  const strobeLayer = page.getByTestId('coverage-strobe')
+  await expect(page.getByTestId('coverage-smoke')).toHaveCount(0)
+  await button(page, 'Coverage').click()
+  await expect(smokeLayer).toBeVisible()
+  await expect(strobeLayer).toBeVisible()
+  await expect(smokeLayer.locator('rect')).toHaveCount(2)
+  await expect(strobeLayer.getByTestId('coverage-unknown')).toHaveCount(1)
+  await expect(page.getByTestId('coverage-gap')).toHaveCount(2)
+  const legend = page.getByTestId('coverage-legend')
+  await expect(legend).toContainText('Smoke coverage')
+  await expect(legend).toContainText('Strobe coverage')
+  await expect(legend).toContainText('Unknown coverage')
+  await page.emulateMedia({ media: 'print' })
+  await expect(smokeLayer).toBeVisible()
+  await expect(strobeLayer).toBeVisible()
+  await page.emulateMedia({ media: 'screen' })
+  await button(page, 'Coverage').click()
+  await expect(page.getByTestId('coverage-smoke')).toHaveCount(0)
+  await button(page, 'Coverage').click()
+  await expect(smokeLayer).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('sheet')).toBeVisible()
+  await expect(button(page, 'Coverage')).toHaveAttribute('aria-pressed', 'true')
+  await expect(smokeLayer).toBeVisible()
+  await expect(strobeLayer).toBeVisible()
 })
