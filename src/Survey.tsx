@@ -18,6 +18,7 @@ type Props = {
   rev: number
   actor: string
   readOnly: boolean
+  advanced: boolean
   staged: Point | null
   stagedPath: Point[]
   clearStaged: () => void
@@ -26,7 +27,7 @@ type Props = {
 
 const kindOptions = Object.entries(symbols) as [SurveyKind, string][]
 
-export function Survey({ project, floor, rev, actor, readOnly, staged, stagedPath, clearStaged, accept }: Props) {
+export function Survey({ project, floor, rev, actor, readOnly, advanced, staged, stagedPath, clearStaged, accept }: Props) {
   const [kind, setKind] = useState<SurveyKind>('HS')
   const [model, setModel] = useState('')
   const [address, setAddress] = useState('')
@@ -48,6 +49,9 @@ export function Survey({ project, floor, rev, actor, readOnly, staged, stagedPat
   })()
   const devices = section.devices.filter((item) => item.content.floorId === floor.id)
   const pathways = section.pathways.filter((item) => item.content.floorId === floor.id)
+  // Relocated/demolished marking is a remodel & addition concept: hidden in Simple mode
+  // for New construction projects, always available in Advanced or for Existing system.
+  const marking = advanced || project.work === 'Existing system'
 
   async function run(additions: { devices?: SurveyDeviceRecord[]; pathways?: SurveyPathwayRecord[] }) {
     setBusy(true)
@@ -218,7 +222,7 @@ export function Survey({ project, floor, rev, actor, readOnly, staged, stagedPat
               <strong>{symbols[item.content.kind]}</strong> · {item.content.model ?? 'Model unknown'} ·{' '}
               {item.content.confidence === 'verified' ? 'Verified on-site' : 'Drawing-inferred'} ·{' '}
               <em>{item.content.status}</em>
-              {!readOnly && item.content.status === 'existing' && (
+              {!readOnly && marking && item.content.status === 'existing' && (
                 <>
                   <button type="button" disabled={busy} onClick={() => markDevice(item.content.recordId, 'relocated')}>
                     Mark relocated
@@ -228,7 +232,7 @@ export function Survey({ project, floor, rev, actor, readOnly, staged, stagedPat
                   </button>
                 </>
               )}
-              {!readOnly && item.content.status === 'relocated' && (
+              {!readOnly && marking && item.content.status === 'relocated' && (
                 <button type="button" disabled={busy} onClick={() => markDevice(item.content.recordId, 'demolished')}>
                   Mark demolished
                 </button>
@@ -244,7 +248,7 @@ export function Survey({ project, floor, rev, actor, readOnly, staged, stagedPat
               <strong>{item.content.label}</strong> ·{' '}
               {item.content.confidence === 'verified' ? 'Verified on-site' : 'Drawing-inferred'} ·{' '}
               <em>{item.content.status}</em>
-              {!readOnly && item.content.status === 'existing' && (
+              {!readOnly && marking && item.content.status === 'existing' && (
                 <button type="button" disabled={busy} onClick={() => demolishPathway(item.content.recordId)}>
                   Mark demolished
                 </button>

@@ -194,3 +194,20 @@ production NFPA content, real-equipment enablement, or professional approval is
 authorized by this document. Existing M3/M4 acceptance and review gates remain
 separate. The acceptance-only `STUDIO_FACTOR=off` bypass remains off by default and
 must not ship enabled.
+
+## 7. Amendment 1 (December 17, 2026, owner directive during acceptance)
+
+During the owner synthetic acceptance walkthrough (checklist item 4), the owner
+directed: relocated/demolished status marking is a remodel & addition concept —
+"if I select new construction they should not show in simple." The specification
+is amended accordingly:
+
+- The **Mark relocated** and **Mark demolished** actions (devices and pathways)
+  are hidden in the Survey panel when the project work type is
+  **New construction** and the interface is in **Simple** mode.
+- The actions remain available in **Advanced** mode for any work type, and in
+  both modes for **Existing system** projects.
+- This is presentational only: the sealed record model, the server survey
+  intent, the sheet rendering and the four-row legend are unchanged. Records
+  marked in Advanced mode or in an Existing system project still render and
+  verify identically in Simple mode.

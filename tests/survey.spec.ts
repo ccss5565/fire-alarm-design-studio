@@ -10,9 +10,10 @@ async function waitForSave(page: Page) {
   return saving
 }
 
-async function calibratedProject(page: Page) {
+async function calibratedProject(page: Page, work?: string) {
   await button(page, 'New project').click()
   await page.getByLabel('Project name').fill('Survey example')
+  if (work) await page.getByLabel('Installation').selectOption(work)
   await button(page, 'Create project').click()
   await button(page, 'Calibrate').click()
   await button(page, 'Use another dimension').click()
@@ -79,7 +80,8 @@ test('Survey mode captures existing devices and a pathway that persist across re
 
 test('marking relocated and demolished supersedes records and the legend shows all statuses', async ({ page }) => {
   test.setTimeout(90000)
-  await calibratedProject(page)
+  // Remodel marking is offered for Existing system projects even in Simple mode.
+  await calibratedProject(page, 'Existing system')
   await button(page, 'Survey').click()
   await page.getByTestId('sheet').click({ position: { x: 220, y: 180 } })
   await page.getByLabel('Device kind').selectOption('HS')
@@ -127,6 +129,47 @@ test('marking relocated and demolished supersedes records and the legend shows a
   await expect(legend.getByText('New')).toBeVisible()
   await expect(legend.getByText('Relocated')).toBeVisible()
   await expect(legend.getByText('Demolished')).toBeVisible()
+})
+
+test('Simple mode hides remodel marking for New construction and Advanced reveals it', async ({ page }) => {
+  test.setTimeout(90000)
+  // Mode preference is server-side per user and leaks across spec files (workers: 1);
+  // pin Simple explicitly instead of assuming the default.
+  await button(page, 'Simple').click()
+  await expect(button(page, 'Simple')).toHaveAttribute('aria-pressed', 'true')
+  await calibratedProject(page)
+  await button(page, 'Survey').click()
+  await page.getByTestId('sheet').click({ position: { x: 220, y: 180 } })
+  const saving = waitForSave(page)
+  await button(page, 'Save capture').click()
+  if (!(await saving).ok()) throw Error('capture save failed')
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+  await expect(page.getByTestId('survey-device')).toHaveCount(1)
+  // New construction + Simple: remodel marking actions stay hidden (owner directive,
+  // December 17, 2026: relocated/demolished are remodel & addition concepts).
+  await expect(button(page, 'Mark relocated')).toHaveCount(0)
+  await expect(button(page, 'Mark demolished')).toHaveCount(0)
+  // Advanced mode reveals the same actions for the same project.
+  await button(page, 'Advanced').click()
+  await expect(button(page, 'Mark relocated')).toBeVisible()
+  await expect(button(page, 'Mark demolished')).toBeVisible()
+  await button(page, 'Simple').click()
+  await expect(button(page, 'Mark relocated')).toHaveCount(0)
+  await expect(button(page, 'Mark demolished')).toHaveCount(0)
+})
+
+test('Simple mode keeps remodel marking for Existing system projects', async ({ page }) => {
+  test.setTimeout(90000)
+  await calibratedProject(page, 'Existing system')
+  await button(page, 'Survey').click()
+  await page.getByTestId('sheet').click({ position: { x: 220, y: 180 } })
+  const saving = waitForSave(page)
+  await button(page, 'Save capture').click()
+  if (!(await saving).ok()) throw Error('capture save failed')
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+  await expect(page.getByTestId('survey-device')).toHaveCount(1)
+  await expect(button(page, 'Mark relocated')).toBeVisible()
+  await expect(button(page, 'Mark demolished')).toBeVisible()
 })
 
 test('survey mode requires a calibrated floor', async ({ page }) => {

@@ -995,6 +995,7 @@ export function Editor({ snapshot, advanced, actor, role, dirty, door, setDoor }
               rev={rev}
               actor={actor}
               readOnly={readOnly}
+              advanced={advanced}
               staged={stagedSurveyPoint}
               stagedPath={stagedSurveyPath}
               clearStaged={() => {
