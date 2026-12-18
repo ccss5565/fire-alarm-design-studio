@@ -162,3 +162,34 @@ horns are required.
 - Both facts remain synthetic catalog content (`TEST-*`) until verified
   production content is enabled; the requirement structure and findings ship
   now, real values later.
+
+## 8. Amendment 2 (December 18, 2026, owner directive during acceptance)
+
+Owner acceptance exposed that hand-drawn rooms can never satisfy the placement
+engine's exact-rectangle requirement (1e-9 relative tolerance, raw pointer
+coordinates, no snapping), and the owner directed: "I would rather not trace a
+room ever & the software do it for me", with the constraint that the flow stay
+simple and fast.
+
+- **Dimension-entered rooms.** The Drawing section gains **Add room**: the user
+  enters width and depth in feet and the software creates an exact rectangular
+  Room centered on the sheet (draggable afterward). Axis-aligned construction
+  passes `rectangleFrame` by design. The tool requires a calibrated floor
+  (confirmed scale) and is disabled for read-only users. The freehand Trace
+  room tool remains for drawing non-rectangular geometry.
+- **Automatic room detection from imported plans** is a separate,
+  owner-directed future milestone with parallel-agent execution explicitly
+  authorized ("I want this! And Swarm it!"); it requires its own specification,
+  plan and acceptance cycle and is not part of this milestone.
+- **Acceptance-environment seeding (not product behavior).** The owner
+  acceptance walkthrough also exposed that UI-created projects cannot reach a
+  proposal in a fresh profile: placement requires installed reviewed rule
+  packages (selected explicitly in the panel) and a resolved project code
+  profile, and no adoption UI exists yet. The acceptance environment is
+  therefore seeded with the same synthetic fixtures the browser suites use —
+  five placement rule packages with synthetic G3/G4 attestations, a four-model
+  synthetic notification-appliance catalog (wall strobe, ceiling horn/strobe,
+  low-frequency and standard-tone wall horn/strobes), and one synthetic sample
+  project with a resolved synthetic code profile and calibrated floor. Seeding
+  is recorded in evidence/spatial.md; no production content, no product change,
+  no weakening of the code-profile or reviewed-package gates.

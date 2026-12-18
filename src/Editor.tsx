@@ -1,4 +1,4 @@
-import { shapes, areaFeet, validShape, layerFor, isCircuit, isArea, pathOf } from '../shared/geometry.ts'
+import { shapes, areaFeet, validShape, layerFor, isCircuit, isArea, pathOf, dimensionedRoom } from '../shared/geometry.ts'
 import { History } from './History.tsx'
 import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
@@ -974,6 +974,15 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
               <header>
                 <h4>Drawing</h4>
               </header>
+              <button
+                disabled={readOnly}
+                aria-label="Add room"
+                title="Add room"
+                onClick={() => show('addRoom')}
+              >
+                <BoxSelect />
+                <span>Add room</span>
+              </button>
               {clickTool('SLC', advanced ? 'SLC route' : 'Draw route', <Waypoints />, true)}
               {advanced && clickTool('NAC', 'NAC route', <Waypoints />, true)}
               {shapes
@@ -1469,6 +1478,17 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
           }}
         />
       )}
+      {modal === 'addRoom' && (
+        <AddRoom
+          floor={f}
+          close={() => choose()}
+          create={(route: Route) => {
+            if (!change({ ...f, routes: [...f.routes, route] })) return
+            choose()
+            pick(route.id)
+          }}
+        />
+      )}
       {(modal === 'floor' || modal === 'rename') && (
         <Modal title={modal === 'rename' ? 'Rename floor' : 'Add floor'} close={() => choose()}>
           <form
@@ -1520,4 +1540,65 @@ function SavedAgo({ at }: { at: number }) {
         ? 'Saved just now'
         : `Saved ${seconds} second${seconds === 1 ? '' : 's'} ago`
   return <small className="saveAgo">{text}</small>
+}
+
+function AddRoom({
+  floor,
+  close,
+  create,
+}: {
+  floor: Floor
+  close: () => void
+  create: (route: Route) => void
+}) {
+  const [width, setWidth] = useState('')
+  const [depth, setDepth] = useState('')
+  const widthFt = Number(width)
+  const depthFt = Number(depth)
+  const scale = floor.scale
+  const calibrated = !!scale && scale.confirmed !== false
+  const valid =
+    calibrated &&
+    Number.isFinite(widthFt) && Number.isFinite(depthFt) &&
+    widthFt > 0 && depthFt > 0 && widthFt <= 100000 && depthFt <= 100000
+  return (
+    <Modal title="Add room" close={close}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!valid || !scale) return
+          const pxPerFoot = distance(scale.a, scale.b) / scale.feet
+          const points = dimensionedRoom(
+            { x: floor.width / 2, y: floor.height / 2 },
+            widthFt * pxPerFoot,
+            depthFt * pxPerFoot,
+          )
+          create({
+            id: uid(),
+            points,
+            kind: 'Room',
+            label: 'Room-' + (floor.routes.length + 1),
+            locked: false,
+          })
+        }}
+      >
+        {!calibrated && (
+          <p className="notice">Calibrate the floor before adding a room by dimensions.</p>
+        )}
+        <p className="notice">
+          Creates an exact rectangular Room centered on the sheet. Drag it into position, then confirm
+          its geometry in Place devices.
+        </p>
+        <label>
+          Width (feet)
+          <input value={width} inputMode="decimal" onChange={(e) => setWidth(e.target.value)} />
+        </label>
+        <label>
+          Depth (feet)
+          <input value={depth} inputMode="decimal" onChange={(e) => setDepth(e.target.value)} />
+        </label>
+        <button className="primary" disabled={!valid}>Create room</button>
+      </form>
+    </Modal>
+  )
 }

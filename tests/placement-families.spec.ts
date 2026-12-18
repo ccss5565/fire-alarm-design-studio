@@ -174,7 +174,7 @@ async function importStrobeCatalog(page: Page) {
 async function createFamilyProject(
   page: Page,
   rulePackages: Array<{ id: string; revision: number; digest: string }>,
-  options: { doors?: boolean } = {},
+  options: { doors?: boolean; roomless?: boolean } = {},
 ) {
   const session = await (await request(page, '/api/v1/session')).json()
   const actor = session.user.id as string
@@ -199,7 +199,7 @@ async function createFamilyProject(
     height: 800,
     scale: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: 10, confirmed: true },
     devices: [],
-    routes: options.doors ? [room, door] : [room],
+    routes: options.roomless ? [] : options.doors ? [room, door] : [room],
   }
   project.engineering = {
     catalogPackages: [],
@@ -985,4 +985,40 @@ test('exported backup re-imports every family decision and replays with zero pla
   await button(page, 'Review issues').click()
   await expect(page.getByText('Placement integrity finding')).toHaveCount(0)
   await expect(page.getByText('Placement finding', { exact: true })).toHaveCount(0)
+})
+
+test('a dimension-entered room reaches an accepted smoke proposal without tracing', async ({ page }) => {
+  test.setTimeout(90000)
+  const rules = await publishRules(page, 'rectangular-smoke-grid')
+  // Recorded deviation: the code profile comes from the fixture project — pre-production
+  // placement requires a resolved project code profile, which has no adoption UI yet.
+  // Project creation and UI calibration are covered in workspace.spec.ts.
+  const fixture = await createFamilyProject(page, [rules.package], { roomless: true })
+  await openProject(page, fixture.project.id)
+  await button(page, 'Add room').click()
+  await page.getByLabel('Width (feet)').fill('30')
+  await page.getByLabel('Depth (feet)').fill('20')
+  await button(page, 'Create room').click()
+  await expect(page.getByTestId('route')).toHaveCount(1)
+  await button(page, 'Place devices').click()
+  await expect(panel(page)).toBeVisible()
+  await button(page, 'Place smoke detectors').click()
+  await page.getByLabel('Room', { exact: true }).selectOption({ label: 'Room-1' })
+  await button(page, 'Confirm room geometry').click()
+  await expect(panel(page)).toHaveCount(0)
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await button(page, 'Place devices').click()
+  await button(page, 'Place smoke detectors').click()
+  await page.getByLabel('Room', { exact: true }).selectOption({ label: 'Room-1' })
+  await page.getByLabel('Ceiling condition').selectOption('flat-smooth-unobstructed')
+  await page.getByLabel('Reviewed rule package').selectOption(
+    `${rules.package.id}:${rules.package.revision}:${rules.package.digest}`)
+  await button(page, 'Review proposal').click()
+  await expect(page.getByTestId('placement-ghost').first()).toBeVisible()
+  await button(page, 'Accept placement').click()
+  await expect(page.getByTestId('device').first()).toBeVisible()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('sheet')).toBeVisible()
+  expect(await page.getByTestId('device').count()).toBeGreaterThan(0)
 })

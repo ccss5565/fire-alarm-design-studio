@@ -54,14 +54,32 @@ Hosted Windows checks: push run 50328660539/job 155250197785 succeeded at verifi
 
 Unsigned portable development bundle built at final head `1a3031c15d32bf6d395f8a32c8f208abb4fc788d` for the acceptance walkthrough below: `artifacts/Studio-8xq617` (git-ignored, inside the spatial worktree) with `Studio.exe`, bundled Node v24.19.0 (verified — Argon2-capable), rebuilt `dist`, `service.mjs`, notices and START.txt; the packaged-service smoke test passed (service, isolated dependencies, static assets, orderly shutdown, project persistence, synthetic publication, Decimal calculation and restart replay verified). Build/packaging was run directly with the recorded 24.19.0 binary because the session PATH `node` is the Kimi Electron shim (24.21.0), which fails packaging and would bundle the wrong runtime. Not a release; no installation or production use authorized.
 
-## Owner synthetic acceptance checklist — ALL PENDING
+## Amendment 2 — dimension-entered rooms (December 18, 2026)
 
-1. ⬜ Pending — create a New construction project, calibrate a floor, draw a Room; Place devices → Place smoke detectors; confirm the spacing-grid ghost preview, Accept, and that `S-01…` devices persist across reload.
-2. ⬜ Pending — Place heat detectors in a Room the same way; confirm the ceiling attestation, the ghost preview, and `H-` labels after Accept.
-3. ⬜ Pending — Place strobes: confirm the catalog model picker (mounting and rating labeled), the coverage-count ghost preview along the longer walls, and `V-` labels after Accept.
-4. ⬜ Pending — Place horn strobes with the Sleeping area attestation: confirm the picker restricts to low-frequency (520 Hz) models; with only standard-tone models installed, confirm the blocking finding appears and nothing is placed. Also confirm a ceiling-mount horn strobe model places a centered ceiling coverage grid.
-5. ⬜ Pending — Place pull stations: confirm proposals appear beside each Door route crossing the Room; in a Room without Door routes, confirm the blocking `placement-exit-unmarked` finding and no ghost.
-6. ⬜ Pending — toggle Coverage on: confirm the per-family translucent coverage overlays with visible gaps, the legend, inclusion in print output, and that the toggle state persists across reload.
-7. ⬜ Pending — export a backup and re-import it; confirm every placed family replays with no placement integrity findings.
+Owner acceptance exposed three environment/usability gaps, none present in fixture-based tests: (1) hand-drawn rooms can never satisfy the exact-rectangle placement requirement (1e-9 tolerance, raw pointer floats, no snapping); (2) the Review proposal button requires an explicit **Reviewed rule package** selection unless the project pins a package (by design); (3) UI-created projects have no code profile, so generation blocks with `placement-code-profile-unresolved` (deliberate gate; no adoption UI exists). Owner directive: "I would rather not trace a room ever & the software do it for me", simple and fast.
+
+Implemented test-first (reds: missing `dimensionedRoom` export; no `Add room` button): `shared/geometry.ts` `dimensionedRoom` + `src/Editor.tsx` **Add room** (Drawing section; Width/Depth in feet; confirmed-scale required; read-only disabled; exact axis-aligned rectangle centered on the sheet). Spec Amendment 2 appended. New browser scenario green: Add room → Confirm room geometry → Review proposal → ghost → Accept → reload persistence. Full verification: TypeScript clean, Node 246 pass / 2 fail (recorded `spawnSync pwsh ENOENT` cases only; the intermittent clipboard case did not occur this run), Chromium 79/79 zero skips (logs `artifacts/diagnostics/addroom-node.log`, `addroom-e2e.log`).
+
+Owner directive the same day: automatic room detection from imported architect plans is wanted as its own future milestone with parallel-agent execution explicitly authorized ("I want this! And Swarm it!"). Recorded in TASKS.md and spec Amendment 2; own spec/plan/acceptance cycle required.
+
+### Acceptance-environment seeding (not a product change)
+
+The owner profile catalog was empty (verified read-only: zero packages), which would have blocked every checklist item. Seeded with the same synthetic fixtures the browser suites use, via the server's own `openCatalog`/`importPackage`/`attestPackage` code path (script `artifacts/seed-m6-acceptance.mjs`, run with the recorded Node binary while Studio is closed):
+
+- Five rule packages `synthetic.acceptance.<operation>` (one per operation), each with synthetic G3 reconciled + G4 reviewed attestations scoped `operation@1`.
+- Catalog package `synthetic.acceptance.strobes`: Wall Strobe C (wall, 900 sq ft), Ceiling Horn Strobe C (ceiling, 900 sq ft), Wall Horn Strobe LF (wall, 520 Hz low-frequency), Wall Horn Strobe Standard (wall, standard tone) — all source-checked synthetic facts.
+- Sample project **M6 Acceptance Sample (synthetic)**: New construction, calibrated floor (100 px = 10 ft), synthetic code profile, five rule pins + catalog pin, no routes/devices — the walkthrough starts here.
+
+Seeding results are recorded below after execution. No production content; the reviewed-package and code-profile gates are unchanged.
+
+## Owner synthetic acceptance checklist — ALL PENDING (revised for Amendment 2 and the seeded environment)
+
+1. ⬜ Pending — open **M6 Acceptance Sample (synthetic)**; Drawing → **Add room** → Width 30, Depth 20 → **Create room**; Place devices → **Place smoke detectors** → Room-1 → **Confirm room geometry** → after Saved, reopen Place devices → smoke → select Room-1, Ceiling condition **Flat, smooth, unobstructed**, Reviewed rule package `synthetic.acceptance.rectangular-smoke-grid` → **Review proposal** → ghost grid → **Accept placement** → `S-01…` persist after closing and reopening the project.
+2. ⬜ Pending — same flow with **Place heat detectors** (package `synthetic.acceptance.rectangular-heat-grid`); confirm `H-` labels after Accept.
+3. ⬜ Pending — **Place strobes**: Strobe model **Wall Strobe C**, package `synthetic.acceptance.wall-strobe-coverage`; confirm the ghost preview along the longer walls and `V-` labels after Accept.
+4. ⬜ Pending — **Place horn strobes**: tick **Sleeping area** and confirm the model picker restricts to **Wall Horn Strobe LF** (the standard-tone model disappears); also place **Ceiling Horn Strobe C** without Sleeping area (package `synthetic.acceptance.ceiling-strobe-coverage`) and confirm the centered ceiling grid.
+5. ⬜ Pending — **Place pull stations**: draw a Door route crossing the room edge first (More tracing tools → **Trace door**, click both jambs on the boundary); confirm one proposal per crossing Door beside it; a room without Door routes shows the blocking `placement-exit-unmarked` finding with no ghost.
+6. ⬜ Pending — toggle **Coverage** on: confirm the per-family translucent overlays with visible gaps, the legend, inclusion in print output, and persistence across reload.
+7. ⬜ Pending — **Export** → **Project backup**, then re-import the `.fads` file; confirm every placed family replays with no placement integrity findings.
 
 No merge, release, migration, installation, real-equipment enablement, or professional approval is authorized. The milestone merge stays with the owner per ADR 006 prerequisites (draft PR, green Windows verification on the exact candidate, recorded owner acceptance, owner approval); the independent software/security review happens once on the release candidate (ADR 006).
