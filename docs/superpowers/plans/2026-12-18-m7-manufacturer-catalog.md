@@ -631,9 +631,9 @@ Server reconstruction authenticates/authorizes through the API, then independent
 Run: `"$NODE" --test tests/placement-equipment.test.mjs tests/placement-equipment-server.test.mjs tests/equipment-server.test.mjs tests/placement-decisions.test.mjs`
 Expected: all pass; one semantic result contains all generated state and no unrelated diff. Run TypeScript.
 
-- [ ] **Step 5: Commit and privately checkpoint**
+- [x] **Step 5: Commit and privately checkpoint**
 
-Update `CHANGELOG.md`; commit `feat: add atomic placement-equipment acceptance`; push/fetch/compare SHAs.
+Update `CHANGELOG.md`; commit `feat: add atomic placement-equipment acceptance`; push/fetch/compare SHAs. Completed at verified head `3ef1463ee4878196520d22e3a6033ce03b1d9335`.
 
 ---
 
@@ -685,7 +685,7 @@ export class AcceptanceLedger {
 
 Create `identity.acceptances` with `CREATE TABLE IF NOT EXISTS`, keyed by `(project, acceptance_id)`, storing kind, complete intent digest, state, revision/update and sanitized rejection/recovery metadata. This additive internal table requires no project or catalog database version change.
 
-- [ ] **Step 1: Write failing state-machine and interruption tests**
+- [x] **Step 1: Write failing state-machine and interruption tests**
 
 Cover:
 
@@ -697,23 +697,23 @@ Cover:
 - ambiguous/partially visible evidence remains pending with `recovery: 'integrity-blocked'` and blocks new wizard writes for diagnosis;
 - revision/audit/pending→committed transition is atomic; rejected pre-commit validation creates no project revision or audit-success record.
 
-- [ ] **Step 2: Run to verify red**
+- [x] **Step 2: Run to verify red**
 
 Run: `"$NODE" --test tests/acceptance-ledger.test.mjs`
 Expected: FAIL because the ledger module/table does not exist; a concurrent-first-request control demonstrates duplicate execution without it.
 
-- [ ] **Step 3: Implement serialization and startup reconciliation**
+- [x] **Step 3: Implement serialization and startup reconciliation**
 
 `begin()` uses `BEGIN IMMEDIATE` and the primary key to serialize identical requests. An absent request or an identical rejected/retryable retained request transitions to pending before execution; rejected is terminal for the failed attempt, not a prohibition on the specification's explicit identical same-ID retry. `commit()` is called only inside the existing project revision transaction, so revision, audit and committed ledger state commit or roll back together. `reject()` applies only to a live pending pre-commit failure and never overwrites committed state.
 
 Call `recoverInterrupted()` during service initialization before accepting new wizard writes. For each durable pending row, inspect the acceptance-ID/intent-digest audit and stored revision: matching commit → committed; no live executor and no matching commit after restart → retryable; ambiguous evidence → integrity-blocked pending. Do not use terminal rejected for an uncertain interrupted execution. Sanitize all stored errors.
 
-- [ ] **Step 4: Run focused green and interruption regressions**
+- [x] **Step 4: Run focused green and interruption regressions**
 
 Run: `"$NODE" --test tests/acceptance-ledger.test.mjs tests/interrupt.test.mjs tests/accounts.test.mjs`
 Expected: all pass; concurrent/restart cases permit at most one revision. Run TypeScript.
 
-- [ ] **Step 5: Commit and privately checkpoint**
+- [x] **Step 5: Commit and privately checkpoint**
 
 Update `CHANGELOG.md`; commit `feat: add durable acceptance reconciliation ledger`; push/fetch/compare SHAs.
 

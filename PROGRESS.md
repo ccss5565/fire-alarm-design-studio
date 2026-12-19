@@ -1,5 +1,17 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 8 implemented, review pending
+
+Task 8 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `3ef1463ee4878196520d22e3a6033ce03b1d9335` (tree `4b47b6bb4d1baa3805db5ae7aeb87e7451ab6df5`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 8 adds only the durable acceptance ledger, canonical intent identity and startup reconciliation. It does not add the Task 9 endpoint transaction matrix, Task 10 client recovery or wizard UI.
+
+`shared/acceptance.ts` now defines the acceptance kind/state union and complete canonical intent digest. New `server/acceptanceLedger.ts` creates additive `identity.acceptances` storage without a schema-version change. `begin()` serializes with `BEGIN IMMEDIATE`; absent and identical rejected/retryable intents may execute, pending/committed intents return without reapply, and kind/digest mismatches conflict. Committed rows preserve their original revision. Rejection metadata is bounded and control-character sanitized, and commit requires the existing project revision transaction so revision/audit/ledger changes are atomic.
+
+Recovery matches acceptance-ID/intent-digest audit details and stored project revisions. Matching evidence becomes committed; no commit evidence after restart becomes retryable while retaining ID/digest/audit history; partial, mismatched or conflicting evidence becomes sticky `integrity-blocked` pending and blocks new wizard writes for that project. `server/api.ts` performs recovery after account initialization and before listening.
+
+Direct Node 24.19.0 RED was 1 test, 0 passed and the expected missing-module failure; a later sticky-integrity regression also failed before correction. GREEN passed acceptance 11/11 and acceptance/interrupt/accounts 15/15; TypeScript was clean. Final full direct Node passed 498/501, with only the unchanged launcher clipboard failure and two inherited `spawnSync pwsh ENOENT` office cases. The concurrent control deliberately created two revisions without coordination and exactly one with the ledger. The pre-edit verification passed TypeScript/build, encountered the three known failures and did not reach e2e. Logs are `artifacts/diagnostics/m7-task8-*`; full report `.superpowers/sdd/task-8-report.md`. No post-implementation e2e run was performed.
+
+Next - Independently review Task 8 and confirm its normal private commit/fetch/remote SHA record in `artifacts/diagnostics/m7-task8-checkpoint.log`, then execute Task 9 only within the approved plan. No endpoint matrix, UI/client recovery, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 7 implemented, review pending
 
 Task 7 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `0c59f2f030f65996d4f0aa8be1405b6c70c651a0` (tree `679433aff05c87357c31d888f1fb910fb210fe0c`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 7 adds the atomic combined placement+Equipment builder, strict API command and independent stored-base server reconstruction only. It does not add wizard UI, durable acceptance recovery or a ledger.

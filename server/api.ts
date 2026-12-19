@@ -29,6 +29,7 @@ import { equipmentIntentSchema } from '../shared/equipment.ts'
 import { placementEquipmentIntentSchema } from '../shared/placementEquipment.ts'
 import { validatePlacementEquipmentAcceptance } from './placementEquipment.ts'
 import { surveyIntentSchema } from '../shared/survey.ts'
+import { AcceptanceLedger } from './acceptanceLedger.ts'
 
 const upgradeIntent = z.strictObject({
   kind: z.enum(['catalog', 'rules']),
@@ -164,6 +165,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   }
   const leases = editorLeases(db, path, clock)
   const auth = accounts(db, path, clock, setupCode)
+  new AcceptanceLedger(db).recoverInterrupted()
   db.exec(
     'CREATE TABLE IF NOT EXISTS coordination.sessions(project TEXT PRIMARY KEY, holder TEXT, session TEXT)',
   )
