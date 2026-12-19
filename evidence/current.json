@@ -1,6 +1,6 @@
 {
-  "checkpoint": "ab77788",
-  "tests": "0.9.0 M6 spatial device placement implementation complete on dev/0.9.0-incomplete above remote-matched implementation head ab77788f41ac3bbb59cce2b90636e7edd6e9867d. All seven tasks of the owner-approved plan docs/superpowers/plans/2026-12-17-m6-spatial-device-placement.md (including spec Amendment 1: ceiling-mount strobes, low-frequency sleeping-area rule) executed inline, test-first, without subagents: per-operation placement definitions (five operations); family strategies (heat grid, wall/ceiling strobe coverage from catalog-documented coverage.visibleAreaSqFt facts, pull-station Door-adjacency) with generalized proposal/decision schemas and the generatePlacement dispatcher; per-family acceptance and server validation with catalog-pin digest verification; the family-aware placement UI (family chooser, mounting-labeled model picker, Sleeping area attestation); toggleable per-family coverage overlays with gaps, legend and print inclusion; and six edge/failure browser scenarios that exposed and fixed three production defects (missing sleeping-area finding, read-only toolbar gate, float-coordinate modified-accept rejection in server validation). Local verification under Node 24.19.0 passed TypeScript, production build, 244/247 Node tests (all 3 failures are the recorded environmental cases: 2x spawnSync pwsh ENOENT in tests/office.test.mjs, 1x System.Windows.Forms.Clipboard.GetText in tests/launcher.test.mjs), 78/78 Chromium scenarios with zero skips, status regeneration/check and git diff --check; logs artifacts/diagnostics/spatial-local.log and spatial-e2e.log. See evidence/spatial.md for the red/green record, deviations and the completed owner synthetic acceptance checklist (7/7 accepted). Hosted Windows verification and fresh-clone recovery passed at the implementation handoff head; hosted Windows verification on the final acceptance-documentation head remains pending. Earlier verified state: 0.7.0 M5 existing-system survey implementation complete on dev/0.7.0-incomplete (229/231 Node, 68/68 Chromium; artifacts/diagnostics/survey-marking-gate.log; evidence/survey.md), owner synthetic acceptance 7/7 accepted. Owner synthetic acceptance is complete (evidence/spatial.md, 7/7); the owner approved the milestone merge and exact-merged-candidate hosted verification remains pending per ADR 006; the independent software/security review happens once on the release candidate. No merge, release, migration, installation, real-equipment enablement, or professional approval.",
+  "checkpoint": "3d6829f77e407dfe4e3ecee09f483351bc906583",
+  "tests": "0.10.0 M7 Task 4 is implemented red-first above remote-matched base 3d6829f77e407dfe4e3ecee09f483351bc906583, with main-agent review pending. The shared wizard electrical adapter canonically binds floor/route/NAC/sorted current members, calls existing calculate() exactly once, selects by exact route ID, labels the Decimal selected-device subtotal partial, and preserves all-member full-route capacity and radial-drop results. Unresolved unselected current and missing resistance remain unavailable; explicit zero stays resolved. Invalid/missing/deleted/mixed/wrong-kind/wrong-floor routes, stale membership, overload, negative margin and unavailable aggregate NAC/I/O/P-Link inputs block the advisory Accept state. Separate per-NAC 3 A and shared-supply 10 A results never substitute for one another. Four independent fixtures pin HS derived 280/344 mA and P2RLED published 140/152 mA loads with exact hand-derived voltage results. RED: 5 tests, 4 passed and 1 expected missing-module failure. Focused GREEN: 42/42; TypeScript passed. Full Node: 321/324, with two inherited local spawnSync pwsh ENOENT office cases and the persistent unchanged launcher Clipboard.GetText failure. Baseline Chromium remains 79/79 and no new e2e result is claimed. Electrical algorithms, real IPA pairings, HS derived 70/86 mA, the scoped 15 cd 70 mA Studio allowance and P2RLED published 35/38 mA RMS remain unchanged. No acceptance builder, placement/server/wizard UI, manufacturer originals, customer data or real-equipment enablement was added. Report: .superpowers/sdd/task-4-report.md. Next is Task 4 review/private checkpoint confirmation, then Task 5. No release, migration, installation or professional approval.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -415,6 +415,28 @@
     ]
   },
   "runs": [
+    {
+      "commit": "a473f4365eca492217c26b7ade1e413ff79b61ef",
+      "completed": "2026-12-19T00:27:44Z",
+      "job": 155558424014,
+      "suites": "PR (248 Node, 79 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 343,
+      "passed": 343,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "a473f4365eca492217c26b7ade1e413ff79b61ef",
+      "completed": "2026-12-19T00:25:46Z",
+      "job": 155558397557,
+      "suites": "Push (248 Node, 79 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 343,
+      "passed": 343,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
     {
       "commit": "644f9eae4baf360a40d2b83f5c617e541372a8e0",
       "completed": "2026-12-16T02:36:26Z",

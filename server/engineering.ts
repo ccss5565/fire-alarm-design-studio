@@ -1,6 +1,7 @@
 import { canonicalize } from '../shared/canonical.ts'
 import Decimal from 'decimal.js'
 import {
+  applyEquipmentCandidate,
   candidateDigest,
   equipmentIntentSchema,
   evaluateGroup,
@@ -10,6 +11,7 @@ import {
 import {
   engineeringSchema,
   verifyEngineeringIntegrity,
+  verifySnapshot,
   type CalculationRun,
   type Engineering,
   type SnapshotEnvelope,
@@ -19,7 +21,11 @@ import type { CatalogPackage, EquipmentModel, PackagePin } from '../shared/catal
 import {
   canonicalPoint,
   generatePlacement,
+  placementDecisionInputDigest,
+  v2ApplicableEvidenceMatches,
+  v2GeometryRoomShape,
   type PlacementCatalogModelPin,
+  type PlacementDecisionV2,
 } from '../shared/placement.ts'
 import {
   familyLabelPrefix,
@@ -70,7 +76,7 @@ function pinKey(pin: PackagePin): string {
 // (e.g. worksheet factor 1.2), so projects — JSON-round-tripped structures —
 // compare through a key-order-insensitive deep equality instead. Arrays remain
 // order-sensitive; numbers compare exactly.
-function projectEqual(left: unknown, right: unknown): boolean {
+export function projectEqual(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true
   if (Array.isArray(left) || Array.isArray(right)) {
     return Array.isArray(left) && Array.isArray(right) && left.length === right.length &&
@@ -188,6 +194,63 @@ export async function validateEngineeringTransition(
   return true
 }
 
+async function validateInstalledV2PlacementEvidence(
+  envelope: SnapshotEnvelope<PlacementDecisionV2>,
+  catalog: EngineeringCatalog,
+): Promise<void> {
+  const decision = envelope.content
+  const outer = await verifySnapshot(envelope)
+  const inner = await verifySnapshot(decision.resolvedConfiguration)
+  if (!outer.valid || !inner.valid) return validation('Version-2 placement snapshot seals are invalid')
+  if (await placementDecisionInputDigest(decision) !== decision.inputDigest) {
+    return validation('Version-2 placement input digest is invalid')
+  }
+  const replay = await reproducePlacementDecision(envelope)
+  if (!replay.outputs || replay.mode !== 'sealed-resolved-configuration') {
+    return validation('Version-2 sealed placement replay failed')
+  }
+  const pin = decision.resolvedConfiguration.content.package
+  let published: PublishedPackage
+  try {
+    published = catalog.getPackage('catalog', pin.packageId, pin.revision)
+  } catch (error) {
+    if (error instanceof CatalogError) throw error
+    throw new CatalogError('source-unavailable', 'source-unavailable: Exact version-2 placement catalog is unavailable')
+  }
+  if (published.kind !== 'catalog') return validation('Version-2 placement pin is not a catalog package')
+  if (published.digest !== pin.digest || await contentDigest(published) !== published.digest) {
+    throw new CatalogError('digest-conflict', 'digest-conflict: Version-2 placement catalog digest differs from the installed package')
+  }
+  const resolved = decision.resolvedConfiguration.content
+  const model = published.models.find((candidate) =>
+    candidate.id === resolved.modelId && candidate.revision === resolved.modelRevision)
+  if (!model || !decision.catalogModel || !same(decision.catalogModel.package, pin)) {
+    return validation('Version-2 placement model is absent from the exact installed package')
+  }
+  const configuration = model.configurations?.find((candidate) =>
+    candidate.id === resolved.configuration.id && candidate.revision === resolved.configuration.revision)
+  if (!configuration || !same(configuration, resolved.configuration) ||
+      configuration.digest !== decision.configuration.digest) {
+    return validation('Version-2 placement configuration differs from the installed model revision')
+  }
+  for (const fact of resolved.facts) {
+    const installed = model.facts.find((candidate) => candidate.id === fact.id && candidate.revision === fact.revision)
+    if (!installed || !same(installed, fact)) return validation('Version-2 placement fact differs from installed evidence')
+  }
+  for (const source of resolved.sources) {
+    const installed = published.sources.find((candidate) => candidate.id === source.id && candidate.revision === source.revision)
+    if (!installed || !same(installed, source)) return validation('Version-2 placement source differs from installed evidence')
+  }
+  if (!v2ApplicableEvidenceMatches(
+    resolved,
+    { facts: model.facts, sources: published.sources },
+    resolved.configuration,
+    v2GeometryRoomShape(decision.geometry),
+  )) {
+    return validation('Version-2 applicable evidence set differs from the complete installed model and referenced sources')
+  }
+}
+
 export async function validatePlacementAcceptance(
   beforeValue: Project,
   afterValue: Project,
@@ -236,6 +299,10 @@ export async function validatePlacementAcceptance(
   }
   if (decision.acceptedBy !== actor || decision.acceptedRevision !== revision + 1) {
     return validation('Placement acceptance actor or accepted revision is not authoritative')
+  }
+  if (decision.algorithmVersion === 2) {
+    await validateInstalledV2PlacementEvidence(envelope as SnapshotEnvelope<PlacementDecisionV2>, catalog)
+    return validation('Version-2 placement requires the combined placement and Equipment acceptance path; standalone Accept is forbidden')
   }
 
   const floor = before.floors.find((candidate) => candidate.id === decision.floorId)
@@ -598,6 +665,51 @@ export async function validateEquipmentAcceptance(
     }
     return published as CatalogPackage
   }
+
+  if ('kind' in parsedIntent.data && parsedIntent.data.kind === 'equipment') {
+    const wizard = parsedIntent.data
+    const beforeEngineering = parse(before.engineering)
+    const afterEngineering = parse(after.engineering)
+    if (afterEngineering.calculationRuns.length > beforeEngineering.calculationRuns.length) {
+      return validation('Wizard acceptance cannot create calculation runs')
+    }
+    const packages: CatalogPackage[] = [await loadPackage(wizard.candidate.panel!.package)]
+    for (const group of wizard.candidate.groups) packages.push(await loadPackage(group.package))
+    let expected: Project
+    try {
+      expected = (await applyEquipmentCandidate({
+        project: before,
+        candidate: wizard.candidate,
+        packages,
+        actor,
+        identities: {
+          selectionIdentities: wizard.selectionIdentities,
+          candidateTimestamp: wizard.candidateTimestamp,
+        },
+      })).project
+    } catch (error) {
+      if (error instanceof CatalogError) throw error
+      return validation(error instanceof Error ? error.message : 'Wizard Equipment reconstruction failed')
+    }
+    if (!projectEqual(expected, after)) {
+      return validation('Submitted project differs from the exact server-derived wizard equipment acceptance')
+    }
+    const afterIds = new Set(afterEngineering.selections.map((selection) => selection.content.selectionId))
+    const expectedTargets = new Set([
+      before.id,
+      ...wizard.candidate.groups.flatMap((group) => group.deviceIds),
+    ])
+    const superseded = beforeEngineering.selections.filter((selection) =>
+      !afterIds.has(selection.content.selectionId))
+    for (const selection of superseded) {
+      const key = selection.content.target.kind === 'worksheet' ? before.id : selection.content.target.id
+      if (!expectedTargets.has(key)) {
+        return validation('Wizard acceptance can only supersede selections for its exact targets')
+      }
+    }
+    return superseded.map((selection) => selection.content.selectionId)
+  }
+
   const panelPkg = await loadPackage(candidate.panel.package)
   const panel = panelPkg.models.find((model) =>
     model.id === candidate.panel!.modelId && model.revision === candidate.panel!.modelRevision)
