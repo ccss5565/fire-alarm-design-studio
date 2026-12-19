@@ -15,9 +15,14 @@ import {
   type SnapshotEnvelope,
   type SelectionContent,
 } from '../shared/engineering.ts'
-import type { CatalogPackage, PackagePin } from '../shared/catalog.ts'
-import { canonicalPoint, generateSmokeGrid } from '../shared/placement.ts'
+import type { CatalogPackage, EquipmentModel, PackagePin } from '../shared/catalog.ts'
 import {
+  canonicalPoint,
+  generatePlacement,
+  type PlacementCatalogModelPin,
+} from '../shared/placement.ts'
+import {
+  familyLabelPrefix,
   reproducePlacementDecision,
   type PlacementAcceptanceIntent,
 } from '../shared/placementDecisions.ts'
@@ -267,13 +272,48 @@ export async function validatePlacementAcceptance(
     return validation('Placement G3/G4 review evidence differs from the exact installed attestations')
   }
 
-  const current = await generateSmokeGrid({
+  const family = decision.family ?? 'S'
+  const strobe = decision.operation === 'wall-strobe-coverage' || decision.operation === 'ceiling-strobe-coverage'
+  let strobePackage: PublishedPackage | null = null
+  let catalogModel: (PlacementCatalogModelPin & { model: EquipmentModel }) | undefined
+  if (strobe) {
+    const pin = decision.catalogModel
+    if (!pin) return validation('Strobe placement decision lacks its catalog model pin')
+    let catalogPublished: PublishedPackage
+    try {
+      catalogPublished = catalog.getPackage('catalog', pin.package.packageId, pin.package.revision)
+    } catch (error) {
+      if (error instanceof CatalogError) throw error
+      throw new CatalogError('source-unavailable', 'source-unavailable: Exact placement catalog package is unavailable')
+    }
+    if (catalogPublished.kind !== 'catalog') {
+      return validation('Placement catalog model pin is not a catalog package')
+    }
+    if (catalogPublished.digest !== pin.package.digest || await contentDigest(catalogPublished) !== catalogPublished.digest) {
+      throw new CatalogError('digest-conflict', 'digest-conflict: Placement catalog package digest differs from the installed package')
+    }
+    const model = catalogPublished.models.find((candidate) =>
+      candidate.id === pin.modelId && candidate.revision === pin.modelRevision)
+    if (!model) return validation('Placement catalog model pin is not present in the exact installed package')
+    strobePackage = catalogPublished
+    catalogModel = {
+      package: pin.package,
+      modelId: pin.modelId,
+      modelRevision: pin.modelRevision,
+      model,
+    }
+  }
+
+  const current = await generatePlacement({
     baseRevision: revision,
     floor,
     room,
     evidence: { package: published, comparisons, reviews },
     codeProfile: beforeEngineering.codeProfile ?? null,
-    ceiling: 'flat-smooth-unobstructed',
+    ceiling: decision.ceiling ?? 'flat-smooth-unobstructed',
+    family,
+    ...(catalogModel ? { catalogModel } : {}),
+    ...(decision.sleepingArea !== undefined ? { sleepingArea: decision.sleepingArea } : {}),
     proposalId: decision.proposalId,
     generatedAt: decision.generatedAt,
     generatedBy: decision.generatedBy,
@@ -282,25 +322,26 @@ export async function validatePlacementAcceptance(
       !same(current.generatedOutputs, decision.generatedOutputs) ||
       !same(current.constraints, decision.constraints) ||
       !same(current.reviewReferences, decision.reviewReferences)) {
-    return validation('Current Room, scale, profile, package, or smoke-device inputs do not reproduce the proposal')
+    return validation('Current Room, scale, profile, package, or placement inputs do not reproduce the proposal')
   }
-  const replayed = await reproducePlacementDecision(envelope)
+  const replayed = await reproducePlacementDecision(envelope, { catalogPackage: strobePackage })
   if (!replayed.outputs || replayed.inputDigest !== decision.inputDigest ||
       !same(replayed.outputs, decision.acceptedOutputs) || !same(replayed.findings, decision.findings)) {
     return validation(replayed.findings[0]?.code ?? 'Placement snapshot replay failed')
   }
 
+  const prefix = familyLabelPrefix(family)
   const usedLabels = new Set(floor.devices.map((device) => device.label))
   let sequence = 1
   const devices: Device[] = decision.devices.map((entry) => {
-    while (usedLabels.has(`S-${String(sequence).padStart(2, '0')}`)) sequence++
-    const label = `S-${String(sequence).padStart(2, '0')}`
+    while (usedLabels.has(`${prefix}-${String(sequence).padStart(2, '0')}`)) sequence++
+    const label = `${prefix}-${String(sequence).padStart(2, '0')}`
     usedLabels.add(label)
     const at = { x: Number(entry.acceptedPlan.x), y: Number(entry.acceptedPlan.y) }
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y) || !same(canonicalPoint(at), entry.acceptedPlan)) {
       return validation('Placement device coordinates cannot be converted exactly')
     }
-    return { id: entry.deviceId, label, kind: 'S', at, angle: 0, locked: false }
+    return { id: entry.deviceId, label, kind: family, at, angle: 0, locked: false }
   })
   const pin = {
     packageId: published.id,
@@ -322,7 +363,7 @@ export async function validatePlacementAcceptance(
       placementDecisions: [...beforeDecisions, envelope],
     },
   })
-  if (!same(expected, after)) {
+  if (!projectEqual(expected, after)) {
     return validation('Submitted project differs from the exact server-derived placement acceptance')
   }
 }

@@ -1,5 +1,8 @@
-import type { CatalogPackage } from '../../shared/catalog.ts'
+import type { CatalogPackage, EquipmentModel, Fact, SourceDocument } from '../../shared/catalog.ts'
 
+export function syntheticFact(overrides?: Record<string, unknown>): Fact
+export function syntheticModel(overrides?: Record<string, unknown>): EquipmentModel
+export function syntheticSource(overrides?: Record<string, unknown>): SourceDocument
 export const syntheticPackage: CatalogPackage
 export const syntheticAppliancePackage: CatalogPackage
 export function syntheticHornStrobe(): {

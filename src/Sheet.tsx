@@ -28,6 +28,18 @@ export type SurveyPathwayMark = {
   status: 'existing' | 'demolished'
   confidence: 'verified' | 'inferred'
 }
+export type CoverageLayer = {
+  family: 'S' | 'H' | 'V' | 'HS'
+  gaps: Point[][]
+  rects: Array<{ deviceId: string; x: number; y: number; width: number; height: number }>
+  unknown: Array<{ deviceId: string; at: Point }>
+}
+const COVERAGE_META: Record<CoverageLayer['family'], { testid: string; fill: string; label: string }> = {
+  S: { testid: 'coverage-smoke', fill: '#2a78df', label: 'Smoke coverage' },
+  H: { testid: 'coverage-heat', fill: '#d97706', label: 'Heat coverage' },
+  V: { testid: 'coverage-strobe', fill: '#dc2626', label: 'Strobe coverage' },
+  HS: { testid: 'coverage-horn-strobe', fill: '#7c3aed', label: 'Horn strobe coverage' },
+}
 type Props = {
   readOnly: boolean
   floor: Floor
@@ -47,6 +59,7 @@ type Props = {
   surveyDevices?: SurveyDeviceMark[]
   surveyPathways?: SurveyPathwayMark[]
   stagedSurveyPath?: Point[]
+  coverageLayers?: CoverageLayer[]
 }
 const base = { x: 0, y: 0, zoom: 1 }
 export function Sheet({
@@ -68,6 +81,7 @@ export function Sheet({
   surveyDevices = [],
   surveyPathways = [],
   stagedSurveyPath = [],
+  coverageLayers = [],
 }: Props) {
   const area = useRef<HTMLDivElement>(null)
   const paper = useRef<SVGSVGElement>(null)
@@ -415,6 +429,63 @@ export function Sheet({
               <line x1={-5} y1={-5} x2={5} y2={5} stroke="#b91c1c" strokeWidth="2" />
             </g>
             <text x="30" y="82" fontSize="10" fill="#374151">Demolished</text>
+          </g>
+        )}
+        {coverageLayers.map((layer) => {
+          const meta = COVERAGE_META[layer.family]
+          return (
+            <g data-testid={meta.testid} pointerEvents="none" key={layer.family}>
+              {layer.gaps.map((polygon, index) => (
+                <polygon
+                  data-testid="coverage-gap"
+                  key={`gap-${index}`}
+                  points={polygon.map((point) => `${point.x},${point.y}`).join(' ')}
+                  fill="#b45309"
+                  opacity="0.12"
+                />
+              ))}
+              {layer.rects.map((rect) => (
+                <rect
+                  key={rect.deviceId}
+                  x={rect.x}
+                  y={rect.y}
+                  width={rect.width}
+                  height={rect.height}
+                  fill={meta.fill}
+                  opacity="0.16"
+                  stroke={meta.fill}
+                  strokeWidth="1.5"
+                  strokeDasharray="6 4"
+                />
+              ))}
+              {layer.unknown.map((item) => (
+                <g data-testid="coverage-unknown" key={item.deviceId}
+                  transform={`translate(${item.at.x} ${item.at.y})`}>
+                  <circle r="26" fill="none" stroke="#6b7280" strokeWidth="2" strokeDasharray="4 3" />
+                  <text y="-32" fontSize="11" fontWeight="700" fill="#4b5563" textAnchor="middle">?</text>
+                </g>
+              ))}
+            </g>
+          )
+        })}
+        {coverageLayers.length > 0 && (
+          <g data-testid="coverage-legend" pointerEvents="none" transform={`translate(${f.width - 206} 10)`}>
+            <rect width="196" height={22 + coverageLayers.length * 17 + (coverageLayers.some((layer) => layer.unknown.length) ? 17 : 0)}
+              fill="white" stroke="#9ca3af" strokeWidth="1" opacity="0.94" rx="4" />
+            <text x="10" y="16" fontSize="10" fontWeight="700" fill="#374151">Coverage (unverified)</text>
+            {coverageLayers.map((layer, index) => (
+              <g key={layer.family} transform={`translate(0 ${22 + index * 17})`}>
+                <rect x="10" y="2" width="12" height="12" fill={COVERAGE_META[layer.family].fill} opacity="0.3"
+                  stroke={COVERAGE_META[layer.family].fill} strokeWidth="1" strokeDasharray="3 2" />
+                <text x="30" y="12" fontSize="10" fill="#374151">{COVERAGE_META[layer.family].label}</text>
+              </g>
+            ))}
+            {coverageLayers.some((layer) => layer.unknown.length) && (
+              <g transform={`translate(0 ${22 + coverageLayers.length * 17})`}>
+                <circle cx="16" cy="8" r="6" fill="none" stroke="#6b7280" strokeWidth="1.5" strokeDasharray="3 2" />
+                <text x="30" y="12" fontSize="10" fill="#374151">Unknown coverage</text>
+              </g>
+            )}
           </g>
         )}
         {layers.devices && floor.devices.map(device)}

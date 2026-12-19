@@ -23,6 +23,14 @@ export const layerFor = (kind: string) => {
 }
 export const pathOf = (r: Pick<Route, 'kind' | 'points'>) =>
   isArea(r.kind) ? [...r.points, r.points[0]] : r.points
+export function dimensionedRoom(center: Point, widthPx: number, depthPx: number): Point[] {
+  return [
+    { x: center.x - widthPx / 2, y: center.y - depthPx / 2 },
+    { x: center.x + widthPx / 2, y: center.y - depthPx / 2 },
+    { x: center.x + widthPx / 2, y: center.y + depthPx / 2 },
+    { x: center.x - widthPx / 2, y: center.y + depthPx / 2 },
+  ]
+}
 const cross = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 export function intersects(a: Point, b: Point, c: Point, d: Point) {
   for (const k of ['x', 'y'] as const)

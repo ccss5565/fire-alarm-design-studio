@@ -246,8 +246,9 @@ async function savedProject(page: Page, id: string) {
 }
 
 async function review(page: Page, roomLabel = 'Synthetic confirmed Room') {
-  await button(page, 'Place smoke detectors').click()
+  await button(page, 'Place devices').click()
   await expect(panel(page)).toBeVisible()
+  await button(page, 'Place smoke detectors').click()
   await page.getByLabel('Room', { exact: true }).selectOption({ label: roomLabel })
   await page.getByLabel('Ceiling condition').selectOption('flat-smooth-unobstructed')
   await button(page, 'Review proposal').click()
@@ -279,8 +280,9 @@ test('Simple mode blocks every unconfirmed or unsupported placement input withou
   for (const [variant, finding] of cases) {
     const fixture = await createProject(page, variant)
     await openProject(page, fixture.project.id)
-    await button(page, 'Place smoke detectors').click()
+    await button(page, 'Place devices').click()
     await expect(panel(page)).toBeVisible()
+    await button(page, 'Place smoke detectors').click()
     if (variant === 'unconfirmed') {
       await expect(button(page, 'Confirm room geometry')).toBeVisible()
       await expect(button(page, 'Review proposal')).toHaveCount(0)
@@ -294,6 +296,7 @@ test('Simple mode blocks every unconfirmed or unsupported placement input withou
       const confirmed = await savedProject(page, fixture.project.id)
       expect(confirmed.revision).toBe(beforeConfirmation.revision + 1)
       expect(confirmed.project.floors[0].routes[0].geometryConfirmation.confirmedBy).toBe(fixture.actor)
+      await button(page, 'Place devices').click()
       await button(page, 'Place smoke detectors').click()
       await expect(button(page, 'Review proposal')).toBeVisible()
     } else if (variant === 'suggested' || variant === 'dismissed') {
@@ -309,6 +312,7 @@ test('Simple mode blocks every unconfirmed or unsupported placement input withou
   }
   const fixture = await createProject(page)
   await openProject(page, fixture.project.id)
+  await button(page, 'Place devices').click()
   await button(page, 'Place smoke detectors').click()
   await page.getByLabel('Ceiling condition').selectOption('unsupported')
   await button(page, 'Review proposal').click()

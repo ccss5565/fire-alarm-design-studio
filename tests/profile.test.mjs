@@ -75,5 +75,6 @@ test('per-profile settings survive a restart independently of project data', asy
   assert.deepEqual(await (await fetch(app.url + '/api/v1/preferences')).json(), {
     advanced: true,
     door: '36 1/2',
+    coverage: false,
   })
 })

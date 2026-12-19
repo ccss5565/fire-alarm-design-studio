@@ -61,6 +61,7 @@ export async function migrateProfile(dir: string, legacy: string) {
 export const preferences = z.strictObject({
   advanced: z.boolean(),
   door: z.string().trim().min(1).max(32),
+  coverage: z.boolean().default(false),
 })
 export function settings(dbPath: string) {
   const file = join(dirname(dbPath), 'preferences.json')

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { makeProject, projectSchema, uid, lengthFeet } from '../shared/design.ts'
-import { areaFeet, pathOf, validShape, shapes } from '../shared/geometry.ts'
+import { areaFeet, pathOf, validShape, shapes, dimensionedRoom } from '../shared/geometry.ts'
+import { rectangleFrame } from '../shared/placement.ts'
 import { calculate } from '../shared/electrical.ts'
 const pt = (x, y) => ({ x, y })
 const points = [pt(0, 0), pt(200, 0), pt(200, 100), pt(0, 100)]
@@ -44,4 +45,20 @@ test('architecture stays outside electrical worksheets and height is optional an
   assert.deepEqual(calculate(p).circuits, [])
   f.routes[0].ceilingFt = -1
   assert.equal(projectSchema.safeParse(p).success, false)
+})
+
+test('dimensionedRoom produces an exact placement-eligible rectangle centered on its target', () => {
+  const width = 301.13
+  const depth = 199.77
+  const center = pt(500, 400)
+  const points = dimensionedRoom(center, width, depth)
+  assert.deepEqual(points, [
+    pt(center.x - width / 2, center.y - depth / 2),
+    pt(center.x + width / 2, center.y - depth / 2),
+    pt(center.x + width / 2, center.y + depth / 2),
+    pt(center.x - width / 2, center.y + depth / 2),
+  ])
+  const frame = rectangleFrame(points)
+  assert.equal(frame.kind, 'rectangle')
+  assert.ok(validShape('Room', points))
 })

@@ -1,4 +1,5 @@
-import { canonicalize } from './canonical.ts'
+import { canonicalize, contentDigest } from './canonical.ts'
+import type { CatalogPackage, EquipmentModel } from './catalog.ts'
 import {
   projectSchema,
   uid,
@@ -19,7 +20,7 @@ import {
 import { activeScale } from './scales.ts'
 import {
   canonicalPoint,
-  generateSmokeGrid,
+  generatePlacement,
   modifySmokeGrid,
   placementCanonicalInput,
   placementDecisionInputDigest,
@@ -27,11 +28,39 @@ import {
   placementDecisionSnapshotSchema,
   placementProposalSchema,
   type CanonicalPoint,
+  type PlacementCatalogModelPin,
   type PlacementDecision,
+  type PlacementFamily,
   type PlacementFinding,
   type PlacementOutputs,
   type PlacementProposal,
 } from './placement.ts'
+import {
+  GRID_PLACEMENT_OPERATIONS,
+  placementOperationSchema,
+} from './rules.ts'
+
+export type PlacementCatalogContext = { catalogPackage?: CatalogPackage | null }
+
+export function familyLabelPrefix(family: PlacementFamily): 'S' | 'H' | 'V' | 'HS' | 'F' {
+  return family
+}
+
+async function resolveStrobeModel(
+  pin: PlacementCatalogModelPin,
+  context: PlacementCatalogContext | undefined,
+): Promise<(PlacementCatalogModelPin & { model: EquipmentModel }) | null> {
+  const pkg = context?.catalogPackage
+  if (!pkg) return null
+  if (pkg.id !== pin.package.packageId || pkg.revision !== pin.package.revision ||
+      pkg.digest !== pin.package.digest || await contentDigest(pkg) !== pkg.digest) {
+    throw new Error('The pinned strobe catalog package differs from the installed package.')
+  }
+  const model = pkg.models.find((candidate) =>
+    candidate.id === pin.modelId && candidate.revision === pin.modelRevision)
+  if (!model) throw new Error('The pinned catalog model is not in the installed package.')
+  return { package: pin.package, modelId: pin.modelId, modelRevision: pin.modelRevision, model }
+}
 
 export type PlacementAcceptanceIntent = {
   decisionId: string
@@ -104,6 +133,13 @@ function replayInputs(decision: PlacementDecision): { floor: Floor; room: Route 
       confirmedBy: decision.generatedBy,
     },
   }
+  const exitDoorRoutes: Route[] = (decision.exitDoors ?? []).map((door) => ({
+    id: door.id,
+    label: 'Saved placement Door',
+    locked: false,
+    kind: 'Door',
+    points: door.points.map(numericPoint),
+  }))
   const floor: Floor = {
     id: decision.floorId,
     name: 'Saved placement floor',
@@ -112,7 +148,7 @@ function replayInputs(decision: PlacementDecision): { floor: Floor; room: Route 
     height: 10000,
     scale,
     devices: [],
-    routes: [room],
+    routes: [room, ...exitDoorRoutes],
   }
   const replayProject: Project = {
     id: decision.decisionId,
@@ -130,9 +166,20 @@ function replayInputs(decision: PlacementDecision): { floor: Floor; room: Route 
   return { floor: parsed.data.floors[0], room: parsed.data.floors[0].routes[0] }
 }
 
-async function regenerateDecision(decision: PlacementDecision): Promise<PlacementProposal> {
+async function regenerateDecision(
+  decision: PlacementDecision,
+  context?: PlacementCatalogContext,
+): Promise<PlacementProposal | null> {
   const { floor, room } = replayInputs(decision)
-  const generated = await generateSmokeGrid({
+  const strobe = decision.operation === 'wall-strobe-coverage' || decision.operation === 'ceiling-strobe-coverage'
+  let catalogModel: (PlacementCatalogModelPin & { model: EquipmentModel }) | undefined
+  if (strobe) {
+    if (!decision.catalogModel) throw new Error('Saved strobe placement lacks its catalog model pin.')
+    const resolved = await resolveStrobeModel(decision.catalogModel, context)
+    if (!resolved) return null
+    catalogModel = resolved
+  }
+  const generated = await generatePlacement({
     baseRevision: decision.acceptedRevision - 1,
     floor,
     room,
@@ -142,7 +189,10 @@ async function regenerateDecision(decision: PlacementDecision): Promise<Placemen
       reviews: decision.reviewEvidence.reviews,
     },
     codeProfile: decision.codeProfile,
-    ceiling: 'flat-smooth-unobstructed',
+    ceiling: decision.ceiling ?? 'flat-smooth-unobstructed',
+    family: decision.family ?? 'S',
+    ...(catalogModel ? { catalogModel } : {}),
+    ...(decision.sleepingArea !== undefined ? { sleepingArea: decision.sleepingArea } : {}),
     proposalId: decision.proposalId,
     generatedAt: decision.generatedAt,
     generatedBy: decision.generatedBy,
@@ -157,11 +207,20 @@ async function regenerateDecision(decision: PlacementDecision): Promise<Placemen
   return generated
 }
 
+function deviceLinksMatch(content: PlacementDecision): boolean {
+  return content.devices.length === content.acceptedOutputs.points.length &&
+    content.devices.every((device, index) => {
+      const point = content.acceptedOutputs.points[index]
+      return device.proposalPointId === point.proposalPointId && same(device.acceptedPlan, point.plan)
+    })
+}
+
 export async function reproducePlacementDecision(
   envelope: SnapshotEnvelope<PlacementDecision>,
+  context?: PlacementCatalogContext,
 ): Promise<PlacementReplay> {
   const content = envelope?.content
-  if (content && (content.operation !== 'rectangular-smoke-grid' ||
+  if (content && (!(placementOperationSchema.options as readonly string[]).includes(String(content.operation)) ||
       content.operationVersion !== 1 || content.algorithmVersion !== 1)) {
     return blocked(
       await savedInputDigest(content),
@@ -185,7 +244,13 @@ export async function reproducePlacementDecision(
     return blocked(inputDigest, 'input-digest-mismatch', 'Saved placement inputs differ from their digest.')
   }
   try {
-    const generated = await regenerateDecision(saved.content)
+    const generated = await regenerateDecision(saved.content, context)
+    if (generated === null) {
+      if (saved.content.modifications.length || !deviceLinksMatch(saved.content)) {
+        return blocked(inputDigest, 'replay-mismatch', 'Saved placement device links differ from the accepted coordinates.')
+      }
+      return { outputs: saved.content.acceptedOutputs, findings: saved.content.findings, inputDigest }
+    }
     const modified = saved.content.modifications.length
       ? modifySmokeGrid(generated, saved.content.modifications)
       : generated
@@ -195,11 +260,7 @@ export async function reproducePlacementDecision(
         !same(modified.findings, saved.content.findings)) {
       return blocked(inputDigest, 'replay-mismatch', 'Replayed placement modifications or findings differ from the saved decision.')
     }
-    if (saved.content.devices.length !== saved.content.acceptedOutputs.points.length ||
-        saved.content.devices.some((device, index) => {
-          const point = saved.content.acceptedOutputs.points[index]
-          return device.proposalPointId !== point.proposalPointId || !same(device.acceptedPlan, point.plan)
-        })) {
+    if (!deviceLinksMatch(saved.content)) {
       return blocked(inputDigest, 'replay-mismatch', 'Saved placement device links differ from the accepted coordinates.')
     }
     return { outputs: saved.content.acceptedOutputs, findings: saved.content.findings, inputDigest }
@@ -232,6 +293,7 @@ export async function buildPlacementAcceptance(
   proposalValue: PlacementProposal,
   actor: string,
   acceptedAt: string,
+  context?: PlacementCatalogContext,
 ): Promise<{
   project: Project
   decision: SnapshotEnvelope<PlacementDecision>
@@ -246,7 +308,19 @@ export async function buildPlacementAcceptance(
   const room = floor?.routes.find((candidate) => candidate.id === proposal.roomId)
   if (!floor || !room) throw new Error('The proposal floor or Room is unavailable.')
   const codeProfile = (project.engineering as Engineering | undefined)?.codeProfile ?? null
-  const generated = await generateSmokeGrid({
+  const family: PlacementFamily = proposal.family ?? 'S'
+  const strobe = proposal.operation === 'wall-strobe-coverage' || proposal.operation === 'ceiling-strobe-coverage'
+  let catalogModel: (PlacementCatalogModelPin & { model: EquipmentModel }) | undefined
+  if (strobe) {
+    if (!proposal.catalogModel) throw new Error('Strobe placement acceptance requires the catalog model pin.')
+    const resolved = await resolveStrobeModel(proposal.catalogModel, context)
+    if (!resolved) throw new Error('Strobe placement acceptance requires the pinned catalog package.')
+    catalogModel = resolved
+  }
+  if (proposal.modifications.length && !(GRID_PLACEMENT_OPERATIONS as readonly string[]).includes(proposal.operation)) {
+    throw new Error('Placement modifications are only supported for grid operations.')
+  }
+  const generated = await generatePlacement({
     baseRevision,
     floor,
     room,
@@ -256,7 +330,10 @@ export async function buildPlacementAcceptance(
       reviews: proposal.reviewEvidence.reviews,
     },
     codeProfile,
-    ceiling: 'flat-smooth-unobstructed',
+    ceiling: proposal.ceiling ?? 'flat-smooth-unobstructed',
+    family,
+    ...(catalogModel ? { catalogModel } : {}),
+    ...(proposal.sleepingArea !== undefined ? { sleepingArea: proposal.sleepingArea } : {}),
     proposalId: proposal.proposalId,
     generatedAt: proposal.generatedAt,
     generatedBy: proposal.generatedBy,
@@ -264,11 +341,12 @@ export async function buildPlacementAcceptance(
   if (generated.kind !== 'proposal') throw new Error('The current project cannot reproduce the placement proposal.')
   assertProposalMatchesGeneration(proposal, generated)
 
+  const prefix = familyLabelPrefix(family)
   const usedLabels = new Set(floor.devices.map((device) => device.label))
   let sequence = 1
   const devices = proposal.outputs.points.map((point) => {
-    while (usedLabels.has(`S-${String(sequence).padStart(2, '0')}`)) sequence++
-    const label = `S-${String(sequence).padStart(2, '0')}`
+    while (usedLabels.has(`${prefix}-${String(sequence).padStart(2, '0')}`)) sequence++
+    const label = `${prefix}-${String(sequence).padStart(2, '0')}`
     usedLabels.add(label)
     return {
       deviceId: uid(),
@@ -277,7 +355,7 @@ export async function buildPlacementAcceptance(
       device: {
         id: '',
         label,
-        kind: 'S',
+        kind: family,
         at: numericPoint(point.plan),
         angle: 0,
         locked: false,
@@ -305,8 +383,13 @@ export async function buildPlacementAcceptance(
     package: proposal.package,
     reviewEvidence: proposal.reviewEvidence,
     codeProfile: proposal.codeProfile,
+    ...(proposal.ceiling ? { ceiling: proposal.ceiling } : {}),
     existingSmokeDetectors: proposal.existingSmokeDetectors,
+    ...(proposal.catalogModel ? { catalogModel: proposal.catalogModel } : {}),
+    ...(proposal.sleepingArea !== undefined ? { sleepingArea: proposal.sleepingArea } : {}),
+    ...(proposal.exitDoors ? { exitDoors: proposal.exitDoors } : {}),
     operation: proposal.operation,
+    ...(proposal.family ? { family: proposal.family } : {}),
     operationVersion: proposal.operationVersion,
     algorithmVersion: proposal.algorithmVersion,
     inputDigest: proposal.inputDigest,
@@ -337,7 +420,7 @@ export async function buildPlacementAcceptance(
       placementDecisions: [...(engineering.placementDecisions ?? []), decision],
     },
   })
-  const replayed = await reproducePlacementDecision(decision)
+  const replayed = await reproducePlacementDecision(decision, context)
   if (!replayed.outputs || !same(replayed.outputs, decision.content.acceptedOutputs) ||
       !same(replayed.findings, decision.content.findings)) {
     throw new Error('The accepted placement failed independent snapshot replay.')
