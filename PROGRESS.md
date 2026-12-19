@@ -1,5 +1,17 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 2 implemented, review pending
+
+Task 1 independent review is clean. Task 2 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote Task 1 base `7f2ca53c422791403124dc9e9685a96ce5b9dfbc`; application/source specification/project schema remain 0.10.0/0.1.0/1.
+
+Added `shared/equipmentResolution.ts`, additively extended `shared/equipment.ts`, and created `tests/equipment-resolution.test.mjs`. The resolver verifies exact package/model/configuration pins and recomputed digests; matches the sealed six-key configuration plus supplemental conditions; returns source-backed device and placement mappings; rejects duplicate, conflicting, unchecked, unit-incompatible or missing evidence without zero/first/last inference; validates assertion fact references separately; and computes a canonical result digest. Installed browsing retains exact real models and configurations without same-package assertions, verifies configuration evidence and remains Unknown until exact resolution. IPA per-NAC/shared-supply ratings and strobe-only textual capability remain separate.
+
+Real HS preview returns derived 70/86 mA using `decimal-sum@1` and both exact component references, with no combined `nacMa` mapping; the scoped 70 mA Studio allowance appears separately only at 15 cd. Real P2RLED preview returns published 35/38 mA RMS mappings without derivation. Preview/missing compatibility stays **Unknown — exact model evidence missing** with blocking findings. No derived/allowance value enters `appliedFields` or `run.sourceFacts`; legacy matching/application functions remain unchanged for legacy callers.
+
+Verification under direct Node 24.19.0: expected RED 1 pass / 18 fail (legacy control passed; missing resolver/browser caused the remainder); focused GREEN 50/50; TypeScript clean. Full Node reported 285 tests, 282 passed and 3 failed: the two inherited `spawnSync pwsh ENOENT` office cases and a local `System.Windows.Forms.Clipboard.GetText` failure in unchanged `tests/launcher.test.mjs`. The launcher failure reproduced in isolation (1 pass / 1 fail), identifying a persistent local Windows clipboard limitation outside this task's changes. No new e2e result is claimed. Logs are `artifacts/diagnostics/m7-task2-*`; full report `.superpowers/sdd/task-2-report.md`.
+
+Next - Main-agent review of Task 2, then Task 3 under the approved plan. Private commit/push and exact remote SHA verification are recorded in the Task 2 report. No merge, release, migration, installation, real-equipment enablement or professional approval.
+
 ## December 18, 2026 · 0.10.0 M7 Task 1 implemented, review pending
 
 The owner explicitly approved the written M7 specification and written implementation plan on December 18 with **"approved swarm it"**. Task 1 of `docs/superpowers/plans/2026-12-18-m7-manufacturer-catalog.md` is implemented red-first on `dev/0.10.0-incomplete` above remote-matched base `3c94f6d32b4326bdf66bbd0091d87ab5fe331e01`; application/source specification/project schema remain 0.10.0/0.1.0/1.

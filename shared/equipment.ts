@@ -2,17 +2,23 @@ import { z } from 'zod'
 import Decimal from 'decimal.js'
 import {
   catalogPackageSchema,
+  configurationPinSchema,
   evaluateCompatibility,
   modelGate,
   packagePinSchema,
   sha256Schema,
+  verifyModelConfigurations,
+  type CatalogConfiguration,
   type CatalogPackage,
   type CompatibilityAssertion,
   type CompatibilityQuery,
+  type CompatibilityResult,
   type EquipmentModel,
   type Fact,
+  type PackagePin,
 } from './catalog.ts'
-import { contentDigest } from './canonical.ts'
+import { canonicalize, contentDigest } from './canonical.ts'
+import type { ResolverFinding } from './equipmentResolution.ts'
 import {
   runContextSchema,
   sealSnapshot,
@@ -52,6 +58,7 @@ export const equipmentGroupSchema = z.strictObject({
   modelRevision: z.int().positive(),
   intendedUse: requiredText(80),
   settings: z.record(z.string(), requiredText(80)),
+  configuration: configurationPinSchema.optional(),
   modules: z.array(requiredText(160)),
   endOfLineConditions: z.array(requiredText(240)),
   deviceIds: z.array(z.uuid()).min(1).max(1000),
@@ -115,6 +122,112 @@ export function shortlistModels(
     if (assertions.length) result.push({ model, assertions })
   }
   return result
+}
+
+export type InstalledModelBrowserRow = {
+  package: PackagePin
+  model: EquipmentModel
+  configurations: CatalogConfiguration[]
+  assertions: CompatibilityAssertion[]
+  evidenceState: 'complete' | 'evidence-preview' | 'missing'
+  compatibility: CompatibilityResult
+  findings: ResolverFinding[]
+}
+
+export async function browseInstalledModels(
+  packages: CatalogPackage[],
+  panel: EquipmentModel,
+  intendedUse: string,
+): Promise<InstalledModelBrowserRow[]> {
+  const installed: CatalogPackage[] = []
+  for (const candidate of packages) {
+    const pkg = catalogPackageSchema.parse(candidate)
+    if (await contentDigest(pkg) !== pkg.digest) {
+      throw Error('Catalog package digest does not match its content')
+    }
+    installed.push(pkg)
+  }
+  const panelPkg = installed.find((pkg) => pkg.models.some((model) =>
+    model.deviceClass === 'panel' && canonicalize(model) === canonicalize(panel)))
+  if (!panelPkg) throw Error('Exact panel model revision is not installed')
+
+  const rows: InstalledModelBrowserRow[] = []
+  for (const pkg of installed) {
+    for (const model of pkg.models) {
+      if (model.deviceClass === 'panel' || (pkg === panelPkg && model.id === panel.id)) continue
+      const assertions = installed.flatMap((assertionPkg) => assertionPkg.compatibility)
+        .filter((assertion) => assertion.circuitType === intendedUse &&
+          assertion.participants.some((participant) =>
+            participant.role === 'panel' && participant.manufacturer === panel.manufacturer &&
+            participant.model === panel.model && participant.modelRevision === panel.revision) &&
+          assertion.participants.some((participant) =>
+            participant.role !== 'panel' && participant.manufacturer === model.manufacturer &&
+            participant.model === model.model && participant.modelRevision === model.revision))
+      const configurations = model.configurations ?? []
+      const findings: ResolverFinding[] = []
+      let configurationsVerified = true
+      try {
+        await verifyModelConfigurations(model)
+      } catch (error) {
+        configurationsVerified = false
+        findings.push({
+          code: 'configuration-verification-failed',
+          message: `Configuration verification failed: ${error instanceof Error ? error.message : String(error)}`,
+          blocking: true,
+        })
+      }
+      if (!['source-checked', 'engineering-reviewed'].includes(model.verification)) {
+        findings.push({
+          code: 'model-review-missing',
+          message: `Model ${model.id}@${model.revision} is not source-checked`,
+          blocking: true,
+        })
+      }
+      for (const configuration of configurations.filter((item) =>
+        item.completeness === 'evidence-preview')) {
+        findings.push({
+          code: 'configuration-evidence-preview',
+          message: `Configuration ${configuration.id}@${configuration.revision} is evidence preview and cannot be selected`,
+          blocking: true,
+        })
+      }
+      if (!assertions.length) {
+        findings.push({
+          code: 'exact-model-evidence-missing',
+          message: 'Unknown — exact model evidence missing',
+          blocking: true,
+        })
+      } else {
+        findings.push({
+          code: 'configuration-selection-required',
+          message: 'Select an exact complete configuration to resolve compatibility',
+          blocking: false,
+        })
+      }
+      const evidenceState = configurationsVerified && configurations.some((configuration) =>
+        configuration.completeness === 'complete') &&
+        ['source-checked', 'engineering-reviewed'].includes(model.verification)
+        ? 'complete'
+        : configurations.length ? 'evidence-preview' : 'missing'
+      if (!configurations.length) {
+        findings.push({
+          code: 'configuration-evidence-missing',
+          message: 'No exact configuration records are installed for this model',
+          blocking: true,
+        })
+      }
+      rows.push({
+        package: { packageId: pkg.id, revision: pkg.revision, digest: pkg.digest },
+        model,
+        configurations,
+        assertions,
+        evidenceState,
+        compatibility: { state: 'unknown', assertionIds: [] },
+        findings,
+      })
+    }
+  }
+  return rows
 }
 
 export function settingChoices(

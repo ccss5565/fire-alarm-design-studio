@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 2 implemented, review pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on distinct private `dev/0.10.0-incomplete`, above remote-matched Task 1 base `7f2ca53c422791403124dc9e9685a96ce5b9dfbc`. Draft PR #14 remains open at https://github.com/ccss5565/fire-alarm-design-studio/pull/14. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 1 independent review is clean; Task 2 is implementation complete and self-reviewed, with main-agent review pending. Full report: `.superpowers/sdd/task-2-report.md`.
+
+Task 2 adds the exact configuration resolver and evidence-aware installed-model browser. It verifies package/model/configuration identity and digests, full selected conditions, source/review/unit/mapping allowlists, assertion fact evidence, compatibility and canonical result digests. Legacy `EquipmentGroup` accepts an optional configuration pin while the strict configured schema requires it and all six settings. Browsing retains real HS/P2RLED evidence previews without assertions or a compatibility claim. Real HS derived 70/86 mA and the separate 15 cd Studio allowance never become applied/source facts; P2RLED uses published 35/38 mA RMS directly. Real pairings remain Unknown and blocked.
+
+Verification uses the direct Node 24.19.0 binary. RED: 1 pass / 18 fail with the legacy control passing. Focused GREEN: 50/50; TypeScript clean. Full Node: 282 pass / 3 fail / 285 total — two inherited `spawnSync pwsh ENOENT` office cases plus an unchanged launcher `Clipboard.GetText` failure that also reproduces in isolation. No resolver regression or new e2e result is claimed. Logs: `artifacts/diagnostics/m7-task2-*.log`.
+
+Next - Review Task 2 and confirm the final local/remote SHA in its report, then execute Task 3 only within the approved plan. Do not touch UI/server/placement or later-task scope here. No merge, release, installation, migration, real-equipment enablement or professional approval.
+
 ## December 18, 2026 · M7 plan approved; Task 1 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on distinct private `dev/0.10.0-incomplete`, above remote-matched Task 1 base `3c94f6d32b4326bdf66bbd0091d87ab5fe331e01`. Draft PR #14 is open at https://github.com/ccss5565/fire-alarm-design-studio/pull/14. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration.
