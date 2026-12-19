@@ -662,3 +662,24 @@ export function syntheticCatalogContent() {
 export const reviewedSyntheticPlacement = await placementEvidence({
   package: await placementPackage({ id: 'synthetic.m7.placement' }),
 })
+
+
+// Task 6 review fixture: exact panel-owned compatibility evidence split from
+// the appliance package. All identities and values remain conspicuously synthetic.
+export async function splitSyntheticWizardPackages() {
+  const appliancePackage = structuredClone(syntheticCatalogPackage)
+  appliancePackage.id = 'synthetic.m7.split-appliance'
+  appliancePackage.models = [syntheticHs15]
+  appliancePackage.compatibility = []
+  const { digest: _applianceDigest, ...unsignedAppliance } = appliancePackage
+  appliancePackage.digest = await contentDigest(unsignedAppliance)
+
+  const panelPackage = structuredClone(syntheticCatalogPackage)
+  panelPackage.id = 'synthetic.m7.split-panel'
+  panelPackage.models = [syntheticPanel]
+  panelPackage.compatibility = [syntheticCatalogPackage.compatibility.find((assertion) =>
+    assertion.id === 'syn-compatible-hs-15')]
+  const { digest: _panelDigest, ...unsignedPanel } = panelPackage
+  panelPackage.digest = await contentDigest(unsignedPanel)
+  return { appliancePackage, panelPackage }
+}

@@ -73,6 +73,11 @@ export const selectionContentSchema = z.strictObject({
   model: equipmentModelSchema,
   sources: z.array(sourceDocumentSchema),
   compatibility: z.array(compatibilityAssertionSchema),
+  compatibilitySources: z.array(z.strictObject({
+    package: packagePinSchema,
+    assertionId: requiredText(160),
+    assertionRevision: z.int().positive(),
+  })).optional(),
   target: z.strictObject({
     kind: z.enum(['worksheet', 'device', 'route']),
     id: requiredText(160),
@@ -101,6 +106,11 @@ export type SelectionContent = {
   model: EquipmentModel
   sources: SourceDocument[]
   compatibility: CompatibilityAssertion[]
+  compatibilitySources?: {
+    package: PackagePin
+    assertionId: string
+    assertionRevision: number
+  }[]
   target: { kind: 'worksheet' | 'device' | 'route'; id: string }
   appliedFields: { path: string; factId: string; previousValue: string | null; previousSource: string | null }[]
   appliedAt: string

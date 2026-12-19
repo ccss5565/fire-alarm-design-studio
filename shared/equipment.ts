@@ -126,7 +126,7 @@ const selectionIdentitySchema = z.strictObject({
     kind: z.enum(['worksheet', 'device', 'route']),
     id: requiredText(160),
   }),
-  selectionId: requiredText(160),
+  selectionId: z.uuid(),
 })
 export const wizardEquipmentIntentSchema = z.strictObject({
   kind: z.literal('equipment'),
@@ -402,7 +402,7 @@ function exactModel(pkg: CatalogPackage, modelId: string, modelRevision: number)
 async function buildTargetSelection(input: {
   pkg: CatalogPackage
   model: EquipmentModel
-  compatibilityIds: string[]
+  compatibilityRecords: { assertion: CompatibilityAssertion; sourcePackage: CatalogPackage }[]
   target: SelectionContent['target']
   mappings: { fact: Fact; path: string }[]
   current: Record<string, unknown> | undefined
@@ -411,8 +411,20 @@ async function buildTargetSelection(input: {
   candidateTimestamp?: string
   configuration?: import('./catalog.ts').CatalogConfiguration
 }): Promise<{ selection: SnapshotEnvelope<SelectionContent>; values: Record<string, unknown> }> {
-  const compatibility = input.pkg.compatibility.filter((assertion) =>
-    input.compatibilityIds.includes(assertion.id))
+  const compatibility = input.compatibilityRecords.map((record) => record.assertion)
+  const compatibilitySources = input.compatibilityRecords.some((record) =>
+    record.sourcePackage.id !== input.pkg.id || record.sourcePackage.revision !== input.pkg.revision ||
+    record.sourcePackage.digest !== input.pkg.digest)
+    ? input.compatibilityRecords.map((record) => ({
+      package: {
+        packageId: record.sourcePackage.id,
+        revision: record.sourcePackage.revision,
+        digest: record.sourcePackage.digest,
+      },
+      assertionId: record.assertion.id,
+      assertionRevision: record.assertion.revision,
+    }))
+    : undefined
   const nextValues: Record<string, unknown> = { ...input.current }
   const appliedFields: SelectionContent['appliedFields'] = []
   const paths = new Set<string>()
@@ -439,6 +451,7 @@ async function buildTargetSelection(input: {
     sources: input.pkg.sources.filter((source) => input.model.facts.some((fact) =>
       fact.source?.documentId === source.id && fact.source.revision === source.revision)),
     compatibility,
+    ...(compatibilitySources ? { compatibilitySources } : {}),
     target: input.target,
     appliedFields,
     appliedAt: input.candidateTimestamp ?? new Date().toISOString(),
@@ -446,6 +459,22 @@ async function buildTargetSelection(input: {
     ...(input.configuration ? { configuration: input.configuration } : {}),
   }))
   return { selection, values: nextValues }
+}
+
+function exactCompatibilityRecords(
+  assertions: CompatibilityAssertion[],
+  appliancePackage: CatalogPackage,
+  panelPackage: CatalogPackage,
+): { assertion: CompatibilityAssertion; sourcePackage: CatalogPackage }[] {
+  return assertions.map((assertion) => {
+    for (const sourcePackage of [appliancePackage, panelPackage]) {
+      const exact = sourcePackage.compatibility.find((candidate) =>
+        candidate.id === assertion.id && candidate.revision === assertion.revision &&
+        canonicalize(candidate) === canonicalize(assertion))
+      if (exact) return { assertion: exact, sourcePackage }
+    }
+    throw Error(`Compatibility assertion ${assertion.id}@${assertion.revision} has no exact installed package owner`)
+  })
 }
 
 function acceptanceTargetKey(target: SelectionContent['target']): string {
@@ -552,6 +581,9 @@ export async function applyEquipmentCandidate(input: {
   }
   if (configured) {
     if (!configured.panel) throw Error('Configured Equipment acceptance requires an exact panel')
+    if (!input.identities) {
+      throw Error('Configured Equipment acceptance requires explicit selection identities and candidate timestamp')
+    }
     assertConfiguredExistingTargets(project, configured)
     const linked = placementLinkedReconfigurationFindings(project, configured)
     if (linked.length) throw Error(linked[0].message)
@@ -577,7 +609,7 @@ export async function applyEquipmentCandidate(input: {
     const mappings = configured ? [] : resolveModelFacts(panel, {}, 'worksheet')
     const target = { kind: 'worksheet', id: project.id } as const
     const built = await buildTargetSelection({
-      pkg, model: panel, compatibilityIds: [], target,
+      pkg, model: panel, compatibilityRecords: [], target,
       mappings, current: worksheet, actor: input.actor,
       identity: identities.get(acceptanceTargetKey(target)),
       candidateTimestamp: input.identities?.candidateTimestamp,
@@ -593,7 +625,7 @@ export async function applyEquipmentCandidate(input: {
     const panel = panelModelByPin.get(`${panelPkg.id}:${panelPkg.revision}`)!
     let model: EquipmentModel
     let mappings: { fact: Fact; path: string }[]
-    let assertionIds: string[]
+    let compatibilityRecords: { assertion: CompatibilityAssertion; sourcePackage: CatalogPackage }[]
     let configuration: import('./catalog.ts').CatalogConfiguration | undefined
     if (configured) {
       const resolved = await resolveConfiguredGroup({ pkg, panelPkg, panel, group: group as ConfiguredEquipmentGroup })
@@ -606,7 +638,7 @@ export async function applyEquipmentCandidate(input: {
         throw Error('The selected model family is not a notification appliance')
       }
       mappings = resolved.mappings
-      assertionIds = resolved.assertions.map((assertion) => assertion.id)
+      compatibilityRecords = exactCompatibilityRecords(resolved.assertions, pkg, panelPkg)
       configuration = resolved.configuration
     } else {
       model = exactModel(pkg, group.modelId, group.modelRevision)
@@ -615,14 +647,16 @@ export async function applyEquipmentCandidate(input: {
         throw Error(`Group ${group.id} failed final compatibility validation (${evaluation.state})`)
       }
       mappings = evaluation.mappings
-      assertionIds = evaluation.assertionIds
+      compatibilityRecords = pkg.compatibility
+        .filter((assertion) => evaluation.assertionIds.includes(assertion.id))
+        .map((assertion) => ({ assertion, sourcePackage: pkg }))
     }
     for (const id of group.deviceIds) {
       const device = devices.get(id)!
       const target = { kind: 'device', id } as const
       const identity = identities.get(acceptanceTargetKey(target))
       const built = await buildTargetSelection({
-        pkg, model, compatibilityIds: assertionIds, target, mappings,
+        pkg, model, compatibilityRecords, target, mappings,
         current: device.load as Record<string, unknown> | undefined, actor: input.actor,
         identity, candidateTimestamp: input.identities?.candidateTimestamp, configuration,
       })
@@ -677,12 +711,16 @@ export async function applyEquipmentCandidate(input: {
   )
   const pins = [...engineering.catalogPackages]
   for (const selection of selections) {
-    if (!pins.some((pin) => pin.packageId === selection.content.package.packageId)) {
-      pins.push(selection.content.package)
-    }
-    const pinned = pins.find((pin) => pin.packageId === selection.content.package.packageId)!
-    if (await contentDigest(pinned) !== await contentDigest(selection.content.package)) {
-      throw Error('The project already pins a different revision of this catalog package')
+    const requiredPins = [
+      selection.content.package,
+      ...(selection.content.compatibilitySources ?? []).map((source) => source.package),
+    ]
+    for (const requiredPin of requiredPins) {
+      if (!pins.some((pin) => pin.packageId === requiredPin.packageId)) pins.push(requiredPin)
+      const pinned = pins.find((pin) => pin.packageId === requiredPin.packageId)!
+      if (await contentDigest(pinned) !== await contentDigest(requiredPin)) {
+        throw Error('The project already pins a different revision of this catalog package')
+      }
     }
   }
   return {

@@ -248,6 +248,12 @@ export const v2Identities = {
     '88888888-8888-4888-8888-888888888883',
     '88888888-8888-4888-8888-888888888884',
   ],
+  selectionIds: [
+    '66666666-6666-4666-8666-666666666661',
+    '66666666-6666-4666-8666-666666666662',
+    '66666666-6666-4666-8666-666666666663',
+    '66666666-6666-4666-8666-666666666664',
+  ],
 }
 
 export async function prepareV2AcceptanceFixture(options = {}) {
@@ -269,7 +275,7 @@ export async function prepareV2AcceptanceFixture(options = {}) {
   })
   route.membershipDigest = await routeMembershipDigest(fixture.project, route.floorId, route.routeId)
   const selections = identities.deviceIds.map((deviceId, index) => ({
-    selectionId: `synthetic-v2-selection-${index + 1}`,
+    selectionId: v2Identities.selectionIds[index],
     package: fixture.packagePin,
     model: fixture.model,
     sources: fixture.pkg.sources,

@@ -375,3 +375,25 @@ test('unavailable aggregate NAC/I/O/P-Link inputs make shared supply unavailable
   assert.equal(finding(summary, 'shared-supply-unavailable').blocking, true)
   assert.equal(summary.acceptBlocked, true)
 })
+
+
+test('an unrelated incomplete SLC route does not block a valid bound NAC', async () => {
+  const unrelatedId = uid()
+  const context = await setup(({ floor }) => {
+    floor.routes.push({
+      id: unrelatedId,
+      label: 'SYNTHETIC unrelated incomplete SLC',
+      kind: 'SLC',
+      points,
+      locked: false,
+      circuit: {},
+    })
+  })
+  const summary = evaluateWizardRoute(context.project, context.binding, context.selectedDeviceIds, makePanel())
+  assert.equal(summary.fullRoute.id, context.route.id)
+  assert.equal(summary.fullRoute.load.used, 140)
+  assert.equal(summary.perNac.state, 'Pass')
+  assert.equal(summary.sharedSupply.state, 'Pass')
+  assert.deepEqual(summary.findings, [])
+  assert.equal(summary.acceptBlocked, false)
+})

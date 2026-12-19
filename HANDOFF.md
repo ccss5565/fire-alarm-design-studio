@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 6 review corrections implemented, follow-up pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 6 base `c6850ea8fd1638d2d3385118a1ac0eaaacd56884`. Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. All three Important and four Minor review findings are corrected; independent follow-up specification and quality review is required before Task 7. Original report and appended correction record: `.superpowers/sdd/task-6-report.md`.
+
+Changed `shared/engineering.ts`, `shared/equipment.ts`, `shared/placementDecisions.ts`, `shared/wizardElectrical.ts`, `server/engineering.ts`, `tests/equipment.test.mjs`, `tests/equipment-server.test.mjs`, `tests/wizard-electrical.test.mjs`, `tests/fixtures/m7-catalog.mjs` and `tests/fixtures/placement-decision.mjs`, plus continuity/changelog/generated status. V1 placement-linked selected devices fail closed with `placement-equipment-reconfiguration`; v2 safeguards and v1 staleness/replay/digests remain intact. Exact split-package compatibility provenance is additive and omitted for same-package/legacy records. Wizard electrical issues are route/member-scoped, wizard selection IDs are UUIDs, configured deterministic inputs are mandatory, and all wizard base revisions agree. Legacy standalone behavior and historical selection IDs remain unchanged. The real-preview schema failure and valid synthetic Unknown compatibility failure are separately tested.
+
+Direct Node 24.19.0 results: clean review RED 93 tests / 85 pass / 8 intended fail; focused GREEN 93/93; expanded regressions 301/301; TypeScript clean; full direct Node 437/440 with only the unchanged launcher clipboard failure and two inherited `spawnSync pwsh ENOENT` office cases. No e2e was run. Logs: `artifacts/diagnostics/m7-task6-review-*.log`; final branch/subject/parent/local/remote SHA and clean-status record: `artifacts/diagnostics/m7-task6-review-checkpoint.log`.
+
+Next - Independently re-review all seven corrections and confirm the final private local/remote commit SHA in the ignored checkpoint log. Do not start Task 7 until that follow-up review is complete. Do not add wizard UI, combined placement+Equipment Accept, acceptance recovery/ledger or migration here. Real evidence-preview configurations and pairings remain Unknown/blocked. No merge, release, installation, real-equipment enablement or engineering approval.
+
 ## December 19, 2026 · M7 Task 6 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 5 final correction base `d3e8ca4e852b57b1a7978768e0e38e1685ef1a7a` (tree `4892ebc0632544a5224b28dab2bbfc059303da22`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 5's final independent review is clean. Task 6 is implemented; independent Task 6 review is pending. Full report: `.superpowers/sdd/task-6-report.md`.

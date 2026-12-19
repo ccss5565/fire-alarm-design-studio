@@ -187,7 +187,11 @@ export function evaluateWizardRoute(
     )
   }
 
+  const routeMemberIds = new Set((floor?.devices ?? [])
+    .filter((device) => device.load?.nac === binding.routeId)
+    .map((device) => device.id))
   for (const issue of calculation.issues) {
+    if (issue.target !== binding.routeId && !routeMemberIds.has(issue.target)) continue
     addFinding(
       findings,
       issue.exceeded ? 'electrical-limit-exceeded' : 'electrical-input-unresolved',

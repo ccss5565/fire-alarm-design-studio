@@ -738,13 +738,21 @@ export function placementLinkedReconfigurationFindings(
   const engineering = project.engineering as Engineering | undefined
   const decisions = (engineering?.placementDecisions ?? [])
     .map((envelope) => envelope.content)
-    .filter((decision): decision is PlacementDecisionV2 => decision.algorithmVersion === 2 &&
+    .filter((decision): decision is AnyPlacementDecision =>
       decision.devices.some((device) => selectedIds.has(device.deviceId)))
   for (const decision of decisions) {
     findings.push(...placementStaleness(project, decision))
     for (const accepted of decision.devices) {
       if (!selectedIds.has(accepted.deviceId)) continue
       const details = { decisionId: decision.decisionId, deviceId: accepted.deviceId }
+      if (decision.algorithmVersion === 1) {
+        findings.push({
+          code: 'placement-equipment-reconfiguration',
+          message: 'Equipment-only acceptance cannot reconfigure a device linked by a v1 placement decision because exact legacy configuration equivalence is unavailable; use placement re-acceptance.',
+          details,
+        })
+        continue
+      }
       const binding = decision.equipmentSelections.find((selection) =>
         selection.target.kind === 'device' && selection.target.id === accepted.deviceId)
       if (!binding) {

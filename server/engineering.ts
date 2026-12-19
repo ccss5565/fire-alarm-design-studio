@@ -457,11 +457,34 @@ async function validateSelection(
       throw new CatalogError('digest-conflict', 'digest-conflict: Selected source differs from the pinned package')
     }
   }
-  for (const assertion of content.compatibility) {
-    const exact = published.compatibility.find((candidate) =>
+  if (content.compatibilitySources === undefined) {
+    for (const assertion of content.compatibility) {
+      const exact = published.compatibility.find((candidate) =>
+        candidate.id === assertion.id && candidate.revision === assertion.revision)
+      if (!exact || !same(exact, assertion)) {
+        throw new CatalogError('digest-conflict', 'digest-conflict: Selected compatibility assertion differs from the pinned package')
+      }
+    }
+    return
+  }
+  if (content.compatibilitySources.length !== content.compatibility.length) {
+    return validation('Compatibility assertion sources must align with every sealed assertion')
+  }
+  for (const [index, assertion] of content.compatibility.entries()) {
+    const source = content.compatibilitySources[index]
+    if (source.assertionId !== assertion.id || source.assertionRevision !== assertion.revision) {
+      return validation('Compatibility assertion source does not match the sealed assertion')
+    }
+    const sourcePin = pins.find((candidate) => same(candidate, source.package))
+    if (!sourcePin) return validation('Compatibility assertion source package is not pinned by the project')
+    const sourcePackage = await load('catalog', sourcePin)
+    if (sourcePackage.kind !== 'catalog') {
+      return validation('Compatibility assertion source is not a catalog package')
+    }
+    const exact = sourcePackage.compatibility.find((candidate) =>
       candidate.id === assertion.id && candidate.revision === assertion.revision)
     if (!exact || !same(exact, assertion)) {
-      throw new CatalogError('digest-conflict', 'digest-conflict: Selected compatibility assertion differs from the pinned package')
+      throw new CatalogError('digest-conflict', 'digest-conflict: Selected compatibility assertion differs from its pinned source package')
     }
   }
 }
@@ -631,7 +654,9 @@ export async function validateEquipmentAcceptance(
   if (!parsedIntent.success || !beforeResult.success || !afterResult.success) {
     return validation('Equipment acceptance requires strict valid intent and projects')
   }
-  if (parsedIntent.data.baseRevision !== revision) {
+  if (parsedIntent.data.baseRevision !== revision ||
+      ('kind' in parsedIntent.data && parsedIntent.data.kind === 'equipment' &&
+        parsedIntent.data.candidate.baseRevision !== parsedIntent.data.baseRevision)) {
     throw new CatalogError('revision-conflict', 'revision-conflict: Equipment base revision changed')
   }
   if (await candidateDigest(parsedIntent.data.candidate) !== parsedIntent.data.candidateDigest) {

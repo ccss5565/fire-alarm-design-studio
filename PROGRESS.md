@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 6 review corrections implemented, follow-up pending
+
+All three Important and four Minor independent Task 6 review findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `c6850ea8fd1638d2d3385118a1ac0eaaacd56884`; application/source specification/project schema remain 0.10.0/0.1.0/1. Task 7 has not started and remains blocked pending independent follow-up specification and quality review.
+
+V1 placement-linked selected devices now always produce `placement-equipment-reconfiguration` and fail before Equipment application; existing `placementStaleness()` and v2 exact-equivalence safeguards remain. Optional aligned `compatibilitySources` records preserve exact split-package assertion provenance and source pins, with server/transition validation of alignment, installation and exact content. Same-package and legacy selections omit the field, preserving previous bytes. Wizard electrical issues are imported only for the bound route/current members, so unrelated routes and battery/global issues no longer block. Wizard-only selection IDs require UUIDs; configured candidates require explicit identities/timestamps; candidate, outer intent and current revisions must agree through the existing `CatalogError` conflict. Historical selection IDs, legacy omission behavior and fixed v1 digests/replay/staleness remain unchanged. Tests distinguish strict rejection of the real nullable preview from final Unknown rejection of a valid synthetic complete pairing.
+
+Direct Node 24.19.0 review RED was 93 tests with 85 passed and eight intended failures; both Minor 7 controls passed before production changes. Focused GREEN passed 93/93; expanded Equipment, engineering, placement, resolution, wizard and all catalog regressions passed 301/301; TypeScript was clean. Full direct Node passed 437/440, with only the unchanged launcher `Clipboard.GetText()` / `ExternalException` failure and two inherited `spawnSync pwsh ENOENT` office cases. Logs are `artifacts/diagnostics/m7-task6-review-*`; the correction record is appended to `.superpowers/sdd/task-6-report.md`. No e2e was run or required.
+
+Next - Independently re-review the seven corrections and confirm the normal private commit/fetch/remote SHA record in `artifacts/diagnostics/m7-task6-review-checkpoint.log`. Do not start Task 7 yet. No wizard UI, combined placement+Equipment Accept, later acceptance scope, merge, release, installation, migration, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 6 implemented, review pending
 
 Task 6 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `d3e8ca4e852b57b1a7978768e0e38e1685ef1a7a` (tree `4892ebc0632544a5224b28dab2bbfc059303da22`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 5's final independent specification and quality review is clean. Task 6 adds only existing-device Equipment wizard application and server validation, not UI or combined placement acceptance.

@@ -4,7 +4,7 @@ import { projectSchema } from '../shared/design.ts'
 import { openCatalog } from '../server/catalog.ts'
 import { validateEngineeringTransition, validateEquipmentAcceptance } from '../server/engineering.ts'
 import {
-  applyEquipmentCandidate, candidateDigest, equipmentCandidateSchema,
+  applyEquipmentCandidate, candidateDigest, equipmentCandidateSchema, equipmentIntentSchema,
 } from '../shared/equipment.ts'
 import { equipmentCatalog, equipmentProject } from './fixtures/equipment.mjs'
 import { makeProject } from '../shared/design.ts'
@@ -17,6 +17,8 @@ import {
   syntheticPanel,
   syntheticHs15,
   syntheticHs30,
+  syntheticP2rled15,
+  splitSyntheticWizardPackages,
 } from './fixtures/m7-catalog.mjs'
 import { sealedSyntheticCalculationRun } from './fixtures/saved-run.mjs'
 import { sealSnapshot } from '../shared/engineering.ts'
@@ -428,7 +430,7 @@ test('unresolved unselected route members and real Unknown equipment remain bloc
     }
   })
 
-  await t.test('real evidence-preview pairing cannot be promoted to a wizard acceptance', async () => {
+  await t.test('real nullable preview fails strict wizard schema before package resolution', async () => {
     const { catalog, cleanup, before, after, intent } = await preparedWizard()
     try {
       const configuration = realP2rledModel.configurations[0]
@@ -447,9 +449,41 @@ test('unresolved unselected route members and real Unknown equipment remain bloc
         }],
       }
       const realIntent = { ...intent, candidate, candidateDigest: await contentDigest(candidate) }
+      const parsed = equipmentIntentSchema.safeParse(realIntent)
+      assert.equal(parsed.success, false)
+      const issues = JSON.stringify(parsed.error.issues)
+      assert.ok(issues.includes('"path":["candidate","groups",0,"settings","sync"]'))
+      assert.ok(issues.includes('"expected":"string"'))
       await assert.rejects(
         validateEquipmentAcceptance(before, after, realIntent, catalog, 'admin', 8),
-        /strict|configuration|preview|Unknown|unavailable|review/i,
+        {
+          name: 'CatalogError',
+          message: 'validation-failed: Equipment acceptance requires strict valid intent and projects',
+        },
+      )
+    } finally {
+      cleanup()
+    }
+  })
+
+  await t.test('complete synthetic Unknown pairing reaches final compatibility rejection', async () => {
+    const { catalog, cleanup, before, after, intent } = await preparedWizard()
+    try {
+      const configuration = syntheticP2rled15.configurations[0]
+      const candidate = {
+        ...structuredClone(intent.candidate),
+        groups: [{
+          ...structuredClone(intent.candidate.groups[0]),
+          modelId: syntheticP2rled15.id, modelRevision: syntheticP2rled15.revision,
+          settings: { ...configuration.settings },
+          configuration: { id: configuration.id, revision: configuration.revision, digest: configuration.digest },
+        }],
+      }
+      const unknownIntent = { ...intent, candidate, candidateDigest: await candidateDigest(candidate) }
+      assert.equal(equipmentIntentSchema.safeParse(unknownIntent).success, true)
+      await assert.rejects(
+        validateEquipmentAcceptance(before, after, unknownIntent, catalog, 'admin', 8),
+        { name: 'CatalogError', message: 'validation-failed: Unknown — exact model evidence missing' },
       )
     } finally {
       cleanup()
@@ -589,5 +623,100 @@ test('server blocks placement-linked model, candela, mounting and external selec
         cleanup()
       }
     })
+  }
+})
+
+
+// --- Task 6 independent-review regressions ---------------------------------
+
+test('wizard candidate base revision must equal outer intent and current revision', async () => {
+  const { catalog, cleanup, before, after, intent } = await preparedWizard()
+  try {
+    const candidate = { ...structuredClone(intent.candidate), baseRevision: 7 }
+    const mismatched = { ...intent, candidate, candidateDigest: await candidateDigest(candidate) }
+    await assert.rejects(
+      validateEquipmentAcceptance(before, after, mismatched, catalog, 'admin', 8),
+      {
+        name: 'CatalogError',
+        message: 'revision-conflict: Equipment base revision changed',
+      },
+    )
+  } finally {
+    cleanup()
+  }
+})
+
+test('unrelated incomplete SLC route preserves valid existing-device wizard Accept', async () => {
+  const preparedBase = await preparedWizard()
+  const { catalog, cleanup, intent } = preparedBase
+  try {
+    const before = structuredClone(preparedBase.before)
+    before.floors[0].routes.push({
+      id: '33333333-3333-4333-8333-3333333333f1',
+      label: 'SYNTHETIC unrelated incomplete SLC', locked: false, kind: 'SLC',
+      points: [{ x: 0, y: 200 }, { x: 100, y: 200 }], circuit: {},
+    })
+    const applied = await applyEquipmentCandidate({
+      project: before, candidate: intent.candidate, packages: [syntheticCatalogPackage], actor: 'admin',
+      identities: {
+        selectionIdentities: intent.selectionIdentities, candidateTimestamp: intent.candidateTimestamp,
+      },
+    })
+    assert.deepEqual(
+      await validateEquipmentAcceptance(before, applied.project, intent, catalog, 'admin', 8),
+      [],
+    )
+    assert.equal(applied.project.floors[0].devices.length, before.floors[0].devices.length)
+    assert.deepEqual(applied.project.engineering.calculationRuns, [])
+    assert.equal(applied.project.engineering.placementDecisions, undefined)
+  } finally {
+    cleanup()
+  }
+})
+
+test('split-package wizard server and transition retain and verify exact assertion package identity', async () => {
+  const { appliancePackage, panelPackage } = await splitSyntheticWizardPackages()
+  const before = projectSchema.parse(serverExistingWizardProject())
+  const candidate = await serverConfiguredWizardCandidate(before)
+  candidate.panel.package = serverWizardPin(panelPackage)
+  candidate.groups[0].package = serverWizardPin(appliancePackage)
+  const selectionIdentities = serverConfiguredWizardIdentities(before)
+  const packages = [appliancePackage, panelPackage]
+  const applied = await applyEquipmentCandidate({
+    project: before, candidate, packages, actor: 'admin',
+    identities: { selectionIdentities, candidateTimestamp: serverWizardTimestamp },
+  })
+  const selection = applied.selections.find((item) => item.content.target.kind === 'device')
+  assert.deepEqual(selection.content.compatibility, [panelPackage.compatibility[0]])
+  assert.deepEqual(selection.content.compatibilitySources, [{
+    package: serverWizardPin(panelPackage),
+    assertionId: panelPackage.compatibility[0].id,
+    assertionRevision: panelPackage.compatibility[0].revision,
+  }])
+  const { catalog, cleanup } = installedWizardCatalog(packages)
+  const intent = {
+    kind: 'equipment', acceptanceId: serverWizardIds.acceptance, baseRevision: 8,
+    candidateDigest: await candidateDigest(candidate), candidate, selectionIdentities,
+    candidateTimestamp: serverWizardTimestamp,
+  }
+  try {
+    assert.deepEqual(await validateEquipmentAcceptance(before, applied.project, intent, catalog, 'admin', 8), [])
+    assert.equal(await validateEngineeringTransition(
+      before.engineering, applied.project.engineering, catalog,
+      { project: applied.project, actor: 'admin', replacementSelections: [] },
+    ), true)
+
+    const forged = structuredClone(applied.project)
+    const index = forged.engineering.selections.findIndex((item) =>
+      item.content.selectionId === selection.content.selectionId)
+    const changed = structuredClone(forged.engineering.selections[index].content)
+    changed.compatibilitySources[0].package = serverWizardPin(appliancePackage)
+    forged.engineering.selections[index] = await sealSnapshot(changed)
+    await assert.rejects(validateEngineeringTransition(
+      before.engineering, forged.engineering, catalog,
+      { project: forged, actor: 'admin', replacementSelections: [] },
+    ), /compatibility assertion|pinned package/i)
+  } finally {
+    cleanup()
   }
 })
