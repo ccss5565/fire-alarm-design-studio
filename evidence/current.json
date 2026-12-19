@@ -126,7 +126,7 @@
     "55": [
       "In progress",
       "shared/placement.ts, shared/placementDecisions.ts, shared/rules.ts, shared/design.ts, src/placementActions.ts, src/useProject.ts, src/Placement.tsx, src/Sheet.tsx, server/engineering.ts, server/catalog.ts, server/catalogApi.ts, server/api.ts and src/Editor.tsx. Tasks 1–8 and all five review corrections are complete; PR 7 is merged and dev/0.5.0-incomplete is retained.",
-      "Implementation plan owner-approved December 15, 2026. Reviewed head 644f9eae4baf360a40d2b83f5c617e541372a8e0 passed clear follow-up review, hosted 200/200 Node and 47/47 Chromium verification, all 16 retention combinations, packaged checks and fresh recovery. Merge 1870df5924da4b3046ff33b6e54e5f1a9791751c preserves its exact tree. Owner acceptance and independent review remain required. Placement proposals extended beyond smoke on dev/0.9.0-incomplete (heat, strobes, horn strobes, pull stations) — implemented pending owner synthetic acceptance (evidence/spatial.md checklist)."
+      "Implementation plan owner-approved December 15, 2026. Reviewed head 644f9eae4baf360a40d2b83f5c617e541372a8e0 passed clear follow-up review, hosted 200/200 Node and 47/47 Chromium verification, all 16 retention combinations, packaged checks and fresh recovery. Merge 1870df5924da4b3046ff33b6e54e5f1a9791751c preserves its exact tree. Owner acceptance and independent review remain required. Placement proposals extended beyond smoke on dev/0.9.0-incomplete (heat, strobes, horn strobes, pull stations) — owner synthetic acceptance complete (7/7; evidence/spatial.md)."
     ],
     "57": [
       "In progress",
@@ -196,12 +196,12 @@
     "116": [
       "In progress",
       "shared/placement.ts, shared/placementDecisions.ts, src/Placement.tsx, src/Editor.tsx",
-      "Device placement part implemented on dev/0.9.0-incomplete for five families with sealed decisions; AI-assisted routing deferred with FAS-058. Implemented pending owner synthetic acceptance (evidence/spatial.md checklist)."
+      "Device placement part implemented on dev/0.9.0-incomplete for five families with sealed decisions; AI-assisted routing deferred with FAS-058. Owner synthetic acceptance complete (7/7; evidence/spatial.md)."
     ],
     "164": [
       "In progress",
       "shared/placement.ts, src/Sheet.tsx, src/Editor.tsx, server/profile.ts",
-      "Independently toggleable smoke/heat detection and strobe visible-coverage overlays with gaps and legend implemented on dev/0.9.0-incomplete; audible overlay permanently excluded. Implemented pending owner synthetic acceptance (evidence/spatial.md checklist)."
+      "Independently toggleable smoke/heat detection and strobe visible-coverage overlays with gaps and legend implemented on dev/0.9.0-incomplete; audible overlay permanently excluded. Owner synthetic acceptance complete (7/7; evidence/spatial.md)."
     ],
     "115": [
       "In progress",
