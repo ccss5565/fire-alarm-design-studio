@@ -718,3 +718,98 @@ test('serialized recovery rehydrates exact retained identity without automatic t
   assert.equal(f.calls.save.length, 1)
   assert.equal(f.calls.query.length, 1)
 })
+
+
+test('rehydrated committed and installed claims require server reconciliation', async () => {
+  for (const actual of ['absent', 'pending']) {
+    const f = fixture()
+    f.transport.save = async (...args) => {
+      f.calls.save.push(args)
+      throw new TypeError('dropped response')
+    }
+    const controller = new WizardAcceptanceController()
+    await assert.rejects(controller.accept(f.candidate, f.intent, f.context, f.transport), TypeError)
+    const record = JSON.parse(controller.serialize())
+    record.retained.status = { state: 'committed', revision: 2, updated: UPDATED }
+    record.installed = {
+      acceptanceId: ACCEPTANCE_ID,
+      kind: 'equipment',
+      digest: record.retained.digest,
+      revision: 2,
+    }
+    const restored = WizardAcceptanceController.rehydrate(JSON.stringify(record))
+    f.transport.query = async (...args) => {
+      f.calls.query.push(args)
+      return actual === 'pending'
+        ? { state: 'pending', recovery: 'awaiting-executor' }
+        : { state: 'absent' }
+    }
+    assert.equal(await restored.accept(f.candidate, f.intent, f.context, f.transport), false)
+    assert.equal(f.calls.query.length, 2, 'restored claims must query the authoritative ledger')
+    assert.equal(f.calls.load.length, 0)
+    assert.equal(f.calls.save.length, 1)
+    assert.equal(f.commits.length, 0)
+    assert.equal(restored.phase, actual === 'pending' ? 'outcome-unknown' : 'idle')
+  }
+})
+
+test('genuine rehydrated committed state reconciles exactly once without duplicate Undo', async () => {
+  const f = fixture()
+  const controller = new WizardAcceptanceController()
+  assert.equal(await controller.accept(f.candidate, f.intent, f.context, f.transport), true)
+  assert.equal(f.commits.length, 1)
+  const serialized = controller.serialize()
+  f.context.before = f.candidate
+  f.context.revision = 2
+  f.transport.query = async (...args) => {
+    f.calls.query.push(args)
+    return { state: 'committed', revision: 2, updated: UPDATED }
+  }
+  f.transport.load = async (...args) => {
+    f.calls.load.push(args)
+    return { project: f.candidate, revision: 2, updated: UPDATED }
+  }
+  const restored = WizardAcceptanceController.rehydrate(serialized)
+  assert.equal(restored.phase, 'outcome-unknown')
+  assert.equal(await restored.accept(f.candidate, f.intent, f.context, f.transport), true)
+  assert.equal(f.calls.query.length, 2)
+  assert.equal(f.calls.load.length, 1)
+  assert.equal(f.calls.save.length, 1)
+  assert.equal(f.commits.length, 1, 'already-current reconciliation adds no Undo entry')
+  assert.equal(await restored.accept(f.candidate, f.intent, f.context, f.transport), true)
+  assert.equal(f.calls.query.length, 2)
+  assert.equal(f.calls.load.length, 1)
+  assert.equal(f.commits.length, 1)
+})
+
+test('rehydration still recomputes digest before trusting schema-valid stored claims', async () => {
+  const f = fixture()
+  f.transport.save = async () => { throw new TypeError('dropped response') }
+  const controller = new WizardAcceptanceController()
+  await assert.rejects(controller.accept(f.candidate, f.intent, f.context, f.transport), TypeError)
+  const record = JSON.parse(controller.serialize())
+  record.retained.digest = '0'.repeat(64)
+  const restored = WizardAcceptanceController.rehydrate(JSON.stringify(record))
+  await assert.rejects(
+    restored.accept(f.candidate, f.intent, f.context, f.transport),
+    /digest|identity|intent|changed/i,
+  )
+  assert.equal(f.calls.query.length, 1)
+  assert.equal(f.calls.save.length, 0)
+})
+
+test('persistence failure explicitly disables reload recovery and never returns idle', async () => {
+  const f = fixture()
+  const failure = Promise.reject(new Error('Quota exceeded'))
+  failure.catch(() => {})
+  f.transport.save = async () => { throw new ApiError(400, 'validation-failed', 'Known rejection') }
+  const controller = new WizardAcceptanceController(() => {}, () => failure)
+  await assert.rejects(
+    controller.accept(f.candidate, f.intent, f.context, f.transport),
+    /reload recovery unavailable|persistence|storage|quota/i,
+  )
+  assert.equal(controller.phase, 'outcome-unknown')
+  assert.equal(controller.locked, true)
+  assert.match(f.errors.at(-1).message, /reload recovery unavailable|persistence|storage|quota/i)
+  assert.equal(f.errors.at(-1).outcomeUnknown, true)
+})

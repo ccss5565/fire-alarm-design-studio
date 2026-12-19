@@ -203,8 +203,9 @@ export async function queryAcceptance(
 export async function loadCommittedAcceptance(
   projectId: string,
   acceptanceId: string,
+  committed?: AcceptanceStatus,
 ): Promise<Snapshot> {
-  const status = await queryAcceptance(projectId, acceptanceId)
+  const status = committed ? parseAcceptanceStatus(committed) : await queryAcceptance(projectId, acceptanceId)
   if (status.state !== 'committed') throw new Error('Acceptance is not committed.')
   const response = await acceptanceResponse(
     `/${encodeURIComponent(projectId)}/${status.revision}`,
@@ -232,7 +233,7 @@ export type WizardSaveResult = {
 
 export type WizardAcceptanceTransport = {
   query: (projectId: string, acceptanceId: string) => Promise<AcceptanceStatus>
-  load: (projectId: string, acceptanceId: string) => Promise<Snapshot>
+  load: (projectId: string, acceptanceId: string, committed?: AcceptanceStatus) => Promise<Snapshot>
   save: (next: Project, intent: WizardIntent, revision: number) => Promise<WizardSaveResult>
 }
 
@@ -300,12 +301,13 @@ export class WizardAcceptanceController {
   private installed: { acceptanceId: string; kind: AcceptanceKind; digest: string; revision: number } | undefined
   private integrityFailure: string | undefined
   private readonly phaseChanged: (phase: WizardAcceptancePhase) => void
-  private readonly recoveryChanged: () => void
+  private readonly recoveryChanged: () => void | Promise<void>
+  private persistence: Promise<void> = Promise.resolve()
   phase: WizardAcceptancePhase = 'idle'
 
   constructor(
     phaseChanged: (phase: WizardAcceptancePhase) => void = () => {},
-    recoveryChanged: () => void = () => {},
+    recoveryChanged: () => void | Promise<void> = () => {},
   ) {
     this.phaseChanged = phaseChanged
     this.recoveryChanged = recoveryChanged
@@ -328,7 +330,36 @@ export class WizardAcceptanceController {
       this.phase = phase
       this.phaseChanged(phase)
     }
-    this.recoveryChanged()
+    this.queueRecovery()
+  }
+
+  private queueRecovery(): void {
+    const pending = this.persistence.then(() => this.recoveryChanged())
+    pending.catch(() => {})
+    this.persistence = pending
+  }
+
+  private persistenceFailure(cause: unknown, onError: WizardAcceptanceContext['onError']): Error {
+    const detail = cause instanceof Error && cause.message ? ` ${cause.message}` : ''
+    const failure = new Error(
+      `Reload recovery unavailable.${detail} Do not reload this project; export a backup and preserve the open window.`,
+    )
+    if (this.phase !== 'outcome-unknown') {
+      this.phase = 'outcome-unknown'
+      this.phaseChanged(this.phase)
+    }
+    onError(failure.message, true)
+    return failure
+  }
+
+  async flushRecovery(
+    onError: WizardAcceptanceContext['onError'] = () => {},
+  ): Promise<void> {
+    try {
+      await this.persistence
+    } catch (cause) {
+      throw this.persistenceFailure(cause, onError)
+    }
   }
 
   dismiss(acceptanceId: string): boolean {
@@ -338,7 +369,7 @@ export class WizardAcceptanceController {
     }
     this.retained = undefined
     this.installed = undefined
-    this.recoveryChanged()
+    this.queueRecovery()
     return true
   }
 
@@ -346,7 +377,7 @@ export class WizardAcceptanceController {
     if (this.locked || !this.retained || this.retained.intent.acceptanceId !== acceptanceId) return false
     if (this.retained.status.state !== 'rejected' && this.retained.status.state !== 'retryable') return false
     this.retained.discarded = true
-    this.recoveryChanged()
+    this.queueRecovery()
     return true
   }
 
@@ -371,7 +402,7 @@ export class WizardAcceptanceController {
   static rehydrate(
     serialized: string,
     phaseChanged: (phase: WizardAcceptancePhase) => void = () => {},
-    recoveryChanged: () => void = () => {},
+    recoveryChanged: () => void | Promise<void> = () => {},
   ): WizardAcceptanceController {
     const record = serializedRecoverySchema.parse(JSON.parse(serialized))
     const next = immutableJson<Project>(record.retained.candidateBytes)
@@ -389,7 +420,9 @@ export class WizardAcceptanceController {
       throw new Error('Retained installed acceptance identity or committed revision is inconsistent.')
     }
     const controller = new WizardAcceptanceController(phaseChanged, recoveryChanged)
-    controller.phase = record.phase
+    controller.phase = record.installed || record.retained.status.state === 'committed'
+      ? 'outcome-unknown'
+      : record.phase
     controller.retained = {
       next,
       intent,
@@ -399,14 +432,16 @@ export class WizardAcceptanceController {
       status: record.retained.status,
       discarded: record.retained.discarded,
     }
-    controller.installed = record.installed
+    // Stored installation claims are hints only. A successful explicit accept
+    // must reconcile them with the authoritative ledger and validated snapshot.
+    controller.installed = undefined
     return controller
   }
 
   static integrityBlocked(
     message: string,
     phaseChanged: (phase: WizardAcceptancePhase) => void = () => {},
-    recoveryChanged: () => void = () => {},
+    recoveryChanged: () => void | Promise<void> = () => {},
   ): WizardAcceptanceController {
     const controller = new WizardAcceptanceController(phaseChanged, recoveryChanged)
     controller.phase = 'outcome-unknown'
@@ -465,7 +500,17 @@ export class WizardAcceptanceController {
     }
 
     if (this.phase !== 'outcome-unknown') this.setPhase('pending')
-    const promise = this.perform(attempt, context, transport).finally(() => {
+    const performed = this.perform(attempt, context, transport)
+    const promise = performed.then(
+      async (result) => {
+        await this.flushRecovery(context.onError)
+        return result
+      },
+      async (cause) => {
+        await this.flushRecovery(context.onError)
+        throw cause
+      },
+    ).finally(() => {
       if (this.inFlight?.promise === promise) this.inFlight = undefined
     })
     this.inFlight = {
@@ -527,7 +572,7 @@ export class WizardAcceptanceController {
         })
         if (priorDecision === 'allow-new-draft') {
           this.retained = this.newRetained(attempt, digest)
-          this.recoveryChanged()
+          this.queueRecovery()
         } else {
           const exact = previous.intent.acceptanceId === attempt.intent.acceptanceId &&
             previous.intent.kind === attempt.intent.kind && previous.digest === digest &&
@@ -547,7 +592,7 @@ export class WizardAcceptanceController {
       }
       if (!this.retained) {
         this.retained = this.newRetained(attempt, digest)
-        this.recoveryChanged()
+        this.queueRecovery()
       }
       const retained = this.retained
       const retainedIdentity: AcceptanceRecoveryIdentity = {
@@ -586,7 +631,7 @@ export class WizardAcceptanceController {
       const status = parsedStatus.data
       retained.status = status
       retained.discarded = false
-      this.recoveryChanged()
+      this.queueRecovery()
       const decision = decideAcceptanceRecovery({ retained: retainedIdentity, candidate: retainedIdentity, status })
       if (decision === 'wait') {
         retainLock = true
@@ -606,7 +651,7 @@ export class WizardAcceptanceController {
           throw new Error('The committed acceptance revision is neither the original base nor the current revision.')
         }
         const snapshot = parseAcceptanceSnapshot(
-          await transport.load(context.before.id, retained.intent.acceptanceId),
+          await transport.load(context.before.id, retained.intent.acceptanceId, status),
         )
         if (snapshot.revision !== status.revision || snapshot.updated !== status.updated ||
             snapshot.project.id !== context.before.id) {
@@ -651,7 +696,7 @@ export class WizardAcceptanceController {
       const result = await transport.save(retained.next, retained.intent, context.revision)
       if (result.acceptance !== undefined) {
         retained.status = parseAcceptanceStatus(result.acceptance)
-        this.recoveryChanged()
+        this.queueRecovery()
         if (retained.status.state === 'pending') {
           retainLock = true
           this.setPhase('outcome-unknown')
@@ -695,7 +740,7 @@ export class WizardAcceptanceController {
           code: cause.code ?? 'http-rejection',
           message: cause.message,
         }
-        this.recoveryChanged()
+        this.queueRecovery()
       }
       this.setPhase(outcomeUnknown ? 'outcome-unknown' : 'idle')
       context.onError(

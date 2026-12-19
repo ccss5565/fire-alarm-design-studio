@@ -10,7 +10,9 @@ const NEXT_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const TIME = '2026-12-19T12:30:00.000Z'
 const UPDATED = '2026-12-19T12:31:00.000Z'
 const KINDS = ['equipment', 'placementEquipment']
-const storageKey = (id) => `studio-wizard-acceptance-${id}`
+const ACCOUNT = 'account-a'
+const OTHER_ACCOUNT = 'account-b'
+const recoveryKey = (accountId, projectId) => `${accountId}:${projectId}`
 
 let vite
 let useProject
@@ -51,13 +53,67 @@ function intentFor(kind, overrides = {}) {
   }
 }
 
-function memoryStorage() {
-  const values = new Map()
+function memoryIndexedDB() {
+  const records = new Map()
+  const database = {
+    objectStoreNames: { contains: () => true },
+    createObjectStore: () => ({}),
+    transaction: () => {
+      const transaction = { oncomplete: null, onerror: null, onabort: null }
+      const complete = (request, result) => queueMicrotask(() => {
+        request.result = result
+        request.onsuccess?.()
+        queueMicrotask(() => { transaction.oncomplete?.() })
+      })
+      const fail = (request, error) => queueMicrotask(() => {
+        request.error = error
+        request.onerror?.()
+        transaction.onerror?.()
+      })
+      transaction.objectStore = () => ({
+        get(key) {
+          const request = { onsuccess: null, onerror: null }
+          complete(request, records.get(key))
+          return request
+        },
+        getAll() {
+          const request = { onsuccess: null, onerror: null }
+          complete(request, [...records.values()])
+          return request
+        },
+        put(value) {
+          const request = { onsuccess: null, onerror: null }
+          if (database.writeError) fail(request, database.writeError)
+          else {
+            records.set(value.key, structuredClone(value))
+            complete(request, value.key)
+          }
+          return request
+        },
+        delete(key) {
+          const request = { onsuccess: null, onerror: null }
+          records.delete(key)
+          complete(request, undefined)
+          return request
+        },
+      })
+      return transaction
+    },
+    writeError: undefined,
+    close: () => {},
+  }
   return {
-    getItem: (key) => values.has(key) ? values.get(key) : null,
-    setItem: (key, value) => values.set(key, String(value)),
-    removeItem: (key) => values.delete(key),
-    clear: () => values.clear(),
+    records,
+    database,
+    open() {
+      const request = { onsuccess: null, onerror: null, onupgradeneeded: null }
+      queueMicrotask(() => {
+        request.result = database
+        request.onupgradeneeded?.()
+        request.onsuccess?.()
+      })
+      return request
+    },
   }
 }
 
@@ -71,12 +127,13 @@ function installGlobal(t, name, value) {
 }
 
 function world(t, options = {}) {
-  const storage = memoryStorage()
+  const indexedDB = memoryIndexedDB()
   const calls = { query: [], load: [], save: [] }
   const reloads = []
   const retries = []
-  installGlobal(t, 'sessionStorage', storage)
+  installGlobal(t, 'indexedDB', indexedDB)
   installGlobal(t, 'location', { reload: () => reloads.push('reload') })
+  installGlobal(t, 'window', { addEventListener: () => {}, removeEventListener: () => {} })
   t.mock.method(globalThis, 'fetch', async (input) => {
     const path = String(input)
     if (path.includes('/acceptances/')) {
@@ -89,18 +146,22 @@ function world(t, options = {}) {
     return Response.json(snapshot)
   })
 
-  function mount(snapshot) {
+  async function mount(snapshot, accountId = ACCOUNT) {
     const states = []
     const refs = []
+    const effects = []
+    let pendingEffects = []
     let stateCursor = 0
     let refCursor = 0
+    let effectCursor = 0
     let current
     let harness
     const render = () => {
       stateCursor = 0
       refCursor = 0
+      effectCursor = 0
       globalThis.__task10StoreHarness = harness
-      current = useProject(snapshot, () => {})
+      current = useProject(snapshot, () => {}, accountId)
     }
     const lease = {
       access: 'editing',
@@ -114,7 +175,9 @@ function world(t, options = {}) {
         const index = stateCursor++
         if (!states[index]) states[index] = { value: typeof initial === 'function' ? initial() : initial }
         const set = (next) => {
-          states[index].value = typeof next === 'function' ? next(states[index].value) : next
+          const value = typeof next === 'function' ? next(states[index].value) : next
+          if (Object.is(value, states[index].value)) return
+          states[index].value = value
           render()
         }
         return [states[index].value, set]
@@ -124,7 +187,14 @@ function world(t, options = {}) {
         if (!refs[index]) refs[index] = { current: initial }
         return refs[index]
       },
-      useEffect() {},
+      useEffect(fn, deps) {
+        const index = effectCursor++
+        const previous = effects[index]
+        const changed = !previous || !deps || deps.length !== previous.deps?.length ||
+          deps.some((value, position) => !Object.is(value, previous.deps[position]))
+        effects[index] = { deps, cleanup: previous?.cleanup }
+        if (changed) pendingEffects.push({ index, fn })
+      },
     }
     const save = async (candidate, revision, editor, intent) => {
       const record = {
@@ -139,14 +209,28 @@ function world(t, options = {}) {
       if (options.save) return options.save(record, calls.save.length)
       return { revision: revision + 1, updated: UPDATED }
     }
+    const flushEffects = async () => {
+      const batch = pendingEffects
+      pendingEffects = []
+      for (const { index, fn } of batch) {
+        effects[index]?.cleanup?.()
+        const cleanup = fn()
+        effects[index].cleanup = typeof cleanup === 'function' ? cleanup : undefined
+      }
+      await new Promise((resolve) => setImmediate(resolve))
+    }
     harness = { react, lease, save }
     render()
+    for (let count = 0; count < 50; count += 1) {
+      await flushEffects()
+      if (current.wizardRecoveryState !== 'loading' && pendingEffects.length === 0) break
+    }
     return {
       get current() { return current },
       lease,
     }
   }
-  return { mount, calls, reloads, retries, storage }
+  return { mount, calls, reloads, retries, indexedDB }
 }
 
 function fixture(kind, revision = 1) {
@@ -179,7 +263,7 @@ for (const kind of KINDS) {
         return { revision: record.revision + 1, updated: UPDATED }
       },
     })
-    const store = w.mount(f.snapshot)
+    const store = await w.mount(f.snapshot)
     assert.equal(store.current.canUndo, false)
     assert.equal(await accept(store, kind, f.candidate, f.intent), true)
     assert.deepEqual(store.current.project, f.candidate)
@@ -227,7 +311,7 @@ for (const kind of KINDS) {
     const f = fixture(kind)
     const rejection = new ApiError(400, 'validation-failed', 'Known rejection')
     const w = world(t, { save: async () => { throw rejection } })
-    const store = w.mount(f.snapshot)
+    const store = await w.mount(f.snapshot)
     const candidateBytes = JSON.stringify(f.candidate)
     const intentBytes = JSON.stringify(f.intent)
     await assert.rejects(accept(store, kind, f.candidate, f.intent), rejection)
@@ -250,7 +334,7 @@ for (const kind of KINDS) {
       query: async () => ({ state: 'committed', revision: 2, updated: UPDATED }),
       load: async () => serverSnapshot,
     })
-    const store = w.mount(f.snapshot)
+    const store = await w.mount(f.snapshot)
     assert.equal(await accept(store, kind, f.candidate, f.intent), true)
     assert.deepEqual(store.current.project, f.committed)
     assert.notDeepEqual(store.current.project, f.candidate)
@@ -269,7 +353,7 @@ for (const kind of KINDS) {
       query: async () => ({ state: 'committed', revision: 2, updated: UPDATED }),
       load: async () => ({ project: f.committed, revision: 2, updated: UPDATED }),
     })
-    const store = w.mount(f.snapshot)
+    const store = await w.mount(f.snapshot)
     await assert.rejects(accept(store, kind, f.candidate, f.intent), /revision|current/i)
     assert.deepEqual(store.current.project, f.before)
     assert.equal(store.current.rev, 3)
@@ -290,7 +374,7 @@ for (const kind of KINDS) {
           return { revision: record.revision + 1, updated: UPDATED }
         },
       })
-      const store = w.mount(f.snapshot)
+      const store = await w.mount(f.snapshot)
       const first = accept(store, kind, f.candidate, f.intent)
       const duplicate = assert.rejects(
         change === 'intent'
@@ -307,7 +391,7 @@ for (const kind of KINDS) {
 
     const f = fixture(kind)
     const w = world(t)
-    const store = w.mount(f.snapshot)
+    const store = await w.mount(f.snapshot)
     const candidateBytes = JSON.stringify(f.candidate)
     const intentBytes = JSON.stringify(f.intent)
     const digest = await acceptanceIntentDigest(f.intent)
@@ -337,7 +421,7 @@ for (const kind of KINDS) {
           interrupted: { revision: 'invalid', project: f.committed, updated: UPDATED },
         }),
       })
-      const store = w.mount(f.snapshot)
+      const store = await w.mount(f.snapshot)
       if (scenario === 'reconciliation') {
         await assert.rejects(accept(store, kind, f.candidate, f.intent), TypeError)
       }
@@ -361,18 +445,18 @@ for (const kind of KINDS) {
       save: async () => { throw new TypeError('response lost') },
       load: async () => ({ project: f.committed, revision: 2, updated: UPDATED }),
     })
-    const first = w.mount(f.snapshot)
+    const first = await w.mount(f.snapshot)
     await assert.rejects(accept(first, kind, f.candidate, f.intent), TypeError)
     first.current.retryEditing()
     assert.equal(w.reloads.length, 0)
-    const retained = w.storage.getItem(storageKey(f.before.id))
+    const retained = w.indexedDB.records.get(recoveryKey(ACCOUNT, f.before.id))?.serialized
     assert.equal(typeof retained, 'string')
     assert.equal(retained.includes(ID), true)
     assert.equal(retained.includes(TIME), true)
     assert.equal(w.calls.save.length, 1)
 
     committed = true
-    const restored = w.mount(f.snapshot)
+    const restored = await w.mount(f.snapshot)
     assert.equal(restored.current.wizardPhase, 'outcome-unknown')
     assert.equal(restored.current.readOnly, true)
     assert.equal(w.calls.save.length, 1, 'rehydration performs no automatic save')
@@ -391,3 +475,210 @@ for (const kind of KINDS) {
     assert.equal(restored.current.canUndo, true)
   })
 }
+
+
+for (const kind of KINDS) {
+  test(`${kind} store rehydrated committed and installed claims reconcile actual absent and pending states`, async (t) => {
+    for (const actual of ['absent', 'pending']) {
+      const f = fixture(kind)
+      const w = world(t, {
+        query: async (count) => count === 1
+          ? { state: 'absent' }
+          : actual === 'pending'
+            ? { state: 'pending', recovery: 'awaiting-executor' }
+            : { state: 'absent' },
+        save: async () => { throw new TypeError('dropped response') },
+      })
+      const first = await w.mount(f.snapshot)
+      await assert.rejects(accept(first, kind, f.candidate, f.intent), TypeError)
+      const key = recoveryKey(ACCOUNT, f.before.id)
+      const record = w.indexedDB.records.get(key)
+      const serialized = JSON.parse(record.serialized)
+      serialized.phase = 'idle'
+      serialized.retained.status = { state: 'committed', revision: 2, updated: UPDATED }
+      serialized.installed = {
+        acceptanceId: ID,
+        kind,
+        digest: serialized.retained.digest,
+        revision: 2,
+      }
+      w.indexedDB.records.set(key, { ...record, serialized: JSON.stringify(serialized) })
+
+      const restored = await w.mount(f.snapshot)
+      assert.equal(restored.current.wizardRecoveryState, 'ready')
+      assert.equal(restored.current.wizardPhase, 'outcome-unknown')
+      assert.equal(restored.current.readOnly, true)
+      assert.equal(await accept(restored, kind, f.candidate, f.intent), false)
+      assert.equal(w.calls.query.length, 2)
+      assert.equal(w.calls.load.length, 0)
+      assert.equal(w.calls.save.length, 1)
+      assert.equal(restored.current.canUndo, false)
+      assert.deepEqual(restored.current.project, f.before)
+      assert.equal(restored.current.wizardPhase, actual === 'pending' ? 'outcome-unknown' : 'idle')
+    }
+  })
+
+  test(`${kind} store genuine restored committed state reconciles once without duplicate Undo`, async (t) => {
+    const f = fixture(kind)
+    const w = world(t, {
+      query: async (count) => count === 1
+        ? { state: 'absent' }
+        : { state: 'committed', revision: 2, updated: UPDATED },
+      load: async () => ({ project: f.candidate, revision: 2, updated: UPDATED }),
+    })
+    const first = await w.mount(f.snapshot)
+    assert.equal(await accept(first, kind, f.candidate, f.intent), true)
+    assert.equal(first.current.canUndo, true)
+
+    const restored = await w.mount({ project: f.candidate, revision: 2, updated: UPDATED })
+    assert.equal(restored.current.wizardPhase, 'outcome-unknown')
+    assert.equal(restored.current.canUndo, false)
+    assert.equal(await accept(restored, kind, f.candidate, f.intent), true)
+    assert.equal(w.calls.query.length, 2)
+    assert.equal(w.calls.load.length, 1)
+    assert.equal(w.calls.save.length, 1)
+    assert.equal(restored.current.canUndo, false, 'reconciliation adds no duplicate Undo entry')
+    assert.equal(await accept(restored, kind, f.candidate, f.intent), true)
+    assert.equal(w.calls.query.length, 2)
+    assert.equal(w.calls.load.length, 1)
+    assert.equal(restored.current.canUndo, false)
+  })
+
+  test(`${kind} store persistence failure is explicit, locked, and never reloads or returns idle`, async (t) => {
+    const f = fixture(kind)
+    const w = world(t, {
+      save: async () => { throw new ApiError(400, 'validation-failed', 'Known rejection') },
+    })
+    w.indexedDB.database.writeError = new DOMException('Quota exceeded', 'QuotaExceededError')
+    const first = await w.mount(f.snapshot)
+    await assert.rejects(
+      accept(first, kind, f.candidate, f.intent),
+      /reload recovery unavailable|persistence|storage|quota/i,
+    )
+    assert.equal(first.current.wizardRecoveryState, 'unavailable')
+    assert.equal(first.current.wizardPhase, 'outcome-unknown')
+    assert.equal(first.current.readOnly, true)
+    assert.match(first.current.error, /reload recovery unavailable/i)
+    assert.equal(first.current.edit({ ...f.before, name: 'must remain blocked' }), false)
+    first.current.retryEditing()
+    assert.equal(w.reloads.length, 0)
+
+    const remounted = await w.mount(f.snapshot)
+    assert.equal(remounted.current.wizardRecoveryState, 'unavailable')
+    assert.equal(remounted.current.wizardPhase, 'outcome-unknown')
+    assert.equal(remounted.current.readOnly, true)
+    assert.match(remounted.current.error, /reload recovery unavailable/i)
+    assert.equal(w.calls.query.length, 1)
+    assert.equal(w.calls.save.length, 1)
+  })
+
+  test(`${kind} store durably recovers a valid project larger than session quota`, async (t) => {
+    const f = fixture(kind)
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(6 * 1024 * 1024, 0x5a),
+    ]).toString('base64')
+    const candidate = {
+      ...f.candidate,
+      sources: [{
+        id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        name: 'large-plan.png',
+        type: 'png',
+        base64: png,
+      }],
+    }
+    const w = world(t)
+    const store = await w.mount(f.snapshot)
+    assert.equal(await accept(store, kind, candidate, f.intent), true)
+    const record = w.indexedDB.records.get(recoveryKey(ACCOUNT, f.before.id))
+    assert.ok(record)
+    assert.ok(Buffer.byteLength(record.serialized) > 5 * 1024 * 1024)
+    assert.ok(Buffer.byteLength(JSON.stringify(candidate)) < 24 * 1024 * 1024)
+    assert.deepEqual(Object.keys(record).sort(), ['accountId', 'key', 'projectId', 'serialized'])
+    assert.equal(w.indexedDB.records.size, 1, 'only the recovery payload is persisted')
+
+    const restored = await w.mount({ project: candidate, revision: 2, updated: UPDATED })
+    assert.equal(restored.current.wizardRecoveryState, 'ready')
+    assert.equal(restored.current.wizardPhase, 'outcome-unknown')
+    assert.equal(w.calls.query.length, 1, 'large-record rehydration performs no automatic query')
+    assert.equal(w.calls.save.length, 1)
+  })
+
+  test(`${kind} store corruption and ownership mismatch fail closed without transport`, async (t) => {
+    for (const scenario of ['corrupt', 'ownership']) {
+      const f = fixture(kind)
+      f.before.address = 'Synthetic private address'
+      f.candidate.address = f.before.address
+      const w = world(t, { save: async () => { throw new TypeError('dropped response') } })
+      const first = await w.mount(f.snapshot)
+      await assert.rejects(accept(first, kind, f.candidate, f.intent), TypeError)
+      const key = recoveryKey(ACCOUNT, f.before.id)
+      const record = w.indexedDB.records.get(key)
+      w.indexedDB.records.set(key, scenario === 'corrupt'
+        ? { ...record, serialized: '{not-json' }
+        : { ...record, accountId: OTHER_ACCOUNT })
+      const restored = await w.mount(f.snapshot)
+      assert.equal(restored.current.wizardRecoveryState, 'unavailable')
+      assert.equal(restored.current.wizardPhase, 'outcome-unknown')
+      assert.equal(restored.current.readOnly, true)
+      assert.equal(restored.current.error.includes(f.candidate.name), false)
+      assert.equal(restored.current.error.includes(f.candidate.address), false)
+      assert.equal(w.calls.query.length, 1, 'failed restoration performs no automatic query')
+      assert.equal(w.calls.save.length, 1, 'failed restoration performs no automatic save')
+      assert.ok(w.indexedDB.records.has(key), 'invalid recovery is preserved for diagnosis')
+    }
+  })
+
+  test(`${kind} store scopes identical project recovery to its account`, async (t) => {
+    const f = fixture(kind)
+    const w = world(t, { save: async () => { throw new TypeError('dropped response') } })
+    const first = await w.mount(f.snapshot)
+    await assert.rejects(accept(first, kind, f.candidate, f.intent), TypeError)
+
+    const other = await w.mount(f.snapshot, OTHER_ACCOUNT)
+    assert.equal(other.current.wizardRecoveryState, 'ready')
+    assert.equal(other.current.wizardPhase, 'idle')
+    assert.equal(other.current.error, '')
+    assert.equal(other.current.edit({ ...f.before, name: 'other account draft' }), true)
+    assert.equal(w.calls.query.length, 1)
+    assert.equal(w.calls.save.length, 1)
+
+    const same = await w.mount(f.snapshot, ACCOUNT)
+    assert.equal(same.current.wizardRecoveryState, 'ready')
+    assert.equal(same.current.wizardPhase, 'outcome-unknown')
+    assert.equal(same.current.edit({ ...f.before, name: 'blocked until reconciliation' }), false)
+    assert.equal(w.calls.query.length, 1)
+    assert.equal(w.calls.save.length, 1)
+  })
+}
+
+
+test('confirmed sign-out clears only its account recovery after logout succeeds', async (t) => {
+  const w = world(t)
+  const recovery = await vite.ssrLoadModule('/src/wizardRecoveryStore.ts').catch(() => null)
+  assert.ok(recovery, 'the real account-bound recovery store must be available')
+  await recovery.saveWizardRecovery(ACCOUNT, ID, 'account-a-recovery')
+  await recovery.saveWizardRecovery(OTHER_ACCOUNT, ID, 'account-b-recovery')
+  let release
+  const blocked = new Promise((resolve) => { release = resolve })
+  let loggedOut = false
+  const pending = recovery.clearWizardRecoveryAfterSignOut(ACCOUNT, async () => {
+    await blocked
+    loggedOut = true
+  })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(loggedOut, false)
+  assert.ok(w.indexedDB.records.has(recoveryKey(ACCOUNT, ID)))
+  release()
+  await pending
+  assert.equal(loggedOut, true)
+  assert.equal(w.indexedDB.records.has(recoveryKey(ACCOUNT, ID)), false)
+  assert.equal(w.indexedDB.records.has(recoveryKey(OTHER_ACCOUNT, ID)), true)
+
+  await recovery.saveWizardRecovery(ACCOUNT, ID, 'retained-after-rejected-logout')
+  await assert.rejects(
+    recovery.clearWizardRecoveryAfterSignOut(ACCOUNT, async () => { throw new Error('logout failed') }),
+    /logout failed/,
+  )
+  assert.ok(w.indexedDB.records.has(recoveryKey(ACCOUNT, ID)))
+})

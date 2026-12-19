@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 10 second review corrections implemented, follow-up pending
+
+The three second-review findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `ae07c3aa5c572e11656b5085c1a378fb5b157a16` (tree `a4d4680067f5e415b19ef017729282e09700eadf`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 11 remains blocked pending independent follow-up review, and no Task 12 browser proof was added.
+
+Changed `src/acceptanceRecovery.ts`, `src/useProject.ts`, new `src/wizardRecoveryStore.ts`, `src/Editor.tsx`, `src/Accounts.tsx`, `src/main.tsx`, `tests/acceptance-recovery.test.mjs` and `tests/acceptance-recovery-store.test.mjs`, plus continuity/changelog/generated status. Restored committed/installed state is untrusted until explicit authoritative query and matching snapshot validation. IndexedDB persistence is asynchronous, durable before acceptance return, bounded to 64 MiB per account+project record and fail-closed with loading/unavailable UI state. Ownership is exact, and confirmed sign-out/account change clears the account's records.
+
+Direct Node 24.19.0 RED: controller 4 tests / 1 digest control pass / 3 intended fail; store 26 tests / 12 pass / 14 intended fail; sign-out helper 0/1. Focused GREEN passed 59/59, related suites 186/186 and TypeScript was clean. Final full direct Node passed 652/654, with only the two inherited `spawnSync pwsh ENOENT` office cases; launcher tests passed. Logs are `artifacts/diagnostics/m7-task10-review2-*`; the second correction record is appended to `.superpowers/sdd/task-10-report.md`. No e2e was run.
+
+Next - Independently re-review the three second-review corrections and confirm the normal private commit/fetch/remote SHA record in `artifacts/diagnostics/m7-task10-review2-checkpoint.log`. Do not start Task 11 until that review is complete. The store tests use a real production hook/store with an asynchronous in-memory IndexedDB fake, not real-browser persistence proof. No wizard UI, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 10 review corrections implemented, follow-up pending
 
 All five Important Task 10 review findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `3034c1b63cd063d3c48fe4afff55d27f71087e12` (tree `b5a97699dca8f7570de050091107323ecf04e6c3`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 11 remains blocked pending independent follow-up review, and no Task 12 browser proof was added.

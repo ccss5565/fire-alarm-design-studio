@@ -96,7 +96,7 @@ const initialLayers = {
 }
 const isRoute = (item: Device | Route): item is Route => 'points' in item
 export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door, setDoor }: Props) {
-  const store = useProject(snapshot, dirty)
+  const store = useProject(snapshot, dirty, actor)
   const { project: p, edit, rev, readOnly, access } = store
   const [floorId, go] = useState(p.floors[0].id)
   const f = p.floors.find((item) => item.id === floorId) || p.floors[0]
