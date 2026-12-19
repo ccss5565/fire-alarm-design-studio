@@ -576,6 +576,58 @@ test('finalization requires exact applicable evidence sets from every bound Equi
   }
 })
 
+test('finalization rejects same-ID sealed evidence content drift without a passing replay or integrity result', async (t) => {
+  const mutations = [
+    ['fact value', (fact) => { fact.value = '999' }],
+    ['fact unit', (fact) => { fact.unit = 'synthetic-drifted-unit' }],
+    ['fact conditions', (fact) => { fact.conditions.lights = 'one' }],
+    ['fact verification', (fact) => { fact.verification = 'unverified' }],
+    ['fact source reference', (fact) => { fact.source.digest = 'f'.repeat(64) }],
+    ['fact locator', (fact) => { fact.locator.row = 'SYNTHETIC drifted locator' }],
+    ['source content', (fact, selection) => {
+      const source = selection.content.sources.find((candidate) =>
+        candidate.id === fact.source.documentId && candidate.revision === fact.source.revision)
+      source.title = 'SYNTHETIC drifted source title with unchanged identity'
+    }],
+  ]
+  for (const [name, mutate] of mutations) {
+    await t.test(name, async () => {
+      const fixture = await prepareV2AcceptanceFixture()
+      const prepared = await versionedPlacementDecisions.buildPlacementIntermediate({
+        currentProject: fixture.project, baseRevision: 7, proposal: fixture.proposal,
+        actor: 'Synthetic administrator', acceptedAt: '2026-12-18T05:00:00.000Z',
+        identities: fixture.identities, route: fixture.route,
+      })
+      const selection = structuredClone(prepared.currentProject.engineering.selections[0])
+      const fact = selection.content.model.facts.find((candidate) => candidate.fieldPath === 'coverage.visibleAreaSqFt')
+      const sealedFact = prepared.proposal.resolvedConfiguration.content.facts.find((candidate) =>
+        candidate.id === fact.id && candidate.revision === fact.revision)
+      assert.ok(sealedFact)
+      mutate(fact, selection)
+      assert.equal(fact.id, sealedFact.id)
+      assert.equal(fact.revision, sealedFact.revision)
+      const resealed = await sealSnapshot(selection.content)
+      prepared.currentProject.engineering.selections[0] = resealed
+      const bindings = structuredClone(fixture.equipmentSelections)
+      bindings[0].digest = resealed.digest
+
+      let finalized = null
+      try {
+        finalized = await versionedPlacementDecisions.finalizePlacementAcceptance(prepared, bindings)
+      } catch (error) {
+        assert.match(error.message, /exact applicable evidence set/i)
+        return
+      }
+      const replay = await reproducePlacementDecision(finalized.decision)
+      const integrity = await verifyEngineeringIntegrity(finalized.project.engineering)
+      assert.equal(replay.outputs, null, `${name}: resealed content drift produced passing numeric replay`)
+      assert.ok(replay.findings.length > 0, `${name}: resealed content drift produced no replay finding`)
+      assert.ok(integrity.length > 0, `${name}: resealed content drift produced no integrity finding`)
+      assert.fail(`${name}: finalization must reject same-ID canonical content drift`)
+    })
+  }
+})
+
 test('standalone server validation detects installed applicable evidence omitted from a v2 seal', async (t) => {
   for (const variant of ['unrelated', 'duplicate', 'conflict']) {
     await t.test(variant, async () => {

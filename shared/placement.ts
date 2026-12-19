@@ -1680,6 +1680,15 @@ function sortedEvidenceIdentities(entries: Array<{ id: string; revision: string 
   return entries.map((entry) => `${entry.id}\0${entry.revision}`).sort()
 }
 
+function sameCanonicalEvidence<T extends { id: string; revision: string | number }>(
+  sealed: T[],
+  retained: T[],
+): boolean {
+  return canonicalize(sortedEvidenceIdentities(sealed)) === canonicalize(sortedEvidenceIdentities(retained)) &&
+    canonicalize(sealed.map((entry) => canonicalize(entry)).sort()) ===
+      canonicalize(retained.map((entry) => canonicalize(entry)).sort())
+}
+
 export function v2ApplicableEvidenceMatches(
   sealed: { facts: Fact[]; sources: SourceDocument[] },
   retained: { facts: Fact[]; sources: SourceDocument[] },
@@ -1689,9 +1698,7 @@ export function v2ApplicableEvidenceMatches(
   const selectedConditions = configuration.completeness === 'complete' ? configurationConditions(configuration) : null
   if (!selectedConditions) return false
   const applicable = retained.facts.filter((fact) => isV2FactApplicable(fact, selectedConditions, roomShape))
-  if (canonicalize(sortedEvidenceIdentities(sealed.facts)) !== canonicalize(sortedEvidenceIdentities(applicable))) {
-    return false
-  }
+  if (!sameCanonicalEvidence(sealed.facts, applicable)) return false
   const referencedSources = new Map<string, SourceDocument>()
   for (const fact of applicable) {
     if (!fact.source) continue
@@ -1701,8 +1708,7 @@ export function v2ApplicableEvidenceMatches(
     if (!source) return false
     referencedSources.set(key, source)
   }
-  return canonicalize(sortedEvidenceIdentities(sealed.sources)) ===
-    canonicalize(sortedEvidenceIdentities([...referencedSources.values()]))
+  return sameCanonicalEvidence(sealed.sources, [...referencedSources.values()])
 }
 
 function selectV2Fact(

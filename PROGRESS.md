@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 5 second review correction implemented, final follow-up pending
+
+The remaining Important Task 5 re-review finding is corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `550fb8a9d5fb0999864567830155d6f29d0cf912`; application/source specification/project schema remain 0.10.0/0.1.0/1. Finalization previously compared only fact/source identity and cardinality, allowing resealed Equipment selections with same-ID canonical content drift and updated binding digests to pass.
+
+`v2ApplicableEvidenceMatches()` now retains the bidirectional sorted identity/cardinality comparison and additionally compares sorted canonical full-content records for sealed applicable facts and referenced sources against retained Equipment evidence. This covers value, unit, conditions, verification, source reference, locator and source content while remaining order-independent. The exact installed fact/source content loops in `server/engineering.ts` remain unchanged alongside its set comparison. Valid fixtures, fixed v1 smoke/M6 digests and real Unknown/blocked behavior remain intact.
+
+Direct Node 24.19.0 RED was 8 tests, 0 passed and 8 failed: all seven same-ID content variants finalized and produced passing numeric replay before the correction, with their parent also failing. Focused GREEN passed the new group 8/8, placement decisions/families 93/93 and placement/engineering 128/128; TypeScript was clean. One full Node run passed 391/394, with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher `Clipboard.GetText()` failure. Logs are `artifacts/diagnostics/m7-task5-review2-*`; the second correction record is appended to `.superpowers/sdd/task-5-report.md`. No e2e run was performed.
+
+Next - Final follow-up independent review of this content-integrity correction and confirmation of its new private local/remote SHA. Task 6 remains untouched. No merge, release, installation, migration, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 5 review corrections implemented, follow-up review pending
 
 All six independent Task 5 review findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `e109cf0b91a1e61570d26dd1395a1b4ab3aae4ab`; application/source specification/project schema remain 0.10.0/0.1.0/1. V2 replay now requires complete canonical equality with the embedded proposal, while strict decision refinement systematically compares every mirrored field and the accepted/base revision relationship. Selected-condition matching no longer treats omitted settings as wildcards; square-side coverage explicitly requires one-light and exact Room-shape evidence.

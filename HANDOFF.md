@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 5 second review correction implemented, final follow-up pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched correction base `550fb8a9d5fb0999864567830155d6f29d0cf912`. Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. The sole retained Important finding is corrected; final follow-up review is pending. Original report and both correction records: `.superpowers/sdd/task-5-report.md`.
+
+Changed only `shared/placement.ts`, `tests/placement-decisions.test.mjs` and continuity/changelog/generated status. `v2ApplicableEvidenceMatches()` now requires both sorted identity/cardinality equality and order-independent canonical content equality for sealed applicable facts and referenced sources versus retained Equipment evidence. Seven same-ID probes cover fact value, unit, allowed placement-only conditions, verification, source reference, locator and source title. The server’s existing fact/source content loops were not changed or weakened. Fixed v1 smoke/M6 digests and real Unknown/blocked controls pass unchanged.
+
+Direct Node 24.19.0 results: second-review RED 8 tests / 0 pass / 8 fail, with all seven leaves demonstrating passing numeric replay; GREEN 8/8 for the new group, focused 93/93 and 128/128 including placement/engineering; TypeScript clean; one full Node run 391/394 with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher `Clipboard.GetText()` failure. No new e2e result is claimed. Logs: `artifacts/diagnostics/m7-task5-review2-*.log`.
+
+Next - Re-review this final content-integrity correction and confirm the new private local/remote commit SHA in the appended ignored report. Do not start Task 6 or add wizard UI/combined Accept. Standalone v2 remains refused after evidence validation. No merge, release, installation, migration, real-equipment enablement or engineering approval.
+
 ## December 19, 2026 · M7 Task 5 review corrections implemented, follow-up review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 5 base `e109cf0b91a1e61570d26dd1395a1b4ab3aae4ab`. Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. All six independent Task 5 findings are corrected; follow-up review is pending. Original report and appended correction record: `.superpowers/sdd/task-5-report.md`.
