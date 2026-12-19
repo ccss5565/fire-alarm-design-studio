@@ -164,7 +164,8 @@ export function CatalogSelection({ project, target, actor, close, applied }: Pro
           assertions: selection.content.compatibility.map((assertion) => ({
             id: assertion.id, revision: assertion.revision,
           })),
-          ...settingsContext(engineering.selections.map((item) => item.content)),
+          ...(await settingsContext(engineering.selections.map((item) => item.content))),
+          selectionBasis: 'referenced-selections',
           assignments: await Promise.all(next.floors.flatMap((floor) => floor.devices)
             .filter((device) => device.load?.nac || device.load?.slc)
             .map(async (device) => ({ id: device.id, digest: await contentDigest(device) }))),

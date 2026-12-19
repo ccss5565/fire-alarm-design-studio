@@ -489,7 +489,7 @@ export async function equipmentRunContext(input: {
   definitions: RuleDefinition[]
   sourceFacts: Fact[]
 }): Promise<RunContext> {
-  const { settings, settingGroups } = settingsContext(input.selections.map((s) => s.content))
+  const { settings, settingGroups } = await settingsContext(input.selections.map((s) => s.content))
   const engineering = input.project.engineering as Engineering | undefined
   return runContextSchema.parse({
     catalogPackages: engineering?.catalogPackages ?? [],
@@ -507,6 +507,7 @@ export async function equipmentRunContext(input: {
       s.content.compatibility.map((a) => ({ id: a.id, revision: a.revision }))),
     settings,
     ...(settingGroups ? { settingGroups } : {}),
+    selectionBasis: 'referenced-selections',
     assignments: await Promise.all(input.project.floors.flatMap((floor) => floor.devices)
       .filter((device) => device.load?.nac || device.load?.slc)
       .map(async (device) => ({ id: device.id, digest: await contentDigest(device) }))),

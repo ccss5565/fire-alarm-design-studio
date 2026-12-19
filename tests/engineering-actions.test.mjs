@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { makeProject } from '../shared/design.ts'
-import { runInputDigest, sealSnapshot } from '../shared/engineering.ts'
+import { makeProject, projectSchema } from '../shared/design.ts'
+import { runInputDigest, sealSnapshot, selectionSettings } from '../shared/engineering.ts'
 import { contentDigest } from '../shared/canonical.ts'
+import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import {
   buildSelectionSnapshot,
   applyCatalogGroup,
@@ -14,6 +15,8 @@ import {
   syntheticHornStrobe,
   syntheticPackage,
 } from './fixtures/catalog.mjs'
+import { sealedSyntheticCalculationRun } from './fixtures/saved-run.mjs'
+import { syntheticCatalogPackage, syntheticHs15 } from './fixtures/m7-catalog.mjs'
 
 const actor = 'admin'
 const mapping = { path: 'nacMa', factId: 'synthetic-current', value: '500', unit: 'mA' }
@@ -210,4 +213,72 @@ test('saved-run staleness covers edits and every dependency projection', async (
   assert.equal(await calculationStaleness({ ...run, digest: '0'.repeat(64) }, input), 'integrity-finding')
   const inputCorrupt = await sealSnapshot({ ...run.content, inputDigest: '0'.repeat(64) })
   assert.equal(await calculationStaleness(inputCorrupt, input), 'integrity-finding')
+})
+
+test('historical flat and grouped run bytes, digests and replay remain unchanged', async () => {
+  const { run: flat } = await sealedSyntheticCalculationRun()
+  assert.equal(flat.digest, 'e5513ef0503f092ce92779670d83d800b1957467cdc3c34d2be6d16b615532bc')
+  assert.equal(await runInputDigest(flat.content), 'fbed92347cb017a3fd372f7532654691460dfe81900fc102b483071fffcc6491')
+
+  const groupedContent = {
+    ...structuredClone(flat.content),
+    context: {
+      ...structuredClone(flat.content.context),
+      settingGroups: [{
+        id: 'group-legacy', modelId: 'legacy-model', modelRevision: 1, settings: { candela: '15' },
+      }],
+    },
+  }
+  const grouped = await sealSnapshot({
+    ...groupedContent,
+    inputDigest: await runInputDigest(groupedContent),
+  })
+  assert.equal(grouped.digest, 'e20abc2099c1b9b0c52f04ecd8f0f19ce375b5203c4576fe9da16aeab1604991')
+  assert.equal(await runInputDigest(grouped.content), '941885e1086e67cc2c9658efb6fc4312321cb70963ba8900f3d8161f0dc3379b')
+
+  for (const historical of [flat, grouped]) {
+    let bytes = JSON.stringify(historical)
+    for (let pass = 0; pass < 2; pass += 1) {
+      const reopened = JSON.parse(bytes)
+      assert.deepEqual(reopened, historical)
+      const replayed = await reproduceCalculationRun(reopened)
+      assert.deepEqual(replayed.outputs, historical.content.outputs)
+      assert.deepEqual(replayed.findings, historical.content.findings)
+      assert.equal(replayed.inputDigest, historical.content.inputDigest)
+      bytes = JSON.stringify(reopened)
+      assert.equal(bytes, JSON.stringify(historical))
+    }
+  }
+})
+
+test('complete selection configuration survives save and repeated JSON reopening', async () => {
+  const selection = await sealSnapshot({
+    selectionId: 'selection-reopen-complete',
+    package: {
+      packageId: syntheticCatalogPackage.id,
+      revision: syntheticCatalogPackage.revision,
+      digest: syntheticCatalogPackage.digest,
+    },
+    model: syntheticHs15,
+    sources: syntheticCatalogPackage.sources,
+    compatibility: [],
+    target: { kind: 'device', id: 'synthetic-reopen-device' },
+    appliedFields: [],
+    appliedAt: '2026-12-19T00:00:00.000Z',
+    appliedBy: 'M7 Task 3 persistence fixture',
+    configuration: syntheticHs15.configurations[0],
+  })
+  const project = makeProject('M7 configuration persistence')
+  project.engineering = {
+    catalogPackages: [selection.content.package], rulePackages: [],
+    selections: [selection], calculationRuns: [],
+  }
+  const persisted = projectSchema.parse(project)
+  const bytes = JSON.stringify(persisted)
+  const reopened = projectSchema.parse(JSON.parse(JSON.stringify(JSON.parse(bytes))))
+  const twice = projectSchema.parse(JSON.parse(JSON.stringify(reopened)))
+  assert.deepEqual(twice.engineering.selections[0].content.configuration, syntheticHs15.configurations[0])
+  assert.equal(twice.engineering.selections[0].digest, selection.digest)
+  assert.equal(JSON.stringify(twice), bytes)
+  assert.equal(selectionSettings(twice.engineering.selections[0].content).candela, '15')
 })

@@ -6,12 +6,18 @@ import {
   equipmentIntentSchema,
 } from '../shared/equipment.ts'
 import {
+  selectionContentSchema,
   selectionSettings,
   settingsContext,
   sealSnapshot,
   runContextSchema,
 } from '../shared/engineering.ts'
 import { equipmentCatalog, equipmentProject } from './fixtures/equipment.mjs'
+import {
+  syntheticCatalogPackage,
+  syntheticHs15,
+  syntheticHs30,
+} from './fixtures/m7-catalog.mjs'
 
 test('equipment candidate and intent schemas enforce strict shapes', async () => {
   const catalog = await equipmentCatalog()
@@ -54,10 +60,27 @@ test('run contexts accept optional setting groups and historical runs still pars
       settings: { candela: '15' },
     }],
   }
-  assert.ok(runContextSchema.safeParse(grouped).success)
+  assert.ok(runContextSchema.safeParse(grouped).success, 'historical grouped context remains valid')
   assert.ok(!runContextSchema.safeParse({
     ...base, settingGroups: [{ id: 'group-1', modelId: 'm', modelRevision: 1, settings: {}, unknown: 1 }],
   }).success)
+
+  const configured = {
+    ...grouped.settingGroups[0],
+    package: { packageId: 'synthetic.m7.catalog', revision: 1, digest: 'a'.repeat(64) },
+    configuration: { id: 'syn-hs-15-complete', revision: 1, digest: 'b'.repeat(64) },
+    supplementalConditions: { mounting: 'synthetic-wall' },
+    selections: [{ selectionId: 'selection-1', digest: 'c'.repeat(64) }],
+  }
+  const current = { ...grouped, selectionBasis: 'referenced-selections', settingGroups: [configured] }
+  assert.ok(runContextSchema.safeParse(current).success, 'new exact referenced-selection context is valid')
+  assert.ok(!runContextSchema.safeParse({ ...current, selectionBasis: 'all-selections' }).success)
+  for (const field of ['package', 'configuration', 'supplementalConditions', 'selections']) {
+    const partial = { ...configured }
+    delete partial[field]
+    assert.equal(runContextSchema.safeParse({ ...base, settingGroups: [partial] }).success, false,
+      `${field} cannot be omitted from an exact configuration group`)
+  }
 })
 
 test('settingsContext groups selections deterministically without latest-selection bleed', async () => {
@@ -75,14 +98,14 @@ test('settingsContext groups selections deterministically without latest-selecti
   const hsA30 = await make('s2', hsA, [
     { ...assertion, settings: { ...assertion.settings, candela: '30' } },
   ], { candela: '30' })
-  const single = settingsContext([hsA15])
+  const single = await settingsContext([hsA15])
   assert.deepEqual(single.settingGroups, undefined)
   assert.equal(single.settings.candela, '15')
-  const multi = settingsContext([hsA15, hsA30])
+  const multi = await settingsContext([hsA15, hsA30])
   assert.deepEqual(multi.settings, {})
   assert.equal(multi.settingGroups.length, 2)
-  assert.deepEqual(settingsContext([hsA30, hsA15]), multi, 'order-independent grouping')
-  assert.deepEqual(settingsContext([]), { settings: {} })
+  assert.deepEqual(await settingsContext([hsA30, hsA15]), multi, 'order-independent grouping')
+  assert.deepEqual(await settingsContext([]), { settings: {} })
   assert.equal(selectionSettings(hsA15).candela, '15')
 })
 
@@ -308,7 +331,9 @@ test('failed required group validation rejects the whole candidate and writes no
 })
 
 import { equipmentRunContext } from '../shared/equipment.ts'
-import { createCalculationRun, currentRunBasis, calculationStaleness } from '../src/engineeringActions.ts'
+import {
+  createCalculationRun, currentRunBasis, calculationStaleness, projectRuleInputs,
+} from '../src/engineeringActions.ts'
 
 async function ruleFixture() {
   const withoutDigest = {
@@ -443,4 +468,185 @@ test('staleness reconstructs per-group settings and legacy runs are untouched', 
   })
   const legacyBasis = await currentRunBasis(savedProject, legacy)
   assert.equal(legacyBasis.context.settingGroups, undefined)
+})
+
+function dualCandelaModel() {
+  const model = structuredClone(syntheticHs15)
+  const thirtyFacts = structuredClone(syntheticHs30.facts).map((fact) => ({
+    ...fact, subjectId: model.id,
+  }))
+  model.facts.push(...thirtyFacts)
+  model.factIds = model.facts.map((fact) => fact.id)
+  model.configurations = [
+    structuredClone(syntheticHs15.configurations[0]),
+    structuredClone(syntheticHs30.configurations[0]),
+  ]
+  return model
+}
+
+async function configuredSelection(selectionId, options = {}) {
+  const model = options.model ?? syntheticHs15
+  const configuration = options.configuration ?? model.configurations[0]
+  const pkg = options.pkg ?? syntheticCatalogPackage
+  return sealSnapshot({
+    selectionId,
+    package: pin(pkg),
+    model,
+    sources: pkg.sources,
+    compatibility: [],
+    target: { kind: 'device', id: selectionId },
+    appliedFields: [],
+    appliedAt: '2026-12-19T00:00:00.000Z',
+    appliedBy: 'M7 Task 3 fixture',
+    configuration,
+  })
+}
+
+test('sealed selections accept only complete six-setting configuration records', async () => {
+  const selection = await configuredSelection('selection-complete')
+  const configuration = selection.content.configuration
+  assert.equal(selectionContentSchema.safeParse(selection.content).success, true)
+  assert.equal(selectionContentSchema.safeParse({
+    ...selection.content,
+    configuration: { ...configuration, completeness: 'evidence-preview' },
+  }).success, false, 'evidence previews never enter sealed selections')
+  for (const key of Object.keys(configuration.settings)) {
+    assert.equal(selectionContentSchema.safeParse({
+      ...selection.content,
+      configuration: {
+        ...configuration,
+        settings: { ...configuration.settings, [key]: null },
+      },
+    }).success, false, `${key} must remain non-null`)
+  }
+})
+
+test('a sealed 15 cd configuration stays 15 cd with coexisting 30 cd facts', async () => {
+  const model = dualCandelaModel()
+  const selection = await configuredSelection('selection-15', {
+    model, configuration: model.configurations[0],
+  })
+  assert.deepEqual(selectionSettings(selection.content), model.configurations[0].settings)
+  assert.equal(selectionSettings(selection.content).candela, '15')
+})
+
+test('exact groups retain package, configuration, conditions and sorted membership', async () => {
+  const model = dualCandelaModel()
+  const first = await configuredSelection('selection-15-a', {
+    model, configuration: model.configurations[0],
+  })
+  const second = await configuredSelection('selection-15-b', {
+    model, configuration: model.configurations[0],
+  })
+  const thirty = await configuredSelection('selection-30', {
+    model, configuration: model.configurations[1],
+  })
+  const context = await settingsContext([second.content, thirty.content, first.content])
+  assert.equal(context.settingGroups?.length, 2, '15 and 30 cd groups remain distinct')
+  const fifteen = context.settingGroups.find((group) =>
+    group.configuration?.id === model.configurations[0].id)
+  assert.deepEqual(fifteen.settings, model.configurations[0].settings)
+  assert.deepEqual(fifteen.package, pin(syntheticCatalogPackage))
+  assert.deepEqual(fifteen.configuration, {
+    id: model.configurations[0].id,
+    revision: model.configurations[0].revision,
+    digest: model.configurations[0].digest,
+  })
+  assert.deepEqual(fifteen.supplementalConditions, {
+    volume: 'synthetic-high', mounting: 'synthetic-wall', 'switch.1': 'SYNTHETIC-ON',
+  })
+  assert.deepEqual(fifteen.selections, [
+    { selectionId: 'selection-15-a', digest: first.digest },
+    { selectionId: 'selection-15-b', digest: second.digest },
+  ])
+  assert.deepEqual(await settingsContext([first.content, second.content, thirty.content]), context,
+    'selection order cannot change exact groups')
+})
+
+test('identical configured models from different packages never merge', async () => {
+  const otherPackage = structuredClone(syntheticCatalogPackage)
+  otherPackage.id = 'synthetic.m7.catalog.other'
+  const { digest: _oldDigest, ...unsigned } = otherPackage
+  const { contentDigest } = await import('../shared/canonical.ts')
+  otherPackage.digest = await contentDigest(unsigned)
+  const first = await configuredSelection('selection-package-a')
+  const second = await configuredSelection('selection-package-b', { pkg: otherPackage })
+  const context = await settingsContext([first.content, second.content])
+  assert.equal(context.settingGroups?.length, 2)
+  assert.deepEqual(context.settingGroups.map((group) => group.package.packageId).sort(), [
+    'synthetic.m7.catalog', 'synthetic.m7.catalog.other',
+  ])
+})
+
+test('run grouping ignores selection and source-fact array order and marks referenced currentness', async () => {
+  const model = dualCandelaModel()
+  const first = await configuredSelection('selection-order-15-a', {
+    model, configuration: model.configurations[0],
+  })
+  const second = await configuredSelection('selection-order-15-b', {
+    model, configuration: model.configurations[0],
+  })
+  const thirty = await configuredSelection('selection-order-30', {
+    model, configuration: model.configurations[1],
+  })
+  const { definition, pkg } = await ruleFixture()
+  const project = equipmentProject()
+  project.engineering = {
+    catalogPackages: [pin(syntheticCatalogPackage)],
+    rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+    selections: [first, second, thirty], calculationRuns: [],
+  }
+  const input = {
+    project, rulePackages: project.engineering.rulePackages,
+    definitions: [definition], sourceFacts: model.facts,
+  }
+  const forward = await equipmentRunContext({ ...input, selections: [first, second, thirty] })
+  const reversed = await equipmentRunContext({
+    ...input, selections: [thirty, second, first], sourceFacts: [...model.facts].reverse(),
+  })
+  assert.deepEqual(reversed.settingGroups, forward.settingGroups)
+  assert.equal(forward.settingGroups?.length, 2)
+  assert.equal(forward.selectionBasis, 'referenced-selections')
+})
+
+test('referenced-selection currentness ignores unrelated additions but detects deletion and replacement', async () => {
+  const selection = await configuredSelection('selection-affected')
+  const unrelated = await configuredSelection('selection-unrelated')
+  const { definition, pkg } = await ruleFixture()
+  const project = equipmentProject()
+  project.engineering = {
+    catalogPackages: [pin(syntheticCatalogPackage)],
+    rulePackages: [{ packageId: pkg.id, revision: 1, digest: pkg.digest }],
+    selections: [selection], calculationRuns: [],
+  }
+  const context = await equipmentRunContext({
+    project, selections: [selection], rulePackages: project.engineering.rulePackages,
+    definitions: [definition], sourceFacts: selection.content.model.facts,
+  })
+  const { inputs, units } = projectRuleInputs(project, [definition])
+  const run = await createCalculationRun({
+    project, actor: 'admin', context, inputs, units, ruleDefinitions: [definition],
+    sourceFacts: selection.content.model.facts, manualOverrides: [], assumptions: ['Synthetic currentness only'],
+  })
+  const saved = {
+    ...project,
+    engineering: { ...project.engineering, calculationRuns: [run] },
+  }
+  assert.equal(await calculationStaleness(run, await currentRunBasis(saved, run)), 'current')
+
+  const withUnrelated = {
+    ...saved,
+    engineering: { ...saved.engineering, selections: [selection, unrelated] },
+  }
+  const unrelatedBasis = await currentRunBasis(withUnrelated, run)
+  assert.deepEqual(unrelatedBasis.context.selections, run.content.context.selections,
+    'an unrelated selection never enters the run references')
+  assert.equal(await calculationStaleness(run, unrelatedBasis), 'current')
+
+  const deleted = { ...saved, engineering: { ...saved.engineering, selections: [] } }
+  assert.equal(await calculationStaleness(run, await currentRunBasis(deleted, run)), 'stale')
+  const replacement = await sealSnapshot({ ...selection.content, appliedBy: 'Replacement fixture' })
+  const replaced = { ...saved, engineering: { ...saved.engineering, selections: [replacement] } }
+  assert.equal(await calculationStaleness(run, await currentRunBasis(replaced, run)), 'stale')
+  assert.equal(context.selectionBasis, 'referenced-selections')
 })

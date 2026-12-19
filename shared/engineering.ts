@@ -1,13 +1,17 @@
 import { z } from 'zod'
 import { canonicalize, contentDigest } from './canonical.ts'
 import {
+  catalogConfigurationSchema,
   compatibilityAssertionSchema,
+  compatibilitySettingsSchema,
+  configurationPinSchema,
   equipmentModelSchema,
   factSchema,
   packagePinSchema,
   sha256Schema,
   signedDecimalSchema,
   sourceDocumentSchema,
+  type CatalogConfiguration,
   type CompatibilityAssertion,
   type EquipmentModel,
   type PackagePin,
@@ -41,6 +45,16 @@ export const settingGroupSchema = z.strictObject({
   modelId: requiredText(160),
   modelRevision: z.int().positive(),
   settings: z.record(z.string(), settingValueSchema),
+  package: packagePinSchema.optional(),
+  configuration: configurationPinSchema.optional(),
+  supplementalConditions: z.record(z.string(), z.string()).optional(),
+  selections: z.array(z.strictObject({ selectionId: requiredText(160), digest: sha256Schema })).optional(),
+}).superRefine((group, context) => {
+  const fields = ['package', 'configuration', 'supplementalConditions', 'selections'] as const
+  const present = fields.filter((field) => group[field] !== undefined).length
+  if (present !== 0 && present !== fields.length) {
+    context.addIssue({ code: 'custom', message: 'Exact configuration groups require package, configuration, conditions and membership together' })
+  }
 })
 export type SettingGroup = z.infer<typeof settingGroupSchema>
 
@@ -70,7 +84,12 @@ export const selectionContentSchema = z.strictObject({
   })),
   appliedAt: z.iso.datetime(),
   appliedBy: requiredText(240),
+  configuration: catalogConfigurationSchema.optional(),
 }).superRefine((selection, context) => {
+  if (selection.configuration && (selection.configuration.completeness !== 'complete' ||
+      !compatibilitySettingsSchema.safeParse(selection.configuration.settings).success)) {
+    context.addIssue({ code: 'custom', message: 'Sealed selections require a complete configuration with six non-null settings' })
+  }
   if (selection.model.facts.some((fact) => fact.source === null || fact.locator === null)) {
     context.addIssue({ code: 'custom', message: 'Every selected fact requires a source and pinpoint' })
   }
@@ -85,6 +104,7 @@ export type SelectionContent = {
   appliedFields: { path: string; factId: string; previousValue: string | null; previousSource: string | null }[]
   appliedAt: string
   appliedBy: string
+  configuration?: CatalogConfiguration
 }
 export const selectionSnapshotSchema = snapshotSchema(selectionContentSchema)
 
@@ -98,6 +118,7 @@ export const runContextSchema = z.strictObject({
   assertions: z.array(revisionReferenceSchema),
   settings: z.record(z.string(), settingValueSchema),
   settingGroups: z.array(settingGroupSchema).optional(),
+  selectionBasis: z.literal('referenced-selections').optional(),
   assignments: z.array(digestReferenceSchema),
   routes: z.array(digestReferenceSchema),
   calibration: z.array(digestReferenceSchema),
@@ -281,31 +302,86 @@ export async function verifyEngineeringIntegrity(value: unknown): Promise<Integr
 }
 
 export function selectionSettings(selection: SelectionContent): Record<string, string> {
+  if (selection.configuration) {
+    if (selection.configuration.completeness !== 'complete') {
+      throw new Error('Evidence-preview configurations cannot supply selection settings')
+    }
+    return compatibilitySettingsSchema.parse(selection.configuration.settings)
+  }
   const settings: Record<string, string> = { ...(selection.compatibility.at(-1)?.settings ?? {}) }
   for (const fact of selection.model.facts) Object.assign(settings, fact.conditions ?? {})
   return settings
 }
 
-export function settingsContext(selections: SelectionContent[]): {
+type PendingSettingGroup = Omit<SettingGroup, 'id' | 'settings'> & { settings: Record<string, string> }
+
+function settingGroupIdentity(group: PendingSettingGroup) {
+  const { selections: _selections, ...identity } = group
+  return identity
+}
+
+export async function settingsContext(selections: SelectionContent[]): Promise<{
   settings: Record<string, string>
   settingGroups?: SettingGroup[]
-} {
-  const groups = new Map<string, { modelId: string; modelRevision: number; settings: Record<string, string> }>()
+}> {
+  const groups = new Map<string, PendingSettingGroup>()
   for (const selection of selections) {
     const settings = selectionSettings(selection)
-    const key = canonicalize({ modelId: selection.model.id, modelRevision: selection.model.revision, settings })
-    if (!groups.has(key)) {
-      groups.set(key, { modelId: selection.model.id, modelRevision: selection.model.revision, settings })
+    let group: PendingSettingGroup
+    let membership: { selectionId: string; digest: string } | undefined
+    if (selection.configuration) {
+      const configuration = selection.configuration
+      const supplementalConditions: Record<string, string> = {}
+      for (const key of ['volume', 'selectorPosition', 'mounting'] as const) {
+        const value = configuration.supplementalConditions[key]
+        if (value !== undefined) supplementalConditions[key] = value
+      }
+      for (const [position, value] of Object.entries(configuration.supplementalConditions.switchPositions ?? {})) {
+        supplementalConditions[`switch.${position}`] = value
+      }
+      group = {
+        package: selection.package,
+        modelId: selection.model.id,
+        modelRevision: selection.model.revision,
+        configuration: { id: configuration.id, revision: configuration.revision, digest: configuration.digest },
+        settings,
+        supplementalConditions,
+        selections: [],
+      }
+      membership = {
+        selectionId: selection.selectionId,
+        digest: (await sealSnapshot(selection)).digest,
+      }
+    } else {
+      group = { modelId: selection.model.id, modelRevision: selection.model.revision, settings }
+    }
+    const key = canonicalize(settingGroupIdentity(group))
+    const existing = groups.get(key)
+    if (!existing) {
+      if (membership) group.selections = [membership]
+      groups.set(key, group)
+    } else if (membership) {
+      const union = new Map([...(existing.selections ?? []), membership]
+        .map((member) => [canonicalize(member), member]))
+      existing.selections = [...union.values()]
     }
   }
   const ordered = [...groups.values()].sort((a, b) => {
-    const left = canonicalize(a)
-    const right = canonicalize(b)
+    const left = canonicalize(settingGroupIdentity(a))
+    const right = canonicalize(settingGroupIdentity(b))
     return left < right ? -1 : left > right ? 1 : 0
   })
   if (ordered.length <= 1) return { settings: ordered[0]?.settings ?? {} }
   return {
     settings: {},
-    settingGroups: ordered.map((group, index) => ({ id: `group-${index + 1}`, ...group })),
+    settingGroups: ordered.map((group, index) => ({
+      id: `group-${index + 1}`,
+      ...group,
+      ...(group.selections ? {
+        selections: group.selections.sort((a, b) =>
+          a.selectionId < b.selectionId ? -1 : a.selectionId > b.selectionId ? 1
+            : a.digest < b.digest ? -1 : a.digest > b.digest ? 1 : 0),
+      } : {}),
+    })),
   }
 }
