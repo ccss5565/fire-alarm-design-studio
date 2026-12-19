@@ -7,6 +7,7 @@ import {
   configurationPinSchema,
   equipmentModelSchema,
   factSchema,
+  flattenSupplementalConditions,
   packagePinSchema,
   sha256Schema,
   signedDecimalSchema,
@@ -331,14 +332,7 @@ export async function settingsContext(selections: SelectionContent[]): Promise<{
     let membership: { selectionId: string; digest: string } | undefined
     if (selection.configuration) {
       const configuration = selection.configuration
-      const supplementalConditions: Record<string, string> = {}
-      for (const key of ['volume', 'selectorPosition', 'mounting'] as const) {
-        const value = configuration.supplementalConditions[key]
-        if (value !== undefined) supplementalConditions[key] = value
-      }
-      for (const [position, value] of Object.entries(configuration.supplementalConditions.switchPositions ?? {})) {
-        supplementalConditions[`switch.${position}`] = value
-      }
+      const supplementalConditions = flattenSupplementalConditions(configuration.supplementalConditions)
       group = {
         package: selection.package,
         modelId: selection.model.id,

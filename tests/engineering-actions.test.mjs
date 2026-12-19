@@ -1,9 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { makeProject, projectSchema } from '../shared/design.ts'
 import { runInputDigest, sealSnapshot, selectionSettings } from '../shared/engineering.ts'
 import { contentDigest } from '../shared/canonical.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
+import { start } from '../server/api.ts'
+import { signedIn } from './local-user.mjs'
 import {
   buildSelectionSnapshot,
   applyCatalogGroup,
@@ -251,13 +257,23 @@ test('historical flat and grouped run bytes, digests and replay remain unchanged
   }
 })
 
-test('complete selection configuration survives save and repeated JSON reopening', async () => {
+test('complete selection configuration survives JSON and API save/restart reopening', async (t) => {
+  const { digest: _originalDigest, ...packageWithoutDigest } = syntheticCatalogPackage
+  const configuredPackageUnsigned = {
+    ...packageWithoutDigest,
+    models: [syntheticHs15],
+    compatibility: [],
+  }
+  const configuredPackage = {
+    ...configuredPackageUnsigned,
+    digest: await contentDigest(configuredPackageUnsigned),
+  }
   const selection = await sealSnapshot({
     selectionId: 'selection-reopen-complete',
     package: {
-      packageId: syntheticCatalogPackage.id,
-      revision: syntheticCatalogPackage.revision,
-      digest: syntheticCatalogPackage.digest,
+      packageId: configuredPackage.id,
+      revision: configuredPackage.revision,
+      digest: configuredPackage.digest,
     },
     model: syntheticHs15,
     sources: syntheticCatalogPackage.sources,
@@ -269,6 +285,7 @@ test('complete selection configuration survives save and repeated JSON reopening
     configuration: syntheticHs15.configurations[0],
   })
   const project = makeProject('M7 configuration persistence')
+  const initialProject = structuredClone(project)
   project.engineering = {
     catalogPackages: [selection.content.package], rulePackages: [],
     selections: [selection], calculationRuns: [],
@@ -281,4 +298,57 @@ test('complete selection configuration survives save and repeated JSON reopening
   assert.equal(twice.engineering.selections[0].digest, selection.digest)
   assert.equal(JSON.stringify(twice), bytes)
   assert.equal(selectionSettings(twice.engineering.selections[0].content).candela, '15')
+
+  const directory = mkdtempSync(join(tmpdir(), 'studio-m7-configuration-'))
+  const databasePath = join(directory, 'projects.sqlite')
+  let app = await start(0, databasePath)
+  t.after(async () => {
+    await app.close()
+    rmSync(directory, { recursive: true, force: true })
+  })
+  let request = await signedIn(app)
+  const imported = await request(app.url + '/api/v1/catalog/packages/import', {
+    method: 'POST',
+    headers: { origin: app.url, 'content-type': 'application/json' },
+    body: JSON.stringify(configuredPackage),
+  })
+  assert.equal(imported.status, 200)
+  const endpoint = () => app.url + '/api/v1/projects/' + project.id
+  const editor = randomUUID()
+  const mutation = (revision, value) => ({
+    method: 'PUT',
+    headers: {
+      origin: app.url, 'content-type': 'application/json', 'x-studio-editor': editor,
+    },
+    body: JSON.stringify({ revision, project: value }),
+  })
+  assert.equal((await request(endpoint(), mutation(0, initialProject))).status, 200)
+  const lease = await request(endpoint() + '/lease', {
+    method: 'POST',
+    headers: { origin: app.url, 'x-studio-editor': editor, 'x-studio-revision': '1' },
+  })
+  assert.equal(lease.status, 200)
+  assert.equal((await request(endpoint(), mutation(1, persisted))).status, 200)
+
+  await app.close()
+  app = await start(0, databasePath)
+  request = await signedIn(app)
+  const response = await request(endpoint())
+  assert.equal(response.status, 200)
+  const loaded = await response.json()
+  assert.equal(loaded.revision, 2)
+  const restored = loaded.project.engineering.selections[0]
+  assert.deepEqual(restored, selection)
+  assert.deepEqual(restored.content.configuration, syntheticHs15.configurations[0])
+  assert.deepEqual(restored.content.configuration && {
+    id: restored.content.configuration.id,
+    revision: restored.content.configuration.revision,
+    digest: restored.content.configuration.digest,
+  }, {
+    id: syntheticHs15.configurations[0].id,
+    revision: syntheticHs15.configurations[0].revision,
+    digest: syntheticHs15.configurations[0].digest,
+  })
+  assert.equal(restored.digest, selection.digest)
+  assert.equal(selectionSettings(restored.content).candela, '15')
 })

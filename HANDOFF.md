@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 3 review corrections implemented, follow-up review pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 3 base `db3939f66cbbd9b51124079b0cb4c61fdc8ec854`. Draft PR #14 remains open. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. The independent reviewer's three Task 3 findings are implemented; follow-up review is pending. The original report and appended correction record are `.superpowers/sdd/task-3-report.md`.
+
+For `referenced-selections` runs, `currentRunBasis()` now filters the run's original package pins by exact canonical membership in current project pins, preserving original order and ignoring unrelated additions. Missing or changed original pins remain visible through the changed basis and stale result; unmarked historical runs retain every current project package. The real API persistence test imports a publishable configured-model-only synthetic package, saves through revision/lease APIs, restarts the service and compares the complete restored selection and exact configuration identity/digest. One shared `flattenSupplementalConditions()` helper now serves both prior flattening paths without changing fixed historical controls.
+
+Direct Node 24.19.0 results: RED 29 tests / 27 pass / 2 failures, comprising the intended unrelated-package currentness failure and a fixture-only HTTP 400 import rejection. The fixture was corrected to exclude the intentionally incomplete model and to create an empty project at revision 0 before the engineering save; the real API save/restart/reopen test then passed. Focused GREEN 29/29; saved-run/archive regression 38/38; TypeScript clean; full Node 294/297 with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher clipboard failure. No new e2e result is claimed. Logs: `artifacts/diagnostics/m7-task3-review-fix-*.log`.
+
+Next - Re-review the corrections and verify the new local/remote commit SHA in the appended correction record, then execute Task 4 only within the approved plan. Do not alter Task 6 wizard/application behavior, real pairings, derived currents or Studio allowances here. No merge, release, installation, migration, real-equipment enablement or professional approval.
+
 ## December 19, 2026 · M7 Task 3 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 2 correction base `221047747ca852017a4bf61de4039d0b02963d24`. Draft PR #14 remains open. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 3 is implementation complete and self-reviewed; main-agent review is pending. Full report: `.superpowers/sdd/task-3-report.md`.

@@ -209,6 +209,21 @@ export const supplementalConditionsSchema = z.strictObject({
   switchPositions: switchPositionsSchema.optional(),
 })
 export type SupplementalConditions = z.infer<typeof supplementalConditionsSchema>
+
+export function flattenSupplementalConditions(
+  supplementalConditions: SupplementalConditions,
+): Record<string, string> {
+  const conditions: Record<string, string> = {}
+  for (const key of ['volume', 'selectorPosition', 'mounting'] as const) {
+    const value = supplementalConditions[key]
+    if (value !== undefined) conditions[key] = value
+  }
+  for (const [position, value] of Object.entries(supplementalConditions.switchPositions ?? {})) {
+    conditions[`switch.${position}`] = value
+  }
+  return conditions
+}
+
 export const configurationFactReferenceSchema = z.strictObject({
   id: requiredText(160),
   revision: z.int().positive(),
@@ -256,14 +271,7 @@ export function configurationConditions(
   const parsed = catalogConfigurationSchema.parse(configuration)
   if (parsed.completeness === 'evidence-preview') return null
   const conditions: Record<string, string> = { ...compatibilitySettingsSchema.parse(parsed.settings) }
-  for (const key of ['volume', 'selectorPosition', 'mounting'] as const) {
-    const value = parsed.supplementalConditions[key]
-    if (value !== undefined) conditions[key] = value
-  }
-  for (const [position, value] of Object.entries(parsed.supplementalConditions.switchPositions ?? {})) {
-    conditions[`switch.${position}`] = value
-  }
-  return conditions
+  return Object.assign(conditions, flattenSupplementalConditions(parsed.supplementalConditions))
 }
 
 type ConfigurationModel = {

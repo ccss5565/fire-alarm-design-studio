@@ -611,7 +611,12 @@ test('run grouping ignores selection and source-fact array order and marks refer
 
 test('referenced-selection currentness ignores unrelated additions but detects deletion and replacement', async () => {
   const selection = await configuredSelection('selection-affected')
-  const unrelated = await configuredSelection('selection-unrelated')
+  const otherPackage = structuredClone(syntheticCatalogPackage)
+  otherPackage.id = 'synthetic.m7.catalog.unrelated'
+  const { digest: _oldDigest, ...unsigned } = otherPackage
+  const { contentDigest } = await import('../shared/canonical.ts')
+  otherPackage.digest = await contentDigest(unsigned)
+  const unrelated = await configuredSelection('selection-unrelated', { pkg: otherPackage })
   const { definition, pkg } = await ruleFixture()
   const project = equipmentProject()
   project.engineering = {
@@ -636,11 +641,17 @@ test('referenced-selection currentness ignores unrelated additions but detects d
 
   const withUnrelated = {
     ...saved,
-    engineering: { ...saved.engineering, selections: [selection, unrelated] },
+    engineering: {
+      ...saved.engineering,
+      catalogPackages: [pin(syntheticCatalogPackage), pin(otherPackage)],
+      selections: [selection, unrelated],
+    },
   }
   const unrelatedBasis = await currentRunBasis(withUnrelated, run)
   assert.deepEqual(unrelatedBasis.context.selections, run.content.context.selections,
     'an unrelated selection never enters the run references')
+  assert.deepEqual(unrelatedBasis.context.catalogPackages, run.content.context.catalogPackages,
+    'an unrelated package never enters the run dependencies')
   assert.equal(await calculationStaleness(run, unrelatedBasis), 'current')
 
   const deleted = { ...saved, engineering: { ...saved.engineering, selections: [] } }
@@ -648,5 +659,15 @@ test('referenced-selection currentness ignores unrelated additions but detects d
   const replacement = await sealSnapshot({ ...selection.content, appliedBy: 'Replacement fixture' })
   const replaced = { ...saved, engineering: { ...saved.engineering, selections: [replacement] } }
   assert.equal(await calculationStaleness(run, await currentRunBasis(replaced, run)), 'stale')
+  const packageDeleted = { ...saved, engineering: { ...saved.engineering, catalogPackages: [] } }
+  assert.equal(await calculationStaleness(run, await currentRunBasis(packageDeleted, run)), 'stale')
+  const packageReplaced = {
+    ...saved,
+    engineering: {
+      ...saved.engineering,
+      catalogPackages: [{ ...pin(syntheticCatalogPackage), digest: '0'.repeat(64) }],
+    },
+  }
+  assert.equal(await calculationStaleness(run, await currentRunBasis(packageReplaced, run)), 'stale')
   assert.equal(context.selectionBasis, 'referenced-selections')
 })
