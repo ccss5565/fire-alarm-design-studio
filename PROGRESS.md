@@ -1,5 +1,13 @@
 # Milestones
 
+## December 18, 2026 · 0.9.0 owner synthetic acceptance complete — 7/7
+
+The owner accepted all seven revised M6 checklist items on the rebuilt unsigned Amendment 2 bundle: dimension-entered room plus smoke grid, heat grid, wall strobes, sleeping-area low-frequency and ceiling horn strobes, door-adjacent pull stations and the no-door block, coverage overlays/legend/print/reload persistence, and backup re-import with clean placement replay. Results and the owner's exact confirmations are recorded in `evidence/spatial.md`. Application/specification/schema remain 0.9.0/0.1.0/1; no migration. Draft PR #13 remains open and the version branch is retained.
+
+Latest documentation-checkpoint verification: TypeScript and production build clean, Node 246 pass / 2 fail (only the recorded `spawnSync pwsh ENOENT` environmental cases), Chromium 79/79, status/diff clean; log `artifacts/diagnostics/roadmap-docs-verify.log`. Hosted Windows verification on the final acceptance-documentation head remains to be confirmed.
+
+Next - Confirm hosted Windows verification on the exact final candidate, then await the owner's merge decision for draft PR #13 per ADR 006. M7 manufacturer-data work follows the milestone merge. No merge, release, migration, installation, real-equipment enablement, or professional approval.
+
 ## December 18, 2026 · 0.9.0 spatial device placement implementation verified locally
 
 All seven tasks of the owner-approved plan `docs/superpowers/plans/2026-12-17-m6-spatial-device-placement.md` (including spec Amendment 1: ceiling-mount strobes, low-frequency sleeping-area rule) are complete on `dev/0.9.0-incomplete`, executed inline and test-first without subagents in `artifacts/worktrees/spatial-0.9.0`. Remote-matched implementation head `ab77788f41ac3bbb59cce2b90636e7edd6e9867d`. Application/specification/schema remain 0.9.0/0.1.0/1; no migration. `main` and all prior version branches remain untouched; version 0.8.0 stays reserved by the shelved pathway-reuse branch.
