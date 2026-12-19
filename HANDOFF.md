@@ -1,5 +1,17 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 18, 2026 · M7 written specification reviewed; owner approval pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on distinct private `dev/0.10.0-incomplete`, above remote-matched version/baseline checkpoint `763b7dd45f383ecdbd2815352d2ea424a8ab275f`. Draft PR #14 is open at https://github.com/ccss5565/fire-alarm-design-studio/pull/14. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration.
+
+The written specification is `docs/superpowers/specs/2026-12-18-m7-manufacturer-catalog-design.md`; source/review evidence is `evidence/manufacturer-design.md`. The owner approved the placement-led combined wizard design and authorized parallel reviews. Both **Place devices** and **Equipment** will share the wizard for existing or generated appliances, with exact versioned 15/30 cd configurations, source citations, explicit NAC membership, independent arithmetic, full-route load, and one final atomic Accept. Generated placement+equipment uses one combined intent and one revision; existing equipment preserves design properties and creates no placement decision. New algorithm-version-2 placement evidence coexists with unchanged legacy M6 replay.
+
+Real IPA-4000 + HS-24WR/P2RLED compatibility remains **Unknown — exact model evidence missing**. HS derived 15/30 comparisons are 70/86 mA; P2RLED published maxima are 35/38 mA RMS. The 70 mA Studio allowance remains separate and 15 cd-scoped. HS placement restrictions and unresolved P2RLED coverage are explicit blocks. Clearly synthetic packages prove successful save/reopen without enabling real pairings.
+
+Three parallel read-only specification reviews covered architecture/server, wizard/persistence/replay and official evidence/arithmetic. All findings were incorporated, including explicit route assignment, full-route members, configuration records, placement-linked staleness, no wizard-created run, structural project comparison, acceptance-ID deduplication, lost-response reconciliation and interrupted pending-ledger recovery. Final reviewers all reported clear for written-spec owner approval. Documentation only; no production or test implementation.
+
+Next - Obtain explicit owner approval of the **written specification**. Only then invoke `superpowers:writing-plans`, prepare and privately checkpoint a separate test-first implementation plan, and obtain explicit plan approval before implementation. Server/API work follows M7. No merge, release, installation, migration, real-equipment enablement or professional approval.
+
 ## December 18, 2026 · M7 manufacturer-catalog branch baseline verified
 
 M6 is complete and must not be merged again. PR #13 merged into `main` as `7c53e5302ee25f86a58c2dbc4f65f6aca00e61b0`, tree `fe7faa0402d88bfc352123631e13bf9c37a24ceb`, with parents `bcfbde7c008e1f63f0323c2830b34807728e5c98` and exact candidate `a473f4365eca492217c26b7ade1e413ff79b61ef`. The merged tree matched the candidate exactly. Hosted Windows push run 50417273571/job 155558397557 and PR run 50417281363/job 155558424014 both succeeded on that exact candidate. Owner synthetic acceptance was 7/7. The retained `dev/0.9.0-incomplete` post-merge documentation head is `8ab90964c9f3147a01bbe9f462513cb3fbc41ac3`.

@@ -1,5 +1,13 @@
 # Milestones
 
+## December 18, 2026 · 0.10.0 M7 written specification reviewed
+
+Prepared `docs/superpowers/specs/2026-12-18-m7-manufacturer-catalog-design.md` above remote-matched branch checkpoint `763b7dd45f383ecdbd2815352d2ea424a8ab275f`; draft PR #14 remains separate. The owner-approved design combines **Place devices** and **Equipment** into a placement-led wizard with existing/generated appliance paths, versioned complete 15/30 cd configurations, exact sources, independent current/load/drop checks and one atomic Accept. Real exact IPA pairings remain Unknown; synthetic fixtures exercise successful save/reopen. Application/source specification/project schema remain 0.10.0/0.1.0/1; no migration.
+
+Three owner-authorized parallel read-only reviews covered architecture/server, UX/persistence/replay and manufacturer evidence/arithmetic. Corrections added supplemental configuration conditions, explicit NAC assignment, full-route rather than selected-only load, placement-linked safeguards, versioned sealed replay, Simple-mode citations, no wizard-created run, structural server comparison and robust uncertain/interrupted acceptance recovery. All final reviewers reported clear for written-spec approval. Details and independently confirmed fixture values are in `evidence/manufacturer-design.md`.
+
+Changed specification, evidence, CHANGELOG.md, PROGRESS.md, HANDOFF.md, TASKS.md, evidence/current.json and generated STATUS.md. `npm run status`, `npm run status -- --check` and `git diff --check` passed; command record `artifacts/diagnostics/m7-spec-status.log`. Documentation only; no production or test implementation. Next obtain explicit written-specification approval, then prepare and separately approve the test-first implementation plan. No merge, release, installation, real-equipment enablement or professional approval.
+
 ## December 18, 2026 · 0.10.0 M7 manufacturer-catalog branch baseline verified
 
 M6 is complete: PR #13 merged into `main` as `7c53e5302ee25f86a58c2dbc4f65f6aca00e61b0` (tree `fe7faa0402d88bfc352123631e13bf9c37a24ceb`; parents `bcfbde7c008e1f63f0323c2830b34807728e5c98` + exact candidate `a473f4365eca492217c26b7ade1e413ff79b61ef`). The merged tree exactly matched the candidate. Hosted Windows push run 50417273571/job 155558397557 and PR run 50417281363/job 155558424014 succeeded on the exact candidate; owner synthetic acceptance was 7/7. `dev/0.9.0-incomplete` remains retained at post-merge documentation head `8ab90964c9f3147a01bbe9f462513cb3fbc41ac3`.
