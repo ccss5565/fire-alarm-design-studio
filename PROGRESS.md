@@ -1,5 +1,13 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 2 review corrections implemented, follow-up review pending
+
+The independent Task 2 findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote Task 2 base `f64429bb8bf5310cbbe54705a5c9ab273985c151`; application/source specification/project schema remain 0.10.0/0.1.0/1. Required `nacCurrent` mappings now explicitly cover every applicable selected six-key setting and supplemental condition, with only the existing documentary qualifiers exempt from selection coverage. HS derived current requires exactly one referenced strobe and horn, and duplicate references withhold the derived result with a blocking finding. Real HS behavior is pinned precisely: no configuration-condition mismatch at 15 cd; a blocking horn-condition mismatch at 30 cd with derived 86 mA and the exact horn reference still inspectable.
+
+Verification under direct Node 24.19.0: pre-fix `npm ci --ignore-scripts` installed 83 packages with zero vulnerabilities and `npm run verify` reached the known 282/285 Node result before stopping without e2e. Review-fix RED was 23 tests, 19 passed and 4 failed (the two omitted-condition and two duplicate-component regressions); the HS 15/30 precision control passed. Focused GREEN passed 54/54 and TypeScript was clean. One post-fix full Node run reported 289 tests, 286 passed and 3 failed: the two inherited `spawnSync pwsh ENOENT` office cases and the unchanged local launcher `Clipboard.GetText` failure. No unrelated failure was altered and no new e2e result is claimed. Logs are `artifacts/diagnostics/m7-task2-review-fix-*`; the fix record is appended to `.superpowers/sdd/task-2-report.md`.
+
+Next - Follow-up review of the Task 2 corrections and normal private checkpoint/remote SHA confirmation, then Task 3 under the approved plan. No merge, release, migration, installation, real-equipment enablement or professional approval.
+
 ## December 19, 2026 · 0.10.0 M7 Task 2 implemented, review pending
 
 Task 1 independent review is clean. Task 2 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote Task 1 base `7f2ca53c422791403124dc9e9685a96ce5b9dfbc`; application/source specification/project schema remain 0.10.0/0.1.0/1.

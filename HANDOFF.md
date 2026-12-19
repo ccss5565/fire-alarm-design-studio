@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 2 review corrections implemented, follow-up review pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 2 base `f64429bb8bf5310cbbe54705a5c9ab273985c151`. Draft PR #14 remains open. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. The independent reviewer's three Task 2 findings are implemented; follow-up review is pending. The original report and appended fix record are `.superpowers/sdd/task-2-report.md`.
+
+Required current mappings now reject facts that omit any applicable selected six-key setting or supplemental condition; established documentary qualifiers remain supported. HS derivation selects exactly one referenced strobe and one horn, never the first of duplicates. Duplicate component references produce blocking `derived-current-unavailable` and no derived value or allowance. Precision assertions prove HS 15 cd has no `configuration-condition-mismatch`, while HS 30 cd has a blocking horn mismatch and still exposes derived 86 mA with `hs-horn-high-2400-t3@1`. Real models remain inspection-only, Unknown and disabled.
+
+Direct Node 24.19.0 results: RED 23 tests / 19 pass / 4 intended failures, with the precision control passing; focused GREEN 54/54; TypeScript clean; one full Node run 286/289 with only the two inherited `spawnSync pwsh ENOENT` office cases and the persistent unchanged launcher clipboard failure. Pre-fix `npm run verify` stopped at those same Node failures and did not run e2e; no new e2e result is claimed. Logs: `artifacts/diagnostics/m7-task2-review-fix-*.log`.
+
+Next - Re-review the corrections and verify the new local/remote commit SHA in the appended fix record, then execute Task 3 only within the approved plan. Do not touch UI/server/placement or later-task scope here. No merge, release, installation, migration, real-equipment enablement or professional approval.
+
 ## December 19, 2026 · M7 Task 2 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on distinct private `dev/0.10.0-incomplete`, above remote-matched Task 1 base `7f2ca53c422791403124dc9e9685a96ce5b9dfbc`. Draft PR #14 remains open at https://github.com/ccss5565/fire-alarm-design-studio/pull/14. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 1 independent review is clean; Task 2 is implementation complete and self-reviewed, with main-agent review pending. Full report: `.superpowers/sdd/task-2-report.md`.

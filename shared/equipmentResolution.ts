@@ -162,6 +162,11 @@ function conditionsMatch(fact: Fact, conditions: Record<string, string>): boolea
       : documentaryQualifiers.has(key))
 }
 
+function requiredCurrentConditionsMatch(fact: Fact, conditions: Record<string, string>): boolean {
+  return conditionsMatch(fact, conditions) && Object.entries(conditions)
+    .every(([key, value]) => fact.conditions?.[key] === value)
+}
+
 const placementPaths = new Set([
   'coverage.visibleAreaSqFt',
   'coverage.squareSideMax',
@@ -236,7 +241,11 @@ async function resolveMappings(
   const candidates = new Map<string, Fact[]>()
   for (const fact of model.facts) {
     const path = mappingPath(fact)
-    if (!path || !conditionsMatch(fact, conditions)) continue
+    if (!path) continue
+    const matches = path === requiredPath
+      ? requiredCurrentConditionsMatch(fact, conditions)
+      : conditionsMatch(fact, conditions)
+    if (!matches) continue
     const applicable = candidates.get(path) ?? []
     applicable.push(fact)
     candidates.set(path, applicable)
@@ -288,8 +297,10 @@ function resolveDerivedCurrent(
     fact: model.facts.find((candidate) =>
       candidate.id === reference.id && candidate.revision === reference.revision),
   }))
-  const strobe = referenced.find((item) => item.fact?.fieldPath === 'strobeCurrent')
-  const horn = referenced.find((item) => item.fact?.fieldPath === 'hornCurrent')
+  const strobes = referenced.filter((item) => item.fact?.fieldPath === 'strobeCurrent')
+  const horns = referenced.filter((item) => item.fact?.fieldPath === 'hornCurrent')
+  const strobe = strobes.length === 1 ? strobes[0] : undefined
+  const horn = horns.length === 1 ? horns[0] : undefined
   if (!strobe?.fact || !horn?.fact || strobe.fact.value === null || horn.fact.value === null ||
       strobe.fact.unit !== 'mA' || horn.fact.unit !== 'mA') {
     addFinding(findings, 'derived-current-unavailable',

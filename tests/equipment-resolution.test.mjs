@@ -241,10 +241,55 @@ test('real HS preview exposes derived 70/86 with both components and a separate 
     assert.ok(result.findings.some((item) => item.blocking &&
       item.message === 'Unknown — exact model evidence missing'))
     assert.ok(finding(result, 'configuration-evidence-preview')?.blocking)
+    assert.equal(finding(result, 'configuration-condition-mismatch')?.blocking,
+      index === 0 ? undefined : true)
     assert.equal(Object.hasOwn(result, 'appliedFields'), false)
     assert.equal(Object.hasOwn(result, 'sourceFacts'), false)
   }
 })
+
+async function resolveHsWithDuplicateComponent(fieldPath) {
+  const sourceId = fieldPath === 'strobeCurrent' ? 'hs-strobe-15' : 'hs-horn-high-2400-t3'
+  const pkg = await changeModel(await realPackage(), realHsModel.id, (model) => {
+    const source = model.facts.find((fact) => fact.id === sourceId)
+    const duplicate = { ...clone(source), id: `hs-duplicate-${fieldPath}`, value: '99' }
+    model.facts.push(duplicate)
+    model.factIds.push(duplicate.id)
+    const configuration = model.configurations[0]
+    configuration.facts.push({ id: duplicate.id, revision: duplicate.revision })
+    configuration.evidence.push({
+      factId: duplicate.id,
+      factRevision: duplicate.revision,
+      source: duplicate.source,
+      locator: duplicate.locator,
+      verification: duplicate.verification,
+    })
+    return model
+  })
+  const { resolveConfiguredGroup } = await resolver()
+  const model = pkg.models.find((candidate) => candidate.id === realHsModel.id)
+  return resolveConfiguredGroup({
+    pkg,
+    panelPkg: pkg,
+    panel: realIpaModel,
+    group: configuredGroup(pkg, model, {
+      settings: { ...model.configurations[0].settings, sync: 'inspection-only-not-a-selection' },
+    }),
+  })
+}
+
+for (const [fieldPath, component] of [
+  ['strobeCurrent', 'strobe'],
+  ['hornCurrent', 'horn'],
+]) {
+  test(`duplicate referenced HS ${component} evidence withholds the derived result`, async () => {
+    const result = await resolveHsWithDuplicateComponent(fieldPath)
+    assert.equal(result.derivedCurrent, null)
+    assert.ok(finding(result, 'derived-current-unavailable')?.blocking)
+    assert.equal(result.allowance, null)
+    assert.equal(result.compatibility.state, 'unknown')
+  })
+}
 
 test('real P2RLED preview uses published 35/38 mA RMS combined mappings without derivation', async () => {
   const pkg = await realPackage()
@@ -330,6 +375,39 @@ test('unit-incompatible required current is unavailable rather than coerced or p
   assert.equal(mapping(result, 'nacMa'), undefined)
   assert.equal(result.compatibility.state, 'unknown')
   assert.equal(result.mappings.some((item) => item.fact.value === '0'), false)
+})
+
+async function resolveP2rledWithoutCurrentCondition(condition) {
+  const pkg = await changeModel(await realPackage(), realP2rledModel.id, (model) => {
+    const current = model.facts.find((fact) => fact.id === 'p2rled-combined-15')
+    current.conditions = clone(current.conditions)
+    delete current.conditions[condition]
+    return model
+  })
+  const { resolveConfiguredGroup } = await resolver()
+  const model = pkg.models.find((candidate) => candidate.id === realP2rledModel.id)
+  return resolveConfiguredGroup({
+    pkg,
+    panelPkg: pkg,
+    panel: realIpaModel,
+    group: configuredGroup(pkg, model, {
+      settings: { ...model.configurations[0].settings, sync: 'inspection-only-not-a-selection' },
+    }),
+  })
+}
+
+test('required current cannot omit a selected six-key setting', async () => {
+  const result = await resolveP2rledWithoutCurrentCondition('candela')
+  assert.equal(mapping(result, 'nacMa'), undefined)
+  assert.ok(finding(result, 'required-current-missing')?.blocking)
+  assert.equal(result.compatibility.state, 'unknown')
+})
+
+test('required current cannot omit a selected supplemental condition', async () => {
+  const result = await resolveP2rledWithoutCurrentCondition('selectorPosition')
+  assert.equal(mapping(result, 'nacMa'), undefined)
+  assert.ok(finding(result, 'required-current-missing')?.blocking)
+  assert.equal(result.compatibility.state, 'unknown')
 })
 
 test('equal-candela facts with different supplemental conditions cannot cross into the selection', async () => {
