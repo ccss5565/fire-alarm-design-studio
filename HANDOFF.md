@@ -1,4 +1,12 @@
-# Resume 0.9.0 on dev/0.9.0-incomplete
+# Resume 0.10.0 on dev/0.10.0-incomplete
+
+## December 18, 2026 · M7 manufacturer-catalog branch baseline verified
+
+M6 is complete and must not be merged again. PR #13 merged into `main` as `7c53e5302ee25f86a58c2dbc4f65f6aca00e61b0`, tree `fe7faa0402d88bfc352123631e13bf9c37a24ceb`, with parents `bcfbde7c008e1f63f0323c2830b34807728e5c98` and exact candidate `a473f4365eca492217c26b7ade1e413ff79b61ef`. The merged tree matched the candidate exactly. Hosted Windows push run 50417273571/job 155558397557 and PR run 50417281363/job 155558424014 both succeeded on that exact candidate. Owner synthetic acceptance was 7/7. The retained `dev/0.9.0-incomplete` post-merge documentation head is `8ab90964c9f3147a01bbe9f462513cb3fbc41ac3`.
+
+M7 begins as application 0.10.0 on distinct private branch `dev/0.10.0-incomplete` in `artifacts/worktrees/manufacturer-0.10.0`, created at verified `origin/main` commit `7c53e5302ee25f86a58c2dbc4f65f6aca00e61b0`. Source specification/project schema remain 0.1.0/1; no migration. Clean `npm ci --ignore-scripts` installed 83 packages with zero vulnerabilities. The pre-edit baseline passed TypeScript, production build and asset scripts, and Chromium 79/79 with zero skips; Node passed 246/248, with only the two known local `spawnSync pwsh ENOENT` cases in `tests/office.test.mjs`. Logs are `artifacts/diagnostics/m7-baseline.log` and `m7-baseline-e2e.log`.
+
+Next - Checkpoint the 0.10.0 metadata and baseline, open a separate draft PR, then prepare a source-backed M7 manufacturer-catalog specification for explicit owner approval. After specification approval, prepare a separate test-first implementation plan and obtain explicit plan approval before any production or test implementation. Scope is the Potter IPA-4000, Potter HS-24WR and System Sensor L-Series LED P2RLED, with two documented candela settings per appliance, exact manual revision/page evidence, independent current/load/voltage-drop checks, save/reopen reproduction, separate manufacturer ratings and Studio allowances, exact-configuration compatibility, and actionable blocks for missing or conflicting evidence. Server/API work follows M7. No release, migration, installation, real-equipment enablement, or professional approval.
 
 ## December 18, 2026 · Owner synthetic acceptance complete — 7/7; merge decision pending
 

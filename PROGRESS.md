@@ -1,5 +1,13 @@
 # Milestones
 
+## December 18, 2026 · 0.10.0 M7 manufacturer-catalog branch baseline verified
+
+M6 is complete: PR #13 merged into `main` as `7c53e5302ee25f86a58c2dbc4f65f6aca00e61b0` (tree `fe7faa0402d88bfc352123631e13bf9c37a24ceb`; parents `bcfbde7c008e1f63f0323c2830b34807728e5c98` + exact candidate `a473f4365eca492217c26b7ade1e413ff79b61ef`). The merged tree exactly matched the candidate. Hosted Windows push run 50417273571/job 155558397557 and PR run 50417281363/job 155558424014 succeeded on the exact candidate; owner synthetic acceptance was 7/7. `dev/0.9.0-incomplete` remains retained at post-merge documentation head `8ab90964c9f3147a01bbe9f462513cb3fbc41ac3`.
+
+Created distinct `dev/0.10.0-incomplete` at verified `origin/main` commit `7c53e5302ee25f86a58c2dbc4f65f6aca00e61b0` in `artifacts/worktrees/manufacturer-0.10.0`. Application metadata is 0.10.0; source specification/project schema remain 0.1.0/1. Clean installation added 83 packages with zero vulnerabilities. Baseline passed TypeScript, production build and asset scripts, Node 246/248 (only the two recorded local `spawnSync pwsh ENOENT` environmental cases), and Chromium 79/79 with zero skips. Logs: `artifacts/diagnostics/m7-baseline.log` and `m7-baseline-e2e.log`.
+
+Next - Privately checkpoint the version/baseline documentation and open the separate 0.10.0 draft PR. Prepare the source-backed M7 specification for explicit owner approval, followed by a separately approved test-first implementation plan. No production or test implementation before those approvals. No release, migration, installation, real-equipment enablement, or professional approval.
+
 ## December 18, 2026 · 0.9.0 owner synthetic acceptance complete — 7/7
 
 The owner accepted all seven revised M6 checklist items on the rebuilt unsigned Amendment 2 bundle: dimension-entered room plus smoke grid, heat grid, wall strobes, sleeping-area low-frequency and ceiling horn strobes, door-adjacent pull stations and the no-door block, coverage overlays/legend/print/reload persistence, and backup re-import with clean placement replay. Results and the owner's exact confirmations are recorded in `evidence/spatial.md`. Application/specification/schema remain 0.9.0/0.1.0/1; no migration. Draft PR #13 remains open and the version branch is retained.
