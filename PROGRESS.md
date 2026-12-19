@@ -1,5 +1,17 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 6 implemented, review pending
+
+Task 6 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `d3e8ca4e852b57b1a7978768e0e38e1685ef1a7a` (tree `4892ebc0632544a5224b28dab2bbfc059303da22`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 5's final independent specification and quality review is clean. Task 6 adds only existing-device Equipment wizard application and server validation, not UI or combined placement acceptance.
+
+Strict configured candidates and wizard intents now coexist with the unchanged legacy Equipment wire schema. Wizard application seals exact complete configurations and explicit selection identities/timestamps, validates unique existing HS/V targets on the bound floor and exact current NAC membership, resolves exact equipment/panel evidence, and evaluates the full route. Only allowed device-load fields change; placement-only mounting/tone evidence, derived currents and Studio allowances do not become load properties. No new device, placement decision or calculation run is persisted. Placement-linked package/model/configuration/candela/mounting changes and stale bindings block; a provably identical refresh preserves the exact bound selection envelope and digest.
+
+The wizard server branch independently loads exact installed packages, reapplies against the stored base with explicit identities and compares the entire expected/submitted project, including engineering and ordered arrays. Exported structural `projectEqual()` accepts object-key order and binary fractions but rejects array reordering and unrelated/history changes. Shared configured-group contracts moved into `shared/equipment.ts` and are compatibly re-exported by `shared/equipmentResolution.ts` to avoid module-initialization cycles.
+
+Direct Node 24.19.0 verification: pre-edit focused baseline 84/84; RED 53 tests with 27 passed and 26 intended failures; focused GREEN 61/61; Equipment/engineering/placement regressions 121/121; TypeScript clean. Full Node passed 428/431, with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher `Clipboard.GetText()` / `ExternalException` failure. Production build passed with existing warnings and one new static-import-related dynamic-import warning. Clean installation added 83 packages with zero vulnerabilities; the initial full verification's Node stage timed out and is recorded as incomplete, not passed. Logs are `artifacts/diagnostics/m7-task6-*`; full report `.superpowers/sdd/task-6-report.md`. No post-implementation e2e run was performed.
+
+Next - Independently review Task 6 and confirm its private local/remote checkpoint, then execute Task 7 only within the approved plan. No wizard UI, combined placement+Equipment builder, acceptance ledger, migration, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 5 second review correction implemented, final follow-up pending
 
 The remaining Important Task 5 re-review finding is corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `550fb8a9d5fb0999864567830155d6f29d0cf912`; application/source specification/project schema remain 0.10.0/0.1.0/1. Finalization previously compared only fact/source identity and cardinality, allowing resealed Equipment selections with same-ID canonical content drift and updated binding digests to pass.

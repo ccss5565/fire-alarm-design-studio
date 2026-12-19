@@ -1,6 +1,7 @@
 import { canonicalize } from '../shared/canonical.ts'
 import Decimal from 'decimal.js'
 import {
+  applyEquipmentCandidate,
   candidateDigest,
   equipmentIntentSchema,
   evaluateGroup,
@@ -75,7 +76,7 @@ function pinKey(pin: PackagePin): string {
 // (e.g. worksheet factor 1.2), so projects — JSON-round-tripped structures —
 // compare through a key-order-insensitive deep equality instead. Arrays remain
 // order-sensitive; numbers compare exactly.
-function projectEqual(left: unknown, right: unknown): boolean {
+export function projectEqual(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true
   if (Array.isArray(left) || Array.isArray(right)) {
     return Array.isArray(left) && Array.isArray(right) && left.length === right.length &&
@@ -664,6 +665,51 @@ export async function validateEquipmentAcceptance(
     }
     return published as CatalogPackage
   }
+
+  if ('kind' in parsedIntent.data && parsedIntent.data.kind === 'equipment') {
+    const wizard = parsedIntent.data
+    const beforeEngineering = parse(before.engineering)
+    const afterEngineering = parse(after.engineering)
+    if (afterEngineering.calculationRuns.length > beforeEngineering.calculationRuns.length) {
+      return validation('Wizard acceptance cannot create calculation runs')
+    }
+    const packages: CatalogPackage[] = [await loadPackage(wizard.candidate.panel!.package)]
+    for (const group of wizard.candidate.groups) packages.push(await loadPackage(group.package))
+    let expected: Project
+    try {
+      expected = (await applyEquipmentCandidate({
+        project: before,
+        candidate: wizard.candidate,
+        packages,
+        actor,
+        identities: {
+          selectionIdentities: wizard.selectionIdentities,
+          candidateTimestamp: wizard.candidateTimestamp,
+        },
+      })).project
+    } catch (error) {
+      if (error instanceof CatalogError) throw error
+      return validation(error instanceof Error ? error.message : 'Wizard Equipment reconstruction failed')
+    }
+    if (!projectEqual(expected, after)) {
+      return validation('Submitted project differs from the exact server-derived wizard equipment acceptance')
+    }
+    const afterIds = new Set(afterEngineering.selections.map((selection) => selection.content.selectionId))
+    const expectedTargets = new Set([
+      before.id,
+      ...wizard.candidate.groups.flatMap((group) => group.deviceIds),
+    ])
+    const superseded = beforeEngineering.selections.filter((selection) =>
+      !afterIds.has(selection.content.selectionId))
+    for (const selection of superseded) {
+      const key = selection.content.target.kind === 'worksheet' ? before.id : selection.content.target.id
+      if (!expectedTargets.has(key)) {
+        return validation('Wizard acceptance can only supersede selections for its exact targets')
+      }
+    }
+    return superseded.map((selection) => selection.content.selectionId)
+  }
+
   const panelPkg = await loadPackage(candidate.panel.package)
   const panel = panelPkg.models.find((model) =>
     model.id === candidate.panel!.modelId && model.revision === candidate.panel!.modelRevision)

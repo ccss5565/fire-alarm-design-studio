@@ -3,39 +3,29 @@ import {
   catalogPackageSchema,
   compatibilitySettingsSchema,
   configurationConditions,
-  configurationPinSchema,
   evaluateCompatibility,
   type CatalogConfiguration,
   type CatalogPackage,
   type CompatibilityAssertion,
   type CompatibilityResult,
-  type CompatibilitySettings,
   type ConfigurationFactReference,
-  type ConfigurationPin,
   type EquipmentModel,
   type Fact,
   type PackagePin,
 } from './catalog.ts'
 import { canonicalize, contentDigest } from './canonical.ts'
 import {
-  equipmentGroupSchema,
+  configuredEquipmentGroupSchema,
   fieldAliases,
-  type EquipmentGroup,
+  type ConfiguredEquipmentGroup,
 } from './equipment.ts'
+export { configuredEquipmentGroupSchema } from './equipment.ts'
+export type { ConfiguredEquipmentGroup } from './equipment.ts'
 import {
   hs15StudioAllowance,
   type StudioAllowance,
 } from './studioAllowances.ts'
 
-export const configuredEquipmentGroupSchema = equipmentGroupSchema.extend({
-  settings: compatibilitySettingsSchema,
-  configuration: configurationPinSchema,
-})
-
-export type ConfiguredEquipmentGroup = EquipmentGroup & {
-  settings: CompatibilitySettings
-  configuration: ConfigurationPin
-}
 export type ResolverFinding = { code: string; message: string; blocking: boolean }
 export type DerivedCurrent = {
   operation: 'decimal-sum@1'

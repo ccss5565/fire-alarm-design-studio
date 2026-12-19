@@ -20,6 +20,7 @@ import {
 } from './engineering.ts'
 import { activeScale } from './scales.ts'
 import { routeMembershipDigest } from './wizardElectrical.ts'
+import type { ConfiguredEquipmentCandidate } from './equipment.ts'
 import {
   anyPlacementProposalSchema,
   canonicalPoint,
@@ -726,6 +727,49 @@ export async function buildPlacementAcceptance(
       decisionDigest: accepted.decision.digest,
     },
   }
+}
+
+export function placementLinkedReconfigurationFindings(
+  project: Project,
+  candidate: ConfiguredEquipmentCandidate,
+): PlacementFinding[] {
+  const findings: PlacementFinding[] = []
+  const selectedIds = new Set(candidate.groups.flatMap((group) => group.deviceIds))
+  const engineering = project.engineering as Engineering | undefined
+  const decisions = (engineering?.placementDecisions ?? [])
+    .map((envelope) => envelope.content)
+    .filter((decision): decision is PlacementDecisionV2 => decision.algorithmVersion === 2 &&
+      decision.devices.some((device) => selectedIds.has(device.deviceId)))
+  for (const decision of decisions) {
+    findings.push(...placementStaleness(project, decision))
+    for (const accepted of decision.devices) {
+      if (!selectedIds.has(accepted.deviceId)) continue
+      const details = { decisionId: decision.decisionId, deviceId: accepted.deviceId }
+      const binding = decision.equipmentSelections.find((selection) =>
+        selection.target.kind === 'device' && selection.target.id === accepted.deviceId)
+      if (!binding) {
+        findings.push({
+          code: 'placement-selection-stale',
+          message: 'The placement-linked device no longer has an exact Equipment selection binding.',
+          details,
+        })
+      }
+      const group = candidate.groups.find((item) => item.deviceIds.includes(accepted.deviceId))
+      const configurationMatches = group && same(group.configuration, decision.configuration)
+      const modelMatches = group && decision.catalogModel &&
+        same(group.package, decision.catalogModel.package) &&
+        group.modelId === decision.catalogModel.modelId &&
+        group.modelRevision === decision.catalogModel.modelRevision
+      if (!group || !configurationMatches || !modelMatches) {
+        findings.push({
+          code: 'placement-equipment-reconfiguration',
+          message: 'Equipment-only acceptance cannot change a placement-linked model, configuration, candela, mounting, or package.',
+          details,
+        })
+      }
+    }
+  }
+  return findings
 }
 
 export function placementStaleness(

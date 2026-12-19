@@ -15,9 +15,18 @@ import {
 import { equipmentCatalog, equipmentProject } from './fixtures/equipment.mjs'
 import {
   syntheticCatalogPackage,
+  syntheticPanel,
   syntheticHs15,
   syntheticHs30,
 } from './fixtures/m7-catalog.mjs'
+import { makeProject } from '../shared/design.ts'
+import { routeMembershipDigest } from '../shared/wizardElectrical.ts'
+import {
+  buildPlacementIntermediate,
+  finalizePlacementAcceptance,
+  placementStaleness,
+} from '../shared/placementDecisions.ts'
+import { prepareV2AcceptanceFixture } from './fixtures/placement-decision.mjs'
 
 test('equipment candidate and intent schemas enforce strict shapes', async () => {
   const catalog = await equipmentCatalog()
@@ -670,4 +679,335 @@ test('referenced-selection currentness ignores unrelated additions but detects d
   }
   assert.equal(await calculationStaleness(run, await currentRunBasis(packageReplaced, run)), 'stale')
   assert.equal(context.selectionBasis, 'referenced-selections')
+})
+
+
+// --- Task 6: deterministic existing-device wizard acceptance --------------
+
+const wizardIds = {
+  project: '10101010-1010-4010-8010-101010101010',
+  floor: '20202020-2020-4020-8020-202020202020',
+  route: '30303030-3030-4030-8030-303030303030',
+  devices: [
+    '40404040-4040-4040-8040-000000000001',
+    '40404040-4040-4040-8040-000000000002',
+    '40404040-4040-4040-8040-000000000003',
+  ],
+  selections: [
+    '50505050-5050-4050-8050-000000000001',
+    '50505050-5050-4050-8050-000000000002',
+    '50505050-5050-4050-8050-000000000003',
+  ],
+  acceptance: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+}
+const wizardTimestamp = '2026-12-19T12:00:00.000Z'
+
+function existingWizardProject() {
+  const project = makeProject('SYNTHETIC M7 existing-device Equipment')
+  project.id = wizardIds.project
+  const floor = project.floors[0]
+  floor.id = wizardIds.floor
+  floor.scale = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: 100, confirmed: true }
+  floor.routes = [{
+    id: wizardIds.route, label: 'SYNTHETIC N1', locked: false, kind: 'NAC',
+    points: [{ x: 0, y: 0 }, { x: 100, y: 0 }],
+    circuit: {
+      source: 'SYNTHETIC existing route inputs · Rev 1', wire: 'SYNTHETIC pair',
+      ampacity: 3000, limit: 3000, extra: 0, ohms: 8, volts: 24, minimum: 16, radial: true,
+    },
+  }]
+  floor.devices = wizardIds.devices.map((id, index) => ({
+    id, label: `Existing HS ${index + 1}`, kind: 'HS',
+    at: { x: 0.1 + index, y: 0.2 + index }, angle: 45, locked: index === 0,
+    affected: index === 0 ? 'Retain this unrelated target property' : undefined,
+    load: {
+      standby: 1 + index, alarm: 2 + index, aux: 0, other: 0,
+      nacMa: 30, slcMa: 0, addresses: 0, nac: wizardIds.route,
+      source: 'Existing unrelated load source · Rev 1',
+    },
+  }))
+  project.worksheet = {
+    standby: 60, alarm: 100, aux: 0, other: 50,
+    hours: 24, minutes: 10, factor: 1.2, battery: 20, charger: 25,
+    supplyLimit: 10000, auxLimit: 100,
+    source: 'SYNTHETIC existing worksheet · Rev 1',
+  }
+  project.engineering = { catalogPackages: [], rulePackages: [], selections: [], calculationRuns: [] }
+  return project
+}
+
+async function configuredWizardCandidate(project) {
+  const configuration = syntheticHs15.configurations[0]
+  return {
+    baseRevision: 8,
+    panel: { package: pin(syntheticCatalogPackage), modelId: syntheticPanel.id, modelRevision: 1 },
+    route: {
+      floorId: wizardIds.floor, routeId: wizardIds.route, kind: 'NAC',
+      membershipDigest: await routeMembershipDigest(project, wizardIds.floor, wizardIds.route),
+    },
+    groups: [{
+      id: 'configured-hs-15', package: pin(syntheticCatalogPackage),
+      modelId: syntheticHs15.id, modelRevision: 1, intendedUse: 'NAC',
+      settings: { ...configuration.settings },
+      configuration: { id: configuration.id, revision: configuration.revision, digest: configuration.digest },
+      modules: [], endOfLineConditions: [], deviceIds: wizardIds.devices.slice(0, 2),
+    }],
+  }
+}
+
+function configuredWizardIdentities(project) {
+  return [
+    { target: { kind: 'worksheet', id: project.id }, selectionId: wizardIds.selections[0] },
+    ...wizardIds.devices.slice(0, 2).map((id, index) => ({
+      target: { kind: 'device', id }, selectionId: wizardIds.selections[index + 1],
+    })),
+  ]
+}
+
+function applyConfiguredWizard(project, candidate, identities = configuredWizardIdentities(project)) {
+  return applyEquipmentCandidate({
+    project, candidate, packages: [syntheticCatalogPackage], actor: 'admin',
+    identities: { selectionIdentities: identities, candidateTimestamp: wizardTimestamp },
+  })
+}
+
+test('configured wizard application is deterministic, sealed and limited to existing target loads', async () => {
+  const project = existingWizardProject()
+  const candidate = await configuredWizardCandidate(project)
+  const selectionIdentities = configuredWizardIdentities(project)
+  const intent = {
+    kind: 'equipment', acceptanceId: wizardIds.acceptance, baseRevision: 8,
+    candidateDigest: await candidateDigest(candidate), candidate, selectionIdentities,
+    candidateTimestamp: wizardTimestamp,
+  }
+  assert.equal(equipmentIntentSchema.safeParse(intent).success, true)
+  assert.equal(equipmentCandidateSchema.safeParse(candidate).success, false,
+    'the legacy candidate wire shape remains strict and route-free')
+
+  const first = await applyConfiguredWizard(project, candidate)
+  const second = await applyConfiguredWizard(project, candidate)
+  assert.deepEqual(second, first, 'identical restaging is byte-equivalent')
+  assert.equal(first.project.floors[0].devices.length, project.floors[0].devices.length)
+  assert.equal(first.project.engineering.placementDecisions, undefined)
+  assert.deepEqual(first.project.engineering.calculationRuns, [])
+  assert.equal(first.selections.length, 3)
+
+  for (const [index, selection] of first.selections.entries()) {
+    assert.equal(selection.content.selectionId, selectionIdentities[index].selectionId)
+    assert.deepEqual(selection.content.target, selectionIdentities[index].target)
+    assert.equal(selection.content.appliedAt, wizardTimestamp)
+    assert.equal(Object.hasOwn(selection.content, 'derivedCurrent'), false)
+    assert.equal(Object.hasOwn(selection.content, 'allowance'), false)
+  }
+  for (const [index, id] of wizardIds.devices.entries()) {
+    const before = project.floors[0].devices[index]
+    const after = first.project.floors[0].devices[index]
+    const { load: beforeLoad, ...beforeMetadata } = before
+    const { load: afterLoad, ...afterMetadata } = after
+    assert.deepEqual(afterMetadata, beforeMetadata)
+    if (index === 2) {
+      assert.deepEqual(after, before, 'the unselected route member is untouched')
+      continue
+    }
+    assert.equal(afterLoad.nacMa, 61, 'sourced 61 mA is used, not a derived value')
+    for (const key of ['standby', 'alarm', 'aux', 'other', 'slcMa', 'addresses', 'nac']) {
+      assert.equal(afterLoad[key], beforeLoad[key], `${key} is preserved`)
+    }
+    const selection = first.selections.find((item) => item.content.target.id === id)
+    assert.deepEqual(selection.content.configuration, syntheticHs15.configurations[0])
+    assert.deepEqual(selection.content.appliedFields.map((field) => field.path), ['nacMa'],
+      'placement-only mounting/tone mappings are never persisted as device load fields')
+  }
+})
+
+test('configured wizard rejects ineligible existing targets without repairing routes or mutating input', async (t) => {
+  const variants = [
+    ['wrong use family', ({ candidate }) => { candidate.groups[0].intendedUse = 'SLC' }, /NAC|family|use/i],
+    ['duplicate target', ({ candidate }) => {
+      candidate.groups[0].deviceIds = [wizardIds.devices[0], wizardIds.devices[0], wizardIds.devices[1]]
+    }, /unique|duplicate|already|one group/i],
+    ['deleted target', ({ candidate }) => {
+      candidate.groups[0].deviceIds[0] = '40404040-4040-4040-8040-00000000ffff'
+    }, /found|missing|deleted/i],
+    ['missing route membership', ({ project }) => { delete project.floors[0].devices[0].load.nac }, /route|NAC/i],
+    ['mixed route membership', ({ project }) => {
+      const other = structuredClone(project.floors[0].routes[0])
+      other.id = '30303030-3030-4030-8030-303030303031'
+      other.label = 'SYNTHETIC N2'
+      project.floors[0].routes.push(other)
+      project.floors[0].devices[1].load.nac = other.id
+    }, /route|NAC/i],
+    ['wrong floor', ({ project }) => {
+      const other = structuredClone(project.floors[0])
+      other.id = '20202020-2020-4020-8020-202020202021'
+      other.name = 'Other floor'
+      other.routes = []
+      other.devices = [project.floors[0].devices[0]]
+      project.floors[0].devices.shift()
+      project.floors.push(other)
+    }, /floor|route|NAC/i],
+    ['wrong device kind', ({ project }) => { project.floors[0].devices[0].kind = 'S' }, /kind|eligible|NAC/i],
+  ]
+  for (const [name, mutate, expected] of variants) {
+    await t.test(name, async () => {
+      const project = existingWizardProject()
+      const candidate = await configuredWizardCandidate(project)
+      mutate({ project, candidate })
+      const before = structuredClone(project)
+      await assert.rejects(applyConfiguredWizard(project, candidate), expected)
+      assert.deepEqual(project, before)
+    })
+  }
+})
+
+async function acceptedLinkedWizard() {
+  const fixture = await prepareV2AcceptanceFixture()
+  const prepared = await buildPlacementIntermediate({
+    currentProject: fixture.project, baseRevision: 7, proposal: fixture.proposal,
+    actor: 'Synthetic administrator', acceptedAt: '2026-12-18T05:00:00.000Z',
+    identities: fixture.identities, route: fixture.route,
+  })
+  const accepted = await finalizePlacementAcceptance(prepared, fixture.equipmentSelections)
+  const project = accepted.project
+  project.worksheet = {
+    standby: 60, alarm: 100, aux: 0, other: 50,
+    hours: 24, minutes: 10, factor: 1.2, battery: 20, charger: 25,
+    supplyLimit: 10000, auxLimit: 100, source: 'SYNTHETIC linked worksheet · Rev 1',
+  }
+  const route = project.floors[0].routes.find((item) => item.id === fixture.route.routeId)
+  route.circuit = {
+    source: 'SYNTHETIC linked route · Rev 1', wire: 'SYNTHETIC pair',
+    ampacity: 3000, limit: 3000, extra: 0, ohms: 8, volts: 24, minimum: 16, radial: true,
+  }
+  for (const device of project.floors[0].devices) {
+    device.load = {
+      ...device.load, standby: 1, alarm: 2, aux: 0, other: 0,
+      nacMa: 61, slcMa: 0, addresses: 0, source: 'Existing linked load · Rev 1',
+    }
+  }
+  const { contentDigest } = await import('../shared/canonical.ts')
+  const panelPackage = structuredClone(syntheticCatalogPackage)
+  panelPackage.id = 'synthetic.m7.panel-evidence'
+  const { digest: _oldPanelDigest, ...unsignedPanelPackage } = panelPackage
+  panelPackage.digest = await contentDigest(unsignedPanelPackage)
+  const configuration = fixture.model.configurations[0]
+  const candidate = {
+    baseRevision: 8,
+    panel: {
+      package: { packageId: panelPackage.id, revision: 1, digest: panelPackage.digest },
+      modelId: syntheticPanel.id, modelRevision: 1,
+    },
+    route: {
+      ...fixture.route,
+      membershipDigest: await routeMembershipDigest(project, fixture.route.floorId, fixture.route.routeId),
+    },
+    groups: [{
+      id: 'linked-refresh', package: fixture.packagePin,
+      modelId: fixture.model.id, modelRevision: fixture.model.revision, intendedUse: 'NAC',
+      settings: { ...configuration.settings },
+      configuration: { id: configuration.id, revision: configuration.revision, digest: configuration.digest },
+      modules: [], endOfLineConditions: [], deviceIds: [...fixture.identities.deviceIds],
+    }],
+  }
+  const selectionIdentities = [
+    { target: { kind: 'worksheet', id: project.id }, selectionId: wizardIds.selections[0] },
+    ...fixture.equipmentSelections.map((selection) => ({
+      target: structuredClone(selection.target), selectionId: selection.selectionId,
+    })),
+  ]
+  return {
+    fixture, project, candidate, panelPackage, selectionIdentities,
+    decision: accepted.decision,
+  }
+}
+
+function applyLinkedWizard(context, candidate = context.candidate) {
+  return applyEquipmentCandidate({
+    project: context.project, candidate, packages: [context.fixture.pkg, context.panelPackage],
+    actor: 'admin', identities: {
+      selectionIdentities: context.selectionIdentities, candidateTimestamp: wizardTimestamp,
+    },
+  })
+}
+
+test('placement-linked identical refresh preserves exact bound selections and decision', async () => {
+  const context = await acceptedLinkedWizard()
+  const { placementLinkedReconfigurationFindings } = await import('../shared/equipment.ts')
+  assert.deepEqual(placementLinkedReconfigurationFindings(context.project, context.candidate), [])
+  const result = await applyLinkedWizard(context)
+  assert.equal(result.project.engineering.placementDecisions.length, 1)
+  assert.deepEqual(result.project.engineering.placementDecisions, context.project.engineering.placementDecisions)
+  assert.equal(new Set(result.project.engineering.selections.map((selection) => selection.content.selectionId)).size,
+    result.project.engineering.selections.length)
+  for (const bound of context.fixture.equipmentSelections) {
+    const before = context.project.engineering.selections.find((selection) =>
+      selection.content.selectionId === bound.selectionId)
+    const after = result.project.engineering.selections.find((selection) =>
+      selection.content.selectionId === bound.selectionId)
+    assert.deepEqual(after, before, 'unchanged bound selection bytes and timestamp are reused')
+  }
+  assert.deepEqual(placementStaleness(result.project, context.decision.content), [])
+})
+
+test('placement-linked model, candela and mounting changes block without duplicate evidence', async (t) => {
+  for (const variant of ['model', 'candela', 'mounting']) {
+    await t.test(variant, async () => {
+      const context = await acceptedLinkedWizard()
+      const candidate = structuredClone(context.candidate)
+      if (variant === 'model') {
+        candidate.groups[0].modelId = syntheticHs30.id
+        candidate.groups[0].configuration = {
+          id: syntheticHs30.configurations[0].id,
+          revision: syntheticHs30.configurations[0].revision,
+          digest: syntheticHs30.configurations[0].digest,
+        }
+        candidate.groups[0].settings = { ...syntheticHs30.configurations[0].settings }
+      } else if (variant === 'candela') {
+        candidate.groups[0].configuration = {
+          id: syntheticHs30.configurations[0].id,
+          revision: syntheticHs30.configurations[0].revision,
+          digest: syntheticHs30.configurations[0].digest,
+        }
+        candidate.groups[0].settings = { ...syntheticHs30.configurations[0].settings }
+      } else {
+        const { contentDigest } = await import('../shared/canonical.ts')
+        const changed = structuredClone(syntheticHs15.configurations[0])
+        changed.supplementalConditions.mounting = 'synthetic-ceiling'
+        const { digest: _oldDigest, ...unsigned } = changed
+        changed.digest = await contentDigest(unsigned)
+        candidate.groups[0].configuration = {
+          id: changed.id, revision: changed.revision, digest: changed.digest,
+        }
+      }
+      const { placementLinkedReconfigurationFindings } = await import('../shared/equipment.ts')
+      assert.ok(placementLinkedReconfigurationFindings(context.project, candidate).length > 0)
+      const before = structuredClone(context.project)
+      await assert.rejects(applyLinkedWizard(context, candidate), /placement|linked|configuration|model/i)
+      assert.deepEqual(context.project, before)
+      assert.equal(context.project.engineering.placementDecisions.length, 1)
+    })
+  }
+})
+
+test('externally introduced v2 selection mismatch is stale and blocks Equipment-only refresh', async () => {
+  const context = await acceptedLinkedWizard()
+  const changed = structuredClone(context.project.engineering.selections[0])
+  changed.content.appliedBy = 'External replacement'
+  const replacement = await sealSnapshot(changed.content)
+  context.project.engineering.selections[0] = replacement
+  assert.ok(placementStaleness(context.project, context.decision.content).some((finding) =>
+    finding.code === 'placement-selection-stale'))
+  await assert.rejects(applyLinkedWizard(context), /placement|selection|stale/i)
+  assert.equal(context.project.engineering.placementDecisions.length, 1)
+  assert.equal(context.project.engineering.selections.filter((selection) =>
+    selection.content.selectionId === replacement.content.selectionId).length, 1)
+})
+
+test('whole-project equality accepts binary fractions and object key order but not array reorder', async () => {
+  const { projectEqual } = await import('../server/engineering.ts')
+  assert.equal(projectEqual(
+    { at: { x: 0.1, y: 0.2 }, factor: 1.2, rows: [1, 2] },
+    { rows: [1, 2], factor: 1.2, at: { y: 0.2, x: 0.1 } },
+  ), true)
+  assert.equal(projectEqual({ rows: [1, 2] }, { rows: [2, 1] }), false)
 })
