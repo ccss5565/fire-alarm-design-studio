@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 4 implemented, review pending
+
+Task 4 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `3d6829f77e407dfe4e3ecee09f483351bc906583`; application/source specification/project schema remain 0.10.0/0.1.0/1. Added only the shared wizard electrical adapter, its tests and four independent radial fixtures. `routeMembershipDigest()` canonically seals floor ID, route ID, literal NAC kind and sorted current member IDs. `evaluateWizardRoute()` calls `calculate()` once, chooses the exact route-ID result, labels the selected-only Decimal subtotal partial, and retains every resolved current route member in authoritative full-route results.
+
+The additive preview response exposes current/stale membership, `acceptBlocked`, and separate per-NAC/shared-supply states using the panel's independent ratings and existing capacity operation. Missing current or resistance remains unavailable rather than zero; explicit zero remains resolved. Missing/deleted/mixed/wrong-kind/wrong-floor routes, stale membership, duplicate/ineligible selections, overload, negative margin, unresolved unselected current and unavailable aggregate supply all block the preview Accept flag. No acceptance builder or server/UI behavior was added.
+
+Verification under direct Node 24.19.0: clean-install retry succeeded with 83 packages and zero vulnerabilities after one `EBUSY`; baseline TypeScript/build passed and Node was 294/297 before stopping without e2e. RED was 5 tests, 4 passed and 1 expected missing-module adapter failure; all four arithmetic characterization tests passed immediately. Focused GREEN passed 42/42 and TypeScript was clean. Full Node passed 321/324, with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher `Clipboard.GetText` failure. Logs are `artifacts/diagnostics/m7-task4-*`; full report `.superpowers/sdd/task-4-report.md`.
+
+Next - Main-agent review of Task 4 and its private checkpoint/remote SHA, then Task 5 under the approved plan. Electrical algorithms, real pairings, HS derived 70/86 mA, the separate 15 cd 70 mA Studio allowance and P2RLED published 35/38 mA RMS remain unchanged. No merge, release, migration, installation, real-equipment enablement or professional approval.
+
 ## December 19, 2026 · 0.10.0 M7 Task 3 review corrections implemented, follow-up review pending
 
 The independent Task 3 findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote Task 3 base `db3939f66cbbd9b51124079b0cb4c61fdc8ec854`; application/source specification/project schema remain 0.10.0/0.1.0/1. Marked referenced-selection runs now preserve their original package-pin order and retain only pins that still exist canonically unchanged in the current project. Unrelated additions no longer stale a run; deletion or revision/digest replacement of an original package dependency does. Historical unmarked contexts retain the all-current-package behavior.

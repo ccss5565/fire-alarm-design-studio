@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 4 implemented, review pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 4 base `3d6829f77e407dfe4e3ecee09f483351bc906583`. Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 4 is implementation complete and self-reviewed; main-agent review is pending. Full report: `.superpowers/sdd/task-4-report.md`.
+
+Added `shared/wizardElectrical.ts`, `tests/wizard-electrical.test.mjs`, `tests/m7-arithmetic.test.mjs` and four fixtures in `tests/fixtures/electrical.json`. The adapter's async membership digest and synchronous evaluator use identical canonical SHA-256 content. Evaluation calls existing `calculate()` once and selects by exact route ID. Selected current is a Decimal partial subtotal only; full-route load/drop includes all resolved members and stays unavailable when an unselected member is unresolved. Per-NAC/shared-supply capacities remain separate, and missing aggregate inputs are Unavailable rather than Pass. `membershipCurrent` marks stale bindings and `acceptBlocked` is advisory preview state only, not a later-task acceptance implementation.
+
+Direct Node 24.19.0 results: RED 5 tests / 4 pass / 1 expected missing-adapter failure; focused GREEN 42/42; TypeScript clean; full Node 321/324 with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher clipboard failure. The initial focused overload expectation was corrected from -40 to the existing continuous-capacity result -50 (100 mA limit, 10 mA reserve, 90 mA usable, 140 mA load); no production code changed for that correction. No new e2e result is claimed. Logs: `artifacts/diagnostics/m7-task4-*.log`.
+
+Next - Review Task 4 and confirm its final private local/remote commit SHA in the ignored report, then execute Task 5 only within the approved plan. Do not add placement, server, wizard UI or acceptance-builder scope here. No electrical operation changed. Real IPA pairings remain Unknown and blocked; real derived/published currents and the scoped Studio allowance remain unchanged. No merge, release, installation, migration, real-equipment enablement or professional approval.
+
 ## December 19, 2026 · M7 Task 3 review corrections implemented, follow-up review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 3 base `db3939f66cbbd9b51124079b0cb4c61fdc8ec854`. Draft PR #14 remains open. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. The independent reviewer's three Task 3 findings are implemented; follow-up review is pending. The original report and appended correction record are `.superpowers/sdd/task-3-report.md`.
