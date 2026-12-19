@@ -5,6 +5,13 @@ import { LeaseLost, save } from './ui.tsx'
 import type { PackageComparison } from '../shared/upgrades.ts'
 import type { PlacementProposal } from '../shared/placement.ts'
 import type { PlacementAcceptanceIntent } from '../shared/placementDecisions.ts'
+import {
+  loadCommittedAcceptance,
+  queryAcceptance,
+  WizardAcceptanceController,
+  type WizardAcceptancePhase,
+  type WizardIntent,
+} from './acceptanceRecovery.ts'
 
 export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) {
   const [project, set] = useState(snapshot.project)
@@ -16,9 +23,13 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   const [savedAt, setSavedAt] = useState(Date.now())
   const [past, setPast] = useState<Project[]>([])
   const [future, setFuture] = useState<Project[]>([])
+  const [wizardPhase, setWizardPhase] = useState<WizardAcceptancePhase>('idle')
+  const wizard = useRef<WizardAcceptanceController | null>(null)
+  if (!wizard.current) wizard.current = new WizardAcceptanceController(setWizardPhase)
+  const wizardAcceptance = wizard.current
   const lease = useEditorLease(snapshot.project.id, snapshot.revision)
   const [pending, offer] = useState(snapshot.interrupted)
-  const readOnly = lease.access !== 'editing' || !!pending
+  const readOnly = lease.access !== 'editing' || !!pending || wizardPhase !== 'idle'
   const sequence = useRef(0)
   async function resolveDraft(apply: boolean) {
     if (!pending || !lease.canEdit()) return
@@ -45,15 +56,16 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   const atomic = useRef(false)
   const [atomicSave, setAtomicSave] = useState(false)
   useEffect(() => {
-    dirty(changed || saving)
-    if (!changed && !saving) return
+    const wizardActive = wizardPhase !== 'idle'
+    dirty(changed || saving || wizardActive)
+    if (!changed && !saving && !wizardActive) return
     const guard = (event: BeforeUnloadEvent) => {
       event.preventDefault()
       event.returnValue = true
     }
     window.addEventListener('beforeunload', guard)
     return () => window.removeEventListener('beforeunload', guard)
-  }, [changed, saving, dirty])
+  }, [changed, saving, wizardPhase, dirty])
   useEffect(() => {
     if (readOnly || !changed || saving || error) return
     // Recovery is best effort. An independent revision check protects newer saves.
@@ -69,7 +81,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       signal: controller.signal,
     }).catch(() => {})
     const t = setTimeout(async () => {
-      if (blocked.current || !lease.canEdit()) return
+      if (blocked.current || wizardAcceptance.locked || !lease.canEdit()) return
       blocked.current = true
       setSaving(true)
       try {
@@ -95,7 +107,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       alert('The upgrade was not saved. Undo it before editing or staging a fresh comparison.')
       return false
     }
-    if (atomicSave || atomic.current || pending || !lease.canEdit()) return false
+    if (atomicSave || atomic.current || wizardAcceptance.locked || pending || !lease.canEdit()) return false
     if (!projectSchema.safeParse(next).success) {
       alert('Invalid change. Check names, coordinates and project limits.')
       return false
@@ -106,7 +118,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     return true
   }
   function undo() {
-    if (atomicSave || atomic.current || !lease.canEdit() || !past.length) return
+    if (atomicSave || atomic.current || wizardAcceptance.locked || !lease.canEdit() || !past.length) return
     setUpgradeFailed(false)
     setError('')
     setFuture([project, ...future])
@@ -114,13 +126,46 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     setPast(past.slice(0, -1))
   }
   function redo() {
-    if (atomicSave || atomic.current || upgradeFailed || !lease.canEdit() || !future.length) return
+    if (atomicSave || atomic.current || wizardAcceptance.locked || upgradeFailed || !lease.canEdit() || !future.length) return
     setPast([...past, project])
     set(future[0])
     setFuture(future.slice(1))
   }
+  async function acceptWizard(next: Project, intent: WizardIntent): Promise<boolean> {
+    try {
+      return await wizardAcceptance.accept(next, intent, {
+        before: project,
+        revision: rev,
+        clean: !changed,
+        leaseCurrent: lease.canEdit(),
+        available: !pending && !upgradeFailed && !blocked.current && !atomic.current,
+        onSuccess: (accepted) => {
+          setPast([...past.slice(-39), project])
+          setFuture([])
+          set(accepted.project)
+          setStored(accepted.project)
+          setRev(accepted.revision)
+          setSavedAt(Date.now())
+          setError('')
+          setUpgradeFailed(false)
+        },
+        onError: (message, outcomeUnknown) => {
+          setError(outcomeUnknown
+            ? `${message} Acceptance outcome is unknown; reconcile the retained draft before editing or restaging.`
+            : message)
+        },
+      }, {
+        query: queryAcceptance,
+        load: loadCommittedAcceptance,
+        save: (candidate, command, revision) => save(candidate, revision, lease.editor, command),
+      })
+    } catch (cause) {
+      if (cause instanceof LeaseLost) lease.lost()
+      throw cause
+    }
+  }
   async function acceptUpgrade(next: Project, comparison: PackageComparison) {
-    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+    if (pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw Error('Save the current project and resolve editing access before accepting an upgrade.')
     }
     if (comparison.projectRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -165,7 +210,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     proposal: PlacementProposal,
     intent: PlacementAcceptanceIntent,
   ): Promise<boolean> {
-    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+    if (pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before accepting placement.')
     }
     if (proposal.baseRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -200,7 +245,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     next: Project,
     intent: import('../shared/equipment.ts').EquipmentIntent,
   ): Promise<boolean> {
-    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+    if ('acceptanceId' in intent) return acceptWizard(next, intent)
+    if (pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before applying equipment.')
     }
     if (intent.baseRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -231,11 +277,17 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       setSaving(false)
     }
   }
+  async function acceptPlacementEquipment(
+    next: Project,
+    intent: import('../shared/placementEquipment.ts').PlacementEquipmentIntent,
+  ): Promise<boolean> {
+    return acceptWizard(next, intent)
+  }
   async function acceptSurvey(
     next: Project,
     intent: import('../shared/survey.ts').SurveyIntent,
   ): Promise<boolean> {
-    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+    if (pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before saving survey evidence.')
     }
     if (intent.baseRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -284,15 +336,20 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     canRedo: !readOnly && !atomicSave && !atomic.current && !!future.length,
     rev,
     savedAt,
-    saving: saving || changed,
+    saving: saving || changed || wizardPhase !== 'idle',
     error,
     acceptUpgrade,
     acceptPlacement,
     acceptEquipment,
+    acceptPlacementEquipment,
     acceptSurvey,
+    discardWizardAcceptance: (acceptanceId: string) => wizardAcceptance.discard(acceptanceId),
+    dismissWizardAcceptance: (acceptanceId: string) => wizardAcceptance.dismiss(acceptanceId),
+    wizardPhase,
+    canDismissWizard: wizardPhase === 'idle',
     upgradeFailed,
     retry: () => {
-      if (!upgradeFailed) setError('')
+      if (!upgradeFailed && wizardPhase === 'idle') setError('')
     },
   }
 }
