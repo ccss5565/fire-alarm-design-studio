@@ -19,8 +19,10 @@ import {
 import {
   realHsInstallationSource,
   realHsModel,
+  syntheticCatalogPackage,
   syntheticHs15,
   syntheticM7Source,
+  syntheticPanel,
 } from './m7-catalog.mjs'
 
 export async function placementProposalFixture(options = {}) {
@@ -254,6 +256,169 @@ export const v2Identities = {
     '66666666-6666-4666-8666-666666666663',
     '66666666-6666-4666-8666-666666666664',
   ],
+}
+
+// Task 7 uses one installed synthetic package for both v2 placement and Equipment.
+// The caller's candidate retains the pre-placement NAC membership digest; the builder
+// must derive the placed intermediate and recalculate membership before applying Equipment.
+export async function combinedPlacementEquipmentFixture(options = {}) {
+  let model = options.model ?? syntheticHs15
+  let pkg = options.pkg
+  if (!pkg) {
+    // Keep the importable API fixture limited to the exact complete model under
+    // test; the broader catalog deliberately contains incomplete negative models.
+    // Publication also requires local byte evidence for reviewed source claims.
+    pkg = structuredClone(syntheticCatalogPackage)
+    const source = {
+      ...structuredClone(syntheticM7Source),
+      originalSha256: 'a'.repeat(64), mediaType: 'application/pdf', byteCount: 100,
+    }
+    const sourceDigest = await contentDigest(source)
+    const updateModel = async (input) => {
+      const updated = structuredClone(input)
+      for (const fact of updated.facts) {
+        if (fact.source?.documentId === source.id) fact.source.digest = sourceDigest
+      }
+      for (const configuration of updated.configurations ?? []) {
+        for (const item of configuration.evidence) {
+          if (item.source?.documentId === source.id) item.source.digest = sourceDigest
+        }
+        const { digest: _oldConfigurationDigest, ...unsignedConfiguration } = configuration
+        configuration.digest = await contentDigest(unsignedConfiguration)
+      }
+      return updated
+    }
+    model = await updateModel(model)
+    const panel = await updateModel(syntheticPanel)
+    // Compatibility publication requires independent comparison identities.
+    for (const fact of panel.facts) fact.verifier = 'Synthetic Reviewer B'
+    pkg.sources = [source]
+    pkg.models = [panel, model]
+    pkg.compatibility = syntheticCatalogPackage.compatibility.filter((assertion) =>
+      assertion.participants.some((participant) =>
+        participant.role === 'appliance' && participant.manufacturer === model.manufacturer &&
+        participant.model === model.model && participant.modelRevision === model.revision))
+    const { digest: _oldDigest, ...unsigned } = pkg
+    pkg.digest = await contentDigest(unsigned)
+  }
+  const configuration = options.configuration ?? model.configurations[0]
+  const baseRevision = options.baseRevision ?? 7
+  const packagePin = { packageId: pkg.id, revision: pkg.revision, digest: pkg.digest }
+  const configurationPin = {
+    id: configuration.id, revision: configuration.revision, digest: configuration.digest,
+  }
+  const resolvedConfiguration = await sealSnapshot({
+    package: packagePin,
+    modelId: model.id,
+    modelRevision: model.revision,
+    configuration,
+    facts: structuredClone(model.facts),
+    sources: structuredClone(pkg.sources),
+  })
+  const definition = await syntheticPlacementDefinition({
+    operation: 'wall-strobe-coverage', constraints: {},
+  })
+  const rulePackage = options.evidence?.package ?? await syntheticPlacementPackage({ placementDefinitions: [definition] })
+  const evidence = options.evidence ?? await syntheticPlacementEvidence({ package: rulePackage })
+  if (!options.evidence) {
+    for (const row of [...evidence.comparisons, ...evidence.reviews]) row.scope = 'wall-strobe-coverage@1'
+  }
+
+  const points = [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 200 }, { x: 0, y: 200 }]
+  const project = makeProject('SYNTHETIC combined placement and Equipment')
+  project.id = '12121212-1212-4121-8121-121212121212'
+  const room = {
+    id: '33333333-3333-4333-8333-333333333333', label: 'SYNTHETIC combined confirmed Room', locked: false,
+    kind: 'Room', points,
+    geometryConfirmation: {
+      polygonDigest: await geometryConfirmationDigest(points),
+      confirmedAt: '2026-12-19T02:00:00.000Z', confirmedBy: options.actor ?? 'Synthetic administrator',
+    },
+  }
+  const route = {
+    floorId: '44444444-4444-4444-8444-444444444444',
+    routeId: '99999999-9999-4999-8999-999999999999', kind: 'NAC', membershipDigest: '',
+  }
+  const nac = {
+    id: route.routeId, label: 'SYNTHETIC combined NAC', locked: false, kind: 'NAC',
+    points: [{ x: 0, y: 0 }, { x: 10, y: 0 }],
+    circuit: {
+      source: 'SYNTHETIC combined route · Rev 1', wire: 'SYNTHETIC pair',
+      ampacity: 3000, limit: 3000, extra: 0, ohms: 8, volts: 24, minimum: 16, radial: true,
+    },
+  }
+  const existingDevices = [{
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa101', label: 'SYNTHETIC fractional unrelated detector',
+    kind: 'S', at: { x: 0.125, y: 0.25 }, angle: 15, locked: true,
+    load: {
+      standby: 0, alarm: 0, aux: 0, other: 0, nacMa: 0, slcMa: 0, addresses: 0,
+      source: 'SYNTHETIC unrelated complete load · Rev 1',
+    },
+  }]
+  if (options.unresolvedRouteMember) {
+    existingDevices.push({
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa102', label: 'SYNTHETIC unresolved existing route member',
+      kind: 'HS', at: { x: 175, y: 175 }, angle: 0, locked: false,
+      load: { nac: route.routeId, standby: 1, alarm: 2, aux: 0, other: 0, slcMa: 0, addresses: 0 },
+    })
+  }
+  project.floors[0] = {
+    ...project.floors[0], id: route.floorId, width: 10000, height: 10000,
+    scale: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: 10, confirmed: true },
+    devices: existingDevices, routes: [room, nac],
+  }
+  project.worksheet = {
+    standby: 60, alarm: 100, aux: 0, other: 50,
+    hours: 24, minutes: 10, factor: 1.2, battery: 20, charger: 25,
+    supplyLimit: 10000, auxLimit: 100, source: 'SYNTHETIC combined worksheet · Rev 1',
+  }
+  const codeProfile = syntheticPlacementCodeProfile()
+  project.engineering = {
+    catalogPackages: [packagePin],
+    rulePackages: [{ packageId: evidence.package.id, revision: evidence.package.revision, digest: evidence.package.digest }],
+    selections: [], calculationRuns: [], codeProfile,
+  }
+  const proposal = await generatePlacement({
+    baseRevision, floor: project.floors[0], room, evidence, codeProfile,
+    ceiling: 'flat-smooth-unobstructed', family: 'HS',
+    catalogModel: { package: packagePin, modelId: model.id, modelRevision: model.revision, model },
+    algorithmVersion: 2, configuration: configurationPin, resolvedConfiguration,
+    proposalId: 'synthetic-combined-placement-equipment-proposal',
+    generatedAt: '2026-12-19T03:00:00.000Z', generatedBy: 'Synthetic administrator',
+  })
+  if (proposal.kind !== 'proposal') throw new Error(JSON.stringify(proposal.findings))
+  const deviceIds = v2Identities.deviceIds.slice(0, proposal.outputs.points.length)
+  route.membershipDigest = await routeMembershipDigest(project, route.floorId, route.routeId)
+  const candidate = {
+    baseRevision,
+    panel: { package: packagePin, modelId: syntheticPanel.id, modelRevision: syntheticPanel.revision },
+    route: structuredClone(route),
+    groups: [{
+      id: 'synthetic-combined-hs-group', package: packagePin,
+      modelId: model.id, modelRevision: model.revision, intendedUse: 'NAC',
+      settings: { ...configuration.settings }, configuration: configurationPin,
+      modules: [], endOfLineConditions: [], deviceIds: [...deviceIds],
+    }],
+  }
+  const selectionIdentities = [
+    {
+      target: { kind: 'worksheet', id: project.id },
+      selectionId: '66666666-6666-4666-8666-666666666660',
+    },
+    ...deviceIds.map((id, index) => ({
+      target: { kind: 'device', id }, selectionId: v2Identities.selectionIds[index],
+    })),
+  ]
+  return {
+    project, proposal, candidate, packages: [pkg], pkg, packagePin, model, configuration,
+    resolvedConfiguration, evidence, codeProfile, room, route,
+    actor: options.actor ?? 'Synthetic administrator',
+    acceptanceId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7',
+    decisionId: v2Identities.decisionId,
+    deviceIds,
+    selectionIdentities,
+    candidateTimestamp: '2026-12-19T04:00:00.000Z',
+  }
 }
 
 export async function prepareV2AcceptanceFixture(options = {}) {

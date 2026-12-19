@@ -603,18 +603,18 @@ export async function validatePlacementEquipmentAcceptance(
 
 The validator return value lists only permitted superseded selections for the existing engineering transition checks. Device order is deterministic placement-output order; decision/selection order is builder order. Caller UUIDs/timestamp are opaque proposals, not trusted semantic content.
 
-- [ ] **Step 1: Write failing combined builder/server tests**
+- [x] **Step 1: Write failing combined builder/server tests**
 
 Prove Equipment receives the server-derived placed and route-assigned intermediate rather than the unplaced base. Success creates exact generated devices, one v2 decision, exact per-target selections, route assignments and loads in one result with no new run. Failure leaves the input unchanged.
 
 Reject forged placement/configuration/route/membership digests, coordinates, device kinds, IDs/order/count, selection bindings, facts/mappings, timestamps, extra/missing devices, unresolved route members, Unknown real compatibility and unrelated/history diffs. Verify key-order-insensitive but array-order-sensitive full-project equality, including fractional coordinates.
 
-- [ ] **Step 2: Run to verify red**
+- [x] **Step 2: Run to verify red**
 
 Run: `"$NODE" --test tests/placement-equipment.test.mjs tests/placement-equipment-server.test.mjs`
 Expected: FAIL because the combined modules, strict intent and validator do not exist.
 
-- [ ] **Step 3: Implement one builder and independent validator**
+- [x] **Step 3: Implement one builder and independent validator**
 
 Builder order is fixed:
 
@@ -626,7 +626,7 @@ Builder order is fixed:
 
 Server reconstruction authenticates/authorizes through the API, then independently verifies installed rule/catalog bytes, G3/G4 gates, exact route/membership, configuration/evidence, target IDs/count/coordinates/order, timestamps and every digest. It rebuilds against the stored base, validates changed-package/selection/decision transitions and immutable history, and requires `projectEqual(expected, after)`. Exactly one matching decision is appended; no calculation run is permitted. Ordinary saves and standalone placement cannot submit this transition.
 
-- [ ] **Step 4: Run focused green and integration regressions**
+- [x] **Step 4: Run focused green and integration regressions**
 
 Run: `"$NODE" --test tests/placement-equipment.test.mjs tests/placement-equipment-server.test.mjs tests/equipment-server.test.mjs tests/placement-decisions.test.mjs`
 Expected: all pass; one semantic result contains all generated state and no unrelated diff. Run TypeScript.

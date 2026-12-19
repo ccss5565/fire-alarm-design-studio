@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 7 implemented, review pending
+
+Task 7 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `0c59f2f030f65996d4f0aa8be1405b6c70c651a0` (tree `679433aff05c87357c31d888f1fb910fb210fe0c`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 7 adds the atomic combined placement+Equipment builder, strict API command and independent stored-base server reconstruction only. It does not add wizard UI, durable acceptance recovery or a ledger.
+
+`shared/placementEquipment.ts` derives the v2 placed intermediate with explicit IDs/timestamp, appends generated devices to a separate project, recalculates route membership and applies configured Equipment before finalizing the decision with actual ordered selection bindings. Generated notification appliances have explicit zero standby/alarm/aux/other/SLC/address inputs; Equipment supplies sourced `nacMa` and source. `server/placementEquipment.ts` verifies strict intent/projects, revisions/digests/seals, clean engineering, exact installed packages and G3/G4 records, configuration/facts/sources/applicable evidence and immutable runs/history, then independently rebuilds and requires `projectEqual`. The API enforces command mutual exclusion and positive leased revisions and passes only permitted superseded selections into the existing transition checks.
+
+Direct Node 24.19.0 RED was 2 tests, 0 passed and 2 expected `ERR_MODULE_NOT_FOUND` failures. Focused GREEN passed 50/50; combined/Equipment/placement regressions passed 134/134; TypeScript was clean. Full direct Node passed 487/490, with only the unchanged launcher `Clipboard.GetText()` / `ExternalException` failure and two inherited `spawnSync pwsh ENOENT` office cases. Clean installation added 83 packages with zero vulnerabilities. The initial `npm run verify` passed TypeScript and production build but timed out during tests with early auth/restore failures; it is not counted as green. Logs are `artifacts/diagnostics/m7-task7-*`; full report `.superpowers/sdd/task-7-report.md`. No post-implementation e2e run was performed.
+
+Next - Independently review Task 7 and confirm its normal private commit/fetch/remote SHA record in `artifacts/diagnostics/m7-task7-checkpoint.log`, then execute Task 8 only within the approved plan. No UI/client recovery, durable ledger, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 6 review corrections implemented, follow-up pending
 
 All three Important and four Minor independent Task 6 review findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `c6850ea8fd1638d2d3385118a1ac0eaaacd56884`; application/source specification/project schema remain 0.10.0/0.1.0/1. Task 7 has not started and remains blocked pending independent follow-up specification and quality review.

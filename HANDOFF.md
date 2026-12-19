@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 7 implemented, review pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 7 base `0c59f2f030f65996d4f0aa8be1405b6c70c651a0` (tree `679433aff05c87357c31d888f1fb910fb210fe0c`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 7 is implemented; independent Task 7 review is pending. Full report: `.superpowers/sdd/task-7-report.md`.
+
+Changed `shared/placementEquipment.ts`, `server/placementEquipment.ts`, `server/api.ts`, `tests/placement-equipment.test.mjs`, `tests/placement-equipment-server.test.mjs` and `tests/fixtures/placement-decision.mjs`, plus continuity/changelog/generated status. One strict combined intent now drives deterministic placed/route-assigned Equipment application and v2 finalization with exact ordered selection bindings. The server independently verifies installed evidence and reconstructs the complete project from the stored base. Calculation runs and unrelated history remain immutable. The API enforces mutual exclusion, existing-project revisions, leases and the existing engineering transition. Generated appliances use explicit zero non-NAC/SLC inputs before sourced `nacMa` is applied; no missing value becomes zero.
+
+Direct Node 24.19.0 results: RED 2 tests / 0 pass / 2 expected missing-module failures; focused GREEN 50/50; combined/Equipment/placement regressions 134/134; TypeScript clean. Full direct Node 487/490 with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher `Clipboard.GetText()` / `ExternalException` failure. Clean installation added 83 packages with zero vulnerabilities. The pre-edit full verification timed out during tests after TypeScript/build and was not green. No new e2e result is claimed. Logs: `artifacts/diagnostics/m7-task7-*.log`; final local/remote SHA record: `artifacts/diagnostics/m7-task7-checkpoint.log`.
+
+Next - Independently review Task 7 and confirm its final private local/remote commit SHA in the ignored checkpoint log, then execute Task 8 only within the approved plan. Do not add wizard UI/client recovery, durable acceptance ledger or migration here. Real evidence-preview configurations and pairings remain Unknown/blocked. No merge, release, installation, real-equipment enablement or engineering approval.
+
 ## December 19, 2026 · M7 Task 6 review corrections implemented, follow-up pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 6 base `c6850ea8fd1638d2d3385118a1ac0eaaacd56884`. Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. All three Important and four Minor review findings are corrected; independent follow-up specification and quality review is required before Task 7. Original report and appended correction record: `.superpowers/sdd/task-6-report.md`.

@@ -26,6 +26,8 @@ import {
   type EngineeringCatalog,
 } from './engineering.ts'
 import { equipmentIntentSchema } from '../shared/equipment.ts'
+import { placementEquipmentIntentSchema } from '../shared/placementEquipment.ts'
+import { validatePlacementEquipmentAcceptance } from './placementEquipment.ts'
 import { surveyIntentSchema } from '../shared/survey.ts'
 
 const upgradeIntent = z.strictObject({
@@ -49,9 +51,10 @@ const command = z.strictObject({
   upgrade: upgradeIntent.optional(),
   placement: placementIntent.optional(),
   equipment: equipmentIntentSchema.optional(),
+  placementEquipment: placementEquipmentIntentSchema.optional(),
   survey: surveyIntentSchema.optional(),
 }).superRefine((input, context) => {
-  if ([input.upgrade, input.placement, input.equipment, input.survey].filter(Boolean).length > 1) {
+  if ([input.upgrade, input.placement, input.equipment, input.placementEquipment, input.survey].filter(Boolean).length > 1) {
     context.addIssue({ code: 'custom', message: 'A project save permits at most one engineering command' })
   }
 })
@@ -615,11 +618,12 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         }
         const parsed = command.safeParse(body)
         if (!parsed.success || parsed.data.project.id !== id) return send(400)
-        const { revision, project, upgrade, placement, equipment, survey } = parsed.data
+        const { revision, project, upgrade, placement, equipment, placementEquipment, survey } = parsed.data
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
-        if ((staging && (!revision || upgrade || placement || equipment || survey)) || (placement && !revision) ||
-            (equipment && !revision) || (survey && !revision)) return send(400)
+        if ((staging && (!revision || upgrade || placement || equipment || placementEquipment || survey)) ||
+            (placement && !revision) || (equipment && !revision) || (placementEquipment && !revision) ||
+            (survey && !revision)) return send(400)
         const baseRow = latest.get(id)
         let baseProject
         if (baseRow) {
@@ -633,7 +637,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         let engineeringChanged: boolean
         let replacementSelections: string[] = []
         try {
-          const historicalRestore = !upgrade && !placement && !equipment && !survey && baseRow &&
+          const historicalRestore = !upgrade && !placement && !equipment && !placementEquipment && !survey && baseRow &&
             (canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) ||
               canonicalize(baseProject?.survey ?? null) !== canonicalize(project.survey ?? null)) &&
             exactHistoricalRestore(id, revision, project)
@@ -688,6 +692,14 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               projectSchema.parse(baseProject), project, equipment, exactCatalog, actor.id, revision,
             ))
           }
+          if (placementEquipment) {
+            if (!baseProject || Number(baseRow?.revision) !== revision) {
+              throw new CatalogError('revision-conflict', 'Combined placement and Equipment acceptance base revision changed')
+            }
+            replacementSelections.push(...await validatePlacementEquipmentAcceptance(
+              projectSchema.parse(baseProject), project, placementEquipment, exactCatalog, actor.id, revision,
+            ))
+          }
           if (survey) {
             if (!baseProject || Number(baseRow?.revision) !== revision) {
               throw new CatalogError('revision-conflict', 'Survey acceptance base revision changed')
@@ -706,7 +718,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             exactCatalog,
             {
               project, actor: actor.id, replacementSelections, historicalRestore,
-              acceptedPlacementDecisionId: placement?.decisionId,
+              acceptedPlacementDecisionId: placement?.decisionId ?? placementEquipment?.decisionId,
             },
           )
           if (upgrade && !engineeringChanged) {
