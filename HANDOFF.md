@@ -1,4 +1,10 @@
-# Resume 0.9.0 on dev/0.9.0-incomplete
+# M6 0.9.0 merged; next is M7 manufacturer data
+
+## December 18, 2026 · 0.9.0 merged into main; M6 complete
+
+PR #13 merged into `main` as `7c53e5302ee25f86a58c2dbc4f65f6aca00e61b0` (tree `fe7faa0402d88bfc352123631e13bf9c37a24ceb`; parents `bcfbde7c008e1f63f0323c2830b34807728e5c98` + verified candidate `a473f4365eca492217c26b7ade1e413ff79b61ef`). The merged tree exactly matches the candidate. Owner synthetic acceptance is complete at 7/7 and the owner approved the merge. Exact-candidate hosted Windows push run 50417273571 and PR run 50417281363 both passed. `dev/0.9.0-incomplete` is retained at the remote-matched candidate; use this worktree only for post-merge records, not M7 implementation.
+
+Next - Create a distinct M7 `dev/<version>-incomplete` branch at the verified merged checkpoint, verify the baseline, and prepare the source-backed Potter/System Sensor manufacturer-catalog specification and separately approved implementation plan. Application/specification/schema at this handoff are 0.9.0/0.1.0/1; no migration. No release, migration, installation, real-equipment enablement, or professional approval.
 
 ## December 18, 2026 · Owner synthetic acceptance complete — 7/7; merge decision pending
 

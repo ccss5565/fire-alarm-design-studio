@@ -1,5 +1,11 @@
 # Milestones
 
+## December 18, 2026 · 0.9.0 M6 merged into main; milestone complete
+
+PR #13 merged into `main` as merge commit `7c53e5302ee25f86a58c2dbc4f65f6aca00e61b0`, tree `fe7faa0402d88bfc352123631e13bf9c37a24ceb`, parents `bcfbde7c008e1f63f0323c2830b34807728e5c98` + exact verified candidate `a473f4365eca492217c26b7ade1e413ff79b61ef`. The merged tree exactly matches the candidate. Owner acceptance was 7/7 and the owner approved the merge. Exact-candidate hosted Windows push run 50417273571 and PR run 50417281363 both passed; local merged-candidate verification passed TypeScript, production build, Node 246/248 (2 recorded environmental cases) and Chromium 79/79. `dev/0.9.0-incomplete` and all prior versions are retained.
+
+Next - Follow the version-branch procedure for M7's source-backed Potter/System Sensor manufacturer catalog. This merge is development history only: no release, migration, installation, real-equipment enablement, or professional approval.
+
 ## December 18, 2026 · 0.9.0 owner synthetic acceptance complete — 7/7
 
 The owner accepted all seven revised M6 checklist items on the rebuilt unsigned Amendment 2 bundle: dimension-entered room plus smoke grid, heat grid, wall strobes, sleeping-area low-frequency and ceiling horn strobes, door-adjacent pull stations and the no-door block, coverage overlays/legend/print/reload persistence, and backup re-import with clean placement replay. Results and the owner's exact confirmations are recorded in `evidence/spatial.md`. Application/specification/schema remain 0.9.0/0.1.0/1; no migration. Draft PR #13 remains open and the version branch is retained.
