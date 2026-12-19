@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 8 review corrections implemented, follow-up pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 8 correction base `9f0abd72b19c5007ee47bd23c4f8a65fe67b7aea` (tree `3c4dd58248e4c1ac5f9af7984e18570e362434bf`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no additional migration. All seven independent Task 8 findings are corrected; independent follow-up review is required before Task 9. Original report and appended correction record: `.superpowers/sdd/task-8-report.md`.
+
+Changed `server/acceptanceLedger.ts`, `server/api.ts`, `server/accounts.ts`, `server/leases.ts`, `tests/acceptance-ledger.test.mjs`, new `tests/acceptance-crash.test.mjs`, new `tests/fixtures/acceptance-crash-child.mjs` and `tests/leases.test.mjs`, plus continuity/changelog/generated status. Main/identity/coordination now use rollback journals and FULL synchronization; catalog remains separate. One sidecar-locked service owns each file-backed project path for its lifetime, while concurrent editor clients remain supported. Replay returns existing committed/pending state before unrelated integrity gating. Recovery validates pending and committed rows against exact successful event identity/digest/transition and stored revision/update. Rejection cannot run inside a project transaction and persists only allowlisted messages. Ambiguous evidence fails closed and remains sticky.
+
+Direct Node 24.19.0 results: review RED 24 tests / 14 pass / 10 intended fail; focused GREEN 24/24 with all four real crash cases executed; related persistence/startup suites 60/60; TypeScript clean; full direct Node 512/514 with only the two inherited `spawnSync pwsh ENOENT` office failures. The unchanged launcher clipboard limitation was intermittent and did not fail this run. No e2e was run. Logs: `artifacts/diagnostics/m7-task8-review-*.log`; final branch/subject/parent/local/remote SHA and clean-status record: `artifacts/diagnostics/m7-task8-review-checkpoint.log`.
+
+Next - Independently re-review all seven corrections and confirm the final private local/remote commit SHA in the ignored checkpoint log. Do not start Task 9 until that follow-up review is complete. Do not add the endpoint transaction matrix, wizard UI/client recovery or further migration here. Real evidence-preview configurations and pairings remain Unknown/blocked. No merge, release, installation, real-equipment enablement or engineering approval.
+
 ## December 19, 2026 · M7 Task 8 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 8 base `3ef1463ee4878196520d22e3a6033ce03b1d9335` (tree `4b47b6bb4d1baa3805db5ae7aeb87e7451ab6df5`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 8 is implemented; independent Task 8 review is pending. Full report: `.superpowers/sdd/task-8-report.md`.

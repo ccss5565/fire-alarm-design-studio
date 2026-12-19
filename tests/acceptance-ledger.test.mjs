@@ -36,14 +36,23 @@ function input(overrides = {}) {
   return { projectId, acceptanceId, kind: 'equipment', intentDigest: digest, ...overrides }
 }
 
-function addAudit(db, id, intentDigest, revision, event = 'Revision saved') {
+function addRawAudit(db, event, detail) {
   db.prepare('INSERT INTO identity.activity(at,actor,event,subject,detail) VALUES(?,?,?,?,?)').run(
     1,
     'actor',
     event,
     projectId,
-    JSON.stringify({ acceptanceId: id, intentDigest, after: revision }),
+    detail,
   )
+}
+
+function addAudit(db, id, intentDigest, revision, event = 'Revision saved') {
+  addRawAudit(db, event, JSON.stringify({
+    acceptanceId: id,
+    intentDigest,
+    before: revision - 1,
+    after: revision,
+  }))
 }
 
 function addRevision(db, revision, at = updated) {
@@ -118,21 +127,74 @@ test('committed IDs return the original revision without reapplying and reject c
   db.close()
 })
 
-test('rejection stores only bounded sanitized metadata and permits an explicit identical retry', () => {
+test('committed replay remains available during an unrelated project integrity block', () => {
   const db = openDatabase()
   const ledger = new AcceptanceLedger(db)
+  ledger.begin(input())
+  db.exec('BEGIN IMMEDIATE')
+  addRevision(db, 7)
+  addAudit(db, acceptanceId, digest, 7)
+  ledger.commit({ projectId, acceptanceId, revision: 7, updated })
+  db.exec('COMMIT')
+
+  ledger.begin(input({ acceptanceId: otherAcceptanceId }))
+  db.prepare(
+    "UPDATE identity.acceptances SET recovery='integrity-blocked' WHERE project=? AND acceptance_id=?",
+  ).run(projectId, otherAcceptanceId)
+  assert.deepEqual(ledger.begin(input()), {
+    action: 'return',
+    status: { state: 'committed', revision: 7, updated },
+  })
+  assert.deepEqual(ledger.begin(input({ acceptanceId: '44444444-4444-4444-8444-444444444444' })), {
+    action: 'return',
+    status: { state: 'pending', recovery: 'integrity-blocked' },
+  })
+  db.close()
+})
+
+test('rejection persists only allowlisted server messages and never credentials, customer data, source text or paths', () => {
+  const db = openDatabase()
+  const ledger = new AcceptanceLedger(db)
+  const sensitive = [
+    'C:\\Users\\Customer\\Private Project\\studio.sqlite',
+    'password=correct-horse-battery-staple',
+    'Proprietary manufacturer source text',
+    'credential-token-12345',
+  ]
   ledger.begin(input())
   ledger.reject({
     projectId,
     acceptanceId,
     code: '  Validation\nFailed  ',
-    message: '  Invalid\r\nintent\u0000  ' + 'x'.repeat(1000),
+    message: '  Invalid\r\nintent\u0000  ' + sensitive.join(' ; ') + ' ; ' + 'x'.repeat(1000),
   })
   const rejected = ledger.get(projectId, acceptanceId)
-  assert.equal(rejected.state, 'rejected')
-  assert.equal(rejected.code, 'validation-failed')
-  assert.ok(!/[\u0000-\u001f\u007f]/.test(rejected.message))
-  assert.ok(rejected.message.length <= 500)
+  assert.deepEqual(rejected, {
+    state: 'rejected',
+    code: 'validation-failed',
+    message: 'The acceptance request or evidence is invalid.',
+  })
+  const stored = db.prepare(
+    'SELECT error_code,error_message FROM identity.acceptances WHERE project=? AND acceptance_id=?',
+  ).get(projectId, acceptanceId)
+  assert.equal(stored.error_message, rejected.message)
+  for (const value of sensitive) {
+    assert.ok(!rejected.message.includes(value))
+    assert.ok(!stored.error_message.includes(value))
+  }
+
+  ledger.begin(input({ acceptanceId: otherAcceptanceId }))
+  ledger.reject({
+    projectId,
+    acceptanceId: otherAcceptanceId,
+    code: 'unexpected-private-code',
+    message: sensitive.join(' ; '),
+  })
+  assert.deepEqual(ledger.get(projectId, otherAcceptanceId), {
+    state: 'rejected',
+    code: 'acceptance-rejected',
+    message: 'Acceptance failed before any project change.',
+  })
   assert.deepEqual(ledger.begin(input()), { action: 'execute' })
   assert.equal(ledger.get(projectId, acceptanceId).state, 'pending')
   db.close()
@@ -143,7 +205,7 @@ test('restart reconciles a matching stored revision and acceptance audit to comm
   const ledger = new AcceptanceLedger(db)
   ledger.begin(input())
   addRevision(db, 5)
-  addAudit(db, acceptanceId, digest, 5, 'Project equipment accepted')
+  addAudit(db, acceptanceId, digest, 5)
   ledger.recoverInterrupted()
   assert.deepEqual(ledger.get(projectId, acceptanceId), {
     state: 'committed', revision: 5, updated,
@@ -232,6 +294,47 @@ test('mismatched or conflicting recovery evidence is never blanket-rejected or a
   db.close()
 })
 
+test('recovery requires a successful revision event with exact identity and adjacent transition', async (t) => {
+  await t.test('attempt-only history is retryable but never committed', (t) => {
+    const db = openDatabase()
+    t.after(() => db.close())
+    const ledger = new AcceptanceLedger(db)
+    ledger.begin(input())
+    addRawAudit(db, 'Acceptance started', JSON.stringify({ acceptanceId, intentDigest: digest }))
+    ledger.recoverInterrupted()
+    assert.deepEqual(ledger.get(projectId, acceptanceId), {
+      state: 'retryable', code: 'acceptance-interrupted',
+    })
+  })
+
+  for (const [name, event, detail] of [
+    ['rejected event', 'Acceptance rejected', JSON.stringify({
+      acceptanceId, intentDigest: digest, before: 1, after: 2,
+    })],
+    ['partial success evidence', 'Revision saved', JSON.stringify({
+      acceptanceId, intentDigest: digest, after: 2,
+    })],
+    ['malformed evidence', 'Revision saved', `{"acceptanceId":"${acceptanceId}"`],
+    ['wrong revision transition', 'Revision saved', JSON.stringify({
+      acceptanceId, intentDigest: digest, before: 0, after: 2,
+    })],
+  ]) {
+    await t.test(name + ' becomes integrity-blocked', (t) => {
+      const db = openDatabase()
+      t.after(() => db.close())
+      const ledger = new AcceptanceLedger(db)
+      ledger.begin(input())
+      addRevision(db, 2)
+      addRawAudit(db, event, detail)
+      ledger.recoverInterrupted()
+      assert.deepEqual(ledger.get(projectId, acceptanceId), {
+        state: 'pending', recovery: 'integrity-blocked',
+      })
+      assert.equal(db.prepare('SELECT COUNT(*) count FROM projects').get().count, 1)
+    })
+  }
+})
+
 test('revision, audit and pending-to-committed transitions roll back or commit atomically', () => {
   const db = openDatabase()
   const ledger = new AcceptanceLedger(db)
@@ -262,6 +365,29 @@ test('revision, audit and pending-to-committed transitions roll back or commit a
   db.close()
 })
 
+test('rejection inside a project transaction throws and rollback leaves no revision or success audit', () => {
+  const db = openDatabase()
+  const ledger = new AcceptanceLedger(db)
+  ledger.begin(input())
+  db.exec('BEGIN IMMEDIATE')
+  addRevision(db, 2)
+  addAudit(db, acceptanceId, digest, 2)
+  assert.throws(
+    () => ledger.reject({ projectId, acceptanceId, code: 'validation-failed', message: 'Unsafe after entry' }),
+    /rolled back|outside.*transaction/i,
+  )
+  db.exec('ROLLBACK')
+  assert.equal(ledger.get(projectId, acceptanceId).state, 'pending')
+  assert.equal(db.prepare('SELECT COUNT(*) count FROM projects').get().count, 0)
+  assert.equal(db.prepare("SELECT COUNT(*) count FROM identity.activity WHERE event='Revision saved'").get().count, 0)
+
+  ledger.reject({ projectId, acceptanceId, code: 'validation-failed', message: 'Known after rollback' })
+  assert.equal(ledger.get(projectId, acceptanceId).state, 'rejected')
+  assert.equal(db.prepare('SELECT COUNT(*) count FROM projects').get().count, 0)
+  assert.equal(db.prepare("SELECT COUNT(*) count FROM identity.activity WHERE event='Revision saved'").get().count, 0)
+  db.close()
+})
+
 test('service initialization recovers durable acceptances without changing the project schema version', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'acceptance-startup-'))
   const path = join(directory, 'studio.sqlite')
@@ -275,7 +401,59 @@ test('service initialization recovers durable acceptances without changing the p
   t.after(() => app.close())
   const check = new DatabaseSync(path, { readOnly: true })
   check.prepare('ATTACH DATABASE ? AS identity').run(path + '.accounts.sqlite')
+  check.prepare('ATTACH DATABASE ? AS coordination').run(path + '.leases.sqlite')
+  for (const schema of ['main', 'identity', 'coordination']) {
+    assert.equal(check.prepare(`PRAGMA ${schema}.journal_mode`).get().journal_mode, 'delete')
+    assert.equal(check.prepare(`PRAGMA ${schema}.synchronous`).get().synchronous, 2)
+  }
   assert.equal(check.prepare('PRAGMA user_version').get().user_version, 1)
+  assert.equal(
+    check.prepare('SELECT state FROM identity.acceptances WHERE project=? AND acceptance_id=?')
+      .get(projectId, acceptanceId).state,
+    'retryable',
+  )
+  check.close()
+})
+
+test('exclusive service ownership leaves live pending work untouched and permits legitimate restart', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'acceptance-owner-'))
+  const path = join(directory, 'studio.sqlite')
+  let app = await start(0, path, Date.now, undefined, undefined, join(directory, 'catalog.sqlite'))
+  let executor
+  let restarted
+  t.after(async () => {
+    executor?.close()
+    if (app) await app.close()
+    if (restarted) await restarted.close()
+  })
+
+  executor = openDatabase(path)
+  const original = new AcceptanceLedger(executor)
+  assert.deepEqual(original.begin(input()), { action: 'execute' })
+  let second
+  let ownershipError
+  try {
+    second = await start(0, path, Date.now, undefined, undefined, join(directory, 'catalog.sqlite'))
+  } catch (error) {
+    ownershipError = error
+  }
+  if (second) await second.close()
+  assert.match(String(ownershipError), /already in use/i)
+  assert.deepEqual(original.get(projectId, acceptanceId), {
+    state: 'pending', recovery: 'awaiting-executor',
+  })
+  assert.deepEqual(original.begin(input()), {
+    action: 'return',
+    status: { state: 'pending', recovery: 'awaiting-executor' },
+  })
+
+  executor.close()
+  executor = undefined
+  await app.close()
+  app = undefined
+  restarted = await start(0, path, Date.now, undefined, undefined, join(directory, 'catalog.sqlite'))
+  const check = new DatabaseSync(path, { readOnly: true })
+  check.prepare('ATTACH DATABASE ? AS identity').run(path + '.accounts.sqlite')
   assert.equal(
     check.prepare('SELECT state FROM identity.acceptances WHERE project=? AND acceptance_id=?')
       .get(projectId, acceptanceId).state,
@@ -347,19 +525,39 @@ async function concurrentFirstRequests(useLedger) {
     eval: true,
     workerData: { path, projectId: id, acceptanceId, digest, gate, module, useLedger },
   }))
-  while (Atomics.load(gate, 0) < 2) Atomics.wait(gate, 0, Atomics.load(gate, 0), 5000)
-  Atomics.store(gate, 1, 1)
-  Atomics.notify(gate, 1, 2)
-  const decisions = await Promise.all(workers.map((worker) => new Promise((resolve, reject) => {
-    worker.once('message', resolve)
-    worker.once('error', reject)
-  })))
-  await Promise.all(workers.map((worker) => worker.terminate()))
-  assert.ok(decisions.every((decision) => !decision.error), JSON.stringify(decisions))
-  const check = openDatabase(path)
-  const revisions = check.prepare('SELECT COUNT(*) count FROM projects WHERE id=?').get(id).count
-  check.close()
-  return { decisions, revisions }
+  const outcomes = workers.map((worker) => new Promise((resolve) => {
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timeout)
+      resolve(value)
+    }
+    const timeout = setTimeout(() => finish({ error: 'Worker result timed out' }), 15000)
+    worker.once('message', finish)
+    worker.once('error', (error) => finish({ error: String(error) }))
+    worker.once('exit', (code) => {
+      if (code !== 0) finish({ error: `Worker exited with code ${code}` })
+    })
+  }))
+  try {
+    const deadline = Date.now() + 15000
+    while (Atomics.load(gate, 0) < 2) {
+      const remaining = deadline - Date.now()
+      if (remaining <= 0) throw Error('Worker barrier timed out')
+      Atomics.wait(gate, 0, Atomics.load(gate, 0), remaining)
+    }
+    Atomics.store(gate, 1, 1)
+    Atomics.notify(gate, 1, 2)
+    const decisions = await Promise.all(outcomes)
+    assert.ok(decisions.every((decision) => !decision.error), JSON.stringify(decisions))
+    const check = openDatabase(path)
+    const revisions = check.prepare('SELECT COUNT(*) count FROM projects WHERE id=?').get(id).count
+    check.close()
+    return { decisions, revisions }
+  } finally {
+    await Promise.all(workers.map((worker) => worker.terminate()))
+  }
 }
 
 test('concurrent-first-request control duplicates without coordination, while the ledger permits at most one revision', async () => {

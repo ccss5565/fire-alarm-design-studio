@@ -115,7 +115,7 @@ const types: Record<string, string> = {
   '.json': 'application/json',
 }
 const limit = 24 * 1024 * 1024
-export async function start(
+async function startService(
   port: number,
   path: string,
   clock = Date.now,
@@ -132,7 +132,7 @@ export async function start(
     db.close()
     throw Error('Unsupported project database version. Restore a compatible copy.')
   }
-  db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000')
+  db.exec('PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000')
   if (version === 0)
     db.exec(`BEGIN IMMEDIATE;
 CREATE TABLE projects(id TEXT, revision INTEGER, updated TEXT, snapshot TEXT NOT NULL, PRIMARY KEY(id,revision));
@@ -880,5 +880,58 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
       db.close()
       catalog?.close()
     },
+  }
+}
+
+function acquireService(path: string): DatabaseSync | undefined {
+  if (path === ':memory:') return undefined
+  const owner = new DatabaseSync(path + '.service.sqlite')
+  try {
+    owner.exec(
+      'PRAGMA busy_timeout=0; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; BEGIN EXCLUSIVE',
+    )
+    return owner
+  } catch (error) {
+    owner.close()
+    if (error instanceof Error && /locked|busy/i.test(error.message)) {
+      throw Error('The project database is already in use by another service.')
+    }
+    throw error
+  }
+}
+
+function releaseService(owner: DatabaseSync | undefined): void {
+  if (!owner) return
+  try {
+    if (owner.isTransaction) owner.exec('ROLLBACK')
+  } finally {
+    owner.close()
+  }
+}
+
+export async function start(
+  port: number,
+  path: string,
+  clock = Date.now,
+  setupCode?: string,
+  office?: Office,
+  catalogPath?: string,
+) {
+  const owner = acquireService(path)
+  try {
+    const service = await startService(port, path, clock, setupCode, office, catalogPath)
+    return {
+      ...service,
+      close: async () => {
+        try {
+          await service.close()
+        } finally {
+          releaseService(owner)
+        }
+      },
+    }
+  } catch (error) {
+    releaseService(owner)
+    throw error
   }
 }

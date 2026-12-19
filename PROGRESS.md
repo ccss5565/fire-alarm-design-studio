@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 8 review corrections implemented, follow-up pending
+
+All seven independent Task 8 review findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `9f0abd72b19c5007ee47bd23c4f8a65fe67b7aea` (tree `3c4dd58248e4c1ac5f9af7984e18570e362434bf`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 9 has not started and remains blocked pending independent follow-up specification and quality review.
+
+Main, identity and coordination databases now use `DELETE` rollback journals and `synchronous=FULL` for their shared transaction boundary; catalog storage is unchanged. A dedicated `.service.sqlite` sidecar holds `BEGIN EXCLUSIVE` before project startup and until close/process exit, so a second live service cannot recover another service's pending work. Existing committed/pending requests return before unrelated integrity gating. Recovery checks pending and committed rows against exact acceptance ID/digest, `Revision saved`, adjacent before/after revisions and exact stored project revision/update. Rejection outside a transaction uses only allowlisted messages and unknown codes become generic. Ambiguous and identity-only states remain sticky integrity-blocked.
+
+Direct Node 24.19.0 review RED was 24 tests with 14 passed and 10 intended failures. Focused GREEN passed 24/24, including four actual subprocess termination/restart boundaries; related persistence/startup suites passed 60/60 and TypeScript was clean. Full direct Node passed 512/514, with only the two inherited `spawnSync pwsh ENOENT` office cases. The intermittent unchanged launcher clipboard failure did not occur and remains an environmental concern. Worker handlers/cleanup are bounded and the lease suite retains concurrent-client coverage under one service. Logs are `artifacts/diagnostics/m7-task8-review-*`; the correction record is appended to `.superpowers/sdd/task-8-report.md`. No e2e was run or required.
+
+Next - Independently re-review all seven corrections and confirm the normal private commit/fetch/remote SHA record in `artifacts/diagnostics/m7-task8-review-checkpoint.log`. Do not start Task 9 yet. No endpoint transaction matrix, wizard UI/client recovery, additional migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 8 implemented, review pending
 
 Task 8 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `3ef1463ee4878196520d22e3a6033ce03b1d9335` (tree `4b47b6bb4d1baa3805db5ae7aeb87e7451ab6df5`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 8 adds only the durable acceptance ledger, canonical intent identity and startup reconciliation. It does not add the Task 9 endpoint transaction matrix, Task 10 client recovery or wizard UI.

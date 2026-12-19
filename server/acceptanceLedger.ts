@@ -40,12 +40,27 @@ function cleanCode(code: string): string {
     .slice(0, 80) || 'acceptance-rejected'
 }
 
-function cleanMessage(message: string): string {
-  return message
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 500) || 'Acceptance failed before commit.'
+const rejectionMessages: Record<string, string> = {
+  unauthenticated: 'Authentication is required.',
+  forbidden: 'This account or request is not authorized for acceptance.',
+  'not-found': 'The requested acceptance evidence was not found.',
+  method: 'The acceptance resource does not support this method.',
+  'revision-conflict': 'The project revision changed. Review and explicitly restage the acceptance.',
+  'digest-conflict': 'The supplied acceptance content or identity does not match its recorded digest.',
+  'validation-failed': 'The acceptance request or evidence is invalid.',
+  'source-too-large': 'The acceptance source exceeds its permitted size.',
+  'content-type': 'Acceptance mutations require Content-Type: application/json.',
+  'lease-required': 'The required editing lease is not held.',
+  'rate-limited': 'The account has reached its accepted-mutation rate limit.',
+  'source-unavailable': 'The required verified source evidence is unavailable.',
+  'storage-unavailable': 'Local storage is unavailable. Preserve a project copy and check the database.',
+  'acceptance-rejected': 'Acceptance failed before any project change.',
+}
+
+function rejection(code: string): { code: string; message: string } {
+  const normalized = cleanCode(code)
+  const known = Object.hasOwn(rejectionMessages, normalized) ? normalized : 'acceptance-rejected'
+  return { code: known, message: rejectionMessages[known] }
 }
 
 function blocked(): AcceptanceStatus {
@@ -62,11 +77,7 @@ function status(row: AcceptanceRow | undefined): AcceptanceStatus {
     return blocked()
   }
   if (row.state === 'rejected') {
-    return {
-      state: 'rejected',
-      code: cleanCode(row.error_code ?? 'acceptance-rejected'),
-      message: cleanMessage(row.error_message ?? 'Acceptance failed before commit.'),
-    }
+    return { state: 'rejected', ...rejection(row.error_code ?? 'acceptance-rejected') }
   }
   if (row.state === 'retryable') return { state: 'retryable', code: 'acceptance-interrupted' }
   if (row.state === 'committed' && Number.isSafeInteger(row.revision) && Number(row.revision) > 0 && row.updated) {
@@ -112,6 +123,11 @@ export class AcceptanceLedger {
       if (existing && (existing.kind !== input.kind || existing.intent_digest !== input.intentDigest)) {
         throw new AcceptanceConflictError()
       }
+      const current = status(existing)
+      if (current.state === 'pending' || current.state === 'committed') {
+        this.db.exec('COMMIT')
+        return { action: 'return', status: current }
+      }
       const diagnosis = this.db.prepare(
         `SELECT * FROM identity.acceptances
          WHERE project=? AND state='pending' AND recovery='integrity-blocked'
@@ -130,7 +146,6 @@ export class AcceptanceLedger {
         this.db.exec('COMMIT')
         return { action: 'execute' }
       }
-      const current = status(existing)
       if (current.state === 'rejected' || current.state === 'retryable') {
         const changed = this.db.prepare(
           `UPDATE identity.acceptances
@@ -167,23 +182,23 @@ export class AcceptanceLedger {
   }
 
   reject(input: { projectId: string; acceptanceId: string; code: string; message: string }): void {
+    if (this.db.isTransaction) {
+      throw Error('Acceptance rejection must run outside a project transaction; roll back the project transaction first.')
+    }
+    const result = rejection(input.code)
     this.db.prepare(
       `UPDATE identity.acceptances
        SET state='rejected',error_code=?,error_message=?,recovery=NULL,revision=NULL,updated=NULL
        WHERE project=? AND acceptance_id=? AND state='pending' AND recovery='awaiting-executor'`,
-    ).run(
-      cleanCode(input.code),
-      cleanMessage(input.message),
-      input.projectId,
-      input.acceptanceId,
-    )
+    ).run(result.code, result.message, input.projectId, input.acceptanceId)
   }
 
   recoverInterrupted(): void {
     this.db.exec('BEGIN IMMEDIATE')
     try {
       const rows = this.db.prepare(
-        "SELECT * FROM identity.acceptances WHERE state='pending' ORDER BY project,acceptance_id",
+        `SELECT * FROM identity.acceptances
+         WHERE state IN ('pending','committed') ORDER BY project,acceptance_id`,
       ).all() as AcceptanceRow[]
       for (const row of rows) this.recover(row)
       this.db.exec('COMMIT')
@@ -196,10 +211,11 @@ export class AcceptanceLedger {
   private recover(row: AcceptanceRow): void {
     if (row.recovery === 'integrity-blocked') return
     let ambiguous = false
+    let successes = 0
     const revisions = new Set<number>()
     const activities = this.db.prepare(
-      'SELECT seq,detail FROM identity.activity WHERE subject=? ORDER BY seq',
-    ).all(row.project) as { seq: number; detail: string }[]
+      'SELECT seq,event,detail FROM identity.activity WHERE subject=? ORDER BY seq',
+    ).all(row.project) as { seq: number; event: string; detail: string }[]
     for (const activity of activities) {
       if (!String(activity.detail).includes(row.acceptance_id)) continue
       let detail: Record<string, unknown>
@@ -215,40 +231,57 @@ export class AcceptanceLedger {
         continue
       }
       if (detail.acceptanceId !== row.acceptance_id) continue
-      if (detail.intentDigest !== undefined && detail.intentDigest !== row.intent_digest) {
+      if (detail.intentDigest !== row.intent_digest) {
         ambiguous = true
         continue
       }
-      if (detail.after === undefined) continue
-      if (!Number.isSafeInteger(detail.after) || Number(detail.after) <= 0 || detail.intentDigest !== row.intent_digest) {
+      if (
+        activity.event === 'Acceptance started' &&
+        detail.before === undefined &&
+        detail.after === undefined
+      ) continue
+      if (activity.event !== 'Revision saved') {
         ambiguous = true
         continue
       }
+      if (
+        !Number.isSafeInteger(detail.before) || Number(detail.before) < 0 ||
+        !Number.isSafeInteger(detail.after) || Number(detail.after) <= 0 ||
+        detail.after !== Number(detail.before) + 1
+      ) {
+        ambiguous = true
+        continue
+      }
+      successes++
       revisions.add(Number(detail.after))
     }
 
-    if (revisions.size === 1 && !ambiguous) {
-      const revision = Number([...revisions][0])
-      const project = this.db.prepare(
-        'SELECT revision,updated FROM projects WHERE id=? AND revision=?',
-      ).get(row.project, revision) as { revision: number; updated: string } | undefined
-      if (project && (row.revision === null || row.revision === revision)) {
+    const revision = revisions.size === 1 ? Number([...revisions][0]) : null
+    const project = revision === null ? undefined : this.db.prepare(
+      'SELECT revision,updated FROM projects WHERE id=? AND revision=?',
+    ).get(row.project, revision) as { revision: number; updated: string } | undefined
+    const fieldsMatch = (row.revision === null || row.revision === revision) &&
+      (row.updated === null || row.updated === project?.updated)
+    const committedMatches = row.state !== 'committed' ||
+      (row.revision === revision && row.updated === project?.updated)
+    if (!ambiguous && successes === 1 && revision !== null && project && fieldsMatch && committedMatches) {
+      if (row.state === 'pending') {
         this.db.prepare(
           `UPDATE identity.acceptances
            SET state='committed',revision=?,updated=?,recovery=NULL,error_code=NULL,error_message=NULL
            WHERE project=? AND acceptance_id=? AND state='pending'`,
         ).run(revision, project.updated, row.project, row.acceptance_id)
-        return
       }
-      ambiguous = true
-    } else if (revisions.size > 1) {
-      ambiguous = true
+      return
     }
 
-    if (ambiguous || row.revision !== null) {
+    if (
+      ambiguous || successes > 0 || row.state === 'committed' ||
+      row.revision !== null || row.updated !== null
+    ) {
       this.db.prepare(
-        `UPDATE identity.acceptances SET recovery='integrity-blocked'
-         WHERE project=? AND acceptance_id=? AND state='pending'`,
+        `UPDATE identity.acceptances SET state='pending',recovery='integrity-blocked'
+         WHERE project=? AND acceptance_id=? AND state IN ('pending','committed')`,
       ).run(row.project, row.acceptance_id)
       return
     }
