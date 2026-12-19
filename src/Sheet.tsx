@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, type PointerEvent } from 'react'
+import { useEffect, useState, useRef, type PointerEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Minus, Plus, Maximize2 } from 'lucide-react'
 import { type Device, type Point, type Route, type Floor, symbols, distance } from '../shared/design.ts'
 import { layerFor, shapes } from '../shared/geometry.ts'
@@ -60,6 +60,9 @@ type Props = {
   surveyPathways?: SurveyPathwayMark[]
   stagedSurveyPath?: Point[]
   coverageLayers?: CoverageLayer[]
+  wizardTargetSelection?: boolean
+  wizardTargetIds?: string[]
+  onWizardTargetToggle?: (id: string) => void
 }
 const base = { x: 0, y: 0, zoom: 1 }
 export function Sheet({
@@ -82,6 +85,9 @@ export function Sheet({
   surveyPathways = [],
   stagedSurveyPath = [],
   coverageLayers = [],
+  wizardTargetSelection = false,
+  wizardTargetIds = [],
+  onWizardTargetToggle = () => {},
 }: Props) {
   const area = useRef<HTMLDivElement>(null)
   const paper = useRef<SVGSVGElement>(null)
@@ -155,6 +161,12 @@ export function Sheet({
       return
     }
     const id = target.closest('[data-id]')?.getAttribute('data-id') || ''
+    if (!pan && wizardTargetSelection && f.devices.some((device) => device.id === id)) {
+      e.preventDefault()
+      if (!readOnly) onWizardTargetToggle(id)
+      dragging.current = undefined
+      return
+    }
     const route = f.routes.find((r) => r.id === id)
     const vertex = route?.points.findIndex((p) => distance(p, at) < 10)
     if (!pan && tool === 'Select') pick(id)
@@ -224,8 +236,28 @@ export function Sheet({
     points: cursor ? [...points, cursor] : points,
   }
   const device = (d: Device) => (
-    <g data-testid="device" data-id={d.id} key={d.id} transform={`translate(${d.at.x} ${d.at.y})`}>
+    <g
+      data-testid="device"
+      data-id={d.id}
+      key={d.id}
+      transform={`translate(${d.at.x} ${d.at.y})`}
+      {...(wizardTargetSelection ? {
+        role: 'checkbox',
+        'aria-label': `Drawing target ${d.label}`,
+        'aria-checked': wizardTargetIds.includes(d.id),
+        tabIndex: readOnly ? -1 : 0,
+        onKeyDown: (event: ReactKeyboardEvent<SVGGElement>) => {
+          if (event.key !== ' ' && event.key !== 'Enter') return
+          event.preventDefault()
+          event.stopPropagation()
+          if (!readOnly) onWizardTargetToggle(d.id)
+        },
+      } : {})}
+    >
       <rect x={-16} y={-16} width={32} height={32} fill="transparent" />
+      {wizardTargetSelection && wizardTargetIds.includes(d.id) && (
+        <circle data-testid="wizard-target-selected" r="25" fill="#22797518" stroke="#227975" strokeWidth="3" strokeDasharray="5 3" />
+      )}
       {d.affected && <circle r="20" fill="none" stroke="#d62432" strokeWidth="3" strokeDasharray="4 3" />}
       {selected === d.id && (
         <rect

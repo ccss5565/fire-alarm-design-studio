@@ -1,0 +1,476 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { TriangleAlert, X } from 'lucide-react'
+import type {
+  CatalogConfiguration,
+  CatalogPackage,
+  ConfigurationPin,
+  EquipmentModel,
+  Fact,
+} from '../shared/catalog.ts'
+import type { Project, Snapshot } from '../shared/design.ts'
+import {
+  browseInstalledModels,
+  panelOptions,
+  type InstalledModelBrowserRow,
+  type WizardEquipmentIntent,
+} from '../shared/equipment.ts'
+import type { ResolverFinding } from '../shared/equipmentResolution.ts'
+import {
+  acceptExistingWizard,
+  createExistingDraft,
+  existingScopeFindings,
+  loadWizardCatalog,
+  stageExistingWizard,
+  type PackageModelPin,
+  type WizardStaging,
+} from './equipmentWizardActions.ts'
+
+type Entry = { package: CatalogPackage; model: EquipmentModel }
+type Step = 'scope' | 'equipment' | 'configuration' | 'accept'
+
+type Props = {
+  project: Project
+  advanced: boolean
+  readOnly: boolean
+  initialScope: 'existing' | 'generated'
+  revision: number
+  actor: string
+  saving: boolean
+  canDismiss: boolean
+  accept: (project: Project, intent: WizardEquipmentIntent) => Promise<boolean>
+  onAccepted: (snapshot: Snapshot) => void
+  onClose: () => void
+  children: (props: {
+    targetSelection: boolean
+    targetIds: string[]
+    toggleTarget: (id: string) => void
+  }) => ReactNode
+}
+
+const modelKey = (pin: PackageModelPin) => [
+  pin.package.packageId, pin.package.revision, pin.package.digest, pin.modelId, pin.modelRevision,
+].join(':')
+const entryPin = (entry: Entry): PackageModelPin => ({
+  package: {
+    packageId: entry.package.id,
+    revision: entry.package.revision,
+    digest: entry.package.digest,
+  },
+  modelId: entry.model.id,
+  modelRevision: entry.model.revision,
+})
+const pinKey = (pin: ConfigurationPin) => `${pin.id}:${pin.revision}:${pin.digest}`
+const value = (input: string | number | null) => input === null ? 'Unavailable' : String(input)
+
+function sourceFor(pkg: CatalogPackage, fact: Fact | undefined) {
+  if (!fact?.source) return undefined
+  return pkg.sources.find((source) => source.id === fact.source!.documentId &&
+    source.revision === fact.source!.revision && fact.source!.digest)
+}
+
+function locatorText(fact: Fact | undefined) {
+  if (!fact?.locator) return 'No exact locator'
+  const locator = fact.locator
+  return [
+    `Page ${locator.pageLabel}`,
+    locator.section ? `section ${locator.section}` : '',
+    locator.table ? `table ${locator.table}` : '',
+    locator.row ? `row ${locator.row}` : '',
+    locator.column ? `column ${locator.column}` : '',
+    locator.note ? `position/note ${locator.note}` : '',
+  ].filter(Boolean).join('; ')
+}
+
+function currentFact(model: EquipmentModel, configuration: CatalogConfiguration) {
+  return configuration.facts.map((reference) => model.facts.find((fact) =>
+    fact.id === reference.id && fact.revision === reference.revision)).find((fact) =>
+    fact?.fieldPath === 'nacCurrent')
+}
+
+function derivedText(model: EquipmentModel, configuration: CatalogConfiguration) {
+  if (model.manufacturer === 'Potter' && model.model === 'HS-24WR') {
+    const facts = configuration.facts.map((reference) => model.facts.find((fact) =>
+      fact.id === reference.id && fact.revision === reference.revision))
+    const strobe = facts.find((fact) => fact?.fieldPath === 'strobeCurrent')
+    const horn = facts.find((fact) => fact?.fieldPath === 'hornCurrent')
+    if (strobe?.value && horn?.value) {
+      return `Derived (decimal-sum@1): ${strobe.value} + ${horn.value} = ${Number(strobe.value) + Number(horn.value)} mA.`
+    }
+    return 'Derived: component evidence unavailable; no arithmetic result.'
+  }
+  return 'Derived: Not used; the published combined NAC current is selected.'
+}
+
+function allowanceText(model: EquipmentModel, configuration: CatalogConfiguration) {
+  if (model.manufacturer === 'Potter' && model.model === 'HS-24WR') {
+    return configuration.settings.candela === '15'
+      ? 'Allowance: the HS-24WR 15 cd Studio allowance is identified, but is not applied while this evidence preview is blocked.'
+      : 'Allowance: None; no allowance transfers to this configuration.'
+  }
+  return 'Allowance: None; the synthetic published value remains unchanged.'
+}
+
+function ConfigurationEvidence({ entry, configuration }: { entry: Entry; configuration: CatalogConfiguration }) {
+  const publishedCurrent = currentFact(entry.model, configuration)
+  const fact = publishedCurrent ?? configuration.facts.map((reference) => entry.model.facts.find((candidate) =>
+    candidate.id === reference.id && candidate.revision === reference.revision)).find((candidate) => candidate?.source && candidate.locator)
+  const source = sourceFor(entry.package, fact)
+  return <div className="wizardEvidence">
+    <p><strong>{entry.model.manufacturer} {entry.model.model}</strong> · model revision {entry.model.revision}; configuration {configuration.id} revision {configuration.revision}.</p>
+    <p>Status: {configuration.completeness === 'complete' ? 'Complete configuration' : 'Evidence preview — inspection only; cannot Accept'}.</p>
+    <p>Document {source?.documentNumber ?? 'Unavailable'} · revision/date {source?.revision ?? 'Unavailable'} · {locatorText(fact)}.</p>
+    <p>Published combined current: {publishedCurrent?.value ?? 'Unavailable'} {publishedCurrent?.unit ?? ''}{publishedCurrent ? ' per device' : '; component facts are shown separately'}. {derivedText(entry.model, configuration)}</p>
+    <p>{allowanceText(entry.model, configuration)}</p>
+    <p>Settings: candela {configuration.settings.candela}; tone {configuration.settings.tone ?? 'Unknown'}; synchronization {configuration.settings.sync ?? 'Unknown'}.</p>
+    {configuration.supplementalConditions.selectorPosition && <p>Position {configuration.supplementalConditions.selectorPosition}.</p>}
+    {configuration.supplementalConditions.switchPositions && <p>Switch positions: {Object.entries(configuration.supplementalConditions.switchPositions).map(([key, setting]) => `${key} ${setting}`).join(', ')}.</p>}
+    {entry.model.lifecycle === 'synthetic-only' && <p role="note"><strong>SYNTHETIC ONLY — not manufacturer evidence and not for production use.</strong></p>}
+  </div>
+}
+
+function FindingList({ findings }: { findings: ResolverFinding[] }) {
+  const unique = [...new Map(findings.map((finding) => [`${finding.code}:${finding.message}`, finding])).values()]
+  if (!unique.length) return <p>No blocking evidence findings.</p>
+  return <div data-testid="wizard-findings">{unique.map((finding) => <div className="issue" key={`${finding.code}:${finding.message}`}>
+    <strong>{finding.code}</strong><p>{finding.message}</p><small>{finding.blocking ? 'Blocking' : 'Review'}</small>
+  </div>)}</div>
+}
+
+export function EquipmentWizard({
+  project,
+  advanced,
+  readOnly,
+  initialScope,
+  revision,
+  actor,
+  saving,
+  canDismiss,
+  accept,
+  onAccepted,
+  onClose,
+  children,
+}: Props) {
+  const [scopeKind, setScopeKind] = useState<'existing' | 'generated'>(initialScope)
+  const [step, setStep] = useState<Step>('scope')
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [routeId, setRouteId] = useState('')
+  const [roomId, setRoomId] = useState('')
+  const [packages, setPackages] = useState<CatalogPackage[]>([])
+  const [rows, setRows] = useState<InstalledModelBrowserRow[]>([])
+  const [panelKey, setPanelKey] = useState('')
+  const [applianceKey, setApplianceKey] = useState('')
+  const [configuration, setConfiguration] = useState<ConfigurationPin | null>(null)
+  const [staged, setStaged] = useState<WizardStaging | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [scopeAttempted, setScopeAttempted] = useState(false)
+  const generation = useRef(0)
+
+  const allPanels: Entry[] = []
+  const seenPanels = new Set<string>()
+  for (const entry of [...panelOptions(packages), ...packages.flatMap((pkg) => pkg.models
+    .filter((model) => model.deviceClass === 'panel').map((model) => ({ package: pkg, model })))]) {
+    const key = modelKey(entryPin(entry))
+    if (!seenPanels.has(key)) {
+      seenPanels.add(key)
+      allPanels.push(entry)
+    }
+  }
+  const panel = allPanels.find((entry) => modelKey(entryPin(entry)) === panelKey)
+  const applianceRow = rows.find((row) => modelKey({
+    package: row.package,
+    modelId: row.model.id,
+    modelRevision: row.model.revision,
+  }) === applianceKey)
+  const appliance: Entry | undefined = applianceRow ? {
+    package: packages.find((pkg) => pkg.id === applianceRow.package.packageId &&
+      pkg.revision === applianceRow.package.revision && pkg.digest === applianceRow.package.digest)!,
+    model: applianceRow.model,
+  } : undefined
+  const selectedConfiguration = appliance?.model.configurations?.find((item) =>
+    configuration && pinKey(item) === pinKey(configuration))
+  const selectedDevices = project.floors.flatMap((floor) => floor.devices)
+    .filter((device) => selectedIds.includes(device.id))
+  const routeChoices = project.floors.flatMap((floor) => floor.routes
+    .filter((route) => route.kind === 'NAC' || route.kind === 'SLC')
+    .map((route) => ({ floor, route })))
+  const rooms = project.floors.flatMap((floor) => floor.routes
+    .filter((route) => route.kind === 'Room').map((route) => ({ floor, route })))
+  const scopeProblems = existingScopeFindings(project, selectedIds, routeId)
+
+  function clearDerived() {
+    generation.current += 1
+    setStaged(null)
+    setError('')
+    setBusy(false)
+  }
+
+  function close() {
+    if (!busy && canDismiss) onClose()
+  }
+
+  useEffect(() => {
+    let active = true
+    void loadWizardCatalog().then((loaded) => {
+      if (active) setPackages(loaded)
+    }).catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Installed catalog packages are unavailable.')
+    })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    setRows([])
+    setApplianceKey('')
+    setConfiguration(null)
+    clearDerived()
+    if (!panel) return () => { active = false }
+    void browseInstalledModels(packages, panel.model, 'NAC').then((loaded) => {
+      if (active) setRows(loaded)
+    }).catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Installed equipment models are unavailable.')
+    })
+    return () => { active = false }
+  }, [panelKey])
+
+  useEffect(() => {
+    clearDerived()
+  }, [project])
+
+  useEffect(() => {
+    function key(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close()
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [busy, canDismiss, onClose])
+
+  function chooseScope(kind: 'existing' | 'generated') {
+    if (busy) return
+    setScopeKind(kind)
+    setSelectedIds([])
+    setRouteId('')
+    setRoomId('')
+    setScopeAttempted(false)
+    setStep('scope')
+    clearDerived()
+  }
+
+  function toggleTarget(id: string) {
+    if (readOnly || busy) return
+    setSelectedIds((current) => current.includes(id)
+      ? current.filter((candidate) => candidate !== id)
+      : [...current, id])
+    setScopeAttempted(false)
+    clearDerived()
+  }
+
+  function continueScope() {
+    setScopeAttempted(true)
+    if (scopeProblems.length) return
+    clearDerived()
+    setStep('equipment')
+  }
+
+  async function review() {
+    if (!panel || !appliance || !selectedConfiguration || busy || scopeKind !== 'existing') return
+    const problems = existingScopeFindings(project, selectedIds, routeId)
+    if (problems.length) {
+      setStep('scope')
+      setScopeAttempted(true)
+      return
+    }
+    setBusy(true)
+    setError('')
+    setStaged(null)
+    const token = ++generation.current
+    try {
+      const nextDraft = await createExistingDraft({
+        baseRevision: revision,
+        project,
+        deviceIds: selectedIds,
+        routeId,
+        panel: entryPin(panel),
+        appliance: entryPin(appliance),
+        configuration: {
+          id: selectedConfiguration.id,
+          revision: selectedConfiguration.revision,
+          digest: selectedConfiguration.digest,
+        },
+      })
+      const result = await stageExistingWizard({ project, draft: nextDraft, packages, actor })
+      if (generation.current !== token) return
+      setStaged(result)
+      setStep('accept')
+    } catch (cause) {
+      if (generation.current === token) setError(cause instanceof Error ? cause.message : 'Equipment preview could not be staged.')
+    } finally {
+      if (generation.current === token) setBusy(false)
+    }
+  }
+
+  async function acceptStaged() {
+    if (!staged || !staged.acceptable || readOnly || saving || busy || staged.baseProject !== project) return
+    setBusy(true)
+    setError('')
+    try {
+      const snapshot = await acceptExistingWizard({ staging: staged, packages, actor, accept })
+      onAccepted(snapshot)
+    } catch (cause) {
+      setError((cause instanceof Error ? cause.message : 'Equipment Accept failed.') +
+        ' The staged candidate remains open; no automatic retry was attempted.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const currentNumber = step === 'scope' ? 1 : step === 'equipment' ? 2 : step === 'configuration' ? 3 : 4
+  return <>
+    {children({ targetSelection: scopeKind === 'existing' && step === 'scope', targetIds: selectedIds, toggleTarget })}
+    <section className="placementPanel equipmentWizard" data-testid="equipment-wizard" role="dialog" aria-label="Guided equipment wizard">
+    <header>
+      <div><h2>Guided equipment</h2><small>One local staging draft · unverified design</small></div>
+      <button aria-label="Close wizard" disabled={busy || !canDismiss} onClick={close}><X /></button>
+    </header>
+    <div className="placementScroll">
+      <ol className="wizardSteps" aria-label="Wizard progress">
+        {['Scope / route', 'Equipment', 'Configuration', 'Review', 'Accept'].map((label, index) =>
+          <li key={label} aria-current={index + 1 === currentNumber || (step === 'accept' && index === 4) ? 'step' : undefined}>{index + 1}. {label}</li>)}
+      </ol>
+      <p className="notice">Opening, target selection, configuration and arithmetic previews do not write the project or an interrupted draft. Accept uses one strict reconciled transaction.</p>
+      {readOnly && <p className="notice" role="status">Read-only inspection. Equipment and route evidence remain available; Accept is unavailable.</p>}
+      {error && <div className="error" role="alert"><TriangleAlert />{error}</div>}
+
+      {step === 'scope' && <section>
+        <h3>1. Scope / route</h3>
+        <div className="row">
+          <button className="box" aria-pressed={scopeKind === 'existing'} disabled={busy} onClick={() => chooseScope('existing')}>Existing devices</button>
+          <button className="box" aria-pressed={scopeKind === 'generated'} disabled={busy} onClick={() => chooseScope('generated')}>Generated Room</button>
+        </div>
+        {scopeKind === 'generated' ? <>
+          <p className="notice">Generated placement preview and combined Accept are not available until Task 12. No generated candidate or placement ghost is created here.</p>
+          <label>Room<select aria-label="Generated Room scope" value={roomId} onChange={(event) => { setRoomId(event.target.value); clearDerived() }}>
+            <option value="">Choose an existing Room</option>
+            {rooms.map(({ floor, route }) => <option key={route.id} value={route.id}>{floor.name} · {route.label}</option>)}
+          </select></label>
+        </> : <>
+          <p>{selectedIds.length} selected target{selectedIds.length === 1 ? '' : 's'}. Use these checkboxes or focus/toggle the same devices on the drawing. This does not alter legacy single-selection inspector state.</p>
+          <fieldset disabled={readOnly || busy} className="wizardTargets">
+            <legend>Explicit existing targets</legend>
+            {project.floors.flatMap((floor) => floor.devices.map((device) => <label className="check" key={device.id}>
+              <input type="checkbox" aria-label={`Target ${device.label}`} checked={selectedIds.includes(device.id)} onChange={() => toggleTarget(device.id)} />
+              {floor.name} · {device.label} · {device.kind} · NAC {device.load?.nac ? routeChoices.find(({ route }) => route.id === device.load!.nac)?.route.label ?? 'missing' : 'unassigned'}
+            </label>))}
+          </fieldset>
+          <label>NAC route<select aria-label="NAC route" value={routeId} disabled={busy} onChange={(event) => { setRouteId(event.target.value); setScopeAttempted(false); clearDerived() }}>
+            <option value="">Choose one existing NAC route</option>
+            {routeChoices.map(({ floor, route }) => <option key={route.id} value={route.id}>{floor.name} · {route.label} · {route.kind}</option>)}
+          </select></label>
+          {scopeAttempted && <FindingList findings={scopeProblems} />}
+          <button className="primary wide" disabled={!selectedIds.length || !routeId || busy} onClick={continueScope}>Continue to equipment</button>
+        </>}
+      </section>}
+
+      {step === 'equipment' && <section>
+        <h3>2. Equipment</h3>
+        <p>Scope: {selectedDevices.map((device) => device.label).join(', ')} · {routeChoices.find(({ route }) => route.id === routeId)?.route.label}.</p>
+        <label>Panel model<select aria-label="Panel model" value={panelKey} disabled={busy} onChange={(event) => {
+          setPanelKey(event.target.value)
+          setApplianceKey('')
+          setConfiguration(null)
+          clearDerived()
+        }}>
+          <option value="">Choose an exact installed panel model</option>
+          {allPanels.map((entry) => <option key={modelKey(entryPin(entry))} value={modelKey(entryPin(entry))}>{entry.model.manufacturer} {entry.model.model} · revision {entry.model.revision} · {entry.package.id}</option>)}
+        </select></label>
+        {panel && <>
+          <label>Appliance model<select aria-label="Appliance model" value={applianceKey} disabled={busy} onChange={(event) => {
+            setApplianceKey(event.target.value)
+            setConfiguration(null)
+            clearDerived()
+          }}>
+            <option value="">Choose an exact appliance model</option>
+            {rows.map((row) => <option key={modelKey({ package: row.package, modelId: row.model.id, modelRevision: row.model.revision })} value={modelKey({ package: row.package, modelId: row.model.id, modelRevision: row.model.revision })}>{row.model.manufacturer} {row.model.model} · revision {row.model.revision} · {row.evidenceState}</option>)}
+          </select></label>
+          {!rows.length && <p>Loading exact installed appliance models…</p>}
+          {applianceRow && <>
+            <p>Evidence state: {applianceRow.evidenceState}. Compatibility before exact configuration: {applianceRow.compatibility.state}.</p>
+            <FindingList findings={applianceRow.findings} />
+          </>}
+        </>}
+        <div className="row">
+          <button className="box" onClick={() => { clearDerived(); setStep('scope') }}>Back to scope</button>
+          <button className="primary" disabled={!panel || !appliance || busy} onClick={() => { clearDerived(); setStep('configuration') }}>Continue to configuration</button>
+        </div>
+      </section>}
+
+      {step === 'configuration' && appliance && <section>
+        <h3>3. Configuration</h3>
+        <p>Choose one sealed configuration tuple. Independent setting dropdowns and unsupported cross-products are deliberately not offered.</p>
+        {appliance.model.configurations?.map((item) => <div className="wizardConfiguration" key={pinKey(item)}>
+          <ConfigurationEvidence entry={appliance} configuration={item} />
+          <button className={configuration && pinKey(configuration) === pinKey(item) ? 'primary wide' : 'box wide'} onClick={() => {
+            setConfiguration({ id: item.id, revision: item.revision, digest: item.digest })
+            clearDerived()
+          }}>Use {appliance.model.model}{appliance.model.model.endsWith(item.settings.candela ?? '') ? '' : ` ${item.settings.candela}`} cd</button>
+        </div>)}
+        {selectedConfiguration && advanced && <pre>{JSON.stringify(selectedConfiguration, null, 2)}</pre>}
+        <div className="row">
+          <button className="box" onClick={() => { clearDerived(); setStep('equipment') }}>Back to equipment</button>
+          <button className="primary" disabled={!selectedConfiguration || selectedConfiguration.completeness !== 'complete' || busy} onClick={() => void review()}>{busy ? 'Staging…' : 'Review equipment'}</button>
+        </div>
+      </section>}
+
+      {step === 'accept' && staged && appliance && selectedConfiguration && <section data-testid="wizard-review">
+        <h3>4. Review</h3>
+        <ConfigurationEvidence entry={appliance} configuration={selectedConfiguration} />
+        <p>Compatibility: <strong>{staged.groupEvidence.compatibility.state}</strong>. {staged.groupEvidence.compatibility.state === 'compatible' ? 'Exact panel/appliance assertion resolved.' : 'Accept is blocked until exact compatible evidence resolves.'}</p>
+        <h4>Current and route arithmetic</h4>
+        {staged.draft.scope.kind === 'existing' && staged.draft.scope.deviceIds.map((id) => {
+          const device = project.floors.flatMap((floor) => floor.devices).find((candidate) => candidate.id === id)
+          return <p key={id}>{device?.label ?? id}: Published {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.value ?? 'Unavailable'} {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.unit ?? ''}.</p>
+        })}
+        <p>{derivedText(appliance.model, selectedConfiguration)} {allowanceText(appliance.model, selectedConfiguration)}</p>
+        <p><strong>{staged.route.selectedDeviceContributionLabel}: {value(staged.route.selectedDeviceContributionMa)} mA.</strong> This partial subtotal covers only the explicit targets.</p>
+        <p><strong>Full route: {value(staged.route.fullRoute?.load.used ?? null)} mA.</strong> Unselected existing route members remain included.</p>
+        <p>Full-route loop {value(staged.route.fullRoute?.loop ?? null)} Ω; drop {value(staged.route.fullRoute?.drop ?? null)} V; end {value(staged.route.fullRoute?.end ?? null)} V; margin {value(staged.route.fullRoute?.margin ?? null)} V.</p>
+        <p>Per-NAC: {staged.route.perNac.state}; used {value(staged.route.perNac.usedA)} A; rating {value(staged.route.perNac.ratingA)} A; reserve {value(staged.route.perNac.reserveA)} A; remaining {value(staged.route.perNac.remainingA)} A.</p>
+        <p>Shared supply: {staged.route.sharedSupply.state}; used {value(staged.route.sharedSupply.usedA)} A; rating {value(staged.route.sharedSupply.ratingA)} A; remaining {value(staged.route.sharedSupply.remainingA)} A.</p>
+        <FindingList findings={staged.findings} />
+        {advanced && <div className="wizardAdvanced">
+          <h4>Exact tuples, mappings and assertions</h4>
+          <pre>{JSON.stringify({
+            configuration: selectedConfiguration,
+            mappings: staged.groupEvidence.mappings,
+            assertions: staged.groupEvidence.assertions,
+            panel: staged.draft.panel,
+            appliance: staged.draft.appliance,
+            route: staged.draft.scope,
+          }, null, 2)}</pre>
+          <p>Package digest <code>{appliance.package.digest}</code></p>
+          <p>Resolved group digest <code>{staged.groupEvidence.digest}</code></p>
+        </div>}
+        <p>Candidate digest <code data-testid="wizard-candidate-digest">{staged.candidateDigest}</code></p>
+        <p>Acceptance {staged.draft.acceptanceId}; base revision {staged.draft.baseRevision}; candidate timestamp {staged.draft.candidateTimestamp}.</p>
+        <h3>5. Accept</h3>
+        <p>Accept applies only resolved Equipment loads and sealed selections. It preserves design properties and routes and creates no placement decision or calculation run.</p>
+        {staged.baseProject !== project && <p role="alert">The project changed after staging. Restage from the current saved revision.</p>}
+        <div className="row">
+          <button className="box" disabled={busy} onClick={() => { clearDerived(); setStep('equipment') }}>Back to equipment</button>
+          {!readOnly && <button className="primary" disabled={!staged.acceptable || saving || busy || staged.baseProject !== project} onClick={() => void acceptStaged()}>{busy ? 'Accepting…' : 'Accept equipment'}</button>}
+        </div>
+      </section>}
+
+      <div className="row wizardCloseControls">
+        {step === 'scope'
+          ? <button className="box wide" disabled={busy || !canDismiss} onClick={close}>Cancel wizard</button>
+          : <button className="box wide" disabled={busy || !canDismiss} onClick={close}>Reject wizard</button>}
+      </div>
+    </div>
+    </section>
+  </>
+}

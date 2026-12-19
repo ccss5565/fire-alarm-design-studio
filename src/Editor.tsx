@@ -2,7 +2,6 @@ import { shapes, areaFeet, validShape, layerFor, isCircuit, isArea, pathOf, dime
 import { History } from './History.tsx'
 import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
-import { Equipment } from './Equipment.tsx'
 import { Survey } from './Survey.tsx'
 import { currentSurvey, type SurveyDeviceEnvelope, type SurveyPathwayEnvelope } from '../shared/survey.ts'
 import { ProjectImpact } from './ProjectImpact.tsx'
@@ -74,7 +73,8 @@ import { useProject } from './useProject.ts'
 import { SymbolMark } from './Plan.tsx'
 import { Sheet, type CoverageLayer, type Layers, type Tool } from './Sheet.tsx'
 import { Modal, download } from './ui.tsx'
-import { Placement, PlacementRationale } from './Placement.tsx'
+import { PlacementRationale } from './Placement.tsx'
+import { EquipmentWizard } from './EquipmentWizard.tsx'
 
 type Props = {
   snapshot: Snapshot
@@ -106,7 +106,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
   const [selected, pick] = useState('')
   const [points, mark] = useState<Point[]>([])
   const [modal, show] = useState('')
-  const [placementRoom, setPlacementRoom] = useState('')
+  const [wizardInitial, setWizardInitial] = useState<'existing' | 'generated'>('existing')
   const [drawer, toggle] = useState(innerWidth > 780)
   useEffect(() => {
     const q = matchMedia('(max-width:780px)')
@@ -554,8 +554,12 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         e.target instanceof HTMLSelectElement
       )
         return
-      if (e.key === 'Escape') choose()
-      if (modal === 'placement') return
+      if (e.key === 'Escape') {
+        if (modal === 'equipment-wizard') {
+          if (store.canDismissWizard) show('')
+        } else choose()
+      }
+      if (modal === 'placement' || modal === 'equipment-wizard') return
       if (readOnly) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
@@ -707,13 +711,12 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         <button
           title="Place devices"
           aria-label="Place devices"
-          disabled={readOnly}
           onClick={() => {
-            setPlacementRoom(selected)
+            setWizardInitial('generated')
             setTool('Select')
             mark([])
             pick('')
-            show('placement')
+            show('equipment-wizard')
           }}
         >
           <Plus />
@@ -745,7 +748,13 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         <button
           title="Equipment"
           aria-label="Equipment"
-          onClick={() => show('equipment')}
+          onClick={() => {
+            setWizardInitial('existing')
+            setTool('Select')
+            mark([])
+            pick('')
+            show('equipment-wizard')
+          }}
         >
           <Cable />
           <span>Equipment</span>
@@ -1016,22 +1025,23 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
                 : 'Rendering plan…'}
             </div>
           ) : (
-            modal === 'placement' ? (
-              <Placement
+            modal === 'equipment-wizard' ? (
+              <EquipmentWizard
                 project={p}
-                floor={f}
                 revision={rev}
                 actor={actor}
                 advanced={advanced}
                 readOnly={readOnly}
+                initialScope={wizardInitial}
                 saving={store.saving}
-                selectedRoom={placementRoom}
-                close={() => show('')}
-                edit={edit}
-                accept={store.acceptPlacement}
-                accepted={pick}
+                canDismiss={store.canDismissWizard}
+                accept={store.acceptEquipment}
+                onAccepted={() => show('')}
+                onClose={() => {
+                  if (store.canDismissWizard) show('')
+                }}
               >
-                {(ghostProps) => (
+                {(targetProps) => (
                   <Sheet
                     background={plan.url}
                     key={f.id}
@@ -1049,10 +1059,12 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
                     surveyPathways={surveyPathwayMarks}
                     stagedSurveyPath={stagedSurveyPath}
                     coverageLayers={coverageLayers}
-                    {...ghostProps}
+                    wizardTargetSelection={targetProps.targetSelection}
+                    wizardTargetIds={targetProps.targetIds}
+                    onWizardTargetToggle={targetProps.toggleTarget}
                   />
                 )}
-              </Placement>
+              </EquipmentWizard>
             ) : (
               <Sheet
                 background={plan.url}
@@ -1271,19 +1283,6 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
           replayed={placementReplayStates[itemPlacement.content.decisionId] === 'reproduced'}
           close={() => show('')}
         />
-      )}
-      {modal === 'equipment' && (
-        <Modal title="Equipment" close={() => show('')}>
-          <Equipment
-            project={p}
-            rev={rev}
-            actor={actor}
-            readOnly={readOnly}
-            advanced={advanced}
-            close={() => show('')}
-            accept={store.acceptEquipment}
-          />
-        </Modal>
       )}
       {modal === 'review' && (
         <Modal title="Review" close={() => show('')}>

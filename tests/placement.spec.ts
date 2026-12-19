@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { start } from '../server/api.ts'
 import { test, expect, type Page } from './signedIn.ts'
+import { installWorkflowHarness } from './workflowHarness.ts'
 import { makeProject, uid } from '../shared/design.ts'
 import {
   generateSmokeGrid,
@@ -228,8 +229,12 @@ async function createProject(
   return { project, proposal, evidence, actor }
 }
 
-async function openProject(page: Page, id: string) {
-  await page.goto('/#' + id)
+async function openProject(page: Page, id: string, integrated = false) {
+  if (integrated) await page.goto('/#' + id)
+  else {
+    await installWorkflowHarness(page)
+    await page.goto(`/__workflow-test?mode=placement&id=${encodeURIComponent(id)}`)
+  }
   const leaseRequest = page.waitForRequest((req) =>
     req.url().endsWith(`/api/v1/projects/${id}/lease`) && req.method() === 'POST')
   await page.reload()
@@ -653,7 +658,7 @@ test('offline saved-evidence replay needs no catalog and ordinary legacy project
   await page.getByTestId('device').first().locator('rect').first().click({ position: { x: 2, y: 2 } })
   await button(page, 'Why is this here?').click()
   await expect(page.getByTestId('placement-rationale')).toContainText(/reproduced|Current coordinates match/i)
-  await openProject(page, legacy.id)
+  await openProject(page, legacy.id, true)
   await button(page, 'Heat detector').click()
   await page.getByTestId('sheet').click({ position: { x: 200, y: 180 } })
   await expect(page.getByTestId('device')).toHaveCount(1)

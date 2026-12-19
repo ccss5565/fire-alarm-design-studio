@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { verifyEngineeringIntegrity } from '../shared/engineering.ts'
 import { applyEquipmentCandidate, candidateDigest } from '../shared/equipment.ts'
+import { openWorkflowHarness } from './workflowHarness.ts'
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' })
@@ -56,7 +57,7 @@ test('Simple mode completes panel and device equipment selection through the Equ
   test.setTimeout(90000)
   await seedCatalog(page)
   await fixtureProject(page)
-  await button(page, 'Equipment').click()
+  await openEquipment(page)
   await page.getByLabel('Panel manufacturer').selectOption('Synthetic')
   await page.getByLabel('Panel model').selectOption('test-panel-1')
   await expect(page.getByText(/120 mA/).first()).toBeVisible()
@@ -68,26 +69,42 @@ test('Simple mode completes panel and device equipment selection through the Equ
   await expect(page.getByText(/Required.*5\.13876/).first()).toBeVisible()
   await expect(page.getByText(/Remaining.*1\.86124/).first()).toBeVisible()
   await expect(page.getByText(/Supply.*1,536|Supply.*1536/).first()).toBeVisible()
-  const saves = page.waitForResponse((response) =>
-    response.request().method() === 'PUT' && response.url().includes('/api/v1/projects/'))
-  await button(page, 'Apply equipment').click()
-  const saved = await saves
-  if (!saved.ok()) throw Error(`Apply failed: ${saved.status()} ${await saved.text()}`)
-  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
-  const id = page.url().split('#')[1]
+  await applyAndWait(page)
+  const id = projectId(page)
   const stored = await (await page.request.get(`/api/v1/projects/${id}`)).json()
   expect(stored.project.engineering.selections).toHaveLength(6)
   expect(stored.project.worksheet.standby).toBe(120)
   await page.reload()
-  await button(page, 'Equipment').click()
+  await openEquipment(page)
   await page.getByText(/Saved equipment evidence \(6\)/).click()
   await expect(page.getByText('Panel worksheet · Synthetic TEST-P1 rev 1', { exact: true })).toBeVisible()
 })
 
 // ---------- Task 7 edge cases ----------
 
+function projectId(page: Page) {
+  const url = new URL(page.url())
+  const id = url.pathname === '/__workflow-test' ? url.searchParams.get('id') : url.hash.slice(1)
+  if (!id) throw Error(`No project ID in ${page.url()}`)
+  return id
+}
+
+async function returnToEditor(page: Page) {
+  await page.goto('/#' + projectId(page))
+  // Transfer the harness lease through the same reload path used by the editor.
+  await page.reload()
+  await expect(page.getByTestId('sheet')).toBeVisible()
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+}
+
 async function openEquipment(page: Page) {
-  await button(page, 'Equipment').click()
+  const url = new URL(page.url())
+  if (url.pathname !== '/__workflow-test' || url.searchParams.get('mode') !== 'equipment') {
+    await openWorkflowHarness(page, 'equipment', projectId(page))
+  } else if (!await page.getByLabel('Equipment selection').isVisible()) {
+    await button(page, 'Equipment').click()
+  }
+  await expect(page.getByLabel('Equipment selection')).toBeVisible()
 }
 
 async function stagePanel(page: Page, panel = 'test-panel-1') {
@@ -107,10 +124,11 @@ async function applyAndWait(page: Page) {
   const saved = await saving
   if (!saved.ok()) throw Error(`Apply failed: ${saved.status()} ${await saved.text()}`)
   await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
+  await returnToEditor(page)
 }
 
 async function storedProject(page: Page) {
-  const id = page.url().split('#')[1]
+  const id = projectId(page)
   const response = await page.request.get(`/api/v1/projects/${id}`)
   if (!response.ok()) throw Error(`GET failed: ${response.status()}`)
   return { id, ...(await response.json()) }
