@@ -1,12 +1,20 @@
 # Milestones
 
+## December 18, 2026 · 0.10.0 M7 Task 1 implemented, review pending
+
+The owner explicitly approved the written M7 specification and written implementation plan on December 18 with **"approved swarm it"**. Task 1 of `docs/superpowers/plans/2026-12-18-m7-manufacturer-catalog.md` is implemented red-first on `dev/0.10.0-incomplete` above remote-matched base `3c94f6d32b4326bdf66bbd0091d87ab5fe331e01`; application/source specification/project schema remain 0.10.0/0.1.0/1.
+
+Changed `shared/catalog.ts`, `server/catalog.ts`, new `shared/acceptance.ts`, `shared/studioAllowances.ts`, `tests/catalog-configurations.test.mjs`, `tests/fixtures/m7-catalog.mjs` and its declarations. Added strict versioned configuration/evidence/pin contracts, exact model-fact and digest verification, complete-condition isolation, inspection-only real evidence retention, explicit publication/import rejection, acceptance identity types, and the sole scoped Studio allowance. Real fixtures contain only approved source metadata/transcribed observations; synthetic packages separately contain complete selectable configurations and synthetic combined currents. No real pairing, transferred count, manufacturer original, customer data or production enablement was added.
+
+Verification: expected RED 0 pass / 1 fail (missing `shared/acceptance.ts`); focused GREEN 41/41; TypeScript clean; full Node 264/266 with only the two inherited `spawnSync pwsh ENOENT` office failures. The independent fixed synthetic HS 15 cd configuration SHA-256 is `fdf975cc9a9374c4dcfe631605cb499bea38408a4b7a1ebfc047f98a22b35f73`. Logs and the independent hash command/output are under `artifacts/diagnostics/m7-task1-*`; full report `.superpowers/sdd/task-1-report.md`. Pre-edit verification stopped at the inherited Node failures and did not reach e2e; no new e2e result is claimed.
+
+Next - Main-agent review of Task 1 and normal private checkpoint/push with exact SHA comparison, then Task 2 under the approved plan. All merge, release, migration, installation, real-equipment enablement and professional-approval gates remain unchanged.
+
 ## December 18, 2026 · 0.10.0 M7 implementation plan prepared
 
-The owner explicitly approved the written M7 specification above remote-matched checkpoint `b2405bbca79209a0effc4c529ae7509a243e2c26` and authorized parallel planning. Three read-only tracks produced resolver/server, wizard/persistence/replay and official-fixture/arithmetic plans. The integrated `docs/superpowers/plans/2026-12-18-m7-manufacturer-catalog.md` contains 13 dependency-ordered subagent-driven tasks with focused red-first tests, exact interfaces/commands, per-task commits and full acceptance/recovery verification.
+Three read-only tracks produced resolver/server, wizard/persistence/replay and official-fixture/arithmetic plans. The integrated `docs/superpowers/plans/2026-12-18-m7-manufacturer-catalog.md` contains 13 dependency-ordered subagent-driven tasks with focused red-first tests, exact interfaces/commands, per-task commits and full acceptance/recovery verification.
 
 Main-agent self-review mapped every specification section and acceptance criterion, confirmed existing test paths and corrected planning inconsistencies before implementation: safe interrupted pending entries become retryable rather than terminal rejected; v2 schemas do not intersect with literal v1; rejected/retryable/absent recovery permits only identical same-ID retries, with changed drafts requiring new IDs; panel/shared-supply evidence and full-route arithmetic remain distinct. Real pairings stay Unknown/blocked and synthetic success does not enable real equipment.
-
-Changed the plan, specification approval status, evidence and continuity documentation only. No production or test implementation has begun. Next obtain explicit owner approval of the written implementation plan for subagent-driven execution. No merge, release, installation, migration, real-equipment enablement or professional approval.
 
 ## December 18, 2026 · 0.10.0 M7 written specification reviewed
 

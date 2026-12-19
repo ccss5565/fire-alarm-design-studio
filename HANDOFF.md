@@ -1,14 +1,16 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
-## December 18, 2026 · M7 specification approved; implementation plan awaiting approval
+## December 18, 2026 · M7 plan approved; Task 1 implemented, review pending
 
-Continue in `artifacts/worktrees/manufacturer-0.10.0` on distinct private `dev/0.10.0-incomplete`, above remote-matched written-specification checkpoint `b2405bbca79209a0effc4c529ae7509a243e2c26`. Draft PR #14 is open at https://github.com/ccss5565/fire-alarm-design-studio/pull/14. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration.
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on distinct private `dev/0.10.0-incomplete`, above remote-matched Task 1 base `3c94f6d32b4326bdf66bbd0091d87ab5fe331e01`. Draft PR #14 is open at https://github.com/ccss5565/fire-alarm-design-studio/pull/14. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration.
 
-The owner explicitly approved `docs/superpowers/specs/2026-12-18-m7-manufacturer-catalog-design.md` on December 18 with "approved swarm it" and authorized parallel implementation planning. The completed, self-reviewed plan is `docs/superpowers/plans/2026-12-18-m7-manufacturer-catalog.md`: 13 subagent-driven, red-first tasks covering configuration schemas/fixtures, exact resolution, selection/run currentness, independent full-route arithmetic, algorithm-v2 placement with unchanged v1 replay, deterministic existing/combined acceptance, durable reconciliation/restart recovery, client outcome-unknown handling, the shared Simple/Advanced wizard, complete Chromium edge coverage and final hosted/fresh-recovery evidence.
+The owner explicitly approved both the written M7 specification and the written implementation plan on December 18 with **"approved swarm it"**, authorizing subagent-driven execution of `docs/superpowers/plans/2026-12-18-m7-manufacturer-catalog.md`. Task 1 is implemented red-first and self-reviewed; independent/main-agent review remains pending. The full implementation and verification report is `.superpowers/sdd/task-1-report.md`.
 
-Three parallel read-only planning tracks covered resolver/server, wizard/persistence/replay and official fixtures/arithmetic. Main-agent integration preserved the approved pending→committed/retryable restart rules, explicit rejected/retryable/absent same-ID retry behavior, strict v1/v2 types, full-project structural comparison and no wizard-created run. Real IPA pairings remain Unknown/blocked; synthetic packages prove successful save/reopen without real enablement. Documentation only; no production or test implementation.
+Task 1 adds strict versioned complete/evidence-preview configurations, exact revision/digest/evidence verification, supplemental-condition isolation, optional model configuration/capability evidence, acceptance identity contracts, the sole scoped 70 mA HS 15 cd Studio allowance, and separate real inspection/synthetic complete fixtures. Publication/import reject malformed configurations explicitly; real IPA/HS/P2RLED models publish only as inspectable disabled evidence. No manufacturer originals or real project/customer data are tracked; no exact real compatibility assertion or 27/68 count transfer exists.
 
-Next - Obtain explicit owner approval of the **written M7 implementation plan** for subagent-driven execution. Only then load `superpowers:subagent-driven-development` and begin Task 1 red-first. Server/API work follows M7. No merge, release, installation, migration, real-equipment enablement or professional approval.
+Verification: RED 0 pass / 1 fail (`ERR_MODULE_NOT_FOUND` for `shared/acceptance.ts`); focused GREEN 41/41; TypeScript clean; full Node 264 pass / 2 fail / 266 total, with only the inherited local `spawnSync pwsh ENOENT` failures in `tests/office.test.mjs`. The pre-edit `npm run verify` stopped at the same two failures and did not reach e2e; no new e2e pass is claimed. Logs are `artifacts/diagnostics/m7-task1-*.log`.
+
+Next - Review Task 1, confirm the pushed commit/remote SHA recorded in the report, then proceed to Task 2 only within the approved plan. Server/API work follows M7. No merge, release, installation, migration, real-equipment enablement or professional approval.
 
 ## December 18, 2026 · M7 manufacturer-catalog branch baseline verified
 

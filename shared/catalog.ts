@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import Decimal from 'decimal.js'
-import { canonicalize } from './canonical.ts'
+import { canonicalize, contentDigest } from './canonical.ts'
 
 export const sha256Schema = z.string().regex(/^[a-f0-9]{64}$/)
 export const unsignedDecimalSchema = z.string().regex(/^(?:0|[1-9]\d*)(?:\.\d+)?$/)
@@ -170,6 +170,146 @@ export const factDraftSchema = z.strictObject({
 }).superRefine(validateFact)
 export type Fact = z.infer<typeof factSchema>
 
+export type CompatibilitySettings = {
+  waveform: string
+  candela: string
+  tone: string
+  mode: string
+  sync: string
+  voltage: string
+}
+export type EvidencePreviewSettings = {
+  [K in keyof CompatibilitySettings]: string | null
+}
+
+export const compatibilitySettingsSchema = z.strictObject({
+  waveform: requiredText(80),
+  candela: requiredText(80),
+  tone: requiredText(80),
+  mode: requiredText(80),
+  sync: requiredText(80),
+  voltage: requiredText(80),
+})
+export const evidencePreviewSettingsSchema = z.strictObject({
+  waveform: requiredText(80).nullable(),
+  candela: requiredText(80).nullable(),
+  tone: requiredText(80).nullable(),
+  mode: requiredText(80).nullable(),
+  sync: requiredText(80).nullable(),
+  voltage: requiredText(80).nullable(),
+})
+export const switchPositionsSchema = z.record(
+  z.string().regex(/^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$/),
+  requiredText(80),
+)
+export const supplementalConditionsSchema = z.strictObject({
+  volume: requiredText(80).optional(),
+  selectorPosition: requiredText(80).optional(),
+  mounting: requiredText(80).optional(),
+  switchPositions: switchPositionsSchema.optional(),
+})
+export type SupplementalConditions = z.infer<typeof supplementalConditionsSchema>
+export const configurationFactReferenceSchema = z.strictObject({
+  id: requiredText(160),
+  revision: z.int().positive(),
+})
+export type ConfigurationFactReference = z.infer<typeof configurationFactReferenceSchema>
+export const configurationPinSchema = z.strictObject({
+  id: requiredText(160),
+  revision: z.int().positive(),
+  digest: sha256Schema,
+})
+export type ConfigurationPin = z.infer<typeof configurationPinSchema>
+const configurationEvidenceSchema = z.strictObject({
+  factId: requiredText(160),
+  factRevision: z.int().positive(),
+  source: sourceReferenceSchema,
+  locator: sourceLocatorSchema,
+  verification: verificationStateSchema,
+})
+export const catalogConfigurationSchema = z.strictObject({
+  id: requiredText(160),
+  revision: z.int().positive(),
+  label: requiredText(300),
+  completeness: z.enum(['complete', 'evidence-preview']),
+  settings: z.union([compatibilitySettingsSchema, evidencePreviewSettingsSchema]),
+  supplementalConditions: supplementalConditionsSchema,
+  facts: z.array(configurationFactReferenceSchema).min(1),
+  evidence: z.array(configurationEvidenceSchema).min(1),
+  digest: sha256Schema,
+}).superRefine((configuration, context) => {
+  if (configuration.completeness === 'complete' && !compatibilitySettingsSchema.safeParse(configuration.settings).success) {
+    context.addIssue({ code: 'custom', message: 'Complete configurations require all six non-null settings' })
+  }
+  const references = configuration.facts.map((reference) => `${reference.id}\0${reference.revision}`)
+  const evidence = configuration.evidence.map((item) => `${item.factId}\0${item.factRevision}`)
+  if (new Set(references).size !== references.length || new Set(evidence).size !== evidence.length ||
+      references.length !== evidence.length || references.some((reference) => !evidence.includes(reference))) {
+    context.addIssue({ code: 'custom', message: 'Configuration facts and evidence must be unique exact revision pairs' })
+  }
+})
+export type CatalogConfiguration = z.infer<typeof catalogConfigurationSchema>
+
+export function configurationConditions(
+  configuration: CatalogConfiguration,
+): Record<string, string> | null {
+  const parsed = catalogConfigurationSchema.parse(configuration)
+  if (parsed.completeness === 'evidence-preview') return null
+  const conditions: Record<string, string> = { ...compatibilitySettingsSchema.parse(parsed.settings) }
+  for (const key of ['volume', 'selectorPosition', 'mounting'] as const) {
+    const value = parsed.supplementalConditions[key]
+    if (value !== undefined) conditions[key] = value
+  }
+  for (const [position, value] of Object.entries(parsed.supplementalConditions.switchPositions ?? {})) {
+    conditions[`switch.${position}`] = value
+  }
+  return conditions
+}
+
+type ConfigurationModel = {
+  facts: Array<Pick<Fact, 'id' | 'revision' | 'conditions'>>
+  configurations?: CatalogConfiguration[]
+}
+
+function validateModelConfigurationRecords(model: ConfigurationModel, context: z.RefinementCtx) {
+  const configurations = model.configurations ?? []
+  const identities = configurations.map((configuration) => `${configuration.id}\0${configuration.revision}`)
+  if (new Set(identities).size !== identities.length) {
+    context.addIssue({ code: 'custom', message: 'Configuration ID/revision pairs must be unique within a model' })
+  }
+  const requiredConditions = new Set<string>()
+  for (const conditions of model.facts.map((fact) => fact.conditions ?? {})) {
+    for (const key of Object.keys(conditions)) {
+      if (['volume', 'selectorPosition', 'mounting'].includes(key) || key.startsWith('switch.')) {
+        requiredConditions.add(key)
+      }
+    }
+  }
+  for (const configuration of configurations) {
+    const referenced = configuration.facts.map((reference) => model.facts.find((fact) =>
+      fact.id === reference.id && fact.revision === reference.revision))
+    if (referenced.some((fact) => !fact)) {
+      context.addIssue({ code: 'custom', message: 'Configuration fact references must resolve to exact model fact revisions' })
+      continue
+    }
+    if (configuration.completeness !== 'complete') continue
+    if (!catalogConfigurationSchema.safeParse(configuration).success) continue
+    const selected = configurationConditions(configuration) ?? {}
+    const missing = [...requiredConditions].filter((key) => {
+      if (key.startsWith('switch.')) return selected[key] === undefined
+      return selected[key] === undefined
+    })
+    if (missing.length) {
+      context.addIssue({ code: 'custom', message: `Complete configuration lacks model-required conditions: ${missing.join(', ')}` })
+    }
+    for (const fact of referenced) {
+      if (!fact?.conditions || Object.entries(selected).some(([key, value]) => fact.conditions?.[key] !== value)) {
+        context.addIssue({ code: 'custom', message: 'Complete configuration conditions must match every referenced fact exactly' })
+      }
+    }
+  }
+}
+
 export const equipmentModelSchema = z.strictObject({
   id: requiredText(160),
   revision: z.int().positive(),
@@ -185,6 +325,8 @@ export const equipmentModelSchema = z.strictObject({
   listingFactIds: z.array(requiredText(160)),
   factIds: z.array(requiredText(160)),
   facts: z.array(factSchema),
+  configurations: z.array(catalogConfigurationSchema).optional(),
+  capabilityEvidence: requiredText(4000).optional(),
   customOrigin: revisionReferenceSchema.nullable(),
   verification: verificationStateSchema,
 }).superRefine((model, context) => {
@@ -200,6 +342,7 @@ export const equipmentModelSchema = z.strictObject({
   if (model.facts.some((fact) => fact.subjectId !== model.id)) {
     context.addIssue({ code: 'custom', message: 'A model cannot inherit facts from another subject' })
   }
+  validateModelConfigurationRecords(model, context)
 })
 export type EquipmentModel = z.infer<typeof equipmentModelSchema>
 
@@ -218,6 +361,8 @@ export const equipmentModelDraftSchema = z.strictObject({
   listingFactIds: z.array(requiredText(160)),
   factIds: z.array(requiredText(160)),
   facts: z.array(factDraftSchema),
+  configurations: z.array(catalogConfigurationSchema).optional(),
+  capabilityEvidence: requiredText(4000).optional(),
   customOrigin: revisionReferenceSchema.nullable(),
   verification: verificationStateSchema,
 }).superRefine((model, context) => {
@@ -233,17 +378,38 @@ export const equipmentModelDraftSchema = z.strictObject({
   if (model.facts.some((fact) => fact.subjectId !== null && fact.subjectId !== model.id)) {
     context.addIssue({ code: 'custom', message: 'A model cannot inherit facts from another subject' })
   }
+  validateModelConfigurationRecords(model as ConfigurationModel, context)
 })
 export type EquipmentModelDraft = z.infer<typeof equipmentModelDraftSchema>
 
-const compatibilitySettingsSchema = z.strictObject({
-  waveform: requiredText(80),
-  candela: requiredText(80),
-  tone: requiredText(80),
-  mode: requiredText(80),
-  sync: requiredText(80),
-  voltage: requiredText(80),
-})
+export async function verifyModelConfigurations(model: EquipmentModel): Promise<void> {
+  if (model.configurations === undefined) return
+  const parsed = equipmentModelSchema.parse(model)
+  for (const configuration of parsed.configurations ?? []) {
+    if (configuration.digest !== await contentDigest(configuration)) {
+      throw Error('Configuration digest does not match its sealed content')
+    }
+    for (const evidence of configuration.evidence) {
+      const fact = parsed.facts.find((candidate) => candidate.id === evidence.factId &&
+        candidate.revision === evidence.factRevision)
+      if (!fact) throw Error('Configuration evidence does not resolve to an exact model fact revision')
+      const expected = {
+        factId: fact.id,
+        factRevision: fact.revision,
+        source: fact.source,
+        locator: fact.locator,
+        verification: fact.verification,
+      }
+      if (!fact.source || !fact.locator || canonicalize(evidence) !== canonicalize(expected)) {
+        throw Error('Configuration evidence/fact/source/locator/verification mismatch')
+      }
+      if (configuration.completeness === 'complete' &&
+          !['source-checked', 'engineering-reviewed'].includes(fact.verification)) {
+        throw Error('Complete configurations require source-checked exact evidence')
+      }
+    }
+  }
+}
 const compatibilityParticipantSchema = z.strictObject({
   role: requiredText(80),
   manufacturer: requiredText(240),
