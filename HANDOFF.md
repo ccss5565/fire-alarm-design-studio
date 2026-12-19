@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 5 review corrections implemented, follow-up review pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 5 base `e109cf0b91a1e61570d26dd1395a1b4ab3aae4ab`. Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. All six independent Task 5 findings are corrected; follow-up review is pending. Original report and appended correction record: `.superpowers/sdd/task-5-report.md`.
+
+Changed `shared/placement.ts`, `shared/placementDecisions.ts`, `server/engineering.ts`, `tests/fixtures/placement-decision.mjs` and both placement Node suites, plus continuity/changelog/generated status. V2 embedded proposals now require complete canonical replay equality and systematic mirrored-field checks. One shared selected-condition/geometry applicability predicate drives generation and exact applicable fact/source-set checks during finalization and installed-server validation. Synthetic Table A packages now meet Task 1 publication contracts. Wall HS uses the v1 longer-wall center and `min(5%, 0.5 ft)` inward offset. Corrected true-square and explicit encompassing-square boundary controls require exactly `placement-coverage-boundary`. Fixed v1 smoke/M6 digests and replay remain unchanged.
+
+Direct Node 24.19.0 results: review-fix RED 85 tests / 43 pass / 42 fail (36 leaf probes and six parents; one findings setup error corrected explicitly); category GREEN 27/27, 18/18 and 7/7; focused GREEN 85/85 and 120/120; TypeScript clean; full Node 383/386 with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher `Clipboard.GetText()` failure. No new e2e result is claimed. Logs: `artifacts/diagnostics/m7-task5-review-*.log`.
+
+Next - Re-review the corrections and confirm the new private local/remote commit SHA in the appended ignored report. Do not start Task 6 or add wizard UI/combined Accept as part of this correction. Standalone v2 remains refused after evidence validation. Positive HS Table A cases are synthetic only; real evidence-preview configurations and pairings remain blocked. No merge, release, installation, migration, real-equipment enablement or engineering approval.
+
 ## December 19, 2026 · M7 Task 5 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 4 base `b7063fb6950f6abcb25a1ec35b39e9cf14642c34`. Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 5 is implementation complete and self-reviewed; main-agent review is pending. Full report: `.superpowers/sdd/task-5-report.md`.

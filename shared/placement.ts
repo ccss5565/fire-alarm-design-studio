@@ -12,6 +12,7 @@ import {
   signedDecimalSchema,
   sourceDocumentSchema,
   unsignedDecimalSchema,
+  type CatalogConfiguration,
   type ConfigurationPin,
   type EquipmentModel,
   type Fact,
@@ -651,6 +652,28 @@ const placementDecisionV2Object = z.strictObject({
   }),
   equipmentSelections: z.array(equipmentSelectionBindingSchema).min(1).max(500),
 })
+function sameMirroredField(left: unknown, right: unknown): boolean {
+  if (left === undefined || right === undefined) return left === right
+  return canonicalize(left) === canonicalize(right)
+}
+
+function v2DecisionMirrorsMatch(decision: PlacementDecisionV2): boolean {
+  const proposal = decision.placementInputs
+  const mirroredFields = [
+    'proposalId', 'floorId', 'roomId', 'geometry', 'scale', 'package', 'reviewEvidence', 'codeProfile',
+    'ceiling', 'existingSmokeDetectors', 'operation', 'operationVersion', 'algorithmVersion', 'family',
+    'catalogModel', 'sleepingArea', 'exitDoors', 'inputDigest', 'constraints', 'assumptions', 'generatedOutputs',
+    'modifications', 'findings', 'reviewReferences', 'generatedAt', 'generatedBy', 'configuration',
+    'resolvedConfiguration',
+  ] as const
+  return decision.acceptedRevision === proposal.baseRevision + 1 &&
+    mirroredFields.every((field) => sameMirroredField(decision[field], proposal[field])) &&
+    sameMirroredField(decision.acceptedOutputs, proposal.outputs) &&
+    sameMirroredField(decision.placementOutputs.acceptedOutputs, decision.acceptedOutputs) &&
+    sameMirroredField(decision.placementOutputs.modifications, decision.modifications) &&
+    sameMirroredField(decision.placementOutputs.devices, decision.devices)
+}
+
 const decisionRefinement = (decision: AnyPlacementDecision, context: z.RefinementCtx) => {
   const deviceIds = decision.devices.map((device) => device.deviceId)
   const pointIds = decision.devices.map((device) => device.proposalPointId)
@@ -660,15 +683,8 @@ const decisionRefinement = (decision: AnyPlacementDecision, context: z.Refinemen
   // Legacy smoke decisions sealed before the family generalization carry no family;
   // the non-grid operations always require their family and strobe decisions their model pin.
   placementOperationRefinement(decision, context, true)
-  if (decision.algorithmVersion === 2) {
-    if (decision.placementInputs.inputDigest !== decision.inputDigest ||
-        canonicalize(decision.placementInputs.resolvedConfiguration) !== canonicalize(decision.resolvedConfiguration) ||
-        canonicalize(decision.placementInputs.configuration) !== canonicalize(decision.configuration) ||
-        canonicalize(decision.placementOutputs.acceptedOutputs) !== canonicalize(decision.acceptedOutputs) ||
-        canonicalize(decision.placementOutputs.modifications) !== canonicalize(decision.modifications) ||
-        canonicalize(decision.placementOutputs.devices) !== canonicalize(decision.devices)) {
-      context.addIssue({ code: 'custom', message: 'Version-2 placement inputs, outputs and top-level seals must match exactly' })
-    }
+  if (decision.algorithmVersion === 2 && !v2DecisionMirrorsMatch(decision)) {
+    context.addIssue({ code: 'custom', message: 'Version-2 placement inputs, outputs and top-level seals must match exactly' })
   }
 }
 export const placementDecisionSchema = placementDecisionV1Object.superRefine(decisionRefinement)
@@ -1638,14 +1654,68 @@ function sameCanonical(left: unknown, right: unknown): boolean {
   return canonicalize(left) === canonicalize(right)
 }
 
+export type V2RoomShape = 'square' | 'encompassing-square'
+
+export function v2GeometryRoomShape(geometry: { lengthU: string; lengthV: string }): V2RoomShape {
+  return decimal(geometry.lengthU).eq(decimal(geometry.lengthV)) ? 'square' : 'encompassing-square'
+}
+
+function isV2FactApplicable(
+  fact: Fact,
+  selectedConditions: Record<string, string>,
+  roomShape: V2RoomShape,
+): boolean {
+  const conditions = fact.conditions ?? {}
+  const placementConditions: Record<string, string> = {
+    lights: 'one', roomShape, measurement: 'lens-height',
+  }
+  if (!Object.entries(selectedConditions).every(([key, value]) => conditions[key] === value)) return false
+  if (!Object.entries(conditions).every(([key, value]) =>
+    selectedConditions[key] === value || placementConditions[key] === value)) return false
+  return fact.fieldPath !== 'coverage.squareSideMax' ||
+    (conditions.lights === 'one' && conditions.roomShape === roomShape)
+}
+
+function sortedEvidenceIdentities(entries: Array<{ id: string; revision: string | number }>): string[] {
+  return entries.map((entry) => `${entry.id}\0${entry.revision}`).sort()
+}
+
+export function v2ApplicableEvidenceMatches(
+  sealed: { facts: Fact[]; sources: SourceDocument[] },
+  retained: { facts: Fact[]; sources: SourceDocument[] },
+  configuration: CatalogConfiguration,
+  roomShape: V2RoomShape,
+): boolean {
+  const selectedConditions = configuration.completeness === 'complete' ? configurationConditions(configuration) : null
+  if (!selectedConditions) return false
+  const applicable = retained.facts.filter((fact) => isV2FactApplicable(fact, selectedConditions, roomShape))
+  if (canonicalize(sortedEvidenceIdentities(sealed.facts)) !== canonicalize(sortedEvidenceIdentities(applicable))) {
+    return false
+  }
+  const referencedSources = new Map<string, SourceDocument>()
+  for (const fact of applicable) {
+    if (!fact.source) continue
+    const key = `${fact.source.documentId}\0${fact.source.revision}`
+    const source = retained.sources.find((candidate) =>
+      candidate.id === fact.source!.documentId && candidate.revision === fact.source!.revision)
+    if (!source) return false
+    referencedSources.set(key, source)
+  }
+  return canonicalize(sortedEvidenceIdentities(sealed.sources)) ===
+    canonicalize(sortedEvidenceIdentities([...referencedSources.values()]))
+}
+
 function selectV2Fact(
   role: string,
   fieldPaths: string[],
   facts: Fact[],
-  conditions: Record<string, string>,
+  selectedConditions: Record<string, string>,
+  roomShape: V2RoomShape,
+  placementConditions: Record<string, string> = {},
 ): Fact | PlacementFailure {
   const applicable = facts.filter((fact) => fieldPaths.includes(fact.fieldPath) &&
-    Object.entries(fact.conditions ?? {}).every(([key, value]) => conditions[key] === value))
+    isV2FactApplicable(fact, selectedConditions, roomShape) &&
+    Object.entries(placementConditions).every(([key, value]) => fact.conditions?.[key] === value))
   if (!applicable.length) {
     return failure(`placement-${role}-fact-missing`, `No exact applicable ${role} fact exists for the complete configuration and placement preconditions.`)
   }
@@ -1690,20 +1760,19 @@ async function strobeStrategyV2(
   if (!lengthU.isFinite() || !lengthV.isFinite() || !lengthU.gt(0) || !lengthV.gt(0)) {
     return failure('placement-arithmetic-invalid', 'Scaled Room dimensions must be finite and positive.')
   }
-  const conditions = {
-    ...evidence.conditions,
-    lights: 'one',
-    roomShape: lengthU.eq(lengthV) ? 'square' : 'encompassing-square',
-  }
-  const coverage = selectV2Fact('coverage', ['coverage.visibleAreaSqFt', 'coverage.squareSideMax'], evidence.resolved.content.facts, conditions)
+  const roomShape = v2GeometryRoomShape({ lengthU: lengthU.toFixed(), lengthV: lengthV.toFixed() })
+  const coverage = selectV2Fact(
+    'coverage', ['coverage.visibleAreaSqFt', 'coverage.squareSideMax'], evidence.resolved.content.facts,
+    evidence.conditions, roomShape,
+  )
   if ('kind' in coverage) return coverage
-  const mounting = selectV2Fact('mounting', ['mounting'], evidence.resolved.content.facts, conditions)
+  const mounting = selectV2Fact('mounting', ['mounting'], evidence.resolved.content.facts, evidence.conditions, roomShape)
   if ('kind' in mounting) return mounting
   const declaredMounting = mounting.conditions?.mounting
   if (declaredMounting !== expectedMounting && declaredMounting !== `synthetic-${expectedMounting}`) {
     return failure('placement-mounting-mismatch', 'The configuration-bound mounting fact does not match the requested strobe operation.')
   }
-  const tone = selectV2Fact('tone', ['tone'], evidence.resolved.content.facts, conditions)
+  const tone = selectV2Fact('tone', ['tone'], evidence.resolved.content.facts, evidence.conditions, roomShape)
   if ('kind' in tone) return tone
   if (!tone.conditions?.tone) return failure('placement-tone-fact-missing', 'The exact tone declaration is unavailable.')
 
@@ -1721,28 +1790,36 @@ async function strobeStrategyV2(
       if (Decimal.max(lengthU, lengthV).gt(side)) {
         return failure('placement-coverage-boundary', 'The Room exceeds the exact one-light square-side or permitted encompassing-square maximum.')
       }
-      const lensConditions = { ...conditions, measurement: 'lens-height' }
-      const lensMin = selectV2Fact('lens-min', ['mounting.lensMin'], evidence.resolved.content.facts, lensConditions)
+      const lensConditions = { measurement: 'lens-height' }
+      const lensMin = selectV2Fact('lens-min', ['mounting.lensMin'], evidence.resolved.content.facts, evidence.conditions, roomShape, lensConditions)
       if ('kind' in lensMin) return lensMin
-      const lensMax = selectV2Fact('lens-max', ['mounting.lensMax'], evidence.resolved.content.facts, lensConditions)
+      const lensMax = selectV2Fact('lens-max', ['mounting.lensMax'], evidence.resolved.content.facts, evidence.conditions, roomShape, lensConditions)
       if ('kind' in lensMax) return lensMax
       if (lensMin.unit !== 'in' || lensMax.unit !== 'in' || lensMin.value === null || lensMax.value === null ||
           !decimal(lensMin.value).isFinite() || !decimal(lensMax.value).isFinite() ||
           decimal(lensMin.value).gt(decimal(lensMax.value))) {
         return failure('placement-lens-range-invalid', 'Wall lens minimum and maximum must be an ordered exact inch range.')
       }
-      const converted = localPlanPoint(lengthU.div(2), lengthV.div(2), prepared)
+      const alongU = lengthU.gte(lengthV)
+      const wallLength = alongU ? lengthU : lengthV
+      const wallOffset = Decimal.min(wallLength.times('0.05'), decimal('0.5'))
+      const wallCenter = wallLength.div(2)
+      const converted = localPlanPoint(
+        alongU ? wallCenter : wallOffset,
+        alongU ? wallOffset : wallCenter,
+        prepared,
+      )
       if ('findings' in converted) return converted
       outputs = {
-        countU: 1, countV: 1, count: 1,
-        pitchU: lengthU.toFixed(), pitchV: lengthV.toFixed(),
-        wallUStart: lengthU.div(2).toFixed(), wallUEnd: lengthU.div(2).toFixed(),
-        wallVStart: lengthV.div(2).toFixed(), wallVEnd: lengthV.div(2).toFixed(),
+        countU: 1, countV: 0, count: 1,
+        pitchU: wallLength.toFixed(), pitchV: '0',
+        wallUStart: wallCenter.toFixed(), wallUEnd: '0',
+        wallVStart: wallOffset.toFixed(), wallVEnd: wallOffset.toFixed(),
         points: [{ proposalPointId: 'point-1', ...converted }],
       }
       assumptions = [
         'Only the confirmed rectangular Room boundary and exact one-light coverage evidence are used.',
-        `The one centered light is within the documented ${side.toFixed()} ft square-side or explicitly permitted encompassing-square maximum.`,
+        `The one light is centered on a longer wall, offset inward by ${wallOffset.toFixed()} ft, and within the documented ${side.toFixed()} ft square-side or explicitly permitted encompassing-square maximum.`,
         `Wall lens mounting evidence is ${lensMin.value}–${lensMax.value} in; no unrecorded mounting height is inferred.`,
         'Four-light NA entries are not converted into a layout, and no automatic Room subdivision is performed.',
         'Table A remains NFPA 72 2013 source context, not adopted project code or a compliance conclusion.',

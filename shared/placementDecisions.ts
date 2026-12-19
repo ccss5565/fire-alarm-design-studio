@@ -32,6 +32,8 @@ import {
   placementDecisionV2Schema,
   placementDecisionV2SnapshotSchema,
   placementProposalSchema,
+  v2ApplicableEvidenceMatches,
+  v2GeometryRoomShape,
   type AnyPlacementDecision,
   type AnyPlacementProposal,
   type CanonicalPoint,
@@ -348,11 +350,8 @@ async function reproducePlacementDecisionV2(
       generatedBy: saved.content.generatedBy,
     })
     if (generated.kind !== 'proposal' || generated.algorithmVersion !== 2 || saved.content.modifications.length ||
-        !same(placementCanonicalInput(generated), placementCanonicalInput(saved.content.placementInputs)) ||
-        generated.inputDigest !== inputDigest || !same(generated.generatedOutputs, saved.content.generatedOutputs) ||
-        !same(generated.outputs, saved.content.acceptedOutputs) ||
-        !same(generated.findings, saved.content.findings) ||
-        !same(generated.reviewReferences, saved.content.reviewReferences) || !deviceLinksMatch(saved.content)) {
+        !same(generated, saved.content.placementInputs) || generated.inputDigest !== inputDigest ||
+        !deviceLinksMatch(saved.content)) {
       return blocked(inputDigest, 'replay-mismatch', 'Version-2 sealed evidence cannot reproduce the accepted placement outputs.')
     }
     return {
@@ -484,11 +483,7 @@ export async function buildPlacementIntermediate(input: {
   if (proposal.algorithmVersion === 1 && generated.algorithmVersion === 1) {
     assertProposalMatchesGeneration(proposal, generated)
   } else if (proposal.algorithmVersion === 2 && generated.algorithmVersion === 2) {
-    if (!same(placementCanonicalInput(proposal), placementCanonicalInput(generated)) ||
-        proposal.inputDigest !== generated.inputDigest ||
-        !same(proposal.generatedOutputs, generated.generatedOutputs) ||
-        !same(proposal.outputs, generated.outputs) || !same(proposal.findings, generated.findings) ||
-        !same(proposal.reviewReferences, generated.reviewReferences)) {
+    if (!same(proposal, generated)) {
       throw new Error('The version-2 proposal does not match sealed configuration-bound regeneration.')
     }
   }
@@ -601,18 +596,20 @@ export async function finalizePlacementAcceptance(
       if (!current) throw new Error('An Equipment selection is unavailable for the prepared device.')
       const integrity = await verifySnapshot(current)
       const resolved = proposal.resolvedConfiguration.content
-      const factsMatch = resolved.facts.every((fact) => current.content.model.facts.some((retained) =>
-        retained.id === fact.id && retained.revision === fact.revision && same(retained, fact)))
-      const sourcesMatch = resolved.sources.every((source) => current.content.sources.some((retained) =>
-        retained.id === source.id && retained.revision === source.revision && same(retained, source)))
+      const applicableEvidenceMatches = v2ApplicableEvidenceMatches(
+        resolved,
+        { facts: current.content.model.facts, sources: current.content.sources },
+        resolved.configuration,
+        v2GeometryRoomShape(proposal.geometry),
+      )
       if (!integrity.valid || current.digest !== selection.digest || !same(current.content.target, selection.target) ||
           selection.target.kind !== 'device' || selection.target.id !== devices[index].deviceId ||
           !proposal.catalogModel || !same(current.content.package, proposal.catalogModel.package) ||
           current.content.model.id !== proposal.catalogModel.modelId ||
           current.content.model.revision !== proposal.catalogModel.modelRevision ||
           !current.content.configuration || !same(current.content.configuration, resolved.configuration) ||
-          !factsMatch || !sourcesMatch) {
-        throw new Error('An Equipment selection does not match the prepared device, model, package, complete configuration, or resolved evidence.')
+          !applicableEvidenceMatches) {
+        throw new Error('An Equipment selection does not match the prepared device, model, package, complete configuration, or exact applicable evidence set.')
       }
       boundSelections.push(structuredClone(selection))
     }

@@ -1,4 +1,5 @@
 import { contentDigest } from '../../shared/canonical.ts'
+import { catalogPackageSchema, verifyModelConfigurations } from '../../shared/catalog.ts'
 import { makeProject } from '../../shared/design.ts'
 import { sealSnapshot } from '../../shared/engineering.ts'
 import {
@@ -75,7 +76,12 @@ export async function acceptedPlacementFixture(options = {}) {
 
 // Task 5 uses only synthetic complete configurations for accepted v2 decisions.
 // The Table A model below is an explicitly synthetic algorithm double, not real-equipment enablement.
-export async function configurationBoundCatalog(model, configuration = model.configurations[0], sources = [syntheticM7Source]) {
+export async function configurationBoundCatalog(
+  model,
+  configuration = model.configurations[0],
+  sources = [syntheticM7Source],
+  options = {},
+) {
   const unsigned = {
     kind: 'catalog', id: sources[0].packageId, revision: 1,
     sources, models: [model], compatibility: [],
@@ -83,6 +89,10 @@ export async function configurationBoundCatalog(model, configuration = model.con
     reason: 'SYNTHETIC algorithm-version-2 placement tests only', rollbackOf: null,
   }
   const pkg = { ...unsigned, digest: await contentDigest(unsigned) }
+  if (options.validate !== false) {
+    catalogPackageSchema.parse(pkg)
+    await verifyModelConfigurations(model)
+  }
   const packagePin = { packageId: pkg.id, revision: pkg.revision, digest: pkg.digest }
   const configurationPin = {
     id: configuration.id, revision: configuration.revision, digest: configuration.digest,
@@ -103,7 +113,9 @@ export async function configurationBoundCatalog(model, configuration = model.con
 
 export async function configurationBoundPlacementFixture(options = {}) {
   const model = options.model ?? syntheticHs15
-  const catalog = await configurationBoundCatalog(model, options.configuration, options.sources)
+  const catalog = await configurationBoundCatalog(model, options.configuration, options.sources, {
+    validate: options.catalogValidation !== 'skip-invalid-catalog-negative-test',
+  })
   const definition = await syntheticPlacementDefinition({ operation: 'wall-strobe-coverage', constraints: {} })
   const rulePackage = await syntheticPlacementPackage({ placementDefinitions: [definition] })
   const evidence = await syntheticPlacementEvidence({ package: rulePackage })
@@ -168,6 +180,7 @@ export async function hsTableAAlgorithmDouble(candela = '15', options = {}) {
     sync: 'SYNTHETIC-ONLY-SYNC', voltage: '24 VDC', volume: 'high', mounting: 'wall',
     'switch.3': 'ON', 'switch.4': 'OFF', 'switch.5': 'ON', 'switch.6': 'ON',
   }
+  for (const fact of facts) fact.conditions = { ...selected, ...fact.conditions }
   const roleFact = (id, fieldPath, unit) => ({
     ...structuredClone(facts[0]), id, subjectId, fieldPath, value: '1', unit,
     conditions: { ...selected }, applicability: ['SYNTHETIC algorithm double only'], exceptions: [],
@@ -175,11 +188,12 @@ export async function hsTableAAlgorithmDouble(candela = '15', options = {}) {
   facts.push(roleFact(`synthetic-mounting-${candela}`, 'mounting', 'synthetic-mounting'))
   facts.push(roleFact(`synthetic-tone-${candela}`, 'tone', 'synthetic-tone'))
   if (options.encompassingSquare) {
-    facts.push({
+    const encompassing = {
       ...structuredClone(facts[0]), id: `synthetic-encompassing-square-${candela}`,
       conditions: { ...facts[0].conditions, roomShape: 'encompassing-square' },
       applicability: ['SYNTHETIC explicit permitted encompassing-square algorithm fixture'],
-    })
+    }
+    facts.splice(facts.findIndex((fact) => fact.fieldPath === 'coverage.squareSideMax'), 1, encompassing)
   }
   if (options.fourLightOnly) {
     for (const fact of facts.filter((candidate) => candidate.fieldPath === 'coverage.squareSideMax')) {

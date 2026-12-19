@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canonicalize } from '../shared/canonical.ts'
+import { canonicalize, contentDigest } from '../shared/canonical.ts'
 import { makeProject, projectSchema } from '../shared/design.ts'
 import {
   engineeringSchema,
@@ -459,4 +459,190 @@ test('finalization rejects intermediate device drift and resealed selection-cont
     versionedPlacementDecisions.finalizePlacementAcceptance(prepared, bindings),
     /Equipment|selection|configuration/i,
   )
+})
+
+
+test('v2 replay rejects resealed embedded proposal drift across every accepted output and provenance field', async (t) => {
+  const mutations = [
+    ['generated outputs', (proposal) => { proposal.generatedOutputs.pitchU = '999' }],
+    ['accepted outputs', (proposal) => { proposal.outputs.points[0].plan.x = '101' }],
+    ['findings', (proposal) => {
+      proposal.findings.push({ code: 'synthetic-resealed-finding', message: 'SYNTHETIC resealed finding drift' })
+    }],
+    ['review references', (proposal) => { proposal.reviewReferences.push('SYNTHETIC resealed review drift') }],
+    ['proposal ID', (proposal) => { proposal.proposalId = 'synthetic-resealed-proposal-id' }],
+    ['generated timestamp', (proposal) => { proposal.generatedAt = '2026-12-18T03:00:01.000Z' }],
+    ['generated actor', (proposal) => { proposal.generatedBy = 'Resealed synthetic actor' }],
+    ['base revision', (proposal) => { proposal.baseRevision = 6 }],
+    ['modifications', (proposal) => {
+      const point = proposal.outputs.points[0]
+      proposal.modifications.push({
+        proposalPointId: point.proposalPointId, action: 'remove',
+        original: { local: point.local, plan: point.plan }, revised: null,
+        actor: 'Resealed synthetic actor', at: '2026-12-18T04:30:00.000Z',
+      })
+    }],
+    ['acceptable', (proposal) => { proposal.acceptable = false }],
+  ]
+  for (const [name, mutate] of mutations) {
+    await t.test(name, async () => {
+      const { decision } = await acceptedV2Fixture()
+      const content = structuredClone(decision.content)
+      mutate(content.placementInputs)
+      content.placementInputs.inputDigest = await versionedPlacement.placementDecisionInputDigest(content.placementInputs)
+      content.inputDigest = content.placementInputs.inputDigest
+      const resealed = await sealSnapshot(content)
+      const replay = await reproducePlacementDecision(resealed)
+      assert.equal(replay.outputs, null)
+      assert.ok(replay.findings.length > 0)
+      assert.ok((await verifyEngineeringIntegrity({
+        ...empty(), placementDecisions: [resealed],
+      })).length > 0)
+    })
+  }
+})
+
+test('v2 decision refinement rejects drift in mirrored top-level proposal fields', async (t) => {
+  const { decision } = await acceptedV2Fixture()
+  const mutations = [
+    ['proposalId', (content) => { content.proposalId = 'top-level-proposal-drift' }],
+    ['acceptedRevision', (content) => { content.acceptedRevision += 1 }],
+    ['geometry', (content) => { content.geometry.polygonDigest = '0'.repeat(64) }],
+    ['generatedOutputs', (content) => { content.generatedOutputs.pitchU = '999' }],
+    ['acceptedOutputs', (content) => { content.acceptedOutputs.points[0].plan.x = '101' }],
+    ['findings', (content) => {
+      content.findings.push({ code: 'synthetic-top-level-finding', message: 'SYNTHETIC top-level finding drift' })
+    }],
+    ['reviewReferences', (content) => { content.reviewReferences.push('SYNTHETIC top-level review drift') }],
+    ['generatedAt', (content) => { content.generatedAt = '2026-12-18T03:00:01.000Z' }],
+    ['generatedBy', (content) => { content.generatedBy = 'Top-level synthetic actor' }],
+    ['catalogModel', (content) => { content.catalogModel.modelId = 'synthetic-other-model' }],
+  ]
+  for (const [name, mutate] of mutations) {
+    await t.test(name, () => {
+      const content = structuredClone(decision.content)
+      mutate(content)
+      assert.equal(versionedPlacement.placementDecisionV2Schema.safeParse(content).success, false)
+    })
+  }
+})
+
+test('v2 replay rejects resealed selected-condition drift even when configuration evidence references are unchanged', async () => {
+  const { decision } = await acceptedV2Fixture()
+  const content = structuredClone(decision.content)
+  const coverage = content.resolvedConfiguration.content.facts.find((fact) => fact.fieldPath === 'coverage.visibleAreaSqFt')
+  delete coverage.conditions.waveform
+  content.resolvedConfiguration = await sealSnapshot(content.resolvedConfiguration.content)
+  content.placementInputs.resolvedConfiguration = content.resolvedConfiguration
+  content.placementInputs.inputDigest = await versionedPlacement.placementDecisionInputDigest(content.placementInputs)
+  content.inputDigest = content.placementInputs.inputDigest
+  const resealed = await sealSnapshot(content)
+  const replay = await reproducePlacementDecision(resealed)
+  assert.equal(replay.outputs, null)
+  assert.ok(replay.findings.some((finding) => finding.code === 'replay-mismatch'))
+  assert.ok((await verifyEngineeringIntegrity({
+    ...empty(), placementDecisions: [resealed],
+  })).some((finding) => finding.code === 'replay-mismatch'))
+})
+
+test('finalization requires exact applicable evidence sets from every bound Equipment selection', async (t) => {
+  for (const variant of ['unrelated', 'duplicate', 'conflict']) {
+    await t.test(variant, async () => {
+      const fixture = await prepareV2AcceptanceFixture()
+      const prepared = await versionedPlacementDecisions.buildPlacementIntermediate({
+        currentProject: fixture.project, baseRevision: 7, proposal: fixture.proposal,
+        actor: 'Synthetic administrator', acceptedAt: '2026-12-18T05:00:00.000Z',
+        identities: fixture.identities, route: fixture.route,
+      })
+      const selection = structuredClone(prepared.currentProject.engineering.selections[0])
+      const original = selection.content.model.facts.find((fact) =>
+        variant === 'unrelated' ? fact.fieldPath === 'nacCurrent' : fact.fieldPath === 'coverage.visibleAreaSqFt')
+      const extra = {
+        ...structuredClone(original), id: `synthetic-extra-${variant}-evidence`,
+        ...(variant === 'unrelated' ? { fieldPath: 'evidenceObservation' } : {}),
+        ...(variant === 'conflict' ? { value: '150' } : {}),
+      }
+      selection.content.model.facts.push(extra)
+      selection.content.model.factIds.push(extra.id)
+      const resealed = await sealSnapshot(selection.content)
+      prepared.currentProject.engineering.selections[0] = resealed
+      const bindings = structuredClone(fixture.equipmentSelections)
+      bindings[0].digest = resealed.digest
+      await assert.rejects(
+        versionedPlacementDecisions.finalizePlacementAcceptance(prepared, bindings),
+        /applicable|evidence|duplicate|conflict/i,
+      )
+    })
+  }
+})
+
+test('standalone server validation detects installed applicable evidence omitted from a v2 seal', async (t) => {
+  for (const variant of ['unrelated', 'duplicate', 'conflict']) {
+    await t.test(variant, async () => {
+      const fixture = await acceptedV2Fixture()
+      const before = structuredClone(fixture.beforeProject)
+      const after = structuredClone(fixture.project)
+      const pkg = structuredClone(fixture.pkg)
+      const model = pkg.models[0]
+      const original = model.facts.find((fact) =>
+        variant === 'unrelated' ? fact.fieldPath === 'nacCurrent' : fact.fieldPath === 'coverage.visibleAreaSqFt')
+      const extra = {
+        ...structuredClone(original), id: `synthetic-installed-extra-${variant}`,
+        ...(variant === 'unrelated' ? { fieldPath: 'evidenceObservation' } : {}),
+        ...(variant === 'conflict' ? { value: '150' } : {}),
+      }
+      model.facts.push(extra)
+      model.factIds.push(extra.id)
+      pkg.digest = await contentDigest(pkg)
+      const packagePin = { packageId: pkg.id, revision: pkg.revision, digest: pkg.digest }
+
+      const selections = []
+      for (const retained of before.engineering.selections) {
+        const selection = structuredClone(retained.content)
+        selection.package = packagePin
+        selection.model = structuredClone(model)
+        selections.push(await sealSnapshot(selection))
+      }
+      before.engineering.selections = selections
+      before.engineering.catalogPackages = [packagePin]
+      after.engineering.selections = structuredClone(selections)
+      after.engineering.catalogPackages = [packagePin]
+
+      const content = structuredClone(fixture.decision.content)
+      content.catalogModel.package = packagePin
+      content.resolvedConfiguration.content.package = packagePin
+      content.resolvedConfiguration = await sealSnapshot(content.resolvedConfiguration.content)
+      content.placementInputs.catalogModel.package = packagePin
+      content.placementInputs.resolvedConfiguration = content.resolvedConfiguration
+      content.equipmentSelections = content.equipmentSelections.map((binding, index) => ({
+        ...binding, digest: selections[index].digest,
+      }))
+      content.placementInputs.inputDigest = await versionedPlacement.placementDecisionInputDigest(content.placementInputs)
+      content.inputDigest = content.placementInputs.inputDigest
+      const decision = await sealSnapshot(content)
+      after.engineering.placementDecisions = [decision]
+      const intent = {
+        decisionId: content.decisionId,
+        proposalId: content.proposalId,
+        baseRevision: 7,
+        inputDigest: content.inputDigest,
+        decisionDigest: decision.digest,
+      }
+      const catalog = {
+        getPackage(kind, id, revision) {
+          if (kind === 'rules' && id === fixture.evidence.package.id && revision === fixture.evidence.package.revision) {
+            return fixture.evidence.package
+          }
+          if (kind === 'catalog' && id === pkg.id && revision === pkg.revision) return pkg
+          throw new Error('not found')
+        },
+        listAttestations(kind, id, revision, gate) {
+          return gate === 'G3' ? fixture.evidence.comparisons : fixture.evidence.reviews
+        },
+      }
+      await assert.rejects(validatePlacementAcceptance(
+        before, after, intent, catalog, 'Synthetic administrator', 7,
+      ), /applicable.*evidence|evidence.*applicable|duplicate|conflict/i)
+    })
+  }
 })

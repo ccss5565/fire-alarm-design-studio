@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { placementDefinitionSchema, placementOperationSchema } from '../shared/rules.ts'
+import { catalogPackageSchema, verifyModelConfigurations } from '../shared/catalog.ts'
 import { contentDigest } from '../shared/canonical.ts'
 import { makeProject } from '../shared/design.ts'
 import {
@@ -25,6 +26,7 @@ import {
 import * as versionedPlacement from '../shared/placement.ts'
 import { validatePlacementAcceptance } from '../server/engineering.ts'
 import {
+  configurationBoundCatalog,
   configurationBoundPlacementFixture,
   hsTableAAlgorithmDouble,
   placementProposalFixture,
@@ -742,16 +744,26 @@ test('v2 candela switching changes both generated output and canonical input dig
 })
 
 for (const [candela, side] of [['15', 20], ['30', 28]]) {
-  test(`HS Table A algorithm double places one centered light at ${side} ft and ${candela} cd`, async () => {
+  test(`HS Table A algorithm double places one wall-centered light at ${side} ft and ${candela} cd`, async () => {
     const double = await hsTableAAlgorithmDouble(candela)
     const fixture = await configurationBoundPlacementFixture({ ...double, roomFeet: [side, side] })
     assert.equal(fixture.proposal.kind, 'proposal', JSON.stringify(fixture.proposal.findings))
     assert.equal(fixture.proposal.outputs.count, 1)
     assert.deepEqual(fixture.proposal.outputs.points[0].local, {
-      u: String(side / 2), v: String(side / 2),
+      u: String(side / 2), v: '0.5',
     })
+    const point = fixture.proposal.outputs.points[0].local
+    const nearestWallDistance = Math.min(Number(point.u), Number(point.v), side - Number(point.u), side - Number(point.v))
+    assert.equal(nearestWallDistance, 0.5)
+    assert.deepEqual(fixture.proposal.outputs.points[0].plan, { x: String(side * 5), y: '5' })
     assert.equal(fixture.proposal.outputs.countU, 1)
-    assert.equal(fixture.proposal.outputs.countV, 1)
+    assert.equal(fixture.proposal.outputs.countV, 0)
+    assert.equal(fixture.proposal.outputs.pitchU, String(side))
+    assert.equal(fixture.proposal.outputs.pitchV, '0')
+    assert.equal(fixture.proposal.outputs.wallUStart, String(side / 2))
+    assert.equal(fixture.proposal.outputs.wallUEnd, '0')
+    assert.equal(fixture.proposal.outputs.wallVStart, '0.5')
+    assert.equal(fixture.proposal.outputs.wallVEnd, '0.5')
     const lens = fixture.proposal.resolvedConfiguration.content.facts
       .filter((fact) => fact.fieldPath.startsWith('mounting.lens'))
       .map((fact) => `${fact.fieldPath}:${fact.value}:${fact.unit}`)
@@ -761,12 +773,19 @@ for (const [candela, side] of [['15', 20], ['30', 28]]) {
     assert.notEqual(fixture.proposal.codeProfile.adoptedEdition, 'NFPA 72 2013')
   })
 
-  test(`HS Table A algorithm double blocks just over the ${side} ft boundary`, async () => {
+  test(`HS Table A algorithm double blocks a true square just over the ${side} ft boundary`, async () => {
     const double = await hsTableAAlgorithmDouble(candela)
+    const fixture = await configurationBoundPlacementFixture({ ...double, roomFeet: [side + 0.1, side + 0.1] })
+    assert.equal(fixture.proposal.kind, 'failure')
+    assert.deepEqual(fixture.proposal.findings.map((finding) => finding.code), ['placement-coverage-boundary'])
+    assert.equal(Object.hasOwn(fixture.proposal, 'outputs'), false)
+  })
+
+  test(`HS Table A explicitly permitted encompassing-square blocks just over the ${side} ft boundary`, async () => {
+    const double = await hsTableAAlgorithmDouble(candela, { encompassingSquare: true })
     const fixture = await configurationBoundPlacementFixture({ ...double, roomFeet: [side + 0.1, side] })
     assert.equal(fixture.proposal.kind, 'failure')
-    assert.ok(fixture.proposal.findings.some((finding) =>
-      finding.code === 'placement-coverage-fact-missing' || finding.code === 'placement-coverage-boundary'))
+    assert.deepEqual(fixture.proposal.findings.map((finding) => finding.code), ['placement-coverage-boundary'])
     assert.equal(Object.hasOwn(fixture.proposal, 'outputs'), false)
   })
 }
@@ -780,7 +799,7 @@ test('HS non-square Rooms require explicit encompassing-square evidence and are 
   const accepted = await configurationBoundPlacementFixture({ ...permitted, roomFeet: [20, 10] })
   assert.equal(accepted.proposal.kind, 'proposal', JSON.stringify(accepted.proposal.findings))
   assert.equal(accepted.proposal.outputs.count, 1)
-  assert.deepEqual(accepted.proposal.outputs.points[0].local, { u: '10', v: '5' })
+  assert.deepEqual(accepted.proposal.outputs.points[0].local, { u: '10', v: '0.5' })
 })
 
 test('HS four-light NA, sleeping-area 15/30 and unresolved model-specific P2RLED coverage block', async () => {
@@ -809,4 +828,46 @@ test('real HS and P2RLED evidence-preview configurations remain blocked', async 
     assert.equal(fixture.proposal.kind, 'failure')
     assert.equal(fixture.proposal.findings[0].code, 'placement-configuration-incomplete')
   }
+})
+
+
+test('positive v2 synthetic HS packages satisfy catalog publication and configuration verification', async (t) => {
+  const variants = [
+    ['visible-area 30 cd', { model: syntheticHs30 }],
+    ['Table A 15 cd', await hsTableAAlgorithmDouble('15')],
+    ['Table A 30 cd', await hsTableAAlgorithmDouble('30')],
+    ['explicit encompassing-square', await hsTableAAlgorithmDouble('15', { encompassingSquare: true })],
+    ['four-light NA control', await hsTableAAlgorithmDouble('15', { fourLightOnly: true })],
+  ]
+  for (const [name, variant] of variants) {
+    await t.test(name, async () => {
+      const catalog = await configurationBoundCatalog(variant.model, variant.configuration, variant.sources)
+      assert.doesNotThrow(() => catalogPackageSchema.parse(catalog.pkg))
+      await assert.doesNotReject(verifyModelConfigurations(catalog.pkg.models[0]))
+    })
+  }
+})
+
+test('v2 square-side coverage never treats absent lights or Room shape as wildcards', async (t) => {
+  for (const omitted of ['lights', 'roomShape']) {
+    await t.test(omitted, async () => {
+      const double = await hsTableAAlgorithmDouble('15')
+      const coverage = double.model.facts.find((fact) => fact.fieldPath === 'coverage.squareSideMax')
+      delete coverage.conditions[omitted]
+      const fixture = await configurationBoundPlacementFixture(double)
+      assert.equal(fixture.proposal.kind, 'failure')
+      assert.deepEqual(fixture.proposal.findings.map((finding) => finding.code), ['placement-coverage-fact-missing'])
+    })
+  }
+})
+
+test('v2 placement rejects a fact missing a selected configuration condition even outside catalog publication', async () => {
+  const double = await hsTableAAlgorithmDouble('15')
+  const coverage = double.model.facts.find((fact) => fact.fieldPath === 'coverage.squareSideMax')
+  delete coverage.conditions.waveform
+  const fixture = await configurationBoundPlacementFixture({
+    ...double, catalogValidation: 'skip-invalid-catalog-negative-test',
+  })
+  assert.equal(fixture.proposal.kind, 'failure')
+  assert.deepEqual(fixture.proposal.findings.map((finding) => finding.code), ['placement-coverage-fact-missing'])
 })

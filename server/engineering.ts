@@ -21,6 +21,8 @@ import {
   canonicalPoint,
   generatePlacement,
   placementDecisionInputDigest,
+  v2ApplicableEvidenceMatches,
+  v2GeometryRoomShape,
   type PlacementCatalogModelPin,
   type PlacementDecisionV2,
 } from '../shared/placement.ts'
@@ -237,6 +239,14 @@ async function validateInstalledV2PlacementEvidence(
   for (const source of resolved.sources) {
     const installed = published.sources.find((candidate) => candidate.id === source.id && candidate.revision === source.revision)
     if (!installed || !same(installed, source)) return validation('Version-2 placement source differs from installed evidence')
+  }
+  if (!v2ApplicableEvidenceMatches(
+    resolved,
+    { facts: model.facts, sources: published.sources },
+    resolved.configuration,
+    v2GeometryRoomShape(decision.geometry),
+  )) {
+    return validation('Version-2 applicable evidence set differs from the complete installed model and referenced sources')
   }
 }
 
