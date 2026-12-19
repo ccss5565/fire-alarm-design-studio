@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 9 implemented, review pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 9 base `3f8fb2bdb629fbd3ca28741d70f9dd784cf48d83` (tree `2e05009b76f162129f9660b3c437e23a5f488390`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 9 is implemented; independent Task 9 review is pending. Full report: `.superpowers/sdd/task-9-report.md`.
+
+Changed `server/api.ts`, `src/ui.tsx` and new `tests/wizard-api.test.mjs`, plus continuity/changelog/generated status. Both wizard writes now share the durable acceptance ledger and existing project transaction. The authenticated status query is visibility-scoped; committed/pending responses do not execute, identical retries preserve identity, and changed kind/digest conflicts. Wizard authorization, visibility, positive non-staging revision and active leases are checked before execution and again at commit where applicable. Known pre-commit failures preserve bytes/history and use fixed sanitized rejection metadata; unexpected exceptions retain outcome-unknown behavior. The combined client intent is emitted explicitly without changing legacy command detection.
+
+Direct Node 24.19.0 results: RED 22 tests / 1 pass / 21 intended fail; final wizard API 22/22; focused GREEN 111/111; TypeScript clean; full direct Node 534/536 with only the two inherited `spawnSync pwsh ENOENT` office failures. The unchanged launcher clipboard limitation did not occur. Pre-edit verification passed TypeScript/build and stopped at the same two office failures without reaching e2e. No new e2e result is claimed. Logs: `artifacts/diagnostics/m7-task9-*.log`; final local/remote SHA record: `artifacts/diagnostics/m7-task9-checkpoint.log`.
+
+Next - Independently review Task 9 and confirm its final private local/remote commit SHA in the ignored checkpoint log, then execute Task 10 only within the approved plan. Do not add client outcome-unknown recovery, wizard UI or migration here. Real evidence-preview configurations and pairings remain Unknown/blocked. No merge, release, installation, real-equipment enablement or engineering approval.
+
 ## December 19, 2026 · M7 Task 8 review corrections implemented, follow-up pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 8 correction base `9f0abd72b19c5007ee47bd23c4f8a65fe67b7aea` (tree `3c4dd58248e4c1ac5f9af7984e18570e362434bf`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no additional migration. All seven independent Task 8 findings are corrected; independent follow-up review is required before Task 9. Original report and appended correction record: `.superpowers/sdd/task-8-report.md`.

@@ -29,7 +29,7 @@ import { equipmentIntentSchema } from '../shared/equipment.ts'
 import { placementEquipmentIntentSchema } from '../shared/placementEquipment.ts'
 import { validatePlacementEquipmentAcceptance } from './placementEquipment.ts'
 import { surveyIntentSchema } from '../shared/survey.ts'
-import { AcceptanceLedger } from './acceptanceLedger.ts'
+import { AcceptanceLedger, acceptanceIntentDigest } from './acceptanceLedger.ts'
 
 const upgradeIntent = z.strictObject({
   kind: z.enum(['catalog', 'rules']),
@@ -94,7 +94,7 @@ function engineeringError(error: unknown) {
     : typeof error === 'object' && error && 'code' in error
       ? String(error.code)
       : 'validation-failed'
-  const status = code === 'digest-conflict' || code === 'revision-conflict'
+  const status = code === 'digest-conflict' || code === 'revision-conflict' || code === 'acceptance-conflict'
     ? 409
     : code === 'source-unavailable' || code === 'storage-unavailable'
       ? 503
@@ -165,7 +165,8 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   }
   const leases = editorLeases(db, path, clock)
   const auth = accounts(db, path, clock, setupCode)
-  new AcceptanceLedger(db).recoverInterrupted()
+  const acceptanceLedger = new AcceptanceLedger(db)
+  acceptanceLedger.recoverInterrupted()
   db.exec(
     'CREATE TABLE IF NOT EXISTS coordination.sessions(project TEXT PRIMARY KEY, holder TEXT, session TEXT)',
   )
@@ -497,6 +498,12 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         (req.method !== 'PUT' || raw.endsWith('/lease') || latest.get(resource[1]))
       )
         return send(404)
+      const acceptanceResource = /^\/api\/v1\/projects\/([a-f0-9-]{36})\/acceptances\/([a-f0-9-]{36})$/.exec(raw)
+      if (acceptanceResource) {
+        if (req.method !== 'GET') return send(405)
+        if (!latest.get(acceptanceResource[1])) return send(404)
+        return send(200, acceptanceLedger.get(acceptanceResource[1], acceptanceResource[2]))
+      }
       if (raw.endsWith('/lease') || raw.endsWith('/lease/release')) {
         if (!actor?.edit) return send(403)
       }
@@ -621,11 +628,17 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         const parsed = command.safeParse(body)
         if (!parsed.success || parsed.data.project.id !== id) return send(400)
         const { revision, project, upgrade, placement, equipment, placementEquipment, survey } = parsed.data
+        const wizardIntent = placementEquipment ?? (equipment && 'acceptanceId' in equipment ? equipment : undefined)
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
+        if (wizardIntent && (staging || !revision)) return send(400)
+        if (wizardIntent && (!actor.edit || !['Admin', 'Manager'].includes(actor.role) || !auth.visible(actor, id))) {
+          return send(403)
+        }
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
         if ((staging && (!revision || upgrade || placement || equipment || placementEquipment || survey)) ||
             (placement && !revision) || (equipment && !revision) || (placementEquipment && !revision) ||
             (survey && !revision)) return send(400)
+        if (wizardIntent && !leases.canWrite(id, scoped(req.headers['x-studio-editor']))) return send(423)
         const baseRow = latest.get(id)
         let baseProject
         if (baseRow) {
@@ -635,6 +648,38 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             base64: original.get(id, source.id)?.data,
           }))
           baseProject = storedProjectSchema.parse(stored)
+        }
+        let intentDigest: string | undefined
+        let executingAcceptance = false
+        if (wizardIntent) {
+          intentDigest = await acceptanceIntentDigest(wizardIntent)
+          let decision: ReturnType<AcceptanceLedger['begin']>
+          try {
+            decision = acceptanceLedger.begin({
+              projectId: id, acceptanceId: wizardIntent.acceptanceId,
+              kind: wizardIntent.kind, intentDigest,
+            })
+          } catch (error) {
+            const failure = engineeringError(error)
+            return send(failure.status, failure.body)
+          }
+          if (decision.action === 'return') {
+            if (decision.status.state === 'committed') {
+              return send(200, {
+                revision: decision.status.revision,
+                updated: decision.status.updated,
+              })
+            }
+            return send(202, { acceptance: decision.status })
+          }
+          executingAcceptance = true
+        }
+        const rejectAcceptance = (code: string, message: string) => {
+          if (!wizardIntent || !executingAcceptance) return
+          acceptanceLedger.reject({
+            projectId: id, acceptanceId: wizardIntent.acceptanceId, code, message,
+          })
+          executingAcceptance = false
         }
         let engineeringChanged: boolean
         let replacementSelections: string[] = []
@@ -728,6 +773,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           }
         } catch (error) {
           const failure = engineeringError(error)
+          rejectAcceptance(failure.body.error.code, failure.body.error.message)
           return send(failure.status, failure.body)
         }
         if (engineeringChanged && revision === 0) return send(403)
@@ -744,20 +790,24 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               (revision === 0 ? !current.create : !current.edit) ||
               (engineeringChanged && authorityChanged && !['Admin', 'Manager'].includes(current.role))) {
             db.exec('ROLLBACK')
+            rejectAcceptance('forbidden', 'The current account is not authorized for acceptance.')
             return send(403)
           }
           if (revision > 0 && !leases.canWrite(id, scoped(req.headers['x-studio-editor']))) {
             db.exec('ROLLBACK')
+            rejectAcceptance('lease-required', 'The required editing lease is not held.')
             return send(423)
           }
           const currentBase = latest.get(id)
           if ((currentBase?.revision ?? 0) !== revision) {
             db.exec('ROLLBACK')
+            rejectAcceptance('revision-conflict', 'The project revision changed before commit.')
             return send(409)
           }
           if ((currentBase?.snapshot ?? null) !== (baseRow?.snapshot ?? null) ||
               (currentBase?.updated ?? null) !== (baseRow?.updated ?? null)) {
             db.exec('ROLLBACK')
+            rejectAcceptance('revision-conflict', 'The stored base project changed before commit.')
             return send(409)
           }
           if (staging) {
@@ -787,6 +837,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             if (!existing) addFile.run(id, file.id, file.base64)
             else if (existing.data !== file.base64) {
               db.exec('ROLLBACK')
+              rejectAcceptance('digest-conflict', 'A stored source attachment differs from its original bytes.')
               return send(409)
             }
           }
@@ -802,7 +853,14 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             actor.id,
             'Revision saved',
             id,
-            JSON.stringify({ before: revision, after: revision + 1 }),
+            JSON.stringify({
+              before: revision,
+              after: revision + 1,
+              ...(wizardIntent && intentDigest ? {
+                acceptanceId: wizardIntent.acceptanceId,
+                intentDigest,
+              } : {}),
+            }),
           )
           if (upgrade) {
             const beforeEngineering = baseProject?.engineering as Engineering | undefined
@@ -838,7 +896,16 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               surveyDigest: survey.surveyDigest,
             }))
           }
+          if (wizardIntent) {
+            acceptanceLedger.commit({
+              projectId: id,
+              acceptanceId: wizardIntent.acceptanceId,
+              revision: revision + 1,
+              updated,
+            })
+          }
           db.exec('COMMIT')
+          executingAcceptance = false
         } catch (err) {
           db.exec('ROLLBACK')
           throw err

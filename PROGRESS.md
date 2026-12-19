@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 9 implemented, review pending
+
+Task 9 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `3f8fb2bdb629fbd3ca28741d70f9dd784cf48d83` (tree `2e05009b76f162129f9660b3c437e23a5f488390`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 9 adds the atomic server integration and acceptance reconciliation query for both wizard paths. It does not add Task 10 client outcome-unknown recovery or wizard UI.
+
+`server/api.ts` now reuses the startup-recovered ledger for authenticated, visibility-scoped `GET /api/v1/projects/:projectId/acceptances/:acceptanceId`. Wizard Equipment requires an acceptance ID and combined placement+Equipment remains a strict mutually exclusive command. The server registers complete canonical intent identity before validation, returns pending/committed state without reapplying, and executes only explicit ledger permission. Manager/Admin, visibility, positive non-staging revision and lease gates remain enforced. Known validation/authorization/lease/stale-base/source-byte failures preserve stored bytes/history and record only sanitized rejection where permitted. The revision audit carries acceptance identity and `ledger.commit()` participates in the project transaction. `src/ui.tsx` adds explicit combined-intent command routing while preserving legacy intent detection.
+
+Direct Node 24.19.0 RED was 22 tests with 1 passed and 21 intended failures. Final GREEN passed wizard API 22/22, focused acceptance/Equipment/combined/interruption suites 111/111 and TypeScript with no diagnostics. Full direct Node passed 534/536, with only the two inherited `spawnSync pwsh ENOENT` office cases; the intermittent unchanged launcher clipboard failure did not occur. Pre-edit clean installation and verification completed TypeScript/build, reached 512/514 with the same two office failures, and stopped before e2e. No post-implementation e2e run was performed. Logs are `artifacts/diagnostics/m7-task9-*`; full report `.superpowers/sdd/task-9-report.md`.
+
+Next - Independently review Task 9 and confirm its normal private commit/fetch/remote SHA record in `artifacts/diagnostics/m7-task9-checkpoint.log`, then execute Task 10 only within the approved plan. No client recovery, wizard UI, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 8 review corrections implemented, follow-up pending
 
 All seven independent Task 8 review findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `9f0abd72b19c5007ee47bd23c4f8a65fe67b7aea` (tree `3c4dd58248e4c1ac5f9af7984e18570e362434bf`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 9 has not started and remains blocked pending independent follow-up specification and quality review.
