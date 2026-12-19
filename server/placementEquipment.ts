@@ -19,11 +19,57 @@ import {
   type PlacementEquipmentIntent,
 } from '../shared/placementEquipment.ts'
 import { CatalogError, type PublishedPackage } from './catalog.ts'
-import { projectEqual, type EngineeringCatalog } from './engineering.ts'
+import { equipmentValidationMessage, projectEqual, type EngineeringCatalog } from './engineering.ts'
 
 function validation(message: string): never {
   throw new CatalogError('validation-failed', 'validation-failed: ' + message)
 }
+
+const combinedValidationMessages = new Set([
+  'Combined placement and Equipment base revisions must match.',
+  'Combined Equipment targets must exactly match the ordered generated device IDs.',
+  'Combined acceptance requires one Equipment selection per generated device.',
+  'Combined acceptance requires a version-2 placement decision.',
+  'Combined placement and Equipment acceptance cannot change calculation runs.',
+  'A positive base revision is required.',
+  'The proposal base revision does not match Accept.',
+  'A proposal with blocking findings is not acceptable.',
+  'The proposal floor or Room is unavailable.',
+  'Strobe placement acceptance requires the catalog model pin.',
+  'Strobe placement acceptance requires the pinned catalog package.',
+  'The pinned strobe catalog package differs from the installed package.',
+  'The pinned catalog model is not in the installed package.',
+  'Placement modifications are only supported for grid operations.',
+  'Version-2 placement modifications are not supported by the sealed one-step generator.',
+  'The proposal inputs or generated grid are not current.',
+  'The proposal is not acceptable or does not match conservative Modify recalculation.',
+  'The current project cannot reproduce the placement proposal.',
+  'The version-2 proposal does not match sealed configuration-bound regeneration.',
+  'Caller-supplied placement device IDs must be unique and match the ordered proposal points.',
+  'A caller-supplied placement device ID already exists.',
+  'The intermediate placement route must be an existing NAC on the proposal floor.',
+  'The NAC route membership binding is stale.',
+  'The prepared intermediate devices differ from the validated proposal reconstruction.',
+  'The prepared placement floor is unavailable.',
+  'Version-2 placement requires Equipment selection bindings before finalization.',
+  'Version-2 Equipment selections must be unique and match every generated device.',
+  'An Equipment selection is unavailable for the prepared device.',
+  'An Equipment selection does not match the prepared device, model, package, complete configuration, or exact applicable evidence set.',
+  'Version-1 placement cannot carry version-2 Equipment selection bindings.',
+  'A different revision of the placement package is already pinned.',
+  'The accepted placement failed independent snapshot replay.',
+  'Placement coordinates must be finite numbers.',
+  'Scale pixel length is invalid',
+  'A modification must reference an active proposal point.',
+  'A modification original must exactly match the active proposal point.',
+  'A modifiable grid proposal requires the four spacing constraints.',
+])
+
+function combinedValidationMessage(error: unknown): string | undefined {
+  if (!(error instanceof Error)) return undefined
+  return combinedValidationMessages.has(error.message) ? error.message : equipmentValidationMessage(error)
+}
+
 function same(left: unknown, right: unknown): boolean {
   return canonicalize(left) === canonicalize(right)
 }
@@ -200,7 +246,9 @@ export async function validatePlacementEquipmentAcceptance(
     })
   } catch (error) {
     if (error instanceof CatalogError) throw error
-    return validation(error instanceof Error ? error.message : 'Combined acceptance reconstruction failed')
+    const message = combinedValidationMessage(error)
+    if (message === undefined) throw error
+    return validation(message)
   }
   if (!projectEqual(expected.project, after)) {
     return validation('Submitted project differs from the exact server-derived combined placement and Equipment acceptance')

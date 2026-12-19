@@ -29,7 +29,11 @@ import { equipmentIntentSchema } from '../shared/equipment.ts'
 import { placementEquipmentIntentSchema } from '../shared/placementEquipment.ts'
 import { validatePlacementEquipmentAcceptance } from './placementEquipment.ts'
 import { surveyIntentSchema } from '../shared/survey.ts'
-import { AcceptanceLedger, acceptanceIntentDigest } from './acceptanceLedger.ts'
+import {
+  AcceptanceConflictError,
+  AcceptanceLedger,
+  acceptanceIntentDigest,
+} from './acceptanceLedger.ts'
 
 const upgradeIntent = z.strictObject({
   kind: z.enum(['catalog', 'rules']),
@@ -88,12 +92,31 @@ function comparableUpgrade(project: import('../shared/design.ts').Project, histo
   })
 }
 
+const historicalIntegrityCodes = new Set([
+  'engineering-schema-invalid',
+  'snapshot-digest-mismatch',
+  'input-digest-mismatch',
+  'unsupported-operation-version',
+  'replay-mismatch',
+])
+const knownEngineeringValidationMessages = new Set([
+  'Only Room routes can carry geometry confirmation.',
+  'Room geometry confirmation does not match the current polygon.',
+  'Room geometry confirmation must be attributed to the authenticated actor.',
+])
+
 function engineeringError(error: unknown) {
-  const code = error instanceof CatalogError
-    ? error.code
-    : typeof error === 'object' && error && 'code' in error
-      ? String(error.code)
-      : 'validation-failed'
+  let code: string
+  if (error instanceof CatalogError) {
+    code = error.code
+  } else if (error instanceof Error && knownEngineeringValidationMessages.has(error.message)) {
+    code = 'validation-failed'
+  } else if (typeof error === 'object' && error && 'code' in error &&
+      historicalIntegrityCodes.has(String(error.code))) {
+    code = String(error.code)
+  } else {
+    throw error
+  }
   const status = code === 'digest-conflict' || code === 'revision-conflict' || code === 'acceptance-conflict'
     ? 409
     : code === 'source-unavailable' || code === 'storage-unavailable'
@@ -660,8 +683,18 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               kind: wizardIntent.kind, intentDigest,
             })
           } catch (error) {
-            const failure = engineeringError(error)
-            return send(failure.status, failure.body)
+            if (error instanceof AcceptanceConflictError) {
+              return send(409, {
+                error: { code: 'acceptance-conflict', message: 'Engineering evidence could not be validated.' },
+              })
+            }
+            if ((error instanceof CatalogError && error.code === 'storage-unavailable') ||
+                (typeof error === 'object' && error && 'code' in error && error.code === 'ERR_SQLITE_ERROR')) {
+              return send(503, {
+                error: { code: 'storage-unavailable', message: 'Engineering evidence could not be validated.' },
+              })
+            }
+            throw error
           }
           if (decision.action === 'return') {
             if (decision.status.state === 'committed') {
@@ -788,6 +821,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           const current = auth.current(req)
           if (!current || current.id !== actor.id || (revision > 0 && !auth.visible(current, id)) ||
               (revision === 0 ? !current.create : !current.edit) ||
+              (wizardIntent && !['Admin', 'Manager'].includes(current.role)) ||
               (engineeringChanged && authorityChanged && !['Admin', 'Manager'].includes(current.role))) {
             db.exec('ROLLBACK')
             rejectAcceptance('forbidden', 'The current account is not authorized for acceptance.')

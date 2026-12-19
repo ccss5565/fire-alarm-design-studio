@@ -57,6 +57,98 @@ function validation(message: string): never {
   throw new CatalogError('validation-failed', 'validation-failed: ' + message)
 }
 
+// These are the explicit validation failures exposed by the shared Equipment
+// builders. Unexpected exceptions must not become client validation failures.
+const equipmentValidationMessages = new Set([
+  'Catalog package digest does not match its content',
+  'Catalog package pin does not match the installed package',
+  'Catalog package pin does not match the installed package digest and revision',
+  'Exact panel model revision was not found in the panel package',
+  'Exact catalog package is unavailable',
+  'Exact selected model revision was not found',
+  'Exact selected configuration revision was not found',
+  'Configuration digest or configuration pin does not match the sealed record',
+  'Selected model revision was not found',
+  'The selected model does not meet the G2 source gate',
+  'Selected fact source is unavailable',
+  'A field can only be applied once per target',
+  'The configured Equipment route must be one existing NAC on the selected floor',
+  'Explicit Equipment selection identities must be unique and match every target exactly',
+  'Explicit Equipment selection target identities must be unique',
+  'An explicit Equipment selection identity is missing or targets an unrelated object',
+  'Configured Equipment acceptance requires an exact panel',
+  'Configured Equipment acceptance requires explicit selection identities and candidate timestamp',
+  'Device groups require a selected exact panel',
+  'A placement-linked refresh requires the exact existing bound selection identity',
+  'The placement-linked bound selection is stale or unavailable',
+  'The selected model family is not a notification appliance',
+  'The project already pins a different revision of this catalog package',
+  'The configured NAC route does not pass wizard evaluation',
+  'Unknown — exact model evidence missing',
+  'Submitted settings do not equal the sealed configuration settings',
+  'HS component evidence cannot support the labelled decimal-sum derivation',
+  'Panel capability evidence is missing',
+  'Equipment-only acceptance cannot reconfigure a device linked by a v1 placement decision because exact legacy configuration equivalence is unavailable; use placement re-acceptance.',
+  'The placement-linked device no longer has an exact Equipment selection binding.',
+  'Equipment-only acceptance cannot change a placement-linked model, configuration, candela, mounting, or package.',
+  'The accepted placement floor or Room is no longer available.',
+  'The current Room polygon or confirmation differs from the accepted decision.',
+  'The current applicable confirmed scale differs from the accepted decision.',
+  'The current project code profile differs from the accepted decision.',
+  'The exact accepted rule-package pin is not present in the current project.',
+  'An accepted placement device is no longer present.',
+  'The current device coordinate differs from the accepted decision.',
+  'The linked Equipment selection identity, digest, target, model, or package differs from the accepted decision.',
+  'The linked Equipment selection complete configuration differs from the accepted placement configuration.',
+  'The wizard route binding must be for a NAC.',
+  'The selected route is on a different floor; choose the route on the bound floor.',
+  'The selected NAC route is missing or was deleted; choose an existing route.',
+  'The selected route is not a NAC route.',
+  'Route membership changed after the binding was created; review and restage the selection.',
+  'Select at least one existing appliance.',
+  'Each selected device ID must be unique.',
+  'Every current route member needs resolved NAC current; unselected members are not omitted.',
+  'Full-route voltage drop is unavailable until route and member inputs are resolved.',
+  'The panel per-NAC capacity result is unavailable.',
+  'Aggregate NAC, I/O and P-Link inputs or the shared-supply rating are unavailable; this is not a Pass.',
+])
+const equipmentValidationPatterns = [
+  /^Duplicate catalog mapping for .+$/,
+  /^Compatibility assertion .+ has no exact installed package owner$/,
+  /^Compatibility assertion .+ is not source-checked$/,
+  /^Configured group .+ has the wrong use family for the NAC route$/,
+  /^Device .+ (?:is a duplicate selected Equipment target|already belongs to one group in this action)$/,
+  /^Selected device .+ (?:was not found or was deleted|was not found in the project|is on the wrong floor|has the wrong kind for NAC Equipment|must already belong to the one bound NAC route)$/,
+  /^Selected device .+ (?:is on another floor\.|is missing or was deleted\.)$/,
+  /^Group .+ failed final compatibility validation(?: \(.+\))?$/,
+  /^Source or pinpoint for fact .+ is unavailable or drifted$/,
+  /^Applicable fact .+ (?:is marked conflicting|is not source-checked)$/,
+  /^Configuration fact .+ is missing$/,
+  /^Configuration evidence for .+ does not match the exact fact$/,
+  /^Complete configuration references unchecked fact .+$/,
+  /^Required (?:nacMa|slcMa) current evidence is (?:missing|null) for .+$/,
+  /^Multiple applicable facts resolve to .+; no first\/last fallback is permitted$/,
+  /^Fact .+ unit .+ is incompatible with .+$/,
+  /^Derived component .+ does not match every selected condition$/,
+  /^Panel model .+ is not source-checked$/,
+  /^Panel (?:perNacRatingA|sharedSupplyRatingA) (?:evidence is (?:missing|ambiguous)|fact .+ is not source-checked|value is missing|must use A, not .+)$/,
+  /^Model .+ is not source-checked$/,
+  /^Configuration .+ is evidence preview and cannot be selected$/,
+  /^Assertion .+ fact .+ does not resolve exactly once$/,
+  /^Assertion .+ references unchecked fact .+$/,
+  /^.+ is not a NAC-eligible horn\/strobe or strobe symbol\.$/,
+  /^.+ must already be assigned to the selected NAC route; no assignment was changed\.$/,
+  /^.+ has no resolved NAC current; the partial subtotal is unavailable\.$/,
+]
+
+export function equipmentValidationMessage(error: unknown): string | undefined {
+  if (!(error instanceof Error)) return undefined
+  return equipmentValidationMessages.has(error.message) ||
+    equipmentValidationPatterns.some((pattern) => pattern.test(error.message))
+    ? error.message
+    : undefined
+}
+
 function parse(value: unknown): Engineering {
   if (value === undefined) return emptyEngineering()
   const parsed = engineeringSchema.safeParse(value)
@@ -714,7 +806,9 @@ export async function validateEquipmentAcceptance(
       })).project
     } catch (error) {
       if (error instanceof CatalogError) throw error
-      return validation(error instanceof Error ? error.message : 'Wizard Equipment reconstruction failed')
+      const message = equipmentValidationMessage(error)
+      if (message === undefined) throw error
+      return validation(message)
     }
     if (!projectEqual(expected, after)) {
       return validation('Submitted project differs from the exact server-derived wizard equipment acceptance')

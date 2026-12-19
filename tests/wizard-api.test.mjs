@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { DatabaseSync } from 'node:sqlite'
 import { start } from '../server/api.ts'
 import { AcceptanceLedger, acceptanceIntentDigest } from '../server/acceptanceLedger.ts'
@@ -208,7 +209,7 @@ async function prepareEquipment(t, { manager = true } = {}) {
   await acquireLease(request, app, before.id, editor, 1)
   return {
     service, app, admin, request, actor, managerAccount, before, after: applied.project,
-    intent, endpoint, editor, projectId: before.id,
+    pkg, model, intent, endpoint, editor, projectId: before.id,
   }
 }
 
@@ -227,7 +228,7 @@ function combinedInput(fixture) {
   }
 }
 
-async function prepareCombined(t) {
+async function prepareCombined(t, { manager = true } = {}) {
   const service = await disposableService(t)
   const app = service.app
   const admin = await signedIn(app)
@@ -249,7 +250,12 @@ async function prepareCombined(t) {
     assert.equal(response.status, 200, JSON.stringify(attested))
     attestations[row.gate === 'G3' ? 'comparisons' : 'reviews'].push(attested)
   }
-  const managerAccount = await account(admin, app, 'CombinedManager' + randomUUID().slice(0, 8), 'Manager', true)
+  let request = admin
+  let managerAccount
+  if (manager) {
+    managerAccount = await account(admin, app, 'CombinedManager' + randomUUID().slice(0, 8), 'Manager', true)
+    request = managerAccount.request
+  }
   const fixture = await combinedPlacementEquipmentFixture({
     baseRevision: 2, actor, pkg: published.catalog,
     model: published.catalog.models.find((model) => model.id === seed.model.id),
@@ -264,14 +270,13 @@ async function prepareCombined(t) {
   await acquireLease(admin, app, fixture.project.id, setupEditor, 1)
   assert.equal((await admin(endpoint, mutation(app, setupEditor, 1, fixture.project))).status, 200)
   await releaseLease(admin, app, fixture.project.id, setupEditor)
-  await grant(admin, app, managerAccount, fixture.project.id)
-  const request = managerAccount.request
-  fixture.actor = managerAccount.id
+  if (managerAccount) await grant(admin, app, managerAccount, fixture.project.id)
+  fixture.actor = managerAccount?.id ?? actor
   const accepted = await buildPlacementEquipmentAcceptance(combinedInput(fixture))
   const editor = randomUUID()
   await acquireLease(request, app, fixture.project.id, editor, 2)
   return {
-    service, app, admin, request, managerAccount, fixture, accepted,
+    service, app, admin, request, actor: fixture.actor, managerAccount, fixture, accepted,
     intent: accepted.intent, before: fixture.project, after: accepted.project,
     endpoint, editor, projectId: fixture.project.id,
   }
@@ -675,4 +680,420 @@ test('save emits placementEquipment explicitly and preserves legacy intent detec
   const legacyCommand = JSON.parse(calls[1].init.body)
   assert.deepEqual(legacyCommand.equipment, legacy)
   assert.equal(legacyCommand.placementEquipment, undefined)
+})
+
+
+const wizardKinds = ['equipment', 'placementEquipment']
+
+async function prepareWizard(kind, t, options = { manager: false }) {
+  const context = kind === 'equipment'
+    ? await prepareEquipment(t, options)
+    : await prepareCombined(t, options)
+  context.kind = kind
+  context.revision = kind === 'equipment' ? 1 : 2
+  return context
+}
+
+function wizardMutation(context, intent = context.intent, after = context.after) {
+  return mutation(context.app, context.editor, context.revision, after, { [context.kind]: intent })
+}
+
+async function wizardSuccessAudits(context) {
+  const response = await context.admin(context.app.url + '/api/v1/activity')
+  assert.equal(response.status, 200)
+  return (await response.json()).events.filter((event) => {
+    if (event.event !== 'Revision saved' || event.subject !== context.projectId) return false
+    try {
+      return JSON.parse(event.detail).acceptanceId === context.intent.acceptanceId
+    } catch {
+      return false
+    }
+  })
+}
+
+function injectDigestAfterBegin(t, effect) {
+  let postBegin = false
+  const begin = AcceptanceLedger.prototype.begin
+  const beginMock = t.mock.method(AcceptanceLedger.prototype, 'begin', function (input) {
+    const decision = begin.call(this, input)
+    if (decision.action === 'execute') postBegin = true
+    return decision
+  })
+  const digest = crypto.subtle.digest
+  const digestMock = t.mock.method(crypto.subtle, 'digest', async function (algorithm, data) {
+    if (postBegin) await effect(new Error().stack ?? '')
+    return Reflect.apply(digest, crypto.subtle, [algorithm, data])
+  })
+  return {
+    restore() {
+      digestMock.mock.restore()
+      beginMock.mock.restore()
+    },
+  }
+}
+
+async function restartWizardAsAdmin(context) {
+  await context.service.close()
+  const app = await context.service.restart()
+  context.app = app
+  context.endpoint = app.url + '/api/v1/projects/' + context.projectId
+  const request = await signedIn(app)
+  context.request = request
+  context.admin = request
+  return request
+}
+
+async function prepareTransactionWizard(kind, t, identicalRefresh) {
+  const context = await prepareWizard(kind, t, { manager: true })
+  if (!identicalRefresh) return context
+  const first = await context.request(context.endpoint, wizardMutation(context))
+  assert.equal(first.status, 200, await first.text())
+  const identities = {
+    selectionIdentities: context.intent.selectionIdentities,
+    candidateTimestamp: context.intent.candidateTimestamp,
+  }
+  let current = context.after
+  for (let revision = 2; revision <= 4; revision++) {
+    const candidate = await configuredCandidate(current, revision, context.pkg, context.model)
+    const applied = await applyEquipmentCandidate({
+      project: current, candidate, packages: [context.pkg], actor: context.actor, identities,
+    })
+    const intent = {
+      kind: 'equipment', acceptanceId: randomUUID(), baseRevision: revision,
+      candidateDigest: await candidateDigest(candidate), candidate, ...identities,
+    }
+    if (isDeepStrictEqual(applied.project, current)) {
+      context.before = current
+      context.after = applied.project
+      context.intent = intent
+      context.revision = revision
+      return context
+    }
+    const db = database(context.service.path)
+    const compact = {
+      ...applied.project,
+      sources: applied.project.sources.map(({ id, name, type }) => ({ id, name, type })),
+    }
+    db.prepare('INSERT INTO projects VALUES(?,?,?,?)').run(
+      context.projectId, revision + 1, new Date(Date.now() + revision).toISOString(), JSON.stringify(compact),
+    )
+    db.close()
+    current = applied.project
+  }
+  assert.fail('Equipment refresh did not reach a byte-identical fixed point')
+}
+
+for (const kind of wizardKinds) {
+  test(`unexpected ${kind} reconstruction faults stay pending, recover on restart and never reject committed replay`, async (t) => {
+    const context = await prepareWizard(kind, t)
+    const beforeRows = projectRows(context.service.path, context.projectId)
+    const beforeHistory = await revisionCount(context.request, context)
+    const marker = kind === 'equipment' ? 'applyEquipmentCandidate' : 'buildPlacementEquipmentAcceptance'
+    const inject = () => injectDigestAfterBegin(t, (stack) => {
+      // Placement replay intentionally converts its own internal failures. Inject
+      // at the builder's final candidate digest to reach the server boundary.
+      if (stack.includes(marker) && (kind === 'equipment' || stack.includes('candidateDigest'))) {
+        throw Error('SYNTHETIC unexpected wizard reconstruction fault')
+      }
+    })
+    let faults = inject()
+    const response = await context.request(context.endpoint, wizardMutation(context))
+    const body = await response.json()
+    faults.restore()
+    assert.equal(response.status, 500, JSON.stringify(body))
+    assert.deepEqual(body, {
+      error: 'Local storage unavailable. Preserve a project copy and check the database.',
+    })
+    assert.ok(!JSON.stringify(body).includes('SYNTHETIC'))
+    assert.deepEqual(projectRows(context.service.path, context.projectId), beforeRows)
+    assert.equal(await revisionCount(context.request, context), beforeHistory)
+    assert.equal((await wizardSuccessAudits(context)).length, 0)
+    assert.deepEqual(await (await acceptance(context.request, context)).json(), {
+      state: 'pending', recovery: 'awaiting-executor',
+    })
+
+    const pending = await context.request(context.endpoint, wizardMutation(context))
+    assert.equal(pending.status, 202)
+    assert.deepEqual(await pending.json(), {
+      acceptance: { state: 'pending', recovery: 'awaiting-executor' },
+    })
+    assert.deepEqual(projectRows(context.service.path, context.projectId), beforeRows)
+
+    await restartWizardAsAdmin(context)
+    assert.deepEqual(await (await acceptance(context.request, context)).json(), {
+      state: 'retryable', code: 'acceptance-interrupted',
+    })
+    await acquireLease(context.request, context.app, context.projectId, context.editor, context.revision)
+    const retry = await context.request(context.endpoint, wizardMutation(context))
+    const saved = await retry.json()
+    assert.equal(retry.status, 200, JSON.stringify(saved))
+    assert.equal(saved.revision, context.revision + 1)
+    assert.deepEqual((await stored(context.request, context)).project, context.after)
+    assert.equal((await stored(context.request, context)).project.engineering.calculationRuns.length,
+      context.before.engineering?.calculationRuns.length ?? 0)
+    assert.equal((await wizardSuccessAudits(context)).length, 1)
+
+    faults = inject()
+    const replay = await context.request(context.endpoint, wizardMutation(context))
+    faults.restore()
+    assert.equal(replay.status, 200)
+    assert.deepEqual(await replay.json(), saved)
+    assert.deepEqual(await (await acceptance(context.request, context)).json(), {
+      state: 'committed', revision: saved.revision, updated: saved.updated,
+    })
+    assert.equal(await revisionCount(context.request, context), beforeHistory + 1)
+    assert.equal((await wizardSuccessAudits(context)).length, 1)
+  })
+}
+
+for (const kind of wizardKinds) {
+  test(`${kind} begin maps only conflicts and recognized storage faults, never arbitrary exceptions`, async (t) => {
+    await t.test('arbitrary exception', async () => {
+      const context = await prepareWizard(kind, t)
+      const beforeRows = projectRows(context.service.path, context.projectId)
+      const begin = t.mock.method(AcceptanceLedger.prototype, 'begin', () => {
+        throw Error('SYNTHETIC arbitrary begin failure')
+      })
+      const response = await context.request(context.endpoint, wizardMutation(context))
+      const body = await response.json()
+      begin.mock.restore()
+      assert.equal(response.status, 500, JSON.stringify(body))
+      assert.deepEqual(body, {
+        error: 'Local storage unavailable. Preserve a project copy and check the database.',
+      })
+      assert.deepEqual(await (await acceptance(context.request, context)).json(), { state: 'absent' })
+      assert.deepEqual(projectRows(context.service.path, context.projectId), beforeRows)
+    })
+    await t.test('recognized storage exception', async () => {
+      const context = await prepareWizard(kind, t)
+      const db = database(context.service.path)
+      db.exec(`CREATE TRIGGER identity.acceptance_storage_fault
+        BEFORE INSERT ON acceptances BEGIN
+        SELECT RAISE(ABORT, 'SYNTHETIC acceptance storage fault');
+      END`)
+      db.close()
+      const response = await context.request(context.endpoint, wizardMutation(context))
+      const body = await response.json()
+      assert.equal(response.status, 503, JSON.stringify(body))
+      assert.equal(body.error.code, 'storage-unavailable')
+      assert.deepEqual(await (await acceptance(context.request, context)).json(), { state: 'absent' })
+      assert.equal((await wizardSuccessAudits(context)).length, 0)
+    })
+  })
+}
+
+const transactionCases = ['role', 'edit', 'visibility', 'lease', 'base']
+for (const kind of wizardKinds) {
+  for (const failure of transactionCases) {
+    test(`${kind} transaction rechecks ${failure} with rollback and byte-preserving history`, async (t) => {
+      const context = await prepareTransactionWizard(kind, t, kind === 'equipment' && failure === 'role')
+      const beforeRows = projectRows(context.service.path, context.projectId)
+      let fired = false
+      const faults = injectDigestAfterBegin(t, async () => {
+        if (fired) return
+        fired = true
+        if (failure === 'role') {
+          await grant(context.admin, context.app, context.managerAccount, context.projectId, 'User', true)
+        } else if (failure === 'edit') {
+          await grant(context.admin, context.app, context.managerAccount, context.projectId, 'Manager', false)
+        } else if (failure === 'visibility') {
+          // Sharing is read live by the transaction; avoid the access endpoint's
+          // session revocation so this case isolates the visibility recheck.
+          const db = database(context.service.path)
+          db.prepare('DELETE FROM identity.sharing WHERE account=? AND project=?')
+            .run(context.managerAccount.id, context.projectId)
+          db.close()
+        } else if (failure === 'lease') {
+          await releaseLease(context.request, context.app, context.projectId, context.editor)
+        } else {
+          const db = database(context.service.path)
+          const base = db.prepare('SELECT snapshot FROM projects WHERE id=? AND revision=?')
+            .get(context.projectId, context.revision)
+          db.prepare('INSERT INTO projects VALUES(?,?,?,?)').run(
+            context.projectId, context.revision + 1, '2026-12-19T13:00:00.000Z', base.snapshot,
+          )
+          db.close()
+        }
+      })
+      const response = await context.request(context.endpoint, wizardMutation(context))
+      const body = await response.json()
+      faults.restore()
+      assert.ok(fired, 'the transaction-time fault must run after acceptance begin')
+      const expectedStatus = failure === 'lease' ? 423 : failure === 'base' ? 409 : 403
+      const expectedCode = failure === 'lease'
+        ? 'lease-required'
+        : failure === 'base' ? 'revision-conflict' : 'forbidden'
+      assert.equal(response.status, expectedStatus, JSON.stringify(body))
+      assert.deepEqual(await (await acceptance(context.admin, context)).json(), {
+        state: 'rejected', code: expectedCode,
+        message: expectedCode === 'lease-required'
+          ? 'The required editing lease is not held.'
+          : expectedCode === 'revision-conflict'
+            ? 'The project revision changed. Review and explicitly restage the acceptance.'
+            : 'This account or request is not authorized for acceptance.',
+      })
+      const afterRows = projectRows(context.service.path, context.projectId)
+      if (failure === 'base') {
+        assert.equal(afterRows.length, beforeRows.length + 1)
+        assert.deepEqual(afterRows.slice(0, beforeRows.length), beforeRows)
+        assert.equal(afterRows.at(-1).revision, context.revision + 1)
+        assert.equal(afterRows.at(-1).snapshot, beforeRows.at(-1).snapshot)
+      } else {
+        assert.deepEqual(afterRows, beforeRows)
+      }
+      assert.equal((await wizardSuccessAudits(context)).length, 0)
+    })
+  }
+}
+
+for (const kind of wizardKinds) {
+  test(`${kind} principal, transport and lease denials preserve stored bytes and acceptance absence`, async (t) => {
+    const context = await prepareWizard(kind, t)
+    const { admin, app, endpoint, editor, after, intent, projectId } = context
+    const editableUser = await account(admin, app, 'MatrixUser' + randomUUID().slice(0, 8), 'User', true)
+    const viewer = await account(admin, app, 'MatrixViewer' + randomUUID().slice(0, 8), 'User', false)
+    const outsider = await account(admin, app, 'MatrixOutsider' + randomUUID().slice(0, 8), 'Manager', true)
+    await grant(admin, app, editableUser, projectId, 'User', true)
+    await grant(admin, app, viewer, projectId, 'User', false)
+    const beforeRows = projectRows(context.service.path, projectId)
+    for (const [name, principal, expectedWrite, expectedRead] of [
+      ['editable User', editableUser, 403, 200],
+      ['read-only User', viewer, 403, 200],
+      ['invisible Manager', outsider, 404, 404],
+    ]) {
+      await t.test(name, async () => {
+        const response = await principal.request(endpoint, wizardMutation(context))
+        assert.equal(response.status, expectedWrite)
+        const body = await response.json()
+        assert.ok(!JSON.stringify(body).includes(intent.acceptanceId))
+        assert.ok(!JSON.stringify(body).includes(after.name))
+        const query = await acceptance(principal.request, context)
+        assert.equal(query.status, expectedRead)
+        if (expectedRead === 200) assert.deepEqual(await query.json(), { state: 'absent' })
+        assert.deepEqual(projectRows(context.service.path, projectId), beforeRows)
+      })
+    }
+    for (const [name, target, init, expected, headers] of [
+      ['wrong Origin', endpoint, wizardMutation(context), 403, { origin: 'https://attacker.invalid' }],
+      ['wrong content type', endpoint, wizardMutation(context), 415, { 'content-type': 'text/plain' }],
+      ['revision zero', endpoint, mutation(app, editor, 0, after, { [kind]: intent }), 400, {}],
+      ['staging', endpoint + '/draft', wizardMutation(context), 400, { 'x-studio-sequence': '1' }],
+    ]) {
+      await t.test(name, async () => {
+        const response = await context.request(target, { ...init, headers: { ...init.headers, ...headers } })
+        assert.equal(response.status, expected)
+        assert.deepEqual(await (await acceptance(context.request, context)).json(), { state: 'absent' })
+        assert.deepEqual(projectRows(context.service.path, projectId), beforeRows)
+      })
+    }
+    await releaseLease(context.request, app, projectId, editor)
+    const lost = await context.request(endpoint, wizardMutation(context))
+    assert.equal(lost.status, 423)
+    assert.deepEqual(await (await acceptance(context.request, context)).json(), { state: 'absent' })
+    assert.deepEqual(projectRows(context.service.path, projectId), beforeRows)
+    assert.equal((await wizardSuccessAudits(context)).length, 0)
+  })
+}
+
+for (const kind of wizardKinds) {
+  test(`${kind} stale base and invalid output reject safely and identical retry commits once`, async (t) => {
+    const context = await prepareWizard(kind, t)
+    const beforeRows = projectRows(context.service.path, context.projectId)
+    const staleIntent = {
+      ...context.intent, acceptanceId: randomUUID(), baseRevision: context.revision + 1,
+    }
+    const stale = await context.request(context.endpoint, wizardMutation(context, staleIntent))
+    assert.equal(stale.status, 409, await stale.text())
+    assert.deepEqual(await (await acceptance(context.request, context, staleIntent.acceptanceId)).json(), {
+      state: 'rejected', code: 'revision-conflict',
+      message: 'The project revision changed. Review and explicitly restage the acceptance.',
+    })
+    assert.deepEqual(projectRows(context.service.path, context.projectId), beforeRows)
+    assert.equal((await wizardSuccessAudits(context)).length, 0)
+
+    const invalid = await context.request(context.endpoint, wizardMutation(context, context.intent, {
+      ...context.after, name: `SYNTHETIC forged ${kind} rename`,
+    }))
+    assert.equal(invalid.status, 400)
+    assert.deepEqual(await (await acceptance(context.request, context)).json(), {
+      state: 'rejected', code: 'validation-failed', message: 'The acceptance request or evidence is invalid.',
+    })
+    assert.deepEqual(projectRows(context.service.path, context.projectId), beforeRows)
+    assert.equal((await wizardSuccessAudits(context)).length, 0)
+
+    const retry = await context.request(context.endpoint, wizardMutation(context))
+    const saved = await retry.json()
+    assert.equal(retry.status, 200, JSON.stringify(saved))
+    assert.equal(saved.revision, context.revision + 1)
+    const committed = await stored(context.request, context)
+    assert.deepEqual(committed.project, context.after)
+    assert.equal(committed.project.engineering.calculationRuns.length,
+      context.before.engineering?.calculationRuns.length ?? 0)
+    const replay = await context.request(context.endpoint, wizardMutation(context))
+    assert.equal(replay.status, 200)
+    assert.deepEqual(await replay.json(), saved)
+    assert.deepEqual(await stored(context.request, context), committed)
+    assert.equal(await revisionCount(context.request, context), context.revision + 1)
+    assert.equal((await wizardSuccessAudits(context)).length, 1)
+  })
+}
+
+for (const kind of wizardKinds) {
+  test(`${kind} endpoint and write return integrity-blocked pending without a revision`, async (t) => {
+    const context = await prepareWizard(kind, t)
+    const beforeRows = projectRows(context.service.path, context.projectId)
+    const db = database(context.service.path)
+    const ledger = new AcceptanceLedger(db)
+    assert.deepEqual(ledger.begin({
+      projectId: context.projectId, acceptanceId: context.intent.acceptanceId,
+      kind, intentDigest: await acceptanceIntentDigest(context.intent),
+    }), { action: 'execute' })
+    db.prepare("UPDATE identity.acceptances SET recovery='integrity-blocked' WHERE project=? AND acceptance_id=?")
+      .run(context.projectId, context.intent.acceptanceId)
+    db.close()
+    const expected = { state: 'pending', recovery: 'integrity-blocked' }
+    assert.deepEqual(await (await acceptance(context.request, context)).json(), expected)
+    const response = await context.request(context.endpoint, wizardMutation(context))
+    assert.equal(response.status, 202)
+    assert.deepEqual(await response.json(), { acceptance: expected })
+    assert.deepEqual(projectRows(context.service.path, context.projectId), beforeRows)
+    assert.equal((await wizardSuccessAudits(context)).length, 0)
+  })
+}
+
+test('strict save commands reject every ordered pairwise intent combination', async (t) => {
+  const context = await prepareCombined(t, { manager: false })
+  const { intent, accepted } = context
+  const beforeRows = projectRows(context.service.path, context.projectId)
+  const values = {
+    placement: {
+      decisionId: accepted.decision.content.decisionId,
+      proposalId: accepted.decision.content.proposalId,
+      baseRevision: 2,
+      inputDigest: accepted.decision.content.inputDigest,
+      decisionDigest: accepted.decision.digest,
+    },
+    equipment: {
+      baseRevision: 2, candidateDigest: intent.equipmentDigest, candidate: intent.equipment,
+    },
+    placementEquipment: intent,
+    upgrade: {
+      kind: 'catalog', packageId: context.fixture.pkg.id, fromRevision: 1, toRevision: 2,
+      fromDigest: 'a'.repeat(64), toDigest: 'b'.repeat(64),
+    },
+    survey: { baseRevision: 2, surveyDigest: 'c'.repeat(64) },
+  }
+  for (const [leftName, left] of Object.entries(values)) {
+    for (const [rightName, right] of Object.entries(values)) {
+      if (leftName === rightName) continue
+      await t.test(`${leftName} + ${rightName}`, async () => {
+        const response = await context.request(context.endpoint,
+          mutation(context.app, context.editor, 2, context.after, { [leftName]: left, [rightName]: right }))
+        assert.equal(response.status, 400)
+        assert.deepEqual(await (await acceptance(context.request, context)).json(), { state: 'absent' })
+        assert.deepEqual(projectRows(context.service.path, context.projectId), beforeRows)
+      })
+    }
+  }
+  assert.equal((await wizardSuccessAudits(context)).length, 0)
 })
