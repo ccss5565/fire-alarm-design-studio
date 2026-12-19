@@ -812,4 +812,7 @@ test('persistence failure explicitly disables reload recovery and never returns 
   assert.equal(controller.locked, true)
   assert.match(f.errors.at(-1).message, /reload recovery unavailable|persistence|storage|quota/i)
   assert.equal(f.errors.at(-1).outcomeUnknown, true)
+  assert.equal(f.calls.query.length, 0, 'initial persistence failure precedes authoritative query')
+  assert.equal(f.calls.save.length, 0, 'initial persistence failure precedes save')
+  assert.equal(f.commits.length, 0)
 })

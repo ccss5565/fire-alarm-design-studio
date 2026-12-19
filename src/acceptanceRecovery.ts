@@ -600,6 +600,9 @@ export class WizardAcceptanceController {
         kind: retained.intent.kind,
         intentDigest: retained.digest,
       }
+      // The retained candidate and intent must be transaction-complete before
+      // any authoritative reconciliation, installation fast path, or save.
+      await this.flushRecovery(context.onError)
 
       if (this.installed && this.installed.acceptanceId === retained.intent.acceptanceId &&
           this.installed.kind === retained.intent.kind && this.installed.digest === retained.digest) {
@@ -731,6 +734,7 @@ export class WizardAcceptanceController {
       this.setPhase('idle')
       return true
     } catch (cause) {
+      retainLock = retainLock || this.phase === 'outcome-unknown'
       const knownRejection = cause instanceof ApiError && cause.status < 500 && !retainLock
       const outcomeUnknown = !knownRejection &&
         (retainLock || saveStarted || (cause instanceof ApiError && cause.status >= 500))

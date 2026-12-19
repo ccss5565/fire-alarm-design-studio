@@ -85,8 +85,12 @@ function memoryIndexedDB() {
           const request = { onsuccess: null, onerror: null }
           if (database.writeError) fail(request, database.writeError)
           else {
-            records.set(value.key, structuredClone(value))
-            complete(request, value.key)
+            const commit = () => {
+              records.set(value.key, structuredClone(value))
+              complete(request, value.key)
+            }
+            if (database.blockPuts) database.pendingPuts.push(commit)
+            else commit()
           }
           return request
         },
@@ -100,6 +104,12 @@ function memoryIndexedDB() {
       return transaction
     },
     writeError: undefined,
+    blockPuts: false,
+    pendingPuts: [],
+    releaseAllPuts: () => {
+      database.blockPuts = false
+      for (const commit of database.pendingPuts.splice(0)) commit()
+    },
     close: () => {},
   }
   return {
@@ -156,7 +166,9 @@ function world(t, options = {}) {
     let effectCursor = 0
     let current
     let harness
+    let unmounted = false
     const render = () => {
+      if (unmounted) return
       stateCursor = 0
       refCursor = 0
       effectCursor = 0
@@ -228,6 +240,11 @@ function world(t, options = {}) {
     return {
       get current() { return current },
       lease,
+      unmount() {
+        unmounted = true
+        pendingEffects = []
+        for (const effect of effects) effect?.cleanup?.()
+      },
     }
   }
   return { mount, calls, reloads, retries, indexedDB }
@@ -568,8 +585,10 @@ for (const kind of KINDS) {
     assert.equal(remounted.current.wizardPhase, 'outcome-unknown')
     assert.equal(remounted.current.readOnly, true)
     assert.match(remounted.current.error, /reload recovery unavailable/i)
-    assert.equal(w.calls.query.length, 1)
-    assert.equal(w.calls.save.length, 1)
+    assert.equal(first.current.rev, 1)
+    assert.deepEqual(first.current.project, f.before)
+    assert.equal(w.calls.query.length, 0, 'initial write failure performs no authoritative query')
+    assert.equal(w.calls.save.length, 0, 'initial write failure performs no save or revision')
   })
 
   test(`${kind} store durably recovers a valid project larger than session quota`, async (t) => {
@@ -681,4 +700,90 @@ test('confirmed sign-out clears only its account recovery after logout succeeds'
     /logout failed/,
   )
   assert.ok(w.indexedDB.records.has(recoveryKey(ACCOUNT, ID)))
+})
+
+
+async function settleAsync() {
+  for (let count = 0; count < 5; count += 1) {
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+}
+
+for (const kind of KINDS) {
+  test(`${kind} initial retained record completes before query and exactly one save`, async (t) => {
+    const f = fixture(kind)
+    const durableAtQuery = []
+    const w = world(t, {
+      query: async () => {
+        durableAtQuery.push(w.indexedDB.records.has(recoveryKey(ACCOUNT, f.before.id)))
+        return { state: 'absent' }
+      },
+    })
+    const store = await w.mount(f.snapshot)
+    w.indexedDB.database.blockPuts = true
+    const pending = accept(store, kind, f.candidate, f.intent)
+    await settleAsync()
+    const early = {
+      query: w.calls.query.length,
+      save: w.calls.save.length,
+      phase: store.current.wizardPhase,
+      readOnly: store.current.readOnly,
+    }
+    w.indexedDB.database.releaseAllPuts()
+    assert.equal(await pending, true)
+    assert.deepEqual(early, { query: 0, save: 0, phase: 'pending', readOnly: true })
+    assert.deepEqual(durableAtQuery, [true])
+    assert.equal(w.calls.query.length, 1)
+    assert.equal(w.calls.save.length, 1)
+    assert.equal(store.current.rev, 2)
+    assert.equal(store.current.canUndo, true)
+  })
+}
+
+test('delayed and multiple queued puts cannot recreate recovery after confirmed sign-out', async (t) => {
+  const w = world(t)
+  const recovery = await vite.ssrLoadModule('/src/wizardRecoveryStore.ts')
+  await recovery.saveWizardRecovery(OTHER_ACCOUNT, ID, 'other-account-recovery')
+  w.indexedDB.database.blockPuts = true
+  const first = recovery.saveWizardRecovery(ACCOUNT, ID, 'first-old-recovery')
+  const second = recovery.saveWizardRecovery(ACCOUNT, ID, 'second-old-recovery')
+  let cleaned = false
+  const cleanup = recovery.clearWizardRecoveryAfterSignOut(ACCOUNT, async () => {})
+    .then(() => { cleaned = true })
+  await settleAsync()
+  const clearedBeforePuts = cleaned
+  w.indexedDB.database.releaseAllPuts()
+  await Promise.all([first, second])
+  await cleanup
+  assert.equal(clearedBeforePuts, false, 'clear waits for all previously queued writes')
+  assert.equal(w.indexedDB.records.has(recoveryKey(ACCOUNT, ID)), false)
+  assert.equal(w.indexedDB.records.has(recoveryKey(OTHER_ACCOUNT, ID)), true)
+
+  await recovery.saveWizardRecovery(ACCOUNT, ID, 'new-same-account-session')
+  assert.equal(await recovery.loadWizardRecovery(ACCOUNT, ID), 'new-same-account-session')
+})
+
+test('old controller completion after unmount cannot recreate cleared recovery or block a new session', async (t) => {
+  const f = fixture('equipment')
+  const w = world(t)
+  const recovery = await vite.ssrLoadModule('/src/wizardRecoveryStore.ts')
+  const old = await w.mount(f.snapshot, ACCOUNT)
+  w.indexedDB.database.blockPuts = true
+  const oldAcceptance = accept(old, 'equipment', f.candidate, f.intent)
+  oldAcceptance.catch(() => {})
+  await settleAsync()
+  old.unmount()
+  const cleanup = recovery.clearWizardRecovery(ACCOUNT)
+  w.indexedDB.database.releaseAllPuts()
+  await oldAcceptance.catch(() => {})
+  await cleanup
+  assert.equal(w.indexedDB.records.has(recoveryKey(ACCOUNT, f.before.id)), false)
+
+  const current = await w.mount(f.snapshot, ACCOUNT)
+  assert.equal(current.current.wizardRecoveryState, 'ready')
+  assert.equal(current.current.wizardPhase, 'idle')
+  assert.equal(current.current.error, '')
+  assert.equal(await accept(current, 'equipment', f.candidate, f.intent), true)
+  assert.equal(current.current.rev, 2)
+  assert.ok(w.indexedDB.records.has(recoveryKey(ACCOUNT, f.before.id)))
 })

@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 10 third review corrections implemented, follow-up pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched third-review base `5195f27a2c374a2c92f96879f368333567f86997` (tree `605bbee8197f2ebda41e5643febac438cec847c1`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Both third-review findings are implemented; independent follow-up review is required before Task 11. Original report and all correction records: `.superpowers/sdd/task-10-report.md`.
+
+Changed `src/acceptanceRecovery.ts`, `src/wizardRecoveryStore.ts`, `src/useProject.ts` and both acceptance recovery Node suites, plus continuity/changelog/generated status. The controller now awaits transaction-complete initial retained recovery before installed fast-path return, query or save. Failure cannot be reclassified idle and produces no transport/revision. Recovery store writers carry exact account+project identity and pending-operation sets. Disposal/clear invalidates synchronously; final clear waits for previously pending writes, removes exact-prefix and account-field matches including malformed account-keyed records, then removes old unavailable markers. Old controller completions reject without durable recreation, while new same-account writers wait for cleanup and work afterward.
+
+Direct Node 24.19.0 results: controller RED 0/1; store race RED 0/6; delayed initial-write RED 0/2. Focused GREEN 63/63; related suites 190/190; TypeScript clean. Final full direct Node passed 656/658 with only the two inherited `spawnSync pwsh ENOENT` office failures; launcher tests passed. No e2e was run. Logs: `artifacts/diagnostics/m7-task10-review3-*.log`; final branch/subject/parent/local/remote SHA and clean-status record: `artifacts/diagnostics/m7-task10-review3-checkpoint.log`.
+
+Next - Independently re-review these two corrections and confirm the final private local/remote commit SHA in the ignored checkpoint log. Do not start Task 11 or add Task 12 dropped-response browser proof here. The real-store harness mocks React hooks, lease, `ui.save` and browser IndexedDB; delayed-put coverage exercises the real recovery store/controller/hook but is not browser IndexedDB, account-UI or dropped-response proof. No wizard UI, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · M7 Task 10 second review corrections implemented, follow-up pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched second-review base `ae07c3aa5c572e11656b5085c1a378fb5b157a16` (tree `a4d4680067f5e415b19ef017729282e09700eadf`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. All three second-review findings are implemented; independent follow-up review is required before Task 11. Original report and both correction records: `.superpowers/sdd/task-10-report.md`.

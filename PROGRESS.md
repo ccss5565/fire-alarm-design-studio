@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 10 third review corrections implemented, follow-up pending
+
+The two third-review asynchronous races are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `5195f27a2c374a2c92f96879f368333567f86997` (tree `605bbee8197f2ebda41e5643febac438cec847c1`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 11 remains blocked pending independent follow-up review, and no Task 12 browser proof was added.
+
+Changed `src/acceptanceRecovery.ts`, `src/wizardRecoveryStore.ts`, `src/useProject.ts`, `tests/acceptance-recovery.test.mjs` and `tests/acceptance-recovery-store.test.mjs`, plus continuity/changelog/generated status. Initial retained candidate/intent persistence is now a transaction-complete barrier before installed fast-path return, authoritative query or save. Failure retains outcome-unknown with zero transport/revision and no idle/reload path. Production hook instances use identity-bound recovery writers; disposal and account clear synchronously invalidate old writers, pending operations settle before final account deletion, and exact key-prefix cleanup also removes malformed account-keyed records. New same-account writers wait for cleanup and can then persist without stale failure markers.
+
+Direct Node 24.19.0 RED: controller 0/1, store race suite 0/6 and delayed initial-write pair 0/2. Focused GREEN passed 63/63, related suites 190/190 and TypeScript was clean. Final full direct Node passed 656/658, with only the two inherited `spawnSync pwsh ENOENT` office cases; launcher tests passed. Logs are `artifacts/diagnostics/m7-task10-review3-*`; the third correction record is appended to `.superpowers/sdd/task-10-report.md`. No e2e was run.
+
+Next - Independently re-review both third-review corrections and confirm the normal private commit/fetch/remote SHA record in `artifacts/diagnostics/m7-task10-review3-checkpoint.log`. Do not start Task 11 until that review is complete. The delayed-put tests use the real production controller/hook/store with an asynchronous in-memory IndexedDB fake, not real-browser durability, dropped-response or account-UI proof. No wizard UI, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 10 second review corrections implemented, follow-up pending
 
 The three second-review findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `ae07c3aa5c572e11656b5085c1a378fb5b157a16` (tree `a4d4680067f5e415b19ef017729282e09700eadf`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 11 remains blocked pending independent follow-up review, and no Task 12 browser proof was added.

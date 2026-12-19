@@ -12,7 +12,13 @@ import {
   type WizardAcceptancePhase,
   type WizardIntent,
 } from './acceptanceRecovery.ts'
-import { loadWizardRecovery, saveWizardRecovery } from './wizardRecoveryStore.ts'
+import {
+  createWizardRecoveryWriter,
+  disposeWizardRecoveryWriter,
+  loadWizardRecovery,
+  saveWizardRecovery,
+  type WizardRecoveryWriter,
+} from './wizardRecoveryStore.ts'
 
 export type WizardRecoveryState = 'loading' | 'ready' | 'unavailable'
 
@@ -21,12 +27,23 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
   const [stored, setStored] = useState(snapshot.project)
   const [wizardRecoveryState, setWizardRecoveryState] = useState<WizardRecoveryState>('loading')
   const wizard = useRef<WizardAcceptanceController | null>(null)
+  const recoveryWriter = useRef<WizardRecoveryWriter | null>(null)
+  const recoveryWriterIdentity = useRef('')
+  const writerIdentity = JSON.stringify([accountId, snapshot.project.id])
+  let persistenceWriter = recoveryWriter.current
+  if (!persistenceWriter || recoveryWriterIdentity.current !== writerIdentity) {
+    if (persistenceWriter) void disposeWizardRecoveryWriter(persistenceWriter)
+    persistenceWriter = createWizardRecoveryWriter(accountId, snapshot.project.id)
+    recoveryWriter.current = persistenceWriter
+    recoveryWriterIdentity.current = writerIdentity
+  }
+  const activePersistenceWriter: WizardRecoveryWriter = persistenceWriter
   async function persistWizardAcceptance() {
     try {
       if (!wizard.current) throw new Error('Wizard recovery is not initialized.')
-      await saveWizardRecovery(accountId, snapshot.project.id, wizard.current.serialize())
+      await saveWizardRecovery(accountId, snapshot.project.id, wizard.current.serialize(), activePersistenceWriter)
     } catch (cause) {
-      setWizardRecoveryState('unavailable')
+      if (recoveryWriter.current === activePersistenceWriter) setWizardRecoveryState('unavailable')
       throw cause
     }
   }
@@ -85,7 +102,10 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
       }
     }
     void restore()
-    return () => { active = false }
+    return () => {
+      active = false
+      void disposeWizardRecoveryWriter(activePersistenceWriter)
+    }
   }, [snapshot.project.id, accountId])
   const sequence = useRef(0)
   async function resolveDraft(apply: boolean) {

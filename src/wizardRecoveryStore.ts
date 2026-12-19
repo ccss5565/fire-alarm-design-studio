@@ -10,7 +10,30 @@ type WizardRecoveryRecord = {
   serialized: string
 }
 
+export type WizardRecoveryWriter = {
+  readonly accountId: string
+  readonly projectId: string
+  active: boolean
+  pending: Set<Promise<void>>
+}
+
+type AccountRecoveryState = {
+  writers: Set<WizardRecoveryWriter>
+  pending: Set<Promise<void>>
+  clearing?: Promise<void>
+}
+
 const unavailable = new Map<string, string>()
+const accounts = new Map<string, AccountRecoveryState>()
+
+function accountState(accountId: string): AccountRecoveryState {
+  let state = accounts.get(accountId)
+  if (!state) {
+    state = { writers: new Set(), pending: new Set() }
+    accounts.set(accountId, state)
+  }
+  return state
+}
 
 function recoveryKey(accountId: string, projectId: string): string {
   return `${accountId}:${projectId}`
@@ -21,6 +44,13 @@ function recoveryError(cause: unknown): Error {
   return new Error(
     `Reload recovery unavailable.${detail} Do not reload this project; export a backup and preserve the open window.`,
   )
+}
+
+class InactiveRecoveryWriter extends Error {
+  constructor() {
+    super('Wizard recovery writer is no longer active.')
+    this.name = 'InactiveRecoveryWriter'
+  }
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -82,10 +112,32 @@ function parseRecord(value: unknown, accountId: string, projectId: string): Wiza
   return record as WizardRecoveryRecord
 }
 
+export function createWizardRecoveryWriter(
+  accountId: string,
+  projectId: string,
+): WizardRecoveryWriter {
+  const writer: WizardRecoveryWriter = {
+    accountId,
+    projectId,
+    active: true,
+    pending: new Set(),
+  }
+  accountState(accountId).writers.add(writer)
+  return writer
+}
+
+export function disposeWizardRecoveryWriter(writer: WizardRecoveryWriter): Promise<void> {
+  writer.active = false
+  accounts.get(writer.accountId)?.writers.delete(writer)
+  return Promise.allSettled([...writer.pending]).then(() => undefined)
+}
+
 export async function loadWizardRecovery(
   accountId: string,
   projectId: string,
 ): Promise<string | undefined> {
+  const state = accounts.get(accountId)
+  while (state?.clearing) await state.clearing
   const key = recoveryKey(accountId, projectId)
   const priorFailure = unavailable.get(key)
   if (priorFailure) throw new Error(priorFailure)
@@ -94,15 +146,22 @@ export async function loadWizardRecovery(
   return parseRecord(value, accountId, projectId).serialized
 }
 
-export async function saveWizardRecovery(
+async function performSave(
+  state: AccountRecoveryState,
   accountId: string,
   projectId: string,
   serialized: string | undefined,
+  writer?: WizardRecoveryWriter,
 ): Promise<void> {
   const key = recoveryKey(accountId, projectId)
-  const priorFailure = unavailable.get(key)
-  if (priorFailure) throw new Error(priorFailure)
+  if (writer && !writer.active) throw new InactiveRecoveryWriter()
   try {
+    // A writer created for a new session may wait for the old account cleanup,
+    // but the final clear never waits for these newer operations.
+    while (state.clearing) await state.clearing
+    if (writer && !writer.active) throw new InactiveRecoveryWriter()
+    const priorFailure = unavailable.get(key)
+    if (priorFailure) throw new Error(priorFailure)
     if (serialized === undefined) {
       await requestInTransaction('readwrite', (store) => store.delete(key))
       return
@@ -113,40 +172,82 @@ export async function saveWizardRecovery(
     const record: WizardRecoveryRecord = { key, accountId, projectId, serialized }
     await requestInTransaction('readwrite', (store) => store.put(record))
   } catch (cause) {
+    if (cause instanceof InactiveRecoveryWriter) throw cause
     const failure = recoveryError(cause)
     unavailable.set(key, failure.message)
     throw failure
   }
 }
 
-export async function clearWizardRecovery(accountId: string): Promise<void> {
-  const prefix = `${accountId}:`
+export async function saveWizardRecovery(
+  accountId: string,
+  projectId: string,
+  serialized: string | undefined,
+  writer?: WizardRecoveryWriter,
+): Promise<void> {
+  if (writer && (writer.accountId !== accountId || writer.projectId !== projectId)) {
+    throw new InactiveRecoveryWriter()
+  }
+  const state = accountState(accountId)
+  const operation = performSave(state, accountId, projectId, serialized, writer)
+  state.pending.add(operation)
+  writer?.pending.add(operation)
   try {
-    const database = await openDatabase()
+    await operation
+  } finally {
+    state.pending.delete(operation)
+    writer?.pending.delete(operation)
+  }
+}
+
+export function clearWizardRecovery(accountId: string): Promise<void> {
+  const prefix = `${accountId}:`
+  const state = accountState(accountId)
+  // Invalidate before any await so even an unawaited React cleanup or sign-out
+  // clear prevents queued old-controller writes from starting.
+  for (const writer of state.writers) writer.active = false
+  state.writers.clear()
+  if (state.clearing) return state.clearing
+
+  const pending = [...state.pending]
+  const clearing = (async () => {
     try {
-      const transaction = database.transaction(STORE, 'readwrite')
-      const completed = transactionCompletion(transaction)
-      const store = transaction.objectStore(STORE)
-      const request = store.getAll()
-      request.onerror = () => {}
-      request.onsuccess = () => {
-        for (const value of request.result as unknown[]) {
-          if (!value || typeof value !== 'object') continue
-          const record = value as Partial<WizardRecoveryRecord>
-          if (record.accountId === accountId && typeof record.key === 'string') {
-            store.delete(record.key)
+      await Promise.allSettled(pending)
+      const database = await openDatabase()
+      try {
+        const transaction = database.transaction(STORE, 'readwrite')
+        const completed = transactionCompletion(transaction)
+        const store = transaction.objectStore(STORE)
+        const request = store.getAll()
+        request.onerror = () => {}
+        request.onsuccess = () => {
+          for (const value of request.result as unknown[]) {
+            if (!value || typeof value !== 'object') continue
+            const record = value as Partial<WizardRecoveryRecord>
+            if (typeof record.key === 'string' &&
+                (record.key.startsWith(prefix) || record.accountId === accountId)) {
+              store.delete(record.key)
+            }
           }
         }
+        await completed
+      } finally {
+        database.close()
       }
-      await completed
     } finally {
-      database.close()
+      // Old failures belong to the invalidated session. Clear them only after
+      // its writes settle so a legitimate same-account session can proceed.
+      for (const key of unavailable.keys()) {
+        if (key.startsWith(prefix)) unavailable.delete(key)
+      }
     }
-  } finally {
-    for (const key of unavailable.keys()) {
-      if (key.startsWith(prefix)) unavailable.delete(key)
-    }
+  })()
+  state.clearing = clearing
+  const finished = () => {
+    if (state.clearing === clearing) state.clearing = undefined
   }
+  clearing.then(finished, finished)
+  return clearing
 }
 
 export async function clearWizardRecoveryAfterSignOut(
