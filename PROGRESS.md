@@ -1,5 +1,13 @@
 # Milestones
 
+## December 18, 2026 · 0.10.0 M7 implementation plan prepared
+
+The owner explicitly approved the written M7 specification above remote-matched checkpoint `b2405bbca79209a0effc4c529ae7509a243e2c26` and authorized parallel planning. Three read-only tracks produced resolver/server, wizard/persistence/replay and official-fixture/arithmetic plans. The integrated `docs/superpowers/plans/2026-12-18-m7-manufacturer-catalog.md` contains 13 dependency-ordered subagent-driven tasks with focused red-first tests, exact interfaces/commands, per-task commits and full acceptance/recovery verification.
+
+Main-agent self-review mapped every specification section and acceptance criterion, confirmed existing test paths and corrected planning inconsistencies before implementation: safe interrupted pending entries become retryable rather than terminal rejected; v2 schemas do not intersect with literal v1; rejected/retryable/absent recovery permits only identical same-ID retries, with changed drafts requiring new IDs; panel/shared-supply evidence and full-route arithmetic remain distinct. Real pairings stay Unknown/blocked and synthetic success does not enable real equipment.
+
+Changed the plan, specification approval status, evidence and continuity documentation only. No production or test implementation has begun. Next obtain explicit owner approval of the written implementation plan for subagent-driven execution. No merge, release, installation, migration, real-equipment enablement or professional approval.
+
 ## December 18, 2026 · 0.10.0 M7 written specification reviewed
 
 Prepared `docs/superpowers/specs/2026-12-18-m7-manufacturer-catalog-design.md` above remote-matched branch checkpoint `763b7dd45f383ecdbd2815352d2ea424a8ab275f`; draft PR #14 remains separate. The owner-approved design combines **Place devices** and **Equipment** into a placement-led wizard with existing/generated appliance paths, versioned complete 15/30 cd configurations, exact sources, independent current/load/drop checks and one atomic Accept. Real exact IPA pairings remain Unknown; synthetic fixtures exercise successful save/reopen. Application/source specification/project schema remain 0.10.0/0.1.0/1; no migration.

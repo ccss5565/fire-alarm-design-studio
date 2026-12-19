@@ -7,9 +7,9 @@
 - **Branch:** `dev/0.10.0-incomplete`
 - **Base:** `7c53e5302ee25f86a58c2dbc4f65f6aca00e61b0`
 - **Draft PR:** `#14`
-- **Status:** Owner-approved design direction; written specification awaiting explicit owner approval
+- **Status:** Owner-approved written specification; separate implementation plan awaiting approval
 
-The owner approved the design direction, including the placement-led combined wizard, and explicitly authorized parallel specification reviews. Approval of this written specification, when separately given, authorizes preparation of a separate test-first implementation plan only. It does not approve that plan or authorize production or test implementation.
+The owner explicitly approved this written specification on December 18, 2026 with "approved swarm it", including authorization for parallel implementation planning. That approval authorizes preparation of a separate test-first implementation plan only. It does not approve that plan or authorize production or test implementation.
 
 ## 1. Purpose and milestone position
 

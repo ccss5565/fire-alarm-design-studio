@@ -6,7 +6,7 @@ December 18, 2026 · application `0.10.0` · source specification `0.1.0` · pro
 
 Specification: `docs/superpowers/specs/2026-12-18-m7-manufacturer-catalog-design.md`.
 
-The owner approved the design direction and selected the placement-led combined Equipment/placement wizard. The written specification awaits its own explicit owner approval. No production or test implementation has occurred. A separate test-first implementation plan and its explicit approval remain required.
+The owner explicitly approved the written specification on December 18, 2026 with "approved swarm it" and authorized parallel implementation planning. No production or test implementation has occurred. The separate test-first implementation plan and its explicit approval remain required.
 
 Branch `dev/0.10.0-incomplete`; draft PR #14; documentation base `763b7dd45f383ecdbd2815352d2ea424a8ab275f`.
 
@@ -66,10 +66,22 @@ Initial findings required HS non-square/four-light/sleeping restrictions; IPA sh
 
 A follow-up separated checked-fact gates (independent source comparison/publication) from enabled-real-selection gates (additional G3/G4), removing circular gate wording. All source identities, ratings, compatibility states, allowance scope and arithmetic were otherwise confirmed. Final evidence review reported **clear for owner written-spec approval**.
 
+## Parallel implementation-planning reviews
+
+Following explicit written-specification approval, the same three owner-authorized read-only tracks prepared implementation-planning briefs. No planning agent edited files or ran application tests.
+
+- **Resolver/server:** configuration and fixture contracts, exact group resolution, selection/run currentness, full-route adapter, deterministic existing/combined builders, durable ledger, API transaction and client recovery.
+- **Wizard/persistence/replay:** shared wizard steps, deterministic ID staging order, v1/v2 replay modes, Simple/Advanced evidence, selected-versus-route arithmetic and the 14 Chromium demonstrations.
+- **Official evidence/arithmetic:** exact source identities and limitations, inspection-only real packages, synthetic fixtures, independent arithmetic literals, placement restrictions and owner acceptance evidence.
+
+Main-agent integration produced `docs/superpowers/plans/2026-12-18-m7-manufacturer-catalog.md` with 13 red-first tasks. Review corrected three planning inconsistencies against the approved specification: interrupted pending entries use committed/retryable/integrity-blocked recovery rather than blanket terminal rejection; v2 types omit the v1 algorithm literal before adding version 2; known rejected attempts permit explicit identical same-ID retry or a changed new-ID draft. `ResolvedPanelEvidence` was added to type the separate per-NAC/shared-supply evaluation. The false planning-track report that startup recovery was absent was checked against approved §§8.2–8.3 and not propagated.
+
+The plan's self-review maps every specification section and acceptance criterion, confirms existing test paths, and records interface/type consistency. Implementation remains gated on separate explicit owner plan approval.
+
 ## Verification boundary
 
 The inherited M7 clean baseline remains: 83 packages, zero vulnerabilities; TypeScript/build/assets passed; Node 246/248 with only the two known local `spawnSync pwsh ENOENT` cases in `tests/office.test.mjs`; Chromium 79/79 with zero skips. See `artifacts/diagnostics/m7-baseline.log`, `m7-baseline-e2e.log` and `m7-version-checkpoint.log`.
 
-The design checkpoint runs documentation/status/diff verification only. `npm run status`, `npm run status -- --check` and `git diff --check` passed; the command record is `artifacts/diagnostics/m7-spec-status.log`. This does not claim implementation behavior, owner acceptance, real-equipment enablement, engineering approval, merge, release or installation.
+The design checkpoint ran documentation/status/diff verification only. `npm run status`, `npm run status -- --check` and `git diff --check` passed; the command record is `artifacts/diagnostics/m7-spec-status.log`. The plan checkpoint repeated status generation/check and diff validation and passed repository tests 5/5; its command record is `artifacts/diagnostics/m7-plan-status.log`. These do not claim implementation behavior, owner acceptance, real-equipment enablement, engineering approval, merge, release or installation.
 
-Next: obtain explicit owner approval of the written specification, then prepare and separately approve the test-first implementation plan.
+Next: obtain explicit owner approval of the written test-first implementation plan for subagent-driven execution. No production or test implementation is authorized before that approval.
