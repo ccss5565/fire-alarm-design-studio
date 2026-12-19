@@ -6,7 +6,7 @@ The owner accepted all seven revised M6 checklist items on the rebuilt unsigned 
 
 Latest documentation-checkpoint verification: TypeScript and production build clean, Node 246 pass / 2 fail (only the recorded `spawnSync pwsh ENOENT` environmental cases), Chromium 79/79, status/diff clean; log `artifacts/diagnostics/roadmap-docs-verify.log`. Hosted Windows verification on the final acceptance-documentation head remains to be confirmed.
 
-Next - Confirm hosted Windows verification on the exact final candidate, then await the owner's merge decision for draft PR #13 per ADR 006. M7 manufacturer-data work follows the milestone merge. No merge, release, migration, installation, real-equipment enablement, or professional approval.
+Next - The owner approved merging draft PR #13 on December 18, 2026. `origin/main` at `bcfbde7` is merged into the candidate with documentation conflicts resolved; local verification passed TypeScript, production build, Node 246/248 (2 recorded environmental cases) and Chromium 79/79. Confirm hosted Windows verification on the exact merged candidate, then merge with a merge commit and retain the branch. M7 manufacturer-data work follows the milestone merge. No release, migration, installation, real-equipment enablement, or professional approval.
 
 ## December 18, 2026 · 0.9.0 spatial device placement implementation verified locally
 
