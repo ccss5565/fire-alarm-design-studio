@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 10 review corrections implemented, follow-up pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched review base `3034c1b63cd063d3c48fe4afff55d27f71087e12` (tree `b5a97699dca8f7570de050091107323ecf04e6c3`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. All five Important Task 10 findings are implemented; independent follow-up review is required before Task 11. Original report and appended correction record: `.superpowers/sdd/task-10-report.md`.
+
+Changed `src/acceptanceRecovery.ts`, `src/useProject.ts`, `tests/acceptance-recovery.test.mjs`, new `tests/acceptance-recovery-store.test.mjs` and `tests/fixtures/acceptance-store-harness.mjs`, plus continuity/changelog/generated status. Recovery now uses immutable exact-byte attempt identity and freshly recomputed digests; rejects unrelated installed/committed revisions before adoption/save/Undo; recognizes exact already-current committed state without Undo; validates ledger states and snapshots with Zod; and serializes/rehydrates retained recovery through session storage without automatic query/save. `retryEditing()` retains recovery instead of reloading. Both real `useProject()` wizard acceptance entry points are exercised directly.
+
+Direct Node 24.19.0 results: controller RED 28 tests / 20 pass / 8 intended fail; valid real-store RED 14 tests / 4 pass / 10 intended fail; raw-JSON RED 0/1. Focused GREEN 42/42; related suites 166/166; TypeScript clean. Final full direct Node passed 635/637 with only the two inherited `spawnSync pwsh ENOENT` office failures; launcher tests passed. No e2e was run. Logs: `artifacts/diagnostics/m7-task10-review-*.log`; final branch/subject/parent/local/remote SHA and clean-status record: `artifacts/diagnostics/m7-task10-review-checkpoint.log`.
+
+Next - Independently re-review the five corrections and confirm the final private local/remote commit SHA in the ignored checkpoint log. Do not start Task 11 or add Task 12 dropped-response browser proof here. The real-store harness mocks React hooks, lease and `ui.save` only; it uses the real acceptance transport and production store logic, but it is not browser proof. No wizard UI, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · M7 Task 10 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 10 base `76eb16a00c9be1799afaf48d859d28453009760f` (tree `ad95c59e8de9f6052ca7d9c29c2c714b3f8ac0d3`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 10 is implemented; independent Task 10 review is pending. Full report: `.superpowers/sdd/task-10-report.md`.

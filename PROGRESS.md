@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 10 review corrections implemented, follow-up pending
+
+All five Important Task 10 review findings are corrected red-first on `dev/0.10.0-incomplete` above verified local/remote base `3034c1b63cd063d3c48fe4afff55d27f71087e12` (tree `b5a97699dca8f7570de050091107323ecf04e6c3`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 11 remains blocked pending independent follow-up review, and no Task 12 browser proof was added.
+
+Changed `src/acceptanceRecovery.ts`, `src/useProject.ts`, `tests/acceptance-recovery.test.mjs`, new `tests/acceptance-recovery-store.test.mjs` and new `tests/fixtures/acceptance-store-harness.mjs`, plus continuity/changelog/generated status. Immutable candidate/intent snapshots and exact bytes/digests prevent same-ID sharing or retained-byte drift. Installed/committed revision guards prevent unrelated readoption and recognize exact already-current committed state without Undo. Runtime schemas reject malformed ledger/snapshot data fail-closed. Session-backed serialization/rehydration preserves recovery without automatic transport, and retry never reloads away retained state. Both real production store acceptance entry points now have direct behavioral coverage.
+
+Direct Node 24.19.0 review RED: controller 28 tests / 20 pass / 8 intended fail; valid real-store RED 14 tests / 4 pass / 10 intended fail; raw-JSON classification RED 0/1. Focused GREEN passed 42/42, related recovery/wizard/ledger/interruption/project suites 166/166 and TypeScript was clean. Final full direct Node passed 635/637, with only the two inherited `spawnSync pwsh ENOENT` office cases; launcher tests passed. Logs are `artifacts/diagnostics/m7-task10-review-*`; the correction record is appended to `.superpowers/sdd/task-10-report.md`. No e2e was run.
+
+Next - Independently re-review all five Task 10 corrections and confirm the normal private commit/fetch/remote SHA record in `artifacts/diagnostics/m7-task10-review-checkpoint.log`. Do not start Task 11 until that review is complete. No wizard UI, dropped-response browser proof, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 10 implemented, review pending
 
 Task 10 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `76eb16a00c9be1799afaf48d859d28453009760f` (tree `ad95c59e8de9f6052ca7d9c29c2c714b3f8ac0d3`); application/source specification/project schema remain 0.10.0/0.1.0/1. Task 10 adds shared client outcome-unknown recovery and success-only wizard transactions for strict Equipment and combined placement+Equipment. It does not add Task 11 wizard UI or Task 12 browser dropped-response proof.

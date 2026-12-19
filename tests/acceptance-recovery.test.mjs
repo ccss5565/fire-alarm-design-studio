@@ -191,12 +191,14 @@ for (const kind of ['equipment', 'placementEquipment']) {
     assert.equal(f.calls.save.length, 1)
     assert.equal(f.calls.load.length, 0)
     assert.equal(f.commits.length, 1)
-    assert.equal(f.commits[0].project, f.candidate)
+    assert.notEqual(f.commits[0].project, f.candidate)
+    assert.deepEqual(f.commits[0].project, f.candidate)
     assert.equal(f.commits[0].revision, 2)
     assert.equal(controller.phase, 'idle')
     assert.equal(controller.locked, false)
     assert.equal(controller.canDismiss, true)
-    assert.equal(f.calls.save[0].intent, f.intent)
+    assert.notEqual(f.calls.save[0].intent, f.intent)
+    assert.deepEqual(f.calls.save[0].intent, f.intent)
     assert.equal(f.calls.save[0].intent.acceptanceId, ACCEPTANCE_ID)
     assert.equal(f.calls.save[0].intent.candidateTimestamp, TIMESTAMP)
     assert.equal(await acceptanceIntentDigest(f.calls.save[0].intent), originalDigest)
@@ -238,7 +240,8 @@ test('explicit committed dismissal closes the old draft and permits a genuinely 
   nextIntent.baseRevision = 2
   assert.equal(await controller.accept(nextCandidate, nextIntent, f.context, f.transport), true)
   assert.equal(f.calls.save.length, 2)
-  assert.equal(f.calls.save[1].intent, nextIntent)
+  assert.notEqual(f.calls.save[1].intent, nextIntent)
+  assert.deepEqual(f.calls.save[1].intent, nextIntent)
   assert.equal(f.calls.save[1].revision, 2)
   assert.equal(f.commits.length, 2)
 })
@@ -318,7 +321,8 @@ test('network loss retains locks, queries pending without restaging, then adopts
   assert.equal(f.calls.save.length, 1)
   assert.equal(f.calls.load.length, 1)
   assert.equal(f.commits.length, 1)
-  assert.equal(f.commits[0].project, f.committed)
+  assert.notEqual(f.commits[0].project, f.committed)
+  assert.deepEqual(f.commits[0].project, f.committed)
   assert.notEqual(f.commits[0].project, f.candidate)
   assert.equal(f.commits[0].revision, 9)
   assert.equal(controller.phase, 'idle')
@@ -380,8 +384,10 @@ test('retryable recovery reconciles first, then permits only an explicit byte-id
   assert.equal(await controller.accept(f.candidate, f.intent, f.context, f.transport), true)
   assert.equal(attempts, 2)
   assert.equal(f.calls.save.length, 2)
-  assert.equal(f.calls.save[0][1], f.intent)
-  assert.equal(f.calls.save[1][1], f.intent)
+  assert.notEqual(f.calls.save[0][1], f.intent)
+  assert.notEqual(f.calls.save[1][1], f.intent)
+  assert.deepEqual(f.calls.save[0][1], f.intent)
+  assert.deepEqual(f.calls.save[1][1], f.intent)
   assert.equal(JSON.stringify(f.calls.save[1][1]), intentBytes)
   assert.equal(f.calls.save[1][1].candidateTimestamp, TIMESTAMP)
   assert.equal(await acceptanceIntentDigest(f.calls.save[1][1]), digest)
@@ -402,7 +408,8 @@ test('absent reconciliation requires a separate explicit identical retry and nev
   assert.equal(f.calls.save.length, 0)
   assert.equal(await controller.accept(f.candidate, f.intent, f.context, f.transport), true)
   assert.equal(f.calls.save.length, 1)
-  assert.equal(f.calls.save[0][1], f.intent)
+  assert.notEqual(f.calls.save[0][1], f.intent)
+  assert.deepEqual(f.calls.save[0][1], f.intent)
   assert.equal(f.calls.save[0][1].acceptanceId, ACCEPTANCE_ID)
   assert.equal(f.calls.save[0][1].candidateTimestamp, TIMESTAMP)
 })
@@ -439,7 +446,8 @@ test('rejection permits a discarded changed draft only under a new acceptance ID
   }
   assert.equal(await controller.accept(newCandidate, newIntent, f.context, f.transport), true)
   assert.equal(f.calls.save.length, 2)
-  assert.equal(f.calls.save[1][1], newIntent)
+  assert.notEqual(f.calls.save[1][1], newIntent)
+  assert.deepEqual(f.calls.save[1][1], newIntent)
   assert.equal(f.calls.save[1][1].acceptanceId, NEW_ACCEPTANCE_ID)
   assert.equal(f.calls.save[1][1].candidateTimestamp, '2026-12-19T13:00:00.000Z')
   assert.notEqual(
@@ -521,4 +529,192 @@ test('clean-base, current-lease, candidate-validity and competing-action gates r
   await assert.rejects(controller.accept({ ...f.candidate, schema: 2 }, f.intent, f.context, f.transport))
   assert.equal(f.calls.query.length, 0)
   assert.equal(f.calls.save.length, 0)
+})
+
+
+test('an installed acceptance at unrelated revision three never readopts revision two', async () => {
+  const f = fixture()
+  f.transport.query = async (...args) => {
+    f.calls.query.push(args)
+    return f.calls.query.length === 1
+      ? { state: 'absent' }
+      : { state: 'committed', revision: 2, updated: UPDATED }
+  }
+  const controller = new WizardAcceptanceController()
+  assert.equal(await controller.accept(f.candidate, f.intent, f.context, f.transport), true)
+  assert.equal(f.commits.length, 1)
+
+  f.context.before = { ...f.before, name: 'Unrelated later revision' }
+  f.context.revision = 3
+  await assert.rejects(
+    controller.accept(f.candidate, f.intent, f.context, f.transport),
+    /revision|current/i,
+  )
+  assert.equal(f.calls.query.length, 1)
+  assert.equal(f.calls.save.length, 1)
+  assert.equal(f.calls.load.length, 0)
+  assert.equal(f.commits.length, 1)
+  assert.equal(controller.phase, 'idle')
+})
+
+test('committed recovery accepts only the original base or exact already-current snapshot', async () => {
+  for (const revision of [2, 3]) {
+    const f = fixture()
+    f.context.revision = revision
+    f.context.before = revision === 2 ? f.committed : { ...f.before, name: 'Unrelated revision three' }
+    f.intent.baseRevision = 1
+    f.transport.query = async (...args) => {
+      f.calls.query.push(args)
+      return { state: 'committed', revision: 2, updated: UPDATED }
+    }
+    const controller = new WizardAcceptanceController()
+    if (revision === 3) {
+      await assert.rejects(controller.accept(f.candidate, f.intent, f.context, f.transport), /revision|current/i)
+      assert.equal(f.calls.load.length, 0)
+      assert.equal(f.commits.length, 0)
+      assert.equal(controller.phase, 'outcome-unknown')
+    } else {
+      assert.equal(await controller.accept(f.candidate, f.intent, f.context, f.transport), true)
+      assert.equal(f.calls.load.length, 1)
+      assert.equal(f.commits.length, 0, 'already-current committed snapshot adds no Undo entry')
+      assert.equal(controller.phase, 'idle')
+    }
+    assert.equal(f.calls.save.length, 0)
+  }
+})
+
+test('in-flight same-ID changes to intent or candidate never share the original operation', async () => {
+  for (const change of ['intent', 'candidate']) {
+    const f = fixture()
+    let release
+    const blocked = new Promise((resolve) => { release = resolve })
+    f.transport.save = async (...args) => {
+      f.calls.save.push(args)
+      await blocked
+      return { project: args[0], revision: 2, updated: UPDATED }
+    }
+    const controller = new WizardAcceptanceController()
+    const first = controller.accept(f.candidate, f.intent, f.context, f.transport)
+    const duplicate = assert.rejects(
+      change === 'intent'
+        ? controller.accept(f.candidate, wizardIntent({ candidate: { value: 'changed in flight' } }), f.context, f.transport)
+        : controller.accept({ ...f.candidate, name: 'Changed in flight' }, f.intent, f.context, f.transport),
+      /identity|candidate|intent|changed/i,
+    )
+    release()
+    assert.equal(await first, true)
+    await duplicate
+    assert.equal(f.calls.save.length, 1)
+    assert.equal(f.commits.length, 1)
+  }
+})
+
+test('in-place mutation before initial registration cannot alter retained bytes or intent digest', async () => {
+  const f = fixture()
+  const candidateBytes = JSON.stringify(f.candidate)
+  const intentBytes = JSON.stringify(f.intent)
+  const digest = await acceptanceIntentDigest(f.intent)
+  const controller = new WizardAcceptanceController()
+  const first = controller.accept(f.candidate, f.intent, f.context, f.transport)
+  f.candidate.name = 'Mutated before registration'
+  f.intent.candidate.value = 'mutated before registration'
+  assert.equal(await first, true)
+  assert.equal(f.calls.save.length, 1)
+  assert.equal(JSON.stringify(f.calls.save[0].next), candidateBytes)
+  assert.equal(JSON.stringify(f.calls.save[0].intent), intentBytes)
+  assert.equal(await acceptanceIntentDigest(f.calls.save[0].intent), digest)
+  assert.notEqual(f.calls.save[0].next, f.candidate)
+  assert.notEqual(f.calls.save[0].intent, f.intent)
+})
+
+test('query transport rejects malformed ledger JSON', async (t) => {
+  let invalidJson = false
+  t.mock.method(globalThis, 'fetch', async () => invalidJson
+    ? new Response('{', { status: 200, headers: { 'content-type': 'application/json' } })
+    : Response.json({ state: 'unexpected' }))
+  await assert.rejects(queryAcceptance('project-one', ACCEPTANCE_ID), /ledger|acceptance|state/i)
+  invalidJson = true
+  await assert.rejects(queryAcceptance('project-one', ACCEPTANCE_ID), /ledger|acceptance|state/i)
+})
+
+test('malformed fresh and reconciliation states never save or unlock', async () => {
+  for (const reconcile of [false, true]) {
+    const f = fixture()
+    let queries = 0
+    f.transport.query = async (...args) => {
+      f.calls.query.push(args)
+      queries += 1
+      if (reconcile && queries === 1) return { state: 'absent' }
+      return { state: 'unexpected' }
+    }
+    if (reconcile) f.transport.save = async (...args) => {
+      f.calls.save.push(args)
+      throw new TypeError('dropped response')
+    }
+    const controller = new WizardAcceptanceController()
+    if (reconcile) {
+      await assert.rejects(controller.accept(f.candidate, f.intent, f.context, f.transport), TypeError)
+      assert.equal(controller.phase, 'outcome-unknown')
+    }
+    await assert.rejects(controller.accept(f.candidate, f.intent, f.context, f.transport), /ledger|acceptance|state/i)
+    assert.equal(f.calls.save.length, reconcile ? 1 : 0)
+    assert.equal(f.calls.load.length, 0)
+    assert.equal(f.commits.length, 0)
+    assert.equal(controller.phase, 'outcome-unknown')
+    assert.equal(controller.locked, true)
+  }
+})
+
+test('malformed loaded snapshots remain integrity-blocked without adoption or save', async (t) => {
+  const project = makeProject('Valid project with malformed snapshot metadata')
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    if (String(input).includes('/acceptances/')) {
+      return Response.json({ state: 'committed', revision: 2, updated: UPDATED })
+    }
+    return Response.json({
+      project, revision: 2, updated: UPDATED,
+      interrupted: { revision: 'not-a-number', project, updated: UPDATED },
+    })
+  })
+  await assert.rejects(loadCommittedAcceptance(project.id, ACCEPTANCE_ID), /snapshot|interrupted|revision/i)
+
+  const f = fixture()
+  f.transport.query = async () => ({ state: 'committed', revision: 2, updated: UPDATED })
+  f.transport.load = async () => ({
+    project: f.committed, revision: 2, updated: UPDATED,
+    interrupted: { revision: 'not-a-number', project: f.committed, updated: UPDATED },
+  })
+  const controller = new WizardAcceptanceController()
+  await assert.rejects(controller.accept(f.candidate, f.intent, f.context, f.transport), /snapshot|interrupted|revision/i)
+  assert.equal(f.calls.save.length, 0)
+  assert.equal(f.commits.length, 0)
+  assert.equal(controller.phase, 'outcome-unknown')
+})
+
+test('serialized recovery rehydrates exact retained identity without automatic transport', async () => {
+  const f = fixture()
+  f.transport.save = async (...args) => {
+    f.calls.save.push(args)
+    throw new TypeError('response lost')
+  }
+  const controller = new WizardAcceptanceController()
+  await assert.rejects(controller.accept(f.candidate, f.intent, f.context, f.transport), TypeError)
+  assert.equal(typeof controller.serialize, 'function')
+  const serialized = controller.serialize()
+  assert.equal(typeof serialized, 'string')
+
+  let restored
+  assert.equal(typeof WizardAcceptanceController.rehydrate, 'function')
+  restored = WizardAcceptanceController.rehydrate(serialized)
+  assert.equal(restored.phase, 'outcome-unknown')
+  assert.equal(restored.locked, true)
+  assert.equal(f.calls.save.length, 1)
+  assert.equal(f.calls.query.length, 1)
+
+  await assert.rejects(
+    restored.accept({ ...f.candidate, name: 'Changed after reconstruction' }, f.intent, f.context, f.transport),
+    /candidate|identity|changed/i,
+  )
+  assert.equal(f.calls.save.length, 1)
+  assert.equal(f.calls.query.length, 1)
 })

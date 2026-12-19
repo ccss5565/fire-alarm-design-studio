@@ -16,19 +16,52 @@ import {
 export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) {
   const [project, set] = useState(snapshot.project)
   const [stored, setStored] = useState(snapshot.project)
-  const [error, setError] = useState('')
+  const wizard = useRef<WizardAcceptanceController | null>(null)
+  const initialWizardError = useRef('')
+  const wizardStorageKey = `studio-wizard-acceptance-${snapshot.project.id}`
+  function persistWizardAcceptance() {
+    if (!wizard.current || typeof sessionStorage === 'undefined') return
+    try {
+      const serialized = wizard.current.serialize()
+      if (serialized === undefined) sessionStorage.removeItem(wizardStorageKey)
+      else sessionStorage.setItem(wizardStorageKey, serialized)
+    } catch {
+      // Storage failure must not discard the in-memory retained recovery.
+    }
+  }
+  if (!wizard.current) {
+    try {
+      const serialized = typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(wizardStorageKey)
+      wizard.current = serialized
+        ? WizardAcceptanceController.rehydrate(
+            serialized,
+            (phase) => setWizardPhase(phase),
+            persistWizardAcceptance,
+          )
+        : new WizardAcceptanceController((phase) => setWizardPhase(phase), persistWizardAcceptance)
+    } catch (cause) {
+      initialWizardError.current = `Retained wizard recovery is invalid or corrupt. ${
+        cause instanceof Error ? cause.message : 'Preserve the project and diagnose the retained state.'
+      }`
+      wizard.current = WizardAcceptanceController.integrityBlocked(
+        initialWizardError.current,
+        (phase) => setWizardPhase(phase),
+        persistWizardAcceptance,
+      )
+    }
+  }
+  const wizardAcceptance = wizard.current
+  const [wizardPhase, setWizardPhase] = useState<WizardAcceptancePhase>(wizardAcceptance.phase)
+  const [error, setError] = useState(initialWizardError.current)
   const [upgradeFailed, setUpgradeFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [rev, setRev] = useState(snapshot.revision)
   const [savedAt, setSavedAt] = useState(Date.now())
   const [past, setPast] = useState<Project[]>([])
   const [future, setFuture] = useState<Project[]>([])
-  const [wizardPhase, setWizardPhase] = useState<WizardAcceptancePhase>('idle')
-  const wizard = useRef<WizardAcceptanceController | null>(null)
-  if (!wizard.current) wizard.current = new WizardAcceptanceController(setWizardPhase)
-  const wizardAcceptance = wizard.current
   const lease = useEditorLease(snapshot.project.id, snapshot.revision)
   const [pending, offer] = useState(snapshot.interrupted)
+  const wizardRetained = wizardAcceptance.hasRecovery
   const readOnly = lease.access !== 'editing' || !!pending || wizardPhase !== 'idle'
   const sequence = useRef(0)
   async function resolveDraft(apply: boolean) {
@@ -56,7 +89,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   const atomic = useRef(false)
   const [atomicSave, setAtomicSave] = useState(false)
   useEffect(() => {
-    const wizardActive = wizardPhase !== 'idle'
+    const wizardActive = wizardPhase !== 'idle' || wizardRetained
     dirty(changed || saving || wizardActive)
     if (!changed && !saving && !wizardActive) return
     const guard = (event: BeforeUnloadEvent) => {
@@ -65,7 +98,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     }
     window.addEventListener('beforeunload', guard)
     return () => window.removeEventListener('beforeunload', guard)
-  }, [changed, saving, wizardPhase, dirty])
+  }, [changed, saving, wizardPhase, wizardRetained, dirty])
   useEffect(() => {
     if (readOnly || !changed || saving || error) return
     // Recovery is best effort. An independent revision check protects newer saves.
@@ -328,8 +361,10 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     pending,
     resolveDraft,
     retryEditing: () => {
-      if (!changed && !saving) return location.reload()
-      if (!upgradeFailed) setError('')
+      if (!changed && !saving && !wizardAcceptance.locked && !wizardAcceptance.hasRecovery) {
+        return location.reload()
+      }
+      if (!upgradeFailed && wizardPhase === 'idle') setError('')
       lease.retry(rev)
     },
     canUndo: !readOnly && !atomicSave && !atomic.current && !!past.length,

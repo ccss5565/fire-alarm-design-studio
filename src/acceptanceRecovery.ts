@@ -1,9 +1,11 @@
+import { z } from 'zod'
 import {
   acceptanceIntentDigest,
   type AcceptanceKind,
   type AcceptanceStatus,
 } from '../shared/acceptance.ts'
 import { projectSchema, type Project, type Snapshot } from '../shared/design.ts'
+import { canonicalize } from '../shared/canonical.ts'
 import type { WizardEquipmentIntent } from '../shared/equipment.ts'
 import type { PlacementEquipmentIntent } from '../shared/placementEquipment.ts'
 
@@ -28,6 +30,71 @@ export type AcceptanceRecoveryDecision =
   | 'allow-new-draft'
   | 'block-integrity'
 
+export const acceptanceStatusSchema = z.discriminatedUnion('state', [
+  z.strictObject({ state: z.literal('absent') }),
+  z.strictObject({
+    state: z.literal('pending'),
+    recovery: z.enum(['awaiting-executor', 'integrity-blocked']).optional(),
+  }),
+  z.strictObject({
+    state: z.literal('rejected'),
+    code: z.string(),
+    message: z.string(),
+  }),
+  z.strictObject({
+    state: z.literal('retryable'),
+    code: z.literal('acceptance-interrupted'),
+  }),
+  z.strictObject({
+    state: z.literal('committed'),
+    revision: z.int().positive(),
+    updated: z.iso.datetime(),
+  }),
+])
+
+const acceptanceDraftSchema = z.strictObject({
+  project: projectSchema,
+  revision: z.int().positive(),
+  updated: z.iso.datetime(),
+})
+
+export const acceptanceSnapshotSchema = z.strictObject({
+  project: projectSchema,
+  revision: z.int().positive(),
+  updated: z.iso.datetime(),
+  interrupted: acceptanceDraftSchema.optional(),
+  engineeringIntegrity: z.array(z.unknown()).optional(),
+  engineeringReadOnly: z.boolean().optional(),
+})
+
+const serializedIntentSchema = z.object({
+  kind: z.enum(['equipment', 'placementEquipment']),
+  acceptanceId: z.uuid(),
+  baseRevision: z.int().positive(),
+  candidateTimestamp: z.iso.datetime(),
+})
+
+const digestSchema = z.string().regex(/^[0-9a-f]{64}$/)
+
+const serializedRecoverySchema = z.strictObject({
+  version: z.literal(1),
+  projectId: z.uuid(),
+  phase: z.enum(['idle', 'pending', 'outcome-unknown']),
+  retained: z.strictObject({
+    candidateBytes: z.string(),
+    intentBytes: z.string(),
+    digest: digestSchema,
+    status: acceptanceStatusSchema,
+    discarded: z.boolean(),
+  }),
+  installed: z.strictObject({
+    acceptanceId: z.uuid(),
+    kind: z.enum(['equipment', 'placementEquipment']),
+    digest: digestSchema,
+    revision: z.int().positive(),
+  }).optional(),
+})
+
 export type AcceptanceRecoveryIdentity = {
   acceptanceId: string
   kind: AcceptanceKind
@@ -37,10 +104,13 @@ export type AcceptanceRecoveryIdentity = {
 export function decideAcceptanceRecovery(input: {
   retained: AcceptanceRecoveryIdentity
   candidate: AcceptanceRecoveryIdentity
-  status: AcceptanceStatus
+  status: unknown
   discarded?: boolean
 }): AcceptanceRecoveryDecision {
-  const { retained, candidate, status } = input
+  const parsedStatus = acceptanceStatusSchema.safeParse(input.status)
+  if (!parsedStatus.success) return 'block-integrity'
+  const status = parsedStatus.data
+  const { retained, candidate } = input
   const identical = retained.acceptanceId === candidate.acceptanceId &&
     retained.kind === candidate.kind && retained.intentDigest === candidate.intentDigest
   if (!identical) {
@@ -59,6 +129,8 @@ export function decideAcceptanceRecovery(input: {
     case 'retryable':
     case 'absent':
       return 'allow-identical-retry'
+    default:
+      return 'block-integrity'
   }
 }
 
@@ -95,6 +167,23 @@ async function acceptanceResponse(path: string): Promise<Response> {
   return response
 }
 
+class AcceptanceIntegrityError extends Error {}
+
+function parseAcceptanceStatus(input: unknown): AcceptanceStatus {
+  const parsed = acceptanceStatusSchema.safeParse(input)
+  if (!parsed.success) throw new AcceptanceIntegrityError('Acceptance ledger returned an invalid state.')
+  return parsed.data
+}
+
+function parseAcceptanceSnapshot(input: unknown): Snapshot {
+  const parsed = acceptanceSnapshotSchema.safeParse(input)
+  if (!parsed.success) {
+    const detail = parsed.error.issues[0]?.message ?? 'invalid snapshot metadata'
+    throw new AcceptanceIntegrityError(`Invalid acceptance snapshot: ${detail}`)
+  }
+  return parsed.data
+}
+
 export async function queryAcceptance(
   projectId: string,
   acceptanceId: string,
@@ -102,7 +191,13 @@ export async function queryAcceptance(
   const response = await acceptanceResponse(
     `/${encodeURIComponent(projectId)}/acceptances/${encodeURIComponent(acceptanceId)}`,
   )
-  return await response.json() as AcceptanceStatus
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch {
+    throw new AcceptanceIntegrityError('Acceptance ledger returned malformed JSON state.')
+  }
+  return parseAcceptanceStatus(body)
 }
 
 export async function loadCommittedAcceptance(
@@ -114,12 +209,17 @@ export async function loadCommittedAcceptance(
   const response = await acceptanceResponse(
     `/${encodeURIComponent(projectId)}/${status.revision}`,
   )
-  const snapshot = await response.json() as Snapshot
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch {
+    throw new AcceptanceIntegrityError('Acceptance snapshot returned malformed JSON.')
+  }
+  const snapshot = parseAcceptanceSnapshot(body)
   if (snapshot.revision !== status.revision || snapshot.updated !== status.updated ||
-      snapshot.project?.id !== projectId) {
+      snapshot.project.id !== projectId) {
     throw new Error('Committed acceptance snapshot revision or project does not match the ledger.')
   }
-  projectSchema.parse(snapshot.project)
   return snapshot
 }
 
@@ -149,20 +249,66 @@ export type WizardAcceptanceContext = {
 type RetainedAcceptance = {
   next: Project
   intent: WizardIntent
+  candidateBytes: string
+  intentBytes: string
   digest: string
   status: AcceptanceStatus
   discarded: boolean
 }
 
+type AcceptanceAttempt = {
+  next: Project
+  intent: WizardIntent
+  candidateBytes: string
+  intentBytes: string
+  digest: Promise<string>
+}
+
+type InFlightAcceptance = {
+  acceptanceId: string
+  kind: AcceptanceKind
+  candidateBytes: string
+  intentBytes: string
+  digest: Promise<string>
+  promise: Promise<boolean>
+}
+
+function jsonBytes(value: unknown): string {
+  const bytes = JSON.stringify(value)
+  if (typeof bytes !== 'string') throw new Error('Wizard acceptance requires JSON candidate and intent bytes.')
+  return bytes
+}
+
+function immutableJson<T>(bytes: string): T {
+  const value = JSON.parse(bytes) as T
+  const freeze = (item: unknown): void => {
+    if (!item || typeof item !== 'object' || Object.isFrozen(item)) return
+    for (const child of Object.values(item)) freeze(child)
+    Object.freeze(item)
+  }
+  freeze(value)
+  return value
+}
+
+function sameBytes(left: string, right: string): boolean {
+  return left === right
+}
+
 export class WizardAcceptanceController {
   private retained: RetainedAcceptance | undefined
-  private inFlight: { acceptanceId: string; promise: Promise<boolean> } | undefined
-  private installed: { acceptanceId: string; digest: string; revision: number } | undefined
+  private inFlight: InFlightAcceptance | undefined
+  private installed: { acceptanceId: string; kind: AcceptanceKind; digest: string; revision: number } | undefined
+  private integrityFailure: string | undefined
   private readonly phaseChanged: (phase: WizardAcceptancePhase) => void
+  private readonly recoveryChanged: () => void
   phase: WizardAcceptancePhase = 'idle'
 
-  constructor(phaseChanged: (phase: WizardAcceptancePhase) => void = () => {}) {
+  constructor(
+    phaseChanged: (phase: WizardAcceptancePhase) => void = () => {},
+    recoveryChanged: () => void = () => {},
+  ) {
     this.phaseChanged = phaseChanged
+    this.recoveryChanged = recoveryChanged
   }
 
   get locked(): boolean {
@@ -173,10 +319,16 @@ export class WizardAcceptanceController {
     return !this.locked
   }
 
+  get hasRecovery(): boolean {
+    return !!this.retained || !!this.integrityFailure
+  }
+
   private setPhase(phase: WizardAcceptancePhase): void {
-    if (phase === this.phase) return
-    this.phase = phase
-    this.phaseChanged(phase)
+    if (phase !== this.phase) {
+      this.phase = phase
+      this.phaseChanged(phase)
+    }
+    this.recoveryChanged()
   }
 
   dismiss(acceptanceId: string): boolean {
@@ -186,6 +338,7 @@ export class WizardAcceptanceController {
     }
     this.retained = undefined
     this.installed = undefined
+    this.recoveryChanged()
     return true
   }
 
@@ -193,7 +346,72 @@ export class WizardAcceptanceController {
     if (this.locked || !this.retained || this.retained.intent.acceptanceId !== acceptanceId) return false
     if (this.retained.status.state !== 'rejected' && this.retained.status.state !== 'retryable') return false
     this.retained.discarded = true
+    this.recoveryChanged()
     return true
+  }
+
+  serialize(): string | undefined {
+    if (this.integrityFailure) throw new Error(this.integrityFailure)
+    if (!this.retained) return undefined
+    return JSON.stringify({
+      version: 1,
+      projectId: this.retained.next.id,
+      phase: this.phase,
+      retained: {
+        candidateBytes: this.retained.candidateBytes,
+        intentBytes: this.retained.intentBytes,
+        digest: this.retained.digest,
+        status: this.retained.status,
+        discarded: this.retained.discarded,
+      },
+      installed: this.installed,
+    })
+  }
+
+  static rehydrate(
+    serialized: string,
+    phaseChanged: (phase: WizardAcceptancePhase) => void = () => {},
+    recoveryChanged: () => void = () => {},
+  ): WizardAcceptanceController {
+    const record = serializedRecoverySchema.parse(JSON.parse(serialized))
+    const next = immutableJson<Project>(record.retained.candidateBytes)
+    const intent = immutableJson<WizardIntent>(record.retained.intentBytes)
+    projectSchema.parse(next)
+    serializedIntentSchema.parse(intent)
+    if (next.id !== record.projectId || jsonBytes(next) !== record.retained.candidateBytes ||
+        jsonBytes(intent) !== record.retained.intentBytes) {
+      throw new Error('Retained acceptance bytes or project identity are invalid.')
+    }
+    if (record.installed &&
+        (record.installed.acceptanceId !== intent.acceptanceId || record.installed.kind !== intent.kind ||
+         record.installed.digest !== record.retained.digest || record.retained.status.state !== 'committed' ||
+         record.installed.revision !== record.retained.status.revision)) {
+      throw new Error('Retained installed acceptance identity or committed revision is inconsistent.')
+    }
+    const controller = new WizardAcceptanceController(phaseChanged, recoveryChanged)
+    controller.phase = record.phase
+    controller.retained = {
+      next,
+      intent,
+      candidateBytes: record.retained.candidateBytes,
+      intentBytes: record.retained.intentBytes,
+      digest: record.retained.digest,
+      status: record.retained.status,
+      discarded: record.retained.discarded,
+    }
+    controller.installed = record.installed
+    return controller
+  }
+
+  static integrityBlocked(
+    message: string,
+    phaseChanged: (phase: WizardAcceptancePhase) => void = () => {},
+    recoveryChanged: () => void = () => {},
+  ): WizardAcceptanceController {
+    const controller = new WizardAcceptanceController(phaseChanged, recoveryChanged)
+    controller.phase = 'outcome-unknown'
+    controller.integrityFailure = message
+    return controller
   }
 
   accept(
@@ -202,21 +420,79 @@ export class WizardAcceptanceController {
     context: WizardAcceptanceContext,
     transport: WizardAcceptanceTransport,
   ): Promise<boolean> {
-    if (this.inFlight) {
-      if (this.inFlight.acceptanceId === intent.acceptanceId) return this.inFlight.promise
-      return Promise.reject(new Error('Another wizard acceptance is already in flight.'))
+    let attempt: AcceptanceAttempt
+    try {
+      const candidateBytes = jsonBytes(next)
+      const intentBytes = jsonBytes(intent)
+      const immutableNext = immutableJson<Project>(candidateBytes)
+      const immutableIntent = immutableJson<WizardIntent>(intentBytes)
+      attempt = {
+        next: immutableNext,
+        intent: immutableIntent,
+        candidateBytes,
+        intentBytes,
+        digest: acceptanceIntentDigest(immutableIntent),
+      }
+    } catch (cause) {
+      return Promise.reject(cause)
     }
+
+    if (this.integrityFailure) {
+      attempt.digest.catch(() => {})
+      return Promise.reject(new Error(this.integrityFailure))
+    }
+
+    if (this.inFlight) {
+      const active = this.inFlight
+      const identicalBytes = active.acceptanceId === attempt.intent.acceptanceId &&
+        active.kind === attempt.intent.kind &&
+        sameBytes(active.candidateBytes, attempt.candidateBytes) &&
+        sameBytes(active.intentBytes, attempt.intentBytes)
+      if (!identicalBytes) {
+        attempt.digest.catch(() => {})
+        return Promise.reject(new Error(
+          active.acceptanceId === attempt.intent.acceptanceId
+            ? 'The in-flight acceptance candidate or intent identity changed.'
+            : 'Another wizard acceptance is already in flight.',
+        ))
+      }
+      return Promise.all([active.digest, attempt.digest]).then(([activeDigest, candidateDigest]) => {
+        if (activeDigest !== candidateDigest) {
+          throw new Error('The in-flight acceptance intent digest changed.')
+        }
+        return active.promise
+      })
+    }
+
     if (this.phase !== 'outcome-unknown') this.setPhase('pending')
-    const promise = this.perform(next, intent, context, transport).finally(() => {
+    const promise = this.perform(attempt, context, transport).finally(() => {
       if (this.inFlight?.promise === promise) this.inFlight = undefined
     })
-    this.inFlight = { acceptanceId: intent.acceptanceId, promise }
+    this.inFlight = {
+      acceptanceId: attempt.intent.acceptanceId,
+      kind: attempt.intent.kind,
+      candidateBytes: attempt.candidateBytes,
+      intentBytes: attempt.intentBytes,
+      digest: attempt.digest,
+      promise,
+    }
     return promise
   }
 
+  private newRetained(attempt: AcceptanceAttempt, digest: string): RetainedAcceptance {
+    return {
+      next: attempt.next,
+      intent: attempt.intent,
+      candidateBytes: attempt.candidateBytes,
+      intentBytes: attempt.intentBytes,
+      digest,
+      status: { state: 'absent' },
+      discarded: false,
+    }
+  }
+
   private async perform(
-    suppliedNext: Project,
-    suppliedIntent: WizardIntent,
+    attempt: AcceptanceAttempt,
     context: WizardAcceptanceContext,
     transport: WizardAcceptanceTransport,
   ): Promise<boolean> {
@@ -226,16 +502,14 @@ export class WizardAcceptanceController {
       if (!context.clean || !context.leaseCurrent || !context.available) {
         throw new Error('Save the current project and resolve editing access before wizard acceptance.')
       }
-      if (!projectSchema.safeParse(suppliedNext).success || suppliedNext.id !== context.before.id) {
+      if (!projectSchema.safeParse(attempt.next).success || attempt.next.id !== context.before.id) {
         throw new Error('This wizard candidate is invalid. Restage it from the saved project.')
       }
 
-      let digest = this.retained?.intent === suppliedIntent && this.retained.next === suppliedNext
-        ? this.retained.digest
-        : await acceptanceIntentDigest(suppliedIntent)
+      const digest = await attempt.digest
       const candidate: AcceptanceRecoveryIdentity = {
-        acceptanceId: suppliedIntent.acceptanceId,
-        kind: suppliedIntent.kind,
+        acceptanceId: attempt.intent.acceptanceId,
+        kind: attempt.intent.kind,
         intentDigest: digest,
       }
       if (this.retained) {
@@ -252,56 +526,67 @@ export class WizardAcceptanceController {
           discarded: previous.discarded,
         })
         if (priorDecision === 'allow-new-draft') {
-          this.retained = {
-            next: suppliedNext,
-            intent: suppliedIntent,
-            digest,
-            status: { state: 'absent' },
-            discarded: false,
+          this.retained = this.newRetained(attempt, digest)
+          this.recoveryChanged()
+        } else {
+          const exact = previous.intent.acceptanceId === attempt.intent.acceptanceId &&
+            previous.intent.kind === attempt.intent.kind && previous.digest === digest &&
+            sameBytes(previous.candidateBytes, attempt.candidateBytes) &&
+            sameBytes(previous.intentBytes, attempt.intentBytes)
+          if (!exact) {
+            throw new Error(
+              previous.discarded
+                ? 'A changed candidate cannot reuse the old acceptance ID. Use a new ID.'
+                : (previous.status.state === 'rejected' || previous.status.state === 'retryable') &&
+                    previous.intent.acceptanceId !== attempt.intent.acceptanceId
+                  ? 'Discard the rejected draft before staging a changed candidate under a new acceptance ID.'
+                  : 'The retained candidate or intent changed; changed bytes cannot reuse this acceptance ID.',
+            )
           }
-        } else if (priorDecision === 'block-integrity' &&
-            (retainedIdentity.acceptanceId !== candidate.acceptanceId ||
-             retainedIdentity.kind !== candidate.kind || retainedIdentity.intentDigest !== candidate.intentDigest)) {
-          throw new Error(
-            previous.discarded
-              ? 'A changed candidate cannot reuse the old acceptance ID. Use a new ID.'
-              : 'Discard the rejected draft before staging a changed candidate under a new acceptance ID.',
-          )
         }
       }
       if (!this.retained) {
-        this.retained = {
-          next: suppliedNext,
-          intent: suppliedIntent,
-          digest,
-          status: { state: 'absent' },
-          discarded: false,
-        }
+        this.retained = this.newRetained(attempt, digest)
+        this.recoveryChanged()
       }
       const retained = this.retained
-      const sameRetained = retained.intent.acceptanceId === suppliedIntent.acceptanceId &&
-        retained.intent.kind === suppliedIntent.kind && retained.digest === digest
-      if (sameRetained) {
-        suppliedNext = retained.next
-        suppliedIntent = retained.intent
-        digest = retained.digest
-      }
-
-      if (this.installed && this.installed.acceptanceId === retained.intent.acceptanceId &&
-          this.installed.digest === retained.digest &&
-          (context.revision === this.installed.revision || context.revision === retained.intent.baseRevision)) {
-        this.setPhase('idle')
-        return true
-      }
-
-      const status = await transport.query(context.before.id, retained.intent.acceptanceId)
-      retained.status = status
-      retained.discarded = false
       const retainedIdentity: AcceptanceRecoveryIdentity = {
         acceptanceId: retained.intent.acceptanceId,
         kind: retained.intent.kind,
         intentDigest: retained.digest,
       }
+
+      if (this.installed && this.installed.acceptanceId === retained.intent.acceptanceId &&
+          this.installed.kind === retained.intent.kind && this.installed.digest === retained.digest) {
+        if (context.revision === this.installed.revision || context.revision === retained.intent.baseRevision) {
+          this.setPhase('idle')
+          return true
+        }
+        throw new Error('The installed acceptance revision is not the original base or current revision.')
+      }
+
+      let queried: unknown
+      try {
+        queried = await transport.query(context.before.id, retained.intent.acceptanceId)
+      } catch (cause) {
+        if (cause instanceof AcceptanceIntegrityError) {
+          retainLock = true
+          this.setPhase('outcome-unknown')
+        }
+        throw cause
+      }
+      const parsedStatus = acceptanceStatusSchema.safeParse(queried)
+      if (!parsedStatus.success) {
+        retainLock = true
+        this.setPhase('outcome-unknown')
+        throw new AcceptanceIntegrityError(
+          'Acceptance ledger returned an invalid state; the retained draft is integrity-blocked.',
+        )
+      }
+      const status = parsedStatus.data
+      retained.status = status
+      retained.discarded = false
+      this.recoveryChanged()
       const decision = decideAcceptanceRecovery({ retained: retainedIdentity, candidate: retainedIdentity, status })
       if (decision === 'wait') {
         retainLock = true
@@ -317,15 +602,33 @@ export class WizardAcceptanceController {
         if (status.state !== 'committed') throw new Error('Committed acceptance status is inconsistent.')
         retainLock = true
         this.setPhase('outcome-unknown')
-        const snapshot = await transport.load(context.before.id, retained.intent.acceptanceId)
+        if (context.revision !== retained.intent.baseRevision && context.revision !== status.revision) {
+          throw new Error('The committed acceptance revision is neither the original base nor the current revision.')
+        }
+        const snapshot = parseAcceptanceSnapshot(
+          await transport.load(context.before.id, retained.intent.acceptanceId),
+        )
         if (snapshot.revision !== status.revision || snapshot.updated !== status.updated ||
             snapshot.project.id !== context.before.id) {
           throw new Error('Committed acceptance snapshot revision or project does not match the ledger.')
         }
-        projectSchema.parse(snapshot.project)
+        if (context.revision === status.revision) {
+          if (canonicalize(context.before) !== canonicalize(snapshot.project)) {
+            throw new Error('The current revision does not exactly match the committed acceptance snapshot.')
+          }
+          this.installed = {
+            acceptanceId: retained.intent.acceptanceId,
+            kind: retained.intent.kind,
+            digest: retained.digest,
+            revision: snapshot.revision,
+          }
+          this.setPhase('idle')
+          return true
+        }
         context.onSuccess(snapshot)
         this.installed = {
           acceptanceId: retained.intent.acceptanceId,
+          kind: retained.intent.kind,
           digest: retained.digest,
           revision: snapshot.revision,
         }
@@ -346,9 +649,10 @@ export class WizardAcceptanceController {
       saveStarted = true
       this.setPhase('pending')
       const result = await transport.save(retained.next, retained.intent, context.revision)
-      if (result.acceptance) {
-        retained.status = result.acceptance
-        if (result.acceptance.state === 'pending') {
+      if (result.acceptance !== undefined) {
+        retained.status = parseAcceptanceStatus(result.acceptance)
+        this.recoveryChanged()
+        if (retained.status.state === 'pending') {
           retainLock = true
           this.setPhase('outcome-unknown')
           return false
@@ -359,12 +663,14 @@ export class WizardAcceptanceController {
       if (!Number.isSafeInteger(result.revision) || !result.updated) {
         throw new Error('Wizard acceptance returned no committed revision.')
       }
-      const snapshot: Snapshot = {
+      const snapshot = parseAcceptanceSnapshot({
         project: result.project ?? retained.next,
-        revision: result.revision!,
+        revision: result.revision,
         updated: result.updated,
+      })
+      if (snapshot.project.id !== context.before.id) {
+        throw new Error('Wizard acceptance returned a snapshot for a different project.')
       }
-      projectSchema.parse(snapshot.project)
       context.onSuccess(snapshot)
       retained.status = {
         state: 'committed',
@@ -373,6 +679,7 @@ export class WizardAcceptanceController {
       }
       this.installed = {
         acceptanceId: retained.intent.acceptanceId,
+        kind: retained.intent.kind,
         digest: retained.digest,
         revision: snapshot.revision,
       }
@@ -388,6 +695,7 @@ export class WizardAcceptanceController {
           code: cause.code ?? 'http-rejection',
           message: cause.message,
         }
+        this.recoveryChanged()
       }
       this.setPhase(outcomeUnknown ? 'outcome-unknown' : 'idle')
       context.onError(
