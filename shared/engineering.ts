@@ -26,8 +26,8 @@ import {
   type RuleFinding,
 } from './rules.ts'
 import {
+  anyPlacementDecisionSnapshotSchema,
   placementDecisionInputDigest,
-  placementDecisionSnapshotSchema,
 } from './placement.ts'
 
 const requiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
@@ -180,7 +180,7 @@ export const engineeringSchema = z.strictObject({
   calculationRuns: z.array(calculationRunSnapshotSchema),
   codeProfile: codeProfileSchema.optional(),
   historicalWorksheetIds: z.array(requiredText(160)).optional(),
-  placementDecisions: z.array(placementDecisionSnapshotSchema).max(500).optional(),
+  placementDecisions: z.array(anyPlacementDecisionSnapshotSchema).max(500).optional(),
 }).superRefine((engineering, context) => {
   const unique = (values: string[]) => new Set(values).size === values.length
   if (!unique(engineering.selections.map((selection) => selection.content.selectionId))) {

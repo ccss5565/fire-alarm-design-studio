@@ -10,6 +10,7 @@ import {
 import {
   engineeringSchema,
   verifyEngineeringIntegrity,
+  verifySnapshot,
   type CalculationRun,
   type Engineering,
   type SnapshotEnvelope,
@@ -19,7 +20,9 @@ import type { CatalogPackage, EquipmentModel, PackagePin } from '../shared/catal
 import {
   canonicalPoint,
   generatePlacement,
+  placementDecisionInputDigest,
   type PlacementCatalogModelPin,
+  type PlacementDecisionV2,
 } from '../shared/placement.ts'
 import {
   familyLabelPrefix,
@@ -188,6 +191,55 @@ export async function validateEngineeringTransition(
   return true
 }
 
+async function validateInstalledV2PlacementEvidence(
+  envelope: SnapshotEnvelope<PlacementDecisionV2>,
+  catalog: EngineeringCatalog,
+): Promise<void> {
+  const decision = envelope.content
+  const outer = await verifySnapshot(envelope)
+  const inner = await verifySnapshot(decision.resolvedConfiguration)
+  if (!outer.valid || !inner.valid) return validation('Version-2 placement snapshot seals are invalid')
+  if (await placementDecisionInputDigest(decision) !== decision.inputDigest) {
+    return validation('Version-2 placement input digest is invalid')
+  }
+  const replay = await reproducePlacementDecision(envelope)
+  if (!replay.outputs || replay.mode !== 'sealed-resolved-configuration') {
+    return validation('Version-2 sealed placement replay failed')
+  }
+  const pin = decision.resolvedConfiguration.content.package
+  let published: PublishedPackage
+  try {
+    published = catalog.getPackage('catalog', pin.packageId, pin.revision)
+  } catch (error) {
+    if (error instanceof CatalogError) throw error
+    throw new CatalogError('source-unavailable', 'source-unavailable: Exact version-2 placement catalog is unavailable')
+  }
+  if (published.kind !== 'catalog') return validation('Version-2 placement pin is not a catalog package')
+  if (published.digest !== pin.digest || await contentDigest(published) !== published.digest) {
+    throw new CatalogError('digest-conflict', 'digest-conflict: Version-2 placement catalog digest differs from the installed package')
+  }
+  const resolved = decision.resolvedConfiguration.content
+  const model = published.models.find((candidate) =>
+    candidate.id === resolved.modelId && candidate.revision === resolved.modelRevision)
+  if (!model || !decision.catalogModel || !same(decision.catalogModel.package, pin)) {
+    return validation('Version-2 placement model is absent from the exact installed package')
+  }
+  const configuration = model.configurations?.find((candidate) =>
+    candidate.id === resolved.configuration.id && candidate.revision === resolved.configuration.revision)
+  if (!configuration || !same(configuration, resolved.configuration) ||
+      configuration.digest !== decision.configuration.digest) {
+    return validation('Version-2 placement configuration differs from the installed model revision')
+  }
+  for (const fact of resolved.facts) {
+    const installed = model.facts.find((candidate) => candidate.id === fact.id && candidate.revision === fact.revision)
+    if (!installed || !same(installed, fact)) return validation('Version-2 placement fact differs from installed evidence')
+  }
+  for (const source of resolved.sources) {
+    const installed = published.sources.find((candidate) => candidate.id === source.id && candidate.revision === source.revision)
+    if (!installed || !same(installed, source)) return validation('Version-2 placement source differs from installed evidence')
+  }
+}
+
 export async function validatePlacementAcceptance(
   beforeValue: Project,
   afterValue: Project,
@@ -236,6 +288,10 @@ export async function validatePlacementAcceptance(
   }
   if (decision.acceptedBy !== actor || decision.acceptedRevision !== revision + 1) {
     return validation('Placement acceptance actor or accepted revision is not authoritative')
+  }
+  if (decision.algorithmVersion === 2) {
+    await validateInstalledV2PlacementEvidence(envelope as SnapshotEnvelope<PlacementDecisionV2>, catalog)
+    return validation('Version-2 placement requires the combined placement and Equipment acceptance path; standalone Accept is forbidden')
   }
 
   const floor = before.floors.find((candidate) => candidate.id === decision.floorId)

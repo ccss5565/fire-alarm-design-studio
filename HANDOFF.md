@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 5 implemented, review pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 4 base `b7063fb6950f6abcb25a1ec35b39e9cf14642c34`. Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 5 is implementation complete and self-reviewed; main-agent review is pending. Full report: `.superpowers/sdd/task-5-report.md`.
+
+Changed `shared/placement.ts`, `shared/placementDecisions.ts`, `shared/engineering.ts`, `server/engineering.ts`, the two placement Node suites and their fixtures. Explicit v1/v2 schemas and raw-version dispatch preserve all legacy v1 behavior. V2 seals exact configuration/resolved evidence, inputs/outputs, deterministic device IDs, NAC assignment and Equipment bindings; offline replay verifies seals and regenerates without catalogs. Finalization independently reconstructs devices and route bindings, verifies selection snapshots, and compares full configurations plus referenced facts/sources. Standalone server Accept rejects v2 after evidence validation because combined acceptance remains a later task. Fixed smoke and M6 strobe controls retain their recorded digests.
+
+Direct Node 24.19.0 results: RED 41 tests / 24 pass / 17 intended failures; finalization-drift RED 0/1 then GREEN 1/1; focused GREEN 42/42 and 77/77; TypeScript clean; full Node 340/343 with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher clipboard failure. No new e2e result is claimed. Logs: `artifacts/diagnostics/m7-task5-*.log`.
+
+Next - Review Task 5 and confirm its final private local/remote commit SHA in the ignored report, then execute Task 6 only within the approved plan. Do not add wizard UI or combined Accept here. Positive HS algorithm cases are synthetic only; real evidence-preview configurations remain blocked. No merge, release, installation, migration, real-equipment enablement or professional approval.
+
 ## December 19, 2026 · M7 Task 4 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 4 base `3d6829f77e407dfe4e3ecee09f483351bc906583`. Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 4 is implementation complete and self-reviewed; main-agent review is pending. Full report: `.superpowers/sdd/task-4-report.md`.

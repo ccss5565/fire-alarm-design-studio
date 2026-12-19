@@ -23,8 +23,12 @@ import {
 import {
   acceptedPlacementFixture,
   placementProposalFixture,
+  prepareV2AcceptanceFixture,
 } from './fixtures/placement-decision.mjs'
-import { validateEngineeringTransition } from '../server/engineering.ts'
+import { validateEngineeringTransition, validatePlacementAcceptance } from '../server/engineering.ts'
+import * as versionedPlacement from '../shared/placement.ts'
+import * as versionedPlacementDecisions from '../shared/placementDecisions.ts'
+import { syntheticHs30 } from './fixtures/m7-catalog.mjs'
 import { unavailableCatalog } from './fixtures/catalog.mjs'
 
 const empty = () => ({ catalogPackages: [], rulePackages: [], selections: [], calculationRuns: [] })
@@ -256,4 +260,203 @@ test('placement staleness reports exact current room scale profile package and d
   packageChanged.engineering.rulePackages = []
   assert.ok(placementStaleness(packageChanged, decision.content).some((finding) =>
     finding.code === 'placement-package-stale'))
+})
+
+
+// --- Task 5: configuration-bound v2 acceptance and replay -----------------
+
+async function acceptedV2Fixture() {
+  const fixture = await prepareV2AcceptanceFixture()
+  const prepared = await versionedPlacementDecisions.buildPlacementIntermediate({
+    currentProject: fixture.project,
+    baseRevision: 7,
+    proposal: fixture.proposal,
+    actor: 'Synthetic administrator',
+    acceptedAt: '2026-12-18T05:00:00.000Z',
+    identities: fixture.identities,
+    route: fixture.route,
+  })
+  const accepted = await versionedPlacementDecisions.finalizePlacementAcceptance(
+    prepared, fixture.equipmentSelections,
+  )
+  return { ...fixture, beforeProject: fixture.project, prepared, ...accepted }
+}
+
+test('v2 intermediate uses caller IDs and NAC routes; finalization requires Equipment bindings', async () => {
+  const fixture = await prepareV2AcceptanceFixture()
+  assert.equal(fixture.proposal.algorithmVersion, 2)
+  const input = {
+    currentProject: fixture.project, baseRevision: 7, proposal: fixture.proposal,
+    actor: 'Synthetic administrator', acceptedAt: '2026-12-18T05:00:00.000Z',
+    identities: fixture.identities, route: fixture.route,
+  }
+  const prepared = await versionedPlacementDecisions.buildPlacementIntermediate(input)
+  assert.deepEqual(prepared.devices.map((entry) => entry.deviceId), fixture.identities.deviceIds)
+  assert.ok(prepared.devices.every((entry) => entry.device.load.nac === fixture.route.routeId))
+  assert.equal(Object.hasOwn(prepared, 'decision'), false)
+  await assert.rejects(
+    versionedPlacementDecisions.finalizePlacementAcceptance(prepared),
+    /Equipment|selection/i,
+  )
+  const first = await versionedPlacementDecisions.finalizePlacementAcceptance(
+    prepared, fixture.equipmentSelections,
+  )
+  const secondPrepared = await versionedPlacementDecisions.buildPlacementIntermediate(input)
+  const second = await versionedPlacementDecisions.finalizePlacementAcceptance(
+    secondPrepared, fixture.equipmentSelections,
+  )
+  assert.deepEqual(first, second)
+  assert.equal(first.decision.content.algorithmVersion, 2)
+  assert.deepEqual(first.decision.content.placementInputs, fixture.proposal)
+  assert.deepEqual(first.decision.content.placementOutputs.acceptedOutputs, fixture.proposal.outputs)
+  assert.deepEqual(first.decision.content.placementOutputs.devices, first.decision.content.devices)
+  assert.deepEqual(first.decision.content.equipmentSelections, fixture.equipmentSelections)
+  assert.equal(first.decision.content.decisionId, fixture.identities.decisionId)
+  assert.deepEqual(first.project.floors[0].devices.map((device) => device.id), fixture.identities.deviceIds)
+  assert.deepEqual(first.project.floors[0].devices.map((device) => device.label),
+    fixture.identities.deviceIds.map((_, index) => `HS-${String(index + 1).padStart(2, '0')}`))
+  assert.ok(first.project.floors[0].devices.every((device) => device.load.nac === fixture.route.routeId))
+  assert.equal(versionedPlacement.placementDecisionSchema.safeParse(first.decision.content).success, false)
+  assert.equal(versionedPlacement.placementDecisionV2Schema.safeParse(first.decision.content).success, true)
+  assert.equal(versionedPlacement.anyPlacementDecisionSnapshotSchema.safeParse(first.decision).success, true)
+  assert.equal(engineeringSchema.safeParse(first.project.engineering).success, true)
+  assert.equal(projectSchema.safeParse(first.project).success, true)
+  assert.equal(versionedPlacement.placementDecisionV2Schema.safeParse({
+    ...first.decision.content, placementOutputs: { ...first.decision.content.placementOutputs, unknown: true },
+  }).success, false)
+})
+
+test('standalone placement rejects v2 even with a valid sealed proposal', async () => {
+  const fixture = await prepareV2AcceptanceFixture()
+  await assert.rejects(buildPlacementAcceptance(
+    fixture.project, 7, fixture.proposal, 'Synthetic administrator', '2026-12-18T05:00:00.000Z',
+    { catalogPackage: fixture.pkg },
+  ), /algorithm|version|combined|literal/i)
+})
+
+test('v2 replay regenerates solely from sealed resolved evidence without catalogs or network', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('Network is forbidden for replay') })
+  const { decision } = await acceptedV2Fixture()
+  const first = await reproducePlacementDecision(decision)
+  const second = await reproducePlacementDecision(decision, { catalogPackage: null })
+  assert.deepEqual(first, second)
+  assert.equal(first.mode, 'sealed-resolved-configuration')
+  assert.deepEqual(first.outputs, decision.content.acceptedOutputs)
+  assert.deepEqual(first.findings, decision.content.findings)
+  assert.equal(first.inputDigest, decision.content.inputDigest)
+  assert.equal((await verifyEngineeringIntegrity({
+    ...empty(), placementDecisions: [decision],
+  })).length, 0)
+})
+
+test('v2 corrupted, resealed and mismatched evidence return findings and no numeric output', async () => {
+  const { decision } = await acceptedV2Fixture()
+  const outerCorruption = structuredClone(decision)
+  outerCorruption.content.resolvedConfiguration.content.facts.find((fact) =>
+    fact.fieldPath === 'coverage.visibleAreaSqFt').value = '50'
+  const outerReplay = await reproducePlacementDecision(outerCorruption)
+  assert.equal(outerReplay.outputs, null)
+  assert.ok(outerReplay.findings.length > 0)
+
+  for (const mismatch of ['coverage', 'model', 'source']) {
+    const content = structuredClone(decision.content)
+    const resolved = content.resolvedConfiguration.content
+    if (mismatch === 'coverage') {
+      resolved.facts.find((fact) => fact.fieldPath === 'coverage.visibleAreaSqFt').value = '50'
+    } else if (mismatch === 'model') {
+      resolved.modelId = 'synthetic-other-model'
+    } else {
+      resolved.sources[0].title = 'Resealed mismatched source'
+    }
+    content.resolvedConfiguration = await sealSnapshot(resolved)
+    content.placementInputs.resolvedConfiguration = content.resolvedConfiguration
+    content.placementInputs.inputDigest = await versionedPlacement.placementDecisionInputDigest(content.placementInputs)
+    content.inputDigest = content.placementInputs.inputDigest
+    const resealed = await sealSnapshot(content)
+    const replay = await reproducePlacementDecision(resealed)
+    assert.equal(replay.outputs, null, mismatch)
+    assert.ok(replay.findings.length > 0, mismatch)
+    assert.ok((await verifyEngineeringIntegrity({
+      ...empty(), placementDecisions: [resealed],
+    })).length > 0, mismatch)
+  }
+})
+
+test('v2 selection identity, target and configuration mismatches become stale without changing v1 rules', async () => {
+  const { project, decision } = await acceptedV2Fixture()
+  assert.deepEqual(placementStaleness(project, decision.content), [])
+  const changed = structuredClone(project)
+  changed.engineering.selections[0].content.configuration = structuredClone(syntheticHs30.configurations[0])
+  changed.engineering.selections[0] = await sealSnapshot(changed.engineering.selections[0].content)
+  const findings = placementStaleness(changed, decision.content)
+  assert.ok(findings.some((finding) => finding.code === 'placement-selection-stale'))
+  assert.ok(findings.some((finding) => finding.code === 'placement-configuration-stale'))
+  const legacy = await acceptedPlacementFixture()
+  legacy.project.engineering.selections = changed.engineering.selections
+  assert.deepEqual(placementStaleness(legacy.project, legacy.decision.content), [])
+})
+
+test('raw algorithm versions dispatch before parsing and malformed v2 never falls into v1', async () => {
+  const v2 = await reproducePlacementDecision({ content: { algorithmVersion: 2 }, digest: '0'.repeat(64) })
+  assert.equal(v2.outputs, null)
+  assert.ok(v2.findings.some((finding) => finding.code === 'engineering-schema-invalid'))
+  const unsupported = await reproducePlacementDecision({
+    content: { algorithmVersion: 3, operation: 'wall-strobe-coverage', operationVersion: 1 }, digest: '0'.repeat(64),
+  })
+  assert.equal(unsupported.outputs, null)
+  assert.ok(unsupported.findings.some((finding) => finding.code === 'unsupported-operation-version'))
+})
+
+test('standalone server Accept validates but refuses the future combined-only v2 path', async () => {
+  const fixture = await acceptedV2Fixture()
+  const catalog = {
+    getPackage(kind, id, revision) {
+      if (kind === 'rules' && id === fixture.evidence.package.id && revision === fixture.evidence.package.revision) {
+        return fixture.evidence.package
+      }
+      if (kind === 'catalog' && id === fixture.pkg.id && revision === fixture.pkg.revision) return fixture.pkg
+      throw new Error('not found')
+    },
+    listAttestations(kind, id, revision, gate) {
+      return gate === 'G3' ? fixture.evidence.comparisons : fixture.evidence.reviews
+    },
+  }
+  const intent = {
+    decisionId: fixture.decision.content.decisionId,
+    proposalId: fixture.decision.content.proposalId,
+    baseRevision: 7,
+    inputDigest: fixture.decision.content.inputDigest,
+    decisionDigest: fixture.decision.digest,
+  }
+  await assert.rejects(validatePlacementAcceptance(
+    fixture.beforeProject, fixture.project, intent, catalog, 'Synthetic administrator', 7,
+  ), /combined|version 2|version-2/i)
+})
+
+
+test('finalization rejects intermediate device drift and resealed selection-content drift', async () => {
+  const fixture = await prepareV2AcceptanceFixture()
+  const input = {
+    currentProject: fixture.project, baseRevision: 7, proposal: fixture.proposal,
+    actor: 'Synthetic administrator', acceptedAt: '2026-12-18T05:00:00.000Z',
+    identities: fixture.identities, route: fixture.route,
+  }
+  const drifted = await versionedPlacementDecisions.buildPlacementIntermediate(input)
+  drifted.devices[0].device.at.x += 1
+  await assert.rejects(
+    versionedPlacementDecisions.finalizePlacementAcceptance(drifted, fixture.equipmentSelections),
+    /prepared|intermediate|device/i,
+  )
+
+  const prepared = await versionedPlacementDecisions.buildPlacementIntermediate(input)
+  const selection = structuredClone(prepared.currentProject.engineering.selections[0])
+  selection.content.configuration.label = 'Drifted configuration with an unchanged pin'
+  const resealed = await sealSnapshot(selection.content)
+  prepared.currentProject.engineering.selections[0] = resealed
+  const bindings = structuredClone(fixture.equipmentSelections)
+  bindings[0].digest = resealed.digest
+  await assert.rejects(
+    versionedPlacementDecisions.finalizePlacementAcceptance(prepared, bindings),
+    /Equipment|selection|configuration/i,
+  )
 })

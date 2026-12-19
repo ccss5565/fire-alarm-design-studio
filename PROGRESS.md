@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 5 implemented, review pending
+
+Task 5 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `b7063fb6950f6abcb25a1ec35b39e9cf14642c34`; application/source specification/project schema remain 0.10.0/0.1.0/1. Added explicit strict v1/v2 placement contracts and raw-algorithm-version replay dispatch without widening legacy v1 schemas or UI return types. V2 generation and replay are bound to the exact sealed complete configuration and retained package/model/fact/source evidence; Equipment selection bindings, deterministic caller IDs and optional NAC membership are included in final acceptance.
+
+Configuration-conditioned coverage, mounting and tone selection rejects zero, duplicate, conflicting or unchecked applicable facts. Synthetic HS Table A doubles exercise one-light 15/30 cd boundaries and explicit encompassing-square evidence; non-square subdivision, four-light inference, sleeping-area cases and unresolved real P2RLED coverage remain blocked. V2 replay needs no installed catalog. Finalization reparses and reconstructs the proposal, rejects intermediate device or route drift, verifies selection seals, and requires exact configuration and retained evidence matches. Standalone Accept validates v2 but refuses it until the later combined workflow. Fixed smoke input and M6 strobe input/decision digests remain unchanged.
+
+Verification under direct Node 24.19.0: RED was 41 tests, 24 passed and 17 intended v2 failures, with all legacy controls passing. The subsequently added finalization-drift regression failed before its fix and passed afterward. Focused GREEN passed 42/42 and 77/77 including placement and engineering; TypeScript was clean. Full Node passed 340/343, with only the two inherited `spawnSync pwsh ENOENT` office cases and unchanged launcher `Clipboard.GetText` failure. Logs are `artifacts/diagnostics/m7-task5-*`; full report `.superpowers/sdd/task-5-report.md`. No post-implementation e2e run was performed.
+
+Next - Main-agent review of Task 5 and its private checkpoint/remote SHA, then Task 6 under the approved plan. No wizard UI, combined Accept, migration, release, installation, real-equipment enablement or professional approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 4 implemented, review pending
 
 Task 4 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `3d6829f77e407dfe4e3ecee09f483351bc906583`; application/source specification/project schema remain 0.10.0/0.1.0/1. Added only the shared wizard electrical adapter, its tests and four independent radial fixtures. `routeMembershipDigest()` canonically seals floor ID, route ID, literal NAC kind and sorted current member IDs. `evaluateWizardRoute()` calls `calculate()` once, chooses the exact route-ID result, labels the selected-only Decimal subtotal partial, and retains every resolved current route member in authoritative full-route results.

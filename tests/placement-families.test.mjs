@@ -20,9 +20,22 @@ import {
   buildPlacementAcceptance,
   familyLabelPrefix,
   reproducePlacementDecision,
+  sealPlacementDecision,
 } from '../shared/placementDecisions.ts'
+import * as versionedPlacement from '../shared/placement.ts'
 import { validatePlacementAcceptance } from '../server/engineering.ts'
-import { placementProposalFixture } from './fixtures/placement-decision.mjs'
+import {
+  configurationBoundPlacementFixture,
+  hsTableAAlgorithmDouble,
+  placementProposalFixture,
+} from './fixtures/placement-decision.mjs'
+import {
+  realCatalogContent,
+  realHsModel,
+  realP2rledModel,
+  syntheticHs30,
+  syntheticP2rled15,
+} from './fixtures/m7-catalog.mjs'
 import {
   sealPlacementDefinition,
   syntheticPlacementCodeProfile,
@@ -643,4 +656,157 @@ test('server validation accepts a modified heat acceptance with browser-realisti
   await validatePlacementAcceptance(
     fixture.project, acceptance.project, acceptance.intent, catalog, 'Synthetic administrator', 7,
   )
+})
+
+
+// --- Task 5: explicit algorithm-version-2 evidence ------------------------
+
+test('unchanged M6 catalog-bound strobe decision retains its exact input and decision digests', async () => {
+  const decision = JSON.parse(readFileSync('tests/fixtures/m6-placement-decision.json', 'utf8'))
+  assert.equal(placementDecisionSnapshotSchemaSafe(decision), true)
+  assert.equal(
+    await versionedPlacement.placementDecisionInputDigest(decision.content),
+    '270eef99f1d5744aed765f9e75cc799a139d27f6039af32478d89c21ba812680',
+  )
+  assert.equal(
+    (await sealPlacementDecision(decision.content)).digest,
+    '4dc47c478eeaad2fca8f368b7ab78625abf31f0adcc03d81fe13bbd0b870981a',
+  )
+  const replay = await reproducePlacementDecision(decision)
+  assert.deepEqual(replay.outputs, decision.content.acceptedOutputs)
+  assert.deepEqual(replay.findings, decision.content.findings)
+})
+
+function placementDecisionSnapshotSchemaSafe(value) {
+  return versionedPlacement.placementDecisionSnapshotSchema.safeParse(value).success
+}
+
+test('v2 selects only exact configuration-bound coverage, mounting and tone facts', async () => {
+  const baseline = await configurationBoundPlacementFixture()
+  assert.equal(baseline.proposal.kind, 'proposal', JSON.stringify(baseline.proposal.findings))
+  assert.equal(baseline.proposal.algorithmVersion, 2)
+  assert.equal(versionedPlacement.placementProposalV2Schema.safeParse(baseline.proposal).success, true)
+  const model = structuredClone(baseline.model)
+  for (const [fieldPath, value] of [
+    ['coverage.visibleAreaSqFt', '9999'], ['mounting', '2'], ['tone', '2'],
+  ]) {
+    const original = model.facts.find((fact) => fact.fieldPath === fieldPath)
+    model.facts.push({
+      ...structuredClone(original), id: `synthetic-other-candela-${fieldPath}`, value,
+      conditions: { ...original.conditions, candela: '30' },
+    })
+  }
+  model.factIds = model.facts.map((fact) => fact.id)
+  const selected = await configurationBoundPlacementFixture({ model })
+  assert.equal(selected.proposal.kind, 'proposal', JSON.stringify(selected.proposal.findings))
+  assert.deepEqual(selected.proposal.outputs, baseline.proposal.outputs)
+  assert.notEqual(selected.proposal.inputDigest, baseline.proposal.inputDigest)
+})
+
+test('v2 blocks zero, duplicate, conflicting and unchecked applicable coverage facts', async () => {
+  const base = (await configurationBoundPlacementFixture()).model
+  const variants = {}
+  const missing = structuredClone(base)
+  missing.facts = missing.facts.filter((fact) => fact.fieldPath !== 'coverage.visibleAreaSqFt')
+  missing.factIds = missing.facts.map((fact) => fact.id)
+  variants.missing = missing
+  for (const [name, value] of [['duplicate', '100'], ['conflict', '150']]) {
+    const model = structuredClone(base)
+    const coverage = model.facts.find((fact) => fact.fieldPath === 'coverage.visibleAreaSqFt')
+    model.facts.push({ ...structuredClone(coverage), id: `synthetic-${name}-coverage`, value })
+    model.factIds = model.facts.map((fact) => fact.id)
+    variants[name] = model
+  }
+  const unchecked = structuredClone(base)
+  const uncheckedFact = unchecked.facts.find((fact) => fact.fieldPath === 'coverage.visibleAreaSqFt')
+  Object.assign(uncheckedFact, {
+    verification: 'unverified', verifier: null, verifiedAt: null, reviewNote: null,
+  })
+  variants.unchecked = unchecked
+  for (const [name, model] of Object.entries(variants)) {
+    const fixture = await configurationBoundPlacementFixture({ model })
+    assert.equal(fixture.proposal.kind, 'failure', name)
+    assert.equal(fixture.proposal.findings[0].code, `placement-coverage-fact-${name}`, name)
+  }
+})
+
+test('v2 candela switching changes both generated output and canonical input digest', async () => {
+  const fifteen = await configurationBoundPlacementFixture()
+  const thirty = await configurationBoundPlacementFixture({ model: syntheticHs30 })
+  assert.equal(fifteen.proposal.kind, 'proposal', JSON.stringify(fifteen.proposal.findings))
+  assert.equal(thirty.proposal.kind, 'proposal', JSON.stringify(thirty.proposal.findings))
+  assert.notDeepEqual(fifteen.proposal.outputs, thirty.proposal.outputs)
+  assert.notEqual(fifteen.proposal.inputDigest, thirty.proposal.inputDigest)
+  assert.equal(fifteen.proposal.configuration.id, 'syn-hs-15-complete')
+  assert.equal(thirty.proposal.configuration.id, 'syn-hs-30-complete')
+})
+
+for (const [candela, side] of [['15', 20], ['30', 28]]) {
+  test(`HS Table A algorithm double places one centered light at ${side} ft and ${candela} cd`, async () => {
+    const double = await hsTableAAlgorithmDouble(candela)
+    const fixture = await configurationBoundPlacementFixture({ ...double, roomFeet: [side, side] })
+    assert.equal(fixture.proposal.kind, 'proposal', JSON.stringify(fixture.proposal.findings))
+    assert.equal(fixture.proposal.outputs.count, 1)
+    assert.deepEqual(fixture.proposal.outputs.points[0].local, {
+      u: String(side / 2), v: String(side / 2),
+    })
+    assert.equal(fixture.proposal.outputs.countU, 1)
+    assert.equal(fixture.proposal.outputs.countV, 1)
+    const lens = fixture.proposal.resolvedConfiguration.content.facts
+      .filter((fact) => fact.fieldPath.startsWith('mounting.lens'))
+      .map((fact) => `${fact.fieldPath}:${fact.value}:${fact.unit}`)
+    assert.deepEqual(lens.sort(), ['mounting.lensMax:96:in', 'mounting.lensMin:80:in'])
+    assert.ok(fixture.proposal.assumptions.some((assumption) =>
+      assumption.includes('NFPA 72 2013') && assumption.includes('not adopted project code')))
+    assert.notEqual(fixture.proposal.codeProfile.adoptedEdition, 'NFPA 72 2013')
+  })
+
+  test(`HS Table A algorithm double blocks just over the ${side} ft boundary`, async () => {
+    const double = await hsTableAAlgorithmDouble(candela)
+    const fixture = await configurationBoundPlacementFixture({ ...double, roomFeet: [side + 0.1, side] })
+    assert.equal(fixture.proposal.kind, 'failure')
+    assert.ok(fixture.proposal.findings.some((finding) =>
+      finding.code === 'placement-coverage-fact-missing' || finding.code === 'placement-coverage-boundary'))
+    assert.equal(Object.hasOwn(fixture.proposal, 'outputs'), false)
+  })
+}
+
+test('HS non-square Rooms require explicit encompassing-square evidence and are never auto-subdivided', async () => {
+  const ordinary = await hsTableAAlgorithmDouble('15')
+  const blocked = await configurationBoundPlacementFixture({ ...ordinary, roomFeet: [20, 10] })
+  assert.equal(blocked.proposal.kind, 'failure')
+  assert.equal(blocked.proposal.findings[0].code, 'placement-coverage-fact-missing')
+  const permitted = await hsTableAAlgorithmDouble('15', { encompassingSquare: true })
+  const accepted = await configurationBoundPlacementFixture({ ...permitted, roomFeet: [20, 10] })
+  assert.equal(accepted.proposal.kind, 'proposal', JSON.stringify(accepted.proposal.findings))
+  assert.equal(accepted.proposal.outputs.count, 1)
+  assert.deepEqual(accepted.proposal.outputs.points[0].local, { u: '10', v: '5' })
+})
+
+test('HS four-light NA, sleeping-area 15/30 and unresolved model-specific P2RLED coverage block', async () => {
+  const fourLight = await hsTableAAlgorithmDouble('15', { fourLightOnly: true })
+  const fourResult = await configurationBoundPlacementFixture(fourLight)
+  assert.equal(fourResult.proposal.kind, 'failure')
+  assert.equal(fourResult.proposal.findings[0].code, 'placement-coverage-fact-missing')
+  for (const candela of ['15', '30']) {
+    const sleeping = await hsTableAAlgorithmDouble(candela)
+    const result = await configurationBoundPlacementFixture({ ...sleeping, sleepingArea: true })
+    assert.equal(result.proposal.kind, 'failure')
+    assert.equal(result.proposal.findings[0].code, 'placement-sleeping-area-unsupported')
+  }
+  const p2 = structuredClone(syntheticP2rled15)
+  p2.facts = p2.facts.filter((fact) => fact.fieldPath !== 'coverage.visibleAreaSqFt')
+  p2.factIds = p2.facts.map((fact) => fact.id)
+  const p2Result = await configurationBoundPlacementFixture({ model: p2 })
+  assert.equal(p2Result.proposal.kind, 'failure')
+  assert.equal(p2Result.proposal.findings[0].code, 'placement-coverage-fact-missing')
+})
+
+test('real HS and P2RLED evidence-preview configurations remain blocked', async () => {
+  const sources = realCatalogContent().sources
+  for (const model of [realHsModel, realP2rledModel]) {
+    const fixture = await configurationBoundPlacementFixture({ model, sources })
+    assert.equal(fixture.proposal.kind, 'failure')
+    assert.equal(fixture.proposal.findings[0].code, 'placement-configuration-incomplete')
+  }
 })

@@ -1,0 +1,305 @@
+{
+  "content": {
+    "decisionId": "b466d5bc-9f12-44be-ab0e-b9a5d3b4bf85",
+    "proposalId": "synthetic-family-proposal",
+    "acceptedRevision": 8,
+    "floorId": "6a9dfe8d-95de-4ab0-ab6b-088fb00ba109",
+    "roomId": "33333333-3333-4333-8333-333333333333",
+    "geometry": {
+      "polygon": [
+        {
+          "x": "0",
+          "y": "0"
+        },
+        {
+          "x": "400",
+          "y": "0"
+        },
+        {
+          "x": "400",
+          "y": "300"
+        },
+        {
+          "x": "0",
+          "y": "300"
+        }
+      ],
+      "polygonDigest": "8bd30133bf3a5a8c9655fd92c5530c64b0cf1f484291a5adf9a2f922e1648812",
+      "origin": {
+        "x": "0",
+        "y": "0"
+      },
+      "axisU": {
+        "x": "1",
+        "y": "0"
+      },
+      "axisV": {
+        "x": "0",
+        "y": "1"
+      },
+      "lengthU": "40",
+      "lengthV": "30"
+    },
+    "scale": {
+      "a": {
+        "x": "0",
+        "y": "0"
+      },
+      "b": {
+        "x": "100",
+        "y": "0"
+      },
+      "feet": "10",
+      "confirmed": true,
+      "reference": null
+    },
+    "package": {
+      "kind": "rules",
+      "id": "synthetic.placement",
+      "revision": 1,
+      "definitions": [],
+      "placementDefinitions": [
+        {
+          "id": "synthetic.rectangular-grid",
+          "packageId": "synthetic.placement",
+          "revision": 1,
+          "digest": "cbc6e6b1b4286cf90bb5ef61582b023121453404fe05b2f27f6d5e6623d2e414",
+          "title": "Synthetic rectangular smoke grid inputs",
+          "kind": "studio-policy",
+          "operation": "wall-strobe-coverage",
+          "operationVersion": 1,
+          "constraints": {},
+          "sources": [
+            {
+              "id": "synthetic-placement-doc",
+              "packageId": "synthetic.placement",
+              "publisher": "Synthetic Publisher",
+              "title": "Synthetic Rectangular Placement Constraints",
+              "documentNumber": "SYNTHETIC-PLACEMENT-1",
+              "revision": "A",
+              "publishedAt": null,
+              "effectiveAt": null,
+              "ecn": null,
+              "landingUrl": "https://example.invalid/source",
+              "downloadUrl": null,
+              "region": "Test",
+              "applicability": [
+                "Synthetic rectangular smoke-grid calculation only"
+              ],
+              "originalSha256": null,
+              "mediaType": null,
+              "byteCount": null,
+              "attachmentId": null,
+              "retrievedAt": "2026-12-13T00:00:00.000Z",
+              "retrievalMethod": "synthetic-fixture",
+              "lawfulCacheBasis": "Synthetic test data only",
+              "currentnessCheckedAt": "2026-12-13",
+              "currentness": "current",
+              "verification": "source-checked",
+              "reviewer": "Reviewer A",
+              "reviewReference": "Synthetic review 1"
+            }
+          ],
+          "applicability": {
+            "op": "always"
+          },
+          "exceptions": [],
+          "unresolvedConditions": [],
+          "explanation": "Synthetic values exercise deterministic software behavior only; they are not NFPA 72 requirements.",
+          "professionalReview": "none",
+          "verification": "source-checked",
+          "jurisdiction": "Synthetic jurisdiction",
+          "adoptedEdition": "Synthetic adopted edition 1",
+          "amendments": [],
+          "effectiveApplicability": "Synthetic rectangular rooms with confirmed flat, smooth, unobstructed ceilings only"
+        }
+      ],
+      "codeProfile": {
+        "jurisdiction": "Synthetic jurisdiction",
+        "projectDate": "2026-12-15",
+        "adoptedEdition": "Synthetic adopted edition 1",
+        "amendments": [],
+        "effectiveDates": [
+          "2026-01-01"
+        ],
+        "evidence": [
+          "Synthetic adoption evidence; not a real code requirement"
+        ],
+        "verification": "engineering-reviewed"
+      },
+      "createdAt": "2026-12-15T00:00:00.000Z",
+      "createdBy": "Synthetic fixture",
+      "reason": "Synthetic placement evidence only",
+      "rollbackOf": null,
+      "digest": "41c61c7f2c1c78875595092f5760501f56d87d59f61fff04de235c5d58f6bbcc"
+    },
+    "reviewEvidence": {
+      "comparisons": [
+        {
+          "id": "synthetic-g3-reconciled",
+          "kind": "rules",
+          "packageId": "synthetic.placement",
+          "revision": 1,
+          "digest": "41c61c7f2c1c78875595092f5760501f56d87d59f61fff04de235c5d58f6bbcc",
+          "reviewer": "Synthetic source reviewer",
+          "gate": "G3",
+          "subjectDigest": "41c61c7f2c1c78875595092f5760501f56d87d59f61fff04de235c5d58f6bbcc",
+          "decision": "reconciled",
+          "scope": "wall-strobe-coverage@1",
+          "at": "2026-12-15T01:00:00.000Z",
+          "note": "Synthetic software evidence only; no engineering approval or real code requirement."
+        }
+      ],
+      "reviews": [
+        {
+          "id": "synthetic-g4-reviewed",
+          "kind": "rules",
+          "packageId": "synthetic.placement",
+          "revision": 1,
+          "digest": "41c61c7f2c1c78875595092f5760501f56d87d59f61fff04de235c5d58f6bbcc",
+          "reviewer": "Synthetic professional reviewer",
+          "gate": "G4",
+          "subjectDigest": "41c61c7f2c1c78875595092f5760501f56d87d59f61fff04de235c5d58f6bbcc",
+          "decision": "reviewed",
+          "scope": "wall-strobe-coverage@1",
+          "at": "2026-12-15T01:00:00.000Z",
+          "note": "Synthetic software evidence only; no engineering approval or real code requirement."
+        }
+      ]
+    },
+    "codeProfile": {
+      "jurisdiction": "Synthetic jurisdiction",
+      "projectDate": "2026-12-15",
+      "adoptedEdition": "Synthetic adopted edition 1",
+      "amendments": [],
+      "effectiveDates": [
+        "2026-01-01"
+      ],
+      "evidence": [
+        "Synthetic adoption evidence; not a real code requirement"
+      ],
+      "verification": "engineering-reviewed"
+    },
+    "existingSmokeDetectors": [],
+    "operation": "wall-strobe-coverage",
+    "operationVersion": 1,
+    "algorithmVersion": 1,
+    "family": "V",
+    "catalogModel": {
+      "package": {
+        "packageId": "synthetic.strobe.catalog",
+        "revision": 1,
+        "digest": "16801315fe1e357b330951d7c1ccfdf84dec1658525ff4d20dbf527085c7b4fd"
+      },
+      "modelId": "synthetic-strobe",
+      "modelRevision": 1
+    },
+    "inputDigest": "270eef99f1d5744aed765f9e75cc799a139d27f6039af32478d89c21ba812680",
+    "constraints": {},
+    "assumptions": [
+      "Only the confirmed rectangular Room boundary is used.",
+      "Device count derives only from the model documented visible coverage rating; no audibility is claimed.",
+      "Devices are centered along the two longer walls, offset the lesser of 5% of the wall length or 0.5 ft inside the Room (Studio policy).",
+      "Strobe devices only; routing, circuit assignment, and other devices are excluded."
+    ],
+    "generatedOutputs": {
+      "countU": 1,
+      "countV": 1,
+      "count": 2,
+      "pitchU": "40",
+      "pitchV": "40",
+      "wallUStart": "20",
+      "wallUEnd": "20",
+      "wallVStart": "0.5",
+      "wallVEnd": "0.5",
+      "points": [
+        {
+          "proposalPointId": "point-1",
+          "local": {
+            "u": "20",
+            "v": "0.5"
+          },
+          "plan": {
+            "x": "200",
+            "y": "5"
+          }
+        },
+        {
+          "proposalPointId": "point-2",
+          "local": {
+            "u": "20",
+            "v": "29.5"
+          },
+          "plan": {
+            "x": "200",
+            "y": "295"
+          }
+        }
+      ]
+    },
+    "acceptedOutputs": {
+      "countU": 1,
+      "countV": 1,
+      "count": 2,
+      "pitchU": "40",
+      "pitchV": "40",
+      "wallUStart": "20",
+      "wallUEnd": "20",
+      "wallVStart": "0.5",
+      "wallVEnd": "0.5",
+      "points": [
+        {
+          "proposalPointId": "point-1",
+          "local": {
+            "u": "20",
+            "v": "0.5"
+          },
+          "plan": {
+            "x": "200",
+            "y": "5"
+          }
+        },
+        {
+          "proposalPointId": "point-2",
+          "local": {
+            "u": "20",
+            "v": "29.5"
+          },
+          "plan": {
+            "x": "200",
+            "y": "295"
+          }
+        }
+      ]
+    },
+    "modifications": [],
+    "findings": [],
+    "reviewReferences": [
+      "synthetic-g3-reconciled",
+      "synthetic-g4-reviewed"
+    ],
+    "devices": [
+      {
+        "deviceId": "cb6c60ba-a1a2-4597-a142-08d896a34ca0",
+        "proposalPointId": "point-1",
+        "acceptedPlan": {
+          "x": "200",
+          "y": "5"
+        }
+      },
+      {
+        "deviceId": "ec750311-ff0a-43d0-959e-0b41561eb9d5",
+        "proposalPointId": "point-2",
+        "acceptedPlan": {
+          "x": "200",
+          "y": "295"
+        }
+      }
+    ],
+    "generatedAt": "2026-12-15T03:00:00.000Z",
+    "generatedBy": "Synthetic administrator",
+    "acceptedAt": "2026-12-15T05:00:00.000Z",
+    "acceptedBy": "Synthetic administrator"
+  },
+  "digest": "4dc47c478eeaad2fca8f368b7ab78625abf31f0adcc03d81fe13bbd0b870981a"
+}
