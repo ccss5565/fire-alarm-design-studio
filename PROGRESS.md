@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 4 review corrections implemented and locally verified
+
+Addressed all three Important independent-review findings and the Minor runtime-policy validation issue above verified local/fetched-remote base `50e23932fbcc06a1528344faa4a60be45242ea73`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.
+
+Page touching alone no longer discards a bounded room: exclusion requires the exact complete page perimeter plus an identical negative-area planar exterior face. Exact split-intersection and strict-midpoint containment detects positive-area overlap across proper, endpoint, collinear and containment configurations without treating boundary-only touching as overlap. Competing endpoint-snap components and multiple eligible window pairs produce source-complete ambiguity findings with no arbitrary winner. Ambiguous window annotations are consumed as feature evidence rather than room labels, and every participating line remains quarantined and unresolved as unknown source content. Reversed source order preserves polygons and detection IDs. All three geometric runtime policy strings must exactly equal their literal defaults.
+
+Five independent regressions were added to the room suite. After correcting only the initially invalid minimum-length control to an independently drawn triangle with a `0.25` / `0.2499` pt bridge meeting extended sides at interior intersections, intended RED was **21 tests / 16 pass / 5 intended failures / 0 skipped**. Final room-only Node passed **21/21, zero skipped**; required focused Node passed **52/52, zero skipped**; TypeScript passed with no diagnostics. Logs are `artifacts/diagnostics/plan-automation-0.11.0-task-4-review-*`. Expected PDF.js font/parser warnings remain non-blocking. No real sample/E104 output, Chromium, full Node or full `npm run verify` result is claimed.
+
+Next - privately checkpoint/push/fetch/compare the corrections and obtain main-agent re-review before Task 5. Actual new commit/tree/parent and remote comparison belong in `.superpowers/sdd/task-4-report.md`. Tasks 5–15 remain pending. No migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 4 implemented and locally verified
 
 Executed only Task 4 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote base `440818d8de1957c3db15530474b4dc71b6361b00`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no migration or historical-digest change occurred.

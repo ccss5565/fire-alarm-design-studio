@@ -133,6 +133,36 @@ test('all observation kinds require their versioned geometry and nearby-label ev
   assert.equal(unlabelledResult.rooms[0].openings.length, 0)
 })
 
+test('three eligible window lines preserve all unknown evidence without choosing a pair', async () => {
+  const paths = [
+    rectangle(20, 20, 120, 100),
+    { points: [[40, 40], [70, 40]] },
+    { points: [[40, 45], [70, 45]] },
+    { points: [[40, 50], [70, 50]] },
+  ]
+  const text = [label('WINDOW CONTROL', 90, 80), label('WINDOW W-AMBIGUOUS', 85, 45)]
+  const extraction = await roomDrawingExtraction({ paths, text })
+  const reversedExtraction = await roomDrawingExtraction({ paths, text, reverseSource: true })
+  const result = await detectRooms(extraction)
+  const reversed = await detectRooms(reversedExtraction)
+
+  for (const [current, source] of [[result, extraction], [reversed, reversedExtraction]]) {
+    assert.equal(current.rooms.length, 1)
+    assert.equal(current.rooms[0].features.some(feature => feature.kind === 'window'), false)
+    const ambiguity = current.findings.find(finding => finding.code === 'room-ambiguous-partition' &&
+      finding.message.includes('window'))
+    assert.ok(ambiguity)
+    const linePaths = source.paths.filter(path => path.planCommands.length === 2)
+    assert.equal(linePaths.length, 3)
+    assert.deepEqual(ambiguity.sourcePathIds, linePaths.map(path => path.id).sort())
+    for (const path of linePaths) {
+      assert.ok(current.rooms[0].unresolved.includes(`unknown-source-content:${path.id}`))
+    }
+  }
+  assert.equal(reversed.rooms[0].detectionId, result.rooms[0].detectionId)
+  assert.deepEqual(reversed.rooms[0].polygon, result.rooms[0].polygon)
+})
+
 test('endpoint gaps close at 0.75 pt and stay open just outside the literal bound', async () => {
   // PDF.js exposes path coordinates as single-precision values; use a
   // representable over-bound delta rather than one rounded back to 0.75 pt.
@@ -149,6 +179,33 @@ test('endpoint gaps close at 0.75 pt and stay open just outside the literal boun
     if (expectedRooms === 1) assert.deepEqual(result.findings, [])
     else assert.ok(codes(result).includes('room-open'))
   }
+})
+
+test('competing eligible endpoint snaps retain every source and remain ambiguous in either source order', async () => {
+  const paths = [
+    rectangle(),
+    { points: [[150, 80], [190, 80]] },
+    { points: [[150, 79.5], [150, 60]] },
+    { points: [[150.5, 80], [150.5, 60]] },
+  ]
+  const text = [label('SNAP CONTROL')]
+  const extraction = await roomDrawingExtraction({ paths, text })
+  const reversedExtraction = await roomDrawingExtraction({ paths, text, reverseSource: true })
+  const result = await detectRooms(extraction)
+  const reversed = await detectRooms(reversedExtraction)
+
+  for (const [current, source] of [[result, extraction], [reversed, reversedExtraction]]) {
+    const ambiguity = current.findings.find(finding => finding.code === 'room-ambiguous-partition' &&
+      finding.message.includes('endpoint'))
+    assert.ok(ambiguity)
+    const competingPaths = source.paths.filter(path => path.planCommands.some(command =>
+      command.op !== 'close' && Number(command.to.x) >= 150))
+    assert.equal(competingPaths.length, 3)
+    assert.deepEqual(ambiguity.sourcePathIds, competingPaths.map(path => path.id).sort())
+  }
+  assert.deepEqual(reversed.rooms.map(room => room.detectionId), result.rooms.map(room => room.detectionId))
+  assert.deepEqual(reversed.rooms.map(room => room.polygon), result.rooms.map(room => room.polygon))
+  assert.equal(result.rooms.length, 1)
 })
 
 test('collinear pieces merge at 0.5 pt and disconnected over-bound pieces remain findings', async () => {
@@ -182,19 +239,20 @@ test('collinear pieces merge at 0.5 pt and disconnected over-bound pieces remain
   ])
 })
 
-test('a 0.25 pt bridge participates while a shorter bridge cannot close a one-point gap', async () => {
+test('a 0.25 pt bridge participates at interior intersections while a shorter bridge is filtered', async () => {
   for (const [length, expectedRooms] of [[0.25, 1], [0.2499, 0]]) {
     const extraction = await roomDrawingExtraction({
       paths: [
-        { points: [[20, 20], [100, 20], [100, 80], [20, 80]] },
-        { points: [[20, 79.75], [20, 79.75 - length]] },
-        { points: [[20, 79], [20, 20]] },
+        { points: [[10, 10], [100, 100]] },
+        { points: [[100, 100], [10, 10 + 4.5 * length]] },
+        { points: [[80, 80 + length], [80, 80]] },
       ],
-      text: [label('MINIMUM SEGMENT')],
+      text: [label('MINIMUM SEGMENT', 82, 83)],
     })
     const result = await detectRooms(extraction)
     assert.equal(result.rooms.length, expectedRooms)
-    if (!expectedRooms) assert.ok(codes(result).includes('room-open'))
+    if (expectedRooms) assert.equal(result.rooms[0].polygon.length, 3)
+    else assert.ok(codes(result).includes('room-open'))
   }
 })
 
@@ -240,6 +298,29 @@ test('duplicate cycles and overlapping source regions remain explicit review fin
   assert.ok(overlap.rooms.length >= 3)
 })
 
+test('positive-area overlap includes endpoint and collinear intersections while boundary touching does not', async () => {
+  for (const paths of [
+    [rectangle(20, 20, 100, 80), rectangle(20, 60, 100, 120)],
+    [rectangle(20, 20, 100, 100), rectangle(40, 40, 80, 80)],
+  ]) {
+    const extraction = await roomDrawingExtraction({
+      widthPt: 180, heightPt: 160, paths,
+      text: [label('OVERLAP REGION', 50, 70)],
+    })
+    const result = await detectRooms(extraction)
+    assert.ok(codes(result).includes('room-overlap'))
+  }
+
+  const touchingExtraction = await roomDrawingExtraction({
+    widthPt: 200,
+    paths: [rectangle(20, 20, 100, 80), rectangle(100, 20, 180, 80)],
+    text: [label('LEFT TOUCHING', 50, 50), label('RIGHT TOUCHING', 140, 50)],
+  })
+  const touching = await detectRooms(touchingExtraction)
+  assert.equal(touching.rooms.length, 2)
+  assert.equal(codes(touching).includes('room-overlap'), false)
+})
+
 test('open and page-unbounded geometry produces findings instead of invented rooms', async () => {
   const openExtraction = await roomDrawingExtraction({
     paths: [{ points: [[20, 20], [100, 20], [100, 80], [20, 80]] }],
@@ -258,6 +339,23 @@ test('open and page-unbounded geometry produces findings instead of invented roo
   const unbounded = await detectRooms(unboundedExtraction)
   assert.equal(unbounded.rooms.length, 0)
   assert.ok(codes(unbounded).includes('room-exterior-unbounded'))
+})
+
+test('closed rooms with a wall or one corner on the page edge remain bounded', async () => {
+  for (const points of [
+    [[0, 20], [100, 20], [100, 80], [0, 80]],
+    [[0, 0], [100, 0], [100, 80], [0, 80]],
+  ]) {
+    const extraction = await roomDrawingExtraction({
+      widthPt: 200, heightPt: 120,
+      paths: [{ points, close: true }],
+      text: [label('PAGE EDGE ROOM', 50, 50)],
+    })
+    const result = await detectRooms(extraction)
+    assert.equal(result.rooms.length, 1)
+    assert.deepEqual(result.rooms[0].polygon, points.map(([x, y]) => ({ x: String(x), y: String(y) })))
+    assert.equal(result.rooms[0].labelTextIds.length, 1)
+  }
 })
 
 test('multiple room labels make a partition ambiguous rather than selecting a winner', async () => {
@@ -307,6 +405,20 @@ test('face and room-vertex ceilings return resource findings without arbitrary w
   const vertexLimited = await detectRooms(extraction, { ...DEFAULT_ROOM_DETECTION_POLICY, maxRoomVertices: 3 })
   assert.equal(vertexLimited.rooms.length, 0)
   assert.ok(codes(vertexLimited).includes('room-resource-limit'))
+})
+
+test('runtime policy rejects nonliteral geometric bound strings before detection', async () => {
+  const extraction = await simpleRectangle()
+  for (const [key, value] of [
+    ['maxEndpointGapPt', '0.7500'],
+    ['maxCollinearOffsetPt', '0.5000'],
+    ['minSegmentLengthPt', '0.2500'],
+  ]) {
+    await assert.rejects(
+      detectRooms(extraction, { ...DEFAULT_ROOM_DETECTION_POLICY, [key]: value }),
+      /literal|policy|bound/i,
+    )
+  }
 })
 
 function topologySignature(result) {

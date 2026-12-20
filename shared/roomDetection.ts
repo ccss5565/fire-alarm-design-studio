@@ -403,12 +403,19 @@ function recognizeObservations(
   infos: PathInfo[],
   texts: VectorTextRecord[],
   maximumOffset: Rational,
-): { observations: ObservationR[]; quarantined: Set<string>; unknown: Set<string>; consumedText: Set<string> } {
+): {
+  observations: ObservationR[]
+  quarantined: Set<string>
+  unknown: Set<string>
+  consumedText: Set<string>
+  ambiguities: RoomDetectionFinding[]
+} {
   const observations: ObservationR[] = []
   const maximumOffset2 = multiply(maximumOffset, maximumOffset)
   const quarantined = new Set<string>()
   const unknown = new Set<string>()
   const consumedText = new Set<string>()
+  const ambiguities: RoomDetectionFinding[] = []
 
   for (const info of infos.filter(item => item.curved)) {
     const at = centroid(info.points)
@@ -428,8 +435,8 @@ function recognizeObservations(
       const at = centroid([info.segments[0].a, info.segments[0].b])
       return compare(distanceSquared(at, textAt), rational(1600n)) <= 0
     })
-    let matched: [PathInfo, PathInfo] | null = null
-    for (let left = 0; left < candidates.length && !matched; left += 1) {
+    const eligible: [PathInfo, PathInfo][] = []
+    for (let left = 0; left < candidates.length; left += 1) {
       for (let right = left + 1; right < candidates.length; right += 1) {
         const a = candidates[left].segments[0]
         const b = candidates[right].segments[0]
@@ -439,11 +446,27 @@ function recognizeObservations(
             !equal(lengthSquared(directionA), lengthSquared(directionB))) continue
         const separation = projectToSegment(a, b.a).distance2
         if (compare(separation, zero()) <= 0 || compare(separation, rational(36n)) > 0) continue
-        matched = [candidates[left], candidates[right]]
-        break
+        eligible.push([candidates[left], candidates[right]])
       }
     }
-    if (!matched) continue
+    if (eligible.length === 0) continue
+    const participating = [...new Map(eligible.flat().map(info => [info.path.id, info])).values()]
+      .sort((left, right) => left.path.id.localeCompare(right.path.id))
+    if (eligible.length > 1) {
+      consumedText.add(text.id)
+      for (const info of participating) {
+        windowPaths.add(info.path.id)
+        quarantined.add(info.path.id)
+        unknown.add(info.path.id)
+      }
+      ambiguities.push({
+        code: 'room-ambiguous-partition',
+        message: 'Competing window line pairs require review; no window winner was selected.',
+        sourcePathIds: participating.map(info => info.path.id),
+      })
+      continue
+    }
+    const matched = eligible[0]
     const at = centroid(matched.flatMap(info => [info.segments[0].a, info.segments[0].b]))
     observations.push(observation('window', matched, [text], at, 'window-pair-label@1', 'equal-parallel-pair-with-positive-separation-at-most-6pt'))
     consumedText.add(text.id)
@@ -532,7 +555,7 @@ function recognizeObservations(
 
   observations.sort((left, right) => left.kind.localeCompare(right.kind) || comparePoints(left.atR, right.atR) ||
     canonicalize(left.evidence).localeCompare(canonicalize(right.evidence)))
-  return { observations, quarantined, unknown, consumedText }
+  return { observations, quarantined, unknown, consumedText, ambiguities }
 }
 
 function zeroPoint(): RPoint {
@@ -543,7 +566,10 @@ function canonicalSegment(segment: Segment): Segment {
   return comparePoints(segment.a, segment.b) <= 0 ? segment : { ...segment, a: segment.b, b: segment.a }
 }
 
-function snapEndpoints(segments: Segment[], maximum: Rational): Segment[] {
+function snapEndpoints(
+  segments: Segment[],
+  maximum: Rational,
+): { segments: Segment[]; ambiguities: RoomDetectionFinding[] } {
   const unique = new Map<string, RPoint>()
   const owners = new Map<string, Set<number>>()
   for (let index = 0; index < segments.length; index += 1) {
@@ -572,30 +598,80 @@ function snapEndpoints(segments: Segment[], maximum: Rational): Segment[] {
   }
   pairs.sort((left, right) => compare(left.distance2, right.distance2) ||
     pointKey(left.left).localeCompare(pointKey(right.left)) || pointKey(left.right).localeCompare(pointKey(right.right)))
+
+  const pairKey = (left: RPoint, right: RPoint) => [pointKey(left), pointKey(right)].sort().join('>')
+  const adjacency = new Map<string, Set<string>>()
+  for (const pair of pairs) {
+    const leftKey = pointKey(pair.left)
+    const rightKey = pointKey(pair.right)
+    if (!adjacency.has(leftKey)) adjacency.set(leftKey, new Set())
+    if (!adjacency.has(rightKey)) adjacency.set(rightKey, new Set())
+    adjacency.get(leftKey)!.add(rightKey)
+    adjacency.get(rightKey)!.add(leftKey)
+  }
+  const visited = new Set<string>()
+  const ambiguousPairs = new Set<string>()
+  const ambiguities: RoomDetectionFinding[] = []
+  for (const start of [...adjacency.keys()].sort()) {
+    if (visited.has(start)) continue
+    const pending = [start]
+    const component = new Set<string>([start])
+    visited.add(start)
+    while (pending.length > 0) {
+      const current = pending.shift()!
+      for (const neighbour of [...adjacency.get(current)!].sort()) {
+        if (visited.has(neighbour)) continue
+        visited.add(neighbour)
+        component.add(neighbour)
+        pending.push(neighbour)
+      }
+    }
+    if (![...component].some(key => adjacency.get(key)!.size > 1)) continue
+    const sourcePathIds = new Set<string>()
+    for (const key of [...component].sort()) {
+      for (const owner of owners.get(key)!) {
+        for (const sourcePathId of segments[owner].sourcePathIds) sourcePathIds.add(sourcePathId)
+      }
+    }
+    for (const pair of pairs) {
+      if (component.has(pointKey(pair.left)) && component.has(pointKey(pair.right))) {
+        ambiguousPairs.add(pairKey(pair.left, pair.right))
+      }
+    }
+    ambiguities.push({
+      code: 'room-ambiguous-partition',
+      message: 'Competing endpoint snaps require review; no snap winner was selected.',
+      sourcePathIds: [...sourcePathIds].sort(),
+    })
+  }
+
   const mapping = new Map<string, RPoint>()
   const used = new Set<string>()
   for (const pair of pairs) {
     const leftKey = pointKey(pair.left)
     const rightKey = pointKey(pair.right)
-    if (used.has(leftKey) || used.has(rightKey)) continue
+    if (ambiguousPairs.has(pairKey(pair.left, pair.right)) || used.has(leftKey) || used.has(rightKey)) continue
     const ordered = [pair.left, pair.right].sort(comparePoints)
     mapping.set(pointKey(ordered[1]), ordered[0])
     used.add(leftKey)
     used.add(rightKey)
   }
-  return segments.map(segment => {
-    const a = mapping.get(pointKey(segment.a)) ?? segment.a
-    const b = mapping.get(pointKey(segment.b)) ?? segment.b
-    const provenance = [...segment.provenance]
-    if (!samePoint(a, segment.a) || !samePoint(b, segment.b)) {
-      provenance.push({
-        kind: 'snap',
-        sourcePathIds: [...segment.sourcePathIds],
-        detail: `${pointKey(segment.a)}>${pointKey(a)};${pointKey(segment.b)}>${pointKey(b)}`,
-      })
-    }
-    return { ...segment, a, b, provenance }
-  }).filter(segment => !samePoint(segment.a, segment.b))
+  return {
+    segments: segments.map(segment => {
+      const a = mapping.get(pointKey(segment.a)) ?? segment.a
+      const b = mapping.get(pointKey(segment.b)) ?? segment.b
+      const provenance = [...segment.provenance]
+      if (!samePoint(a, segment.a) || !samePoint(b, segment.b)) {
+        provenance.push({
+          kind: 'snap',
+          sourcePathIds: [...segment.sourcePathIds],
+          detail: `${pointKey(segment.a)}>${pointKey(a)};${pointKey(segment.b)}>${pointKey(b)}`,
+        })
+      }
+      return { ...segment, a, b, provenance }
+    }).filter(segment => !samePoint(segment.a, segment.b)),
+    ambiguities,
+  }
 }
 
 function mergeCollinear(segments: Segment[], maximumOffset: Rational): Segment[] {
@@ -728,6 +804,23 @@ function properIntersection(a: Segment, b: Segment): boolean {
   return compare(first, zero()) * compare(second, zero()) < 0 && compare(third, zero()) * compare(fourth, zero()) < 0
 }
 
+function positiveAreaOverlap(a: RPoint[], b: RPoint[]): boolean {
+  if (a.some(candidate => pointInR(b, candidate, false)) ||
+      b.some(candidate => pointInR(a, candidate, false))) return true
+  const edges = (points: RPoint[], owner: string): Segment[] => points.map((start, index) => ({
+    a: start,
+    b: points[(index + 1) % points.length],
+    sourcePathIds: [owner],
+    provenance: [],
+  }))
+  const pieces = splitIntersections([...edges(a, 'a'), ...edges(b, 'b')])
+  return pieces.some(piece => {
+    const midpoint = interpolate(piece.a, piece.b, rational(1n, 2n))
+    return (piece.sourcePathIds.includes('a') && pointInR(b, midpoint, false)) ||
+      (piece.sourcePathIds.includes('b') && pointInR(a, midpoint, false))
+  })
+}
+
 function selfCrossing(points: RPoint[]): boolean {
   const edges = points.map((a, index) => ({ a, b: points[(index + 1) % points.length], sourcePathIds: [], provenance: [] }))
   for (let left = 0; left < edges.length; left += 1) {
@@ -819,6 +912,11 @@ function addFinding(findings: Map<string, RoomDetectionFinding>, finding: RoomDe
 
 function runtimePolicy(policy: RoomDetectionPolicy): RuntimePolicy {
   if (policy.algorithm !== 'planar-wall-faces@1') throw new Error('Unsupported room detection algorithm.')
+  if (policy.maxEndpointGapPt !== DEFAULT_ROOM_DETECTION_POLICY.maxEndpointGapPt ||
+      policy.maxCollinearOffsetPt !== DEFAULT_ROOM_DETECTION_POLICY.maxCollinearOffsetPt ||
+      policy.minSegmentLengthPt !== DEFAULT_ROOM_DETECTION_POLICY.minSegmentLengthPt) {
+    throw new Error('Room detection geometric policy bounds are literal and cannot be changed.')
+  }
   if (!Number.isSafeInteger(policy.maxFaces) || policy.maxFaces < 1 || policy.maxFaces > 1000 ||
       !Number.isSafeInteger(policy.maxRoomVertices) || policy.maxRoomVertices < 3 || policy.maxRoomVertices > 200) {
     throw new Error('Room detection resource policy exceeds its literal ceilings.')
@@ -836,6 +934,22 @@ function touchesPage(points: RPoint[], extraction: VectorExtraction): boolean {
   const width = decimalRational(extraction.source.widthPt)
   const height = decimalRational(extraction.source.heightPt)
   return points.some(item => equal(item.x, zero()) || equal(item.y, zero()) || equal(item.x, width) || equal(item.y, height))
+}
+
+function boundaryKey(points: RPoint[]): string {
+  return canonicalize(points.map((a, index) => {
+    const b = points[(index + 1) % points.length]
+    return [pointKey(a), pointKey(b)].sort()
+  }).sort())
+}
+
+function provenPageExterior(face: TraversedFace, exterior: TraversedFace[], extraction: VectorExtraction): boolean {
+  const width = point(extraction.source.widthPt, '0')
+  const height = point('0', extraction.source.heightPt)
+  const pageCorner = point(extraction.source.widthPt, extraction.source.heightPt)
+  const pageBoundary = boundaryKey([zeroPoint(), width, pageCorner, height])
+  const faceBoundary = boundaryKey(face.points)
+  return faceBoundary === pageBoundary && exterior.some(candidate => boundaryKey(candidate.points) === faceBoundary)
 }
 
 function sourceIds(segments: Segment[]): string[] {
@@ -865,6 +979,7 @@ export async function detectRooms(
   const infos = extraction.paths.map(pathInfo)
   const recognized = recognizeObservations(infos, extraction.text, limits.maxOffset)
   const findings = new Map<string, RoomDetectionFinding>()
+  for (const ambiguity of recognized.ambiguities) addFinding(findings, ambiguity)
   for (const info of infos.filter(item => recognized.unknown.has(item.path.id))) {
     const endpointDegrees = new Map<string, number>()
     for (const segment of info.segments) {
@@ -901,11 +1016,7 @@ export async function detectRooms(
       const a = activeClosed[left]
       const b = activeClosed[right]
       if (canonicalize(canonicalCycle(a.face.points).map(planPoint)) === canonicalize(canonicalCycle(b.face.points).map(planPoint))) continue
-      const edgesA = a.face.points.map((start, index) => ({ a: start, b: a.face.points[(index + 1) % a.face.points.length], sourcePathIds: [a.info.path.id], provenance: [] }))
-      const edgesB = b.face.points.map((start, index) => ({ a: start, b: b.face.points[(index + 1) % b.face.points.length], sourcePathIds: [b.info.path.id], provenance: [] }))
-      const crossing = edgesA.some(edgeA => edgesB.some(edgeB => properIntersection(edgeA, edgeB)))
-      const contained = pointInR(a.face.points, b.face.points[0], false) || pointInR(b.face.points, a.face.points[0], false)
-      if (crossing || contained) addFinding(findings, {
+      if (positiveAreaOverlap(a.face.points, b.face.points)) addFinding(findings, {
         code: 'room-overlap',
         message: 'Closed source regions overlap; no arbitrary region winner was selected.',
         sourcePathIds: [a.info.path.id, b.info.path.id],
@@ -918,7 +1029,8 @@ export async function detectRooms(
     .flatMap(info => info.segments)
     .filter(segment => compare(lengthSquared(vector(segment.a, segment.b)), minimumLength2) >= 0)
   const snapped = snapEndpoints(rawSegments, limits.maxGap)
-  const merged = mergeCollinear(snapped, limits.maxOffset)
+  for (const ambiguity of snapped.ambiguities) addFinding(findings, ambiguity)
+  const merged = mergeCollinear(snapped.segments, limits.maxOffset)
   const segments = splitIntersections(merged)
   const traversed = traverseFaces(segments)
 
@@ -939,10 +1051,10 @@ export async function detectRooms(
   }
 
   const boundedCandidates = traversed.bounded.filter(face => {
-    if (touchesPage(face.points, extraction)) {
+    if (provenPageExterior(face, traversed.exterior, extraction)) {
       addFinding(findings, {
         code: 'room-exterior-unbounded',
-        message: 'A closed region coincident with the page extent remains an unbounded-exterior finding.',
+        message: 'The planar exterior twin and complete page perimeter prove the page exterior, not a room.',
         sourcePathIds: sourceIds(face.segments),
       })
       return false
