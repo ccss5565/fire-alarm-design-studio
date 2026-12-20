@@ -191,5 +191,217 @@
       "Temperature, waveform, shared returns, separate supplies and routing constraints are outside this fixture.",
       "No conductor, source, appliance or installation condition is approved."
     ]
+  },
+  {
+    "fixtureId": "m7-radial-four-appliance-hs-15-derived",
+    "formulaId": "radial-nac-drop@1",
+    "source": "Synthetic arithmetic using the M7 HS-24WR 15 cd derived comparison: 42 mA strobe + 28 mA horn = 70 mA per appliance. The component facts are manufacturer observations; their sum is derived, not a published combined rating.",
+    "inputs": {
+      "planFt": "100",
+      "extraFt": "0",
+      "ohmsPer1000Ft": "8",
+      "loadmA": "280",
+      "sourceV": "24",
+      "minimumV": "16",
+      "radialConfirmed": true,
+      "assignmentsResolved": true
+    },
+    "units": {
+      "planFt": "ft",
+      "extraFt": "ft",
+      "ohmsPer1000Ft": "Ω/1000 ft",
+      "loadmA": "mA",
+      "sourceV": "V",
+      "minimumV": "V",
+      "oneWayFt": "ft",
+      "loopOhms": "Ω",
+      "dropV": "V",
+      "endV": "V",
+      "marginV": "V"
+    },
+    "assumptions": [
+      "Four identical far-end appliances each contribute the derived 70 mA comparison.",
+      "Synthetic DC radial pair with confirmed scale, assignments and zero extra length.",
+      "Loop resistance uses twice the one-way length."
+    ],
+    "derivation": [
+      "4 × 70 mA = 280 mA",
+      "Rloop = 2 × 100 × 8 / 1000 = 1.6 Ω",
+      "1.6 Ω × 280 mA ÷ 1000 = 0.448 V drop",
+      "24 V - 0.448 V = 23.552 V end",
+      "23.552 V - 16 V = 7.552 V margin"
+    ],
+    "expected": {
+      "oneWayFt": "100",
+      "loopOhms": "1.6",
+      "dropV": "0.448",
+      "endV": "23.552",
+      "marginV": "7.552"
+    },
+    "expectedFindings": [],
+    "reviewer": { "identity": null, "status": "Pending", "reviewedAt": null },
+    "limitations": [
+      "Arithmetic characterization only; no professional reviewer has approved this fixture.",
+      "The derived current is not a published combined rating, compatibility conclusion or engineering approval."
+    ]
+  },
+  {
+    "fixtureId": "m7-radial-four-appliance-hs-30-derived",
+    "formulaId": "radial-nac-drop@1",
+    "source": "Synthetic arithmetic using the M7 HS-24WR 30 cd derived comparison: 58 mA strobe + 28 mA horn = 86 mA per appliance. The component facts are manufacturer observations; their sum is derived, not a published combined rating.",
+    "inputs": {
+      "planFt": "100",
+      "extraFt": "0",
+      "ohmsPer1000Ft": "8",
+      "loadmA": "344",
+      "sourceV": "24",
+      "minimumV": "16",
+      "radialConfirmed": true,
+      "assignmentsResolved": true
+    },
+    "units": {
+      "planFt": "ft",
+      "extraFt": "ft",
+      "ohmsPer1000Ft": "Ω/1000 ft",
+      "loadmA": "mA",
+      "sourceV": "V",
+      "minimumV": "V",
+      "oneWayFt": "ft",
+      "loopOhms": "Ω",
+      "dropV": "V",
+      "endV": "V",
+      "marginV": "V"
+    },
+    "assumptions": [
+      "Four identical far-end appliances each contribute the derived 86 mA comparison.",
+      "Synthetic DC radial pair with confirmed scale, assignments and zero extra length.",
+      "Loop resistance uses twice the one-way length."
+    ],
+    "derivation": [
+      "4 × 86 mA = 344 mA",
+      "Rloop = 2 × 100 × 8 / 1000 = 1.6 Ω",
+      "1.6 Ω × 344 mA ÷ 1000 = 0.5504 V drop",
+      "24 V - 0.5504 V = 23.4496 V end",
+      "23.4496 V - 16 V = 7.4496 V margin"
+    ],
+    "expected": {
+      "oneWayFt": "100",
+      "loopOhms": "1.6",
+      "dropV": "0.5504",
+      "endV": "23.4496",
+      "marginV": "7.4496"
+    },
+    "expectedFindings": [],
+    "reviewer": { "identity": null, "status": "Pending", "reviewedAt": null },
+    "limitations": [
+      "Arithmetic characterization only; no professional reviewer has approved this fixture.",
+      "The derived current is not a published combined rating, compatibility conclusion or engineering approval."
+    ]
+  },
+  {
+    "fixtureId": "m7-radial-four-appliance-p2rled-15-published",
+    "formulaId": "radial-nac-drop@1",
+    "source": "Synthetic arithmetic using the M7 P2RLED 15 cd published combined horn/strobe maximum of 35 mA RMS per appliance under its exact documented configuration.",
+    "inputs": {
+      "planFt": "100",
+      "extraFt": "0",
+      "ohmsPer1000Ft": "8",
+      "loadmA": "140",
+      "sourceV": "24",
+      "minimumV": "16",
+      "radialConfirmed": true,
+      "assignmentsResolved": true
+    },
+    "units": {
+      "planFt": "ft",
+      "extraFt": "ft",
+      "ohmsPer1000Ft": "Ω/1000 ft",
+      "loadmA": "mA RMS",
+      "sourceV": "V",
+      "minimumV": "V",
+      "oneWayFt": "ft",
+      "loopOhms": "Ω",
+      "dropV": "V",
+      "endV": "V",
+      "marginV": "V"
+    },
+    "assumptions": [
+      "Four identical far-end appliances each contribute the published 35 mA RMS combined maximum.",
+      "Synthetic DC radial pair with confirmed scale, assignments and zero extra length.",
+      "Loop resistance uses twice the one-way length."
+    ],
+    "derivation": [
+      "4 × 35 mA = 140 mA",
+      "Rloop = 2 × 100 × 8 / 1000 = 1.6 Ω",
+      "1.6 Ω × 140 mA ÷ 1000 = 0.224 V drop",
+      "24 V - 0.224 V = 23.776 V end",
+      "23.776 V - 16 V = 7.776 V margin"
+    ],
+    "expected": {
+      "oneWayFt": "100",
+      "loopOhms": "1.6",
+      "dropV": "0.224",
+      "endV": "23.776",
+      "marginV": "7.776"
+    },
+    "expectedFindings": [],
+    "reviewer": { "identity": null, "status": "Pending", "reviewedAt": null },
+    "limitations": [
+      "Arithmetic characterization only; no professional reviewer has approved this fixture.",
+      "Waveform, RMS-to-DC design applicability, compatibility and installation conditions remain separate engineering gates."
+    ]
+  },
+  {
+    "fixtureId": "m7-radial-four-appliance-p2rled-30-published",
+    "formulaId": "radial-nac-drop@1",
+    "source": "Synthetic arithmetic using the M7 P2RLED 30 cd published combined horn/strobe maximum of 38 mA RMS per appliance under its exact documented configuration.",
+    "inputs": {
+      "planFt": "100",
+      "extraFt": "0",
+      "ohmsPer1000Ft": "8",
+      "loadmA": "152",
+      "sourceV": "24",
+      "minimumV": "16",
+      "radialConfirmed": true,
+      "assignmentsResolved": true
+    },
+    "units": {
+      "planFt": "ft",
+      "extraFt": "ft",
+      "ohmsPer1000Ft": "Ω/1000 ft",
+      "loadmA": "mA RMS",
+      "sourceV": "V",
+      "minimumV": "V",
+      "oneWayFt": "ft",
+      "loopOhms": "Ω",
+      "dropV": "V",
+      "endV": "V",
+      "marginV": "V"
+    },
+    "assumptions": [
+      "Four identical far-end appliances each contribute the published 38 mA RMS combined maximum.",
+      "Synthetic DC radial pair with confirmed scale, assignments and zero extra length.",
+      "Loop resistance uses twice the one-way length."
+    ],
+    "derivation": [
+      "4 × 38 mA = 152 mA",
+      "Rloop = 2 × 100 × 8 / 1000 = 1.6 Ω",
+      "1.6 Ω × 152 mA ÷ 1000 = 0.2432 V drop",
+      "24 V - 0.2432 V = 23.7568 V end",
+      "23.7568 V - 16 V = 7.7568 V margin"
+    ],
+    "expected": {
+      "oneWayFt": "100",
+      "loopOhms": "1.6",
+      "dropV": "0.2432",
+      "endV": "23.7568",
+      "marginV": "7.7568"
+    },
+    "expectedFindings": [],
+    "reviewer": { "identity": null, "status": "Pending", "reviewedAt": null },
+    "limitations": [
+      "Arithmetic characterization only; no professional reviewer has approved this fixture.",
+      "Waveform, RMS-to-DC design applicability, compatibility and installation conditions remain separate engineering gates."
+    ]
   }
 ]

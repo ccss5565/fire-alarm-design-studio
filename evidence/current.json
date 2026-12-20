@@ -1,6 +1,6 @@
 {
-  "checkpoint": "ab77788",
-  "tests": "0.9.0 M6 spatial device placement implementation complete on dev/0.9.0-incomplete above remote-matched implementation head ab77788f41ac3bbb59cce2b90636e7edd6e9867d. All seven tasks of the owner-approved plan docs/superpowers/plans/2026-12-17-m6-spatial-device-placement.md (including spec Amendment 1: ceiling-mount strobes, low-frequency sleeping-area rule) executed inline, test-first, without subagents: per-operation placement definitions (five operations); family strategies (heat grid, wall/ceiling strobe coverage from catalog-documented coverage.visibleAreaSqFt facts, pull-station Door-adjacency) with generalized proposal/decision schemas and the generatePlacement dispatcher; per-family acceptance and server validation with catalog-pin digest verification; the family-aware placement UI (family chooser, mounting-labeled model picker, Sleeping area attestation); toggleable per-family coverage overlays with gaps, legend and print inclusion; and six edge/failure browser scenarios that exposed and fixed three production defects (missing sleeping-area finding, read-only toolbar gate, float-coordinate modified-accept rejection in server validation). Local verification under Node 24.19.0 passed TypeScript, production build, 244/247 Node tests (all 3 failures are the recorded environmental cases: 2x spawnSync pwsh ENOENT in tests/office.test.mjs, 1x System.Windows.Forms.Clipboard.GetText in tests/launcher.test.mjs), 78/78 Chromium scenarios with zero skips, status regeneration/check and git diff --check; logs artifacts/diagnostics/spatial-local.log and spatial-e2e.log. See evidence/spatial.md for the red/green record, deviations and the completed owner synthetic acceptance checklist (7/7 accepted). Hosted Windows verification and fresh-clone recovery passed at the implementation handoff head; hosted Windows verification on the final acceptance-documentation head remains pending. Earlier verified state: 0.7.0 M5 existing-system survey implementation complete on dev/0.7.0-incomplete (229/231 Node, 68/68 Chromium; artifacts/diagnostics/survey-marking-gate.log; evidence/survey.md), owner synthetic acceptance 7/7 accepted. Owner synthetic acceptance is complete (evidence/spatial.md, 7/7); the owner approved the milestone merge and exact-merged-candidate hosted verification remains pending per ADR 006; the independent software/security review happens once on the release candidate. No merge, release, migration, installation, real-equipment enablement, or professional approval.",
+  "checkpoint": "8041ca5887178720a4a5e51837b38372e4656b72",
+  "tests": "0.10.0 M7 Task 13 diagnostic head 8041ca5887178720a4a5e51837b38372e4656b72 (tree 74778ffd81c46d2a33c90718782a0da9566bbe91) is green on both hosted workflows. Push run 50654190293/job 156302257132 and PR run 50654195917/job 156302273867 each passed 664/664 Node, 110/110 Chromium, zero skips, all 16 retention combinations, package/storage, baseline hash and installer lifecycle (790/790 counted checks); push recovery also passed. The earlier intermittent Saved failure did not recur, has no established root cause and is not called fixed; failure-only import diagnostics are retained. Independent whole-branch quality review approved, while specification review requested two Minor test corrections and this evidence closeout. Those test-only corrections pass 23/23 catalog and 28/28 electrical focused tests; full local Node is 673 total/670 pass/3 known environment failures/0 skips. Complete local Chromium passed 110/110 with zero skips, and both independent follow-up reviews approved specification and quality with no remaining findings. New exact-head hosted verification is recorded separately. All 14 owner demonstrations remain Pending; separate-office review remains pending. Application/source specification/project schema remain 0.10.0/0.1.0/1; no product behavior change, migration, merge, release, local installation, real-equipment enablement or engineering approval is claimed.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -415,6 +415,94 @@
     ]
   },
   "runs": [
+    {
+      "commit": "8041ca5887178720a4a5e51837b38372e4656b72",
+      "completed": "2026-12-20T17:17:07Z",
+      "job": 156302273867,
+      "suites": "PR (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall)",
+      "total": 790,
+      "passed": 790,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "8041ca5887178720a4a5e51837b38372e4656b72",
+      "completed": "2026-12-20T17:16:47Z",
+      "job": 156302257132,
+      "suites": "Push (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall)",
+      "total": 790,
+      "passed": 790,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "736a487f1a2dfba13042bb0ab161253b4132ad19",
+      "completed": "2026-12-20T16:45:57Z",
+      "job": 156291124682,
+      "suites": "Push (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall)",
+      "total": 790,
+      "passed": 790,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581",
+      "completed": "2026-12-20T08:50:06Z",
+      "job": 156142654575,
+      "suites": "PR (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall)",
+      "total": 790,
+      "passed": 790,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "fd27405168461f31627aefaf868a24b0fad3baba",
+      "completed": "2026-12-20T08:34:10Z",
+      "job": 156136984367,
+      "suites": "PR (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall)",
+      "total": 790,
+      "passed": 790,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "fd27405168461f31627aefaf868a24b0fad3baba",
+      "completed": "2026-12-20T08:32:03Z",
+      "job": 156136972822,
+      "suites": "Push (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall)",
+      "total": 790,
+      "passed": 790,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "a473f4365eca492217c26b7ade1e413ff79b61ef",
+      "completed": "2026-12-19T00:27:44Z",
+      "job": 155558424014,
+      "suites": "PR (248 Node, 79 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 343,
+      "passed": 343,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "a473f4365eca492217c26b7ade1e413ff79b61ef",
+      "completed": "2026-12-19T00:25:46Z",
+      "job": 155558397557,
+      "suites": "Push (248 Node, 79 Chromium, 16 retention; packaged install/upgrade/reinstall/uninstall)",
+      "total": 343,
+      "passed": 343,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
     {
       "commit": "644f9eae4baf360a40d2b83f5c617e541372a8e0",
       "completed": "2026-12-16T02:36:26Z",

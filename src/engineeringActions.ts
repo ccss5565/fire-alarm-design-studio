@@ -7,7 +7,7 @@ import {
   type CompatibilityQuery,
   type Fact,
 } from '../shared/catalog.ts'
-import { contentDigest } from '../shared/canonical.ts'
+import { canonicalize, contentDigest } from '../shared/canonical.ts'
 import { projectSchema, type Device, type Project, type Route } from '../shared/design.ts'
 import { calculate } from '../shared/electrical.ts'
 import { isCircuit } from '../shared/geometry.ts'
@@ -343,12 +343,14 @@ export async function currentRunBasis(
   const run = envelope.content
   const engineering = project.engineering as Engineering | undefined
   const { inputs, units } = projectRuleInputs(project, run.ruleDefinitions)
-  const referenced = run.context.selections
+  const referencedSelections = run.context.selections
     .map((reference) => engineering?.selections.find((selection) =>
       selection.content.selectionId === reference.selectionId && selection.digest === reference.digest))
     .filter((selection): selection is NonNullable<typeof selection> => !!selection)
-    .map((selection) => selection.content)
-  const derived = settingsContext(referenced)
+  const currentCatalogPackages = engineering?.catalogPackages ?? []
+  const currentCatalogPins = new Set(currentCatalogPackages.map(canonicalize))
+  const referenced = referencedSelections.map((selection) => selection.content)
+  const derived = await settingsContext(referenced)
   const legacy = referenced.length <= 1 && !run.context.settingGroups
   const settings = !referenced.length
     ? run.context.settings
@@ -360,12 +362,19 @@ export async function currentRunBasis(
     units,
     context: {
       ...run.context,
-      catalogPackages: engineering?.catalogPackages ?? [],
+      catalogPackages: run.context.selectionBasis === 'referenced-selections'
+        ? run.context.catalogPackages.filter((pin) => currentCatalogPins.has(canonicalize(pin)))
+        : currentCatalogPackages,
       rulePackages: engineering?.rulePackages ?? [],
-      selections: engineering?.selections.map((selection) => ({
-        selectionId: selection.content.selectionId,
-        digest: selection.digest,
-      })) ?? [],
+      selections: run.context.selectionBasis === 'referenced-selections'
+        ? referencedSelections.map((selection) => ({
+            selectionId: selection.content.selectionId,
+            digest: selection.digest,
+          }))
+        : engineering?.selections.map((selection) => ({
+            selectionId: selection.content.selectionId,
+            digest: selection.digest,
+          })) ?? [],
       settings,
       ...(run.context.settingGroups ? { settingGroups: derived.settingGroups ?? run.context.settingGroups } : {}),
       assignments: await Promise.all(project.floors.flatMap((floor) => floor.devices)

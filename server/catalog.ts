@@ -13,6 +13,7 @@ import {
   reviewAttestationSchema,
   reviseFact,
   summarizeVerification,
+  verifyModelConfigurations,
   type CatalogDraftContent,
   type CatalogPackage,
   type EquipmentModel,
@@ -356,8 +357,18 @@ async function prepareCatalogPublication(store: CatalogStore, draft: PackageDraf
   if (content.sources.some((source) => source.verification === 'engineering-reviewed')) {
     throw validation('Source review labels require an exact external attestation')
   }
+  for (const model of content.models) {
+    try {
+      await verifyModelConfigurations(model as unknown as EquipmentModel)
+    } catch (error) {
+      if (error instanceof CatalogError) throw error
+      throw validation(error instanceof Error ? error.message : 'Configuration verification failed')
+    }
+  }
   const eligibleModels = content.models.filter((model) =>
     model.verification === 'source-checked' && modelGate(model as unknown as EquipmentModel, model.factIds) >= 2)
+  const publishedModels = content.models.filter((model) => eligibleModels.includes(model) ||
+    model.configurations !== undefined || model.capabilityEvidence !== undefined)
   const facts = eligibleModels.flatMap((model) => model.facts) as Fact[]
   for (const fact of facts) await validateFactEvidence(fact, content.sources)
   const modelMatches = (participant: { role: string; manufacturer: string; model: string; modelRevision: number }) =>
@@ -371,12 +382,12 @@ async function prepareCatalogPublication(store: CatalogStore, draft: PackageDraf
     if (evidence.some((fact) => !fact)) return false
     return new Set(evidence.map((fact) => fact?.verifier)).size >= 2
   })
-  const published = catalogContentSchema.parse({ sources: content.sources, models: eligibleModels, compatibility })
+  const published = catalogContentSchema.parse({ sources: content.sources, models: publishedModels, compatibility })
   if (!published.sources.length && !published.models.length && !published.compatibility.length) {
     throw validation('No publishable catalog content is present')
   }
   assertSourceAttachments(store, published.sources)
-  const remainingModels = content.models.filter((model) => !eligibleModels.includes(model))
+  const remainingModels = content.models.filter((model) => !publishedModels.includes(model))
   const remainingCompatibility = content.compatibility.filter((assertion) => !compatibility.includes(assertion))
   const remainder = remainingModels.length || remainingCompatibility.length ? {
     sources: content.sources,

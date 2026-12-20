@@ -30,10 +30,14 @@ import { api, Modal, save } from './ui.tsx'
 import { Gate, AccountButton, type Account } from './Accounts.tsx'
 import { Editor } from './Editor.tsx'
 import { Catalog } from './Catalog.tsx'
+import { clearWizardRecovery } from './wizardRecoveryStore.ts'
 
 const office = location.protocol === 'https:'
 const examples = [sample(), sample(true), batterySample()]
 function App({ user }: { user: Account }) {
+  useEffect(() => () => {
+    void clearWizardRecovery(user.id).catch(() => {})
+  }, [user.id])
   const [prefs, setPrefs] = useState({
     advanced: user.role === 'Admin' && localStorage.getItem('studio-mode') === 'advanced',
     door: '38.28',
@@ -64,6 +68,7 @@ function App({ user }: { user: Account }) {
   const file = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(() => makeProject(''))
   const [dirty, setDirty] = useState(false)
+  const [wizardActive, setWizardActive] = useState(false)
   function open(s: Snapshot) {
     history.replaceState(null, '', '#' + s.project.id)
     setSnapshot(s)
@@ -173,6 +178,7 @@ function App({ user }: { user: Account }) {
           <button
             className="box coverageToggle"
             aria-pressed={coverage}
+            disabled={wizardActive}
             onClick={() => void updatePrefs({ ...prefs, coverage: !coverage })}
           >
             Coverage
@@ -195,6 +201,7 @@ function App({ user }: { user: Account }) {
           actor={user.id}
           role={user.role}
           dirty={setDirty}
+          setWizardActive={setWizardActive}
         />
       ) : (
         <main className="home">

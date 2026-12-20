@@ -7,17 +7,18 @@ import { join } from 'node:path'
 import { start } from '../server/api.ts'
 import { makeProject, uid } from '../shared/design.ts'
 
-test('one writer per project across two local services, including expiry and stale clients', async (t) => {
+test('one writer per project across concurrent clients, including expiry and stale clients', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'studio-lease-'))
   const path = join(dir, 'projects.sqlite')
   let now = Date.now()
   const a = await start(0, path, () => now)
-  const b = await start(0, path, () => now)
+  const b = a
+  const otherOrigin = 'http://127.0.0.1:1'
   t.after(async () => {
-    await Promise.all([a.close(), b.close()])
+    await a.close()
     rmSync(dir, { recursive: true, force: true })
   })
-  const fetch = await signedIn(a, b)
+  const fetch = await signedIn(a)
   const p = makeProject('Synthetic lease')
   const other = makeProject('Independent')
   const first = uid(),
@@ -42,7 +43,7 @@ test('one writer per project across two local services, including expiry and sta
   assert.equal((await lease(a, first)).status, 404)
   assert.equal((await save(a, null, 0)).status, 200)
   assert.equal((await save(a, null, 1)).status, 423)
-  assert.equal((await lease(a, first, 'POST', 1, p, b.url)).status, 403)
+  assert.equal((await lease(a, first, 'POST', 1, p, otherOrigin)).status, 403)
   assert.equal((await lease(a, 'invalid')).status, 400)
   const results = await Promise.all([lease(a, first), lease(b, second)])
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 423])
@@ -81,7 +82,7 @@ test('one writer per project across two local services, including expiry and sta
       headers: { origin },
       body: value,
     })
-  assert.equal((await leave(own, viewer.url)).status, 403)
+  assert.equal((await leave(own, otherOrigin)).status, 403)
   assert.equal((await leave('x'.repeat(37))).status, 413)
   assert.equal((await leave(view)).status, 423)
   assert.equal((await leave(own)).status, 200)

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, type PointerEvent } from 'react'
+import { useEffect, useState, useRef, type PointerEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Minus, Plus, Maximize2 } from 'lucide-react'
 import { type Device, type Point, type Route, type Floor, symbols, distance } from '../shared/design.ts'
 import { layerFor, shapes } from '../shared/geometry.ts'
@@ -31,8 +31,14 @@ export type SurveyPathwayMark = {
 export type CoverageLayer = {
   family: 'S' | 'H' | 'V' | 'HS'
   gaps: Point[][]
-  rects: Array<{ deviceId: string; x: number; y: number; width: number; height: number }>
+  rects: Array<{ deviceId: string; x: number; y: number; width: number; height: number; coverageSqFt?: string; coverageUnit?: string }>
   unknown: Array<{ deviceId: string; at: Point }>
+}
+export type PlacementGhost = {
+  proposalPointId: string
+  plan: Point
+  kind?: Device['kind']
+  coverage?: { sqFt: string; unit: string; x: number; y: number; width: number; height: number }
 }
 const COVERAGE_META: Record<CoverageLayer['family'], { testid: string; fill: string; label: string }> = {
   S: { testid: 'coverage-smoke', fill: '#2a78df', label: 'Smoke coverage' },
@@ -52,7 +58,7 @@ type Props = {
   place: (p: Point) => void
   change: (f: Floor) => void
   background?: string
-  ghosts?: Array<{ proposalPointId: string; plan: Point }>
+  ghosts?: PlacementGhost[]
   selectedGhost?: string
   pickGhost?: (id: string) => void
   moveGhost?: (id: string, at: Point) => void
@@ -60,6 +66,9 @@ type Props = {
   surveyPathways?: SurveyPathwayMark[]
   stagedSurveyPath?: Point[]
   coverageLayers?: CoverageLayer[]
+  wizardTargetSelection?: boolean
+  wizardTargetIds?: string[]
+  onWizardTargetToggle?: (id: string) => void
 }
 const base = { x: 0, y: 0, zoom: 1 }
 export function Sheet({
@@ -82,6 +91,9 @@ export function Sheet({
   surveyPathways = [],
   stagedSurveyPath = [],
   coverageLayers = [],
+  wizardTargetSelection = false,
+  wizardTargetIds = [],
+  onWizardTargetToggle = () => {},
 }: Props) {
   const area = useRef<HTMLDivElement>(null)
   const paper = useRef<SVGSVGElement>(null)
@@ -155,6 +167,12 @@ export function Sheet({
       return
     }
     const id = target.closest('[data-id]')?.getAttribute('data-id') || ''
+    if (!pan && wizardTargetSelection && f.devices.some((device) => device.id === id)) {
+      e.preventDefault()
+      onWizardTargetToggle(id)
+      dragging.current = undefined
+      return
+    }
     const route = f.routes.find((r) => r.id === id)
     const vertex = route?.points.findIndex((p) => distance(p, at) < 10)
     if (!pan && tool === 'Select') pick(id)
@@ -224,8 +242,28 @@ export function Sheet({
     points: cursor ? [...points, cursor] : points,
   }
   const device = (d: Device) => (
-    <g data-testid="device" data-id={d.id} key={d.id} transform={`translate(${d.at.x} ${d.at.y})`}>
+    <g
+      data-testid="device"
+      data-id={d.id}
+      key={d.id}
+      transform={`translate(${d.at.x} ${d.at.y})`}
+      {...(wizardTargetSelection ? {
+        role: 'checkbox',
+        'aria-label': `Drawing target ${d.label}`,
+        'aria-checked': wizardTargetIds.includes(d.id),
+        tabIndex: 0,
+        onKeyDown: (event: ReactKeyboardEvent<SVGGElement>) => {
+          if (event.key !== ' ' && event.key !== 'Enter') return
+          event.preventDefault()
+          event.stopPropagation()
+          onWizardTargetToggle(d.id)
+        },
+      } : {})}
+    >
       <rect x={-16} y={-16} width={32} height={32} fill="transparent" />
+      {wizardTargetSelection && wizardTargetIds.includes(d.id) && (
+        <circle data-testid="wizard-target-selected" r="25" fill="#22797518" stroke="#227975" strokeWidth="3" strokeDasharray="5 3" />
+      )}
       {d.affected && <circle r="20" fill="none" stroke="#d62432" strokeWidth="3" strokeDasharray="4 3" />}
       {selected === d.id && (
         <rect
@@ -446,6 +484,10 @@ export function Sheet({
               ))}
               {layer.rects.map((rect) => (
                 <rect
+                  data-testid="coverage-rectangle"
+                  data-device-id={rect.deviceId}
+                  data-coverage-sq-ft={rect.coverageSqFt}
+                  data-coverage-unit={rect.coverageUnit}
                   key={rect.deviceId}
                   x={rect.x}
                   y={rect.y}
@@ -494,10 +536,28 @@ export function Sheet({
             className="placementGhost"
             data-testid="placement-ghost"
             data-ghost-id={ghost.proposalPointId}
+            data-kind={ghost.kind ?? 'S'}
+            data-plan-x={ghost.plan.x}
+            data-plan-y={ghost.plan.y}
             key={ghost.proposalPointId}
             transform={`translate(${ghost.plan.x} ${ghost.plan.y})`}
             opacity="0.62"
           >
+            {ghost.coverage && <rect
+              data-testid="wizard-placement-coverage"
+              data-coverage-sq-ft={ghost.coverage.sqFt}
+              data-coverage-unit={ghost.coverage.unit}
+              x={-ghost.coverage.width / 2}
+              y={-ghost.coverage.height / 2}
+              width={ghost.coverage.width}
+              height={ghost.coverage.height}
+              fill="#7c3aed"
+              opacity="0.16"
+              stroke="#7c3aed"
+              strokeWidth="1.5"
+              strokeDasharray="6 4"
+              pointerEvents="none"
+            />}
             <circle
               r="23"
               fill="#2a78df18"
@@ -505,7 +565,7 @@ export function Sheet({
               strokeWidth={selectedGhost === ghost.proposalPointId ? 3 : 2}
               strokeDasharray="5 4"
             />
-            <SymbolMark kind="S" />
+            <SymbolMark kind={ghost.kind ?? 'S'} />
           </g>
         ))}
         {drawing && tool !== 'Survey pathway' && <Line route={path} active />}

@@ -1,4 +1,5 @@
 import { canonicalize, contentDigest } from './canonical.ts'
+import type { NacRouteBinding } from './acceptance.ts'
 import type { CatalogPackage, EquipmentModel } from './catalog.ts'
 import {
   projectSchema,
@@ -18,7 +19,10 @@ import {
   type SnapshotEnvelope,
 } from './engineering.ts'
 import { activeScale } from './scales.ts'
+import { routeMembershipDigest } from './wizardElectrical.ts'
+import type { ConfiguredEquipmentCandidate } from './equipment.ts'
 import {
+  anyPlacementProposalSchema,
   canonicalPoint,
   generatePlacement,
   modifySmokeGrid,
@@ -26,10 +30,18 @@ import {
   placementDecisionInputDigest,
   placementDecisionSchema,
   placementDecisionSnapshotSchema,
+  placementDecisionV2Schema,
+  placementDecisionV2SnapshotSchema,
   placementProposalSchema,
+  v2ApplicableEvidenceMatches,
+  v2GeometryRoomShape,
+  type AnyPlacementDecision,
+  type AnyPlacementProposal,
   type CanonicalPoint,
+  type EquipmentSelectionBinding,
   type PlacementCatalogModelPin,
   type PlacementDecision,
+  type PlacementDecisionV2,
   type PlacementFamily,
   type PlacementFinding,
   type PlacementOutputs,
@@ -70,10 +82,16 @@ export type PlacementAcceptanceIntent = {
   decisionDigest: string
 }
 
+export type PlacementReplayMode =
+  | 'catalog-regenerated'
+  | 'legacy-accepted-output'
+  | 'sealed-resolved-configuration'
+
 export type PlacementReplay = {
   outputs: PlacementOutputs | null
   findings: (PlacementFinding | IntegrityFinding)[]
   inputDigest: string
+  mode: PlacementReplayMode | null
 }
 
 function same(left: unknown, right: unknown): boolean {
@@ -86,13 +104,19 @@ export async function sealPlacementDecision(
   return placementDecisionSnapshotSchema.parse(await sealSnapshot(placementDecisionSchema.parse(content)))
 }
 
+export async function sealPlacementDecisionV2(
+  content: PlacementDecisionV2,
+): Promise<SnapshotEnvelope<PlacementDecisionV2>> {
+  return placementDecisionV2SnapshotSchema.parse(await sealSnapshot(placementDecisionV2Schema.parse(content)))
+}
+
 function blocked(inputDigest: string, code: string, message: string): PlacementReplay {
-  return { outputs: null, findings: [integrityFinding(code, message)], inputDigest }
+  return { outputs: null, findings: [integrityFinding(code, message)], inputDigest, mode: null }
 }
 
 async function savedInputDigest(content: unknown): Promise<string> {
   try {
-    return await placementDecisionInputDigest(content as PlacementDecision)
+    return await placementDecisionInputDigest(content as AnyPlacementDecision)
   } catch {
     return ''
   }
@@ -108,7 +132,7 @@ function numericPoint(point: CanonicalPoint): Point {
   return converted
 }
 
-function replayInputs(decision: PlacementDecision): { floor: Floor; room: Route } {
+function replayInputs(decision: AnyPlacementDecision): { floor: Floor; room: Route } {
   if (decision.acceptedRevision < 2) throw new Error('Accepted placement revision is invalid.')
   const points = decision.geometry.polygon.map(numericPoint)
   const scale = {
@@ -207,7 +231,7 @@ async function regenerateDecision(
   return generated
 }
 
-function deviceLinksMatch(content: PlacementDecision): boolean {
+function deviceLinksMatch(content: AnyPlacementDecision): boolean {
   return content.devices.length === content.acceptedOutputs.points.length &&
     content.devices.every((device, index) => {
       const point = content.acceptedOutputs.points[index]
@@ -215,7 +239,7 @@ function deviceLinksMatch(content: PlacementDecision): boolean {
     })
 }
 
-export async function reproducePlacementDecision(
+async function reproducePlacementDecisionV1(
   envelope: SnapshotEnvelope<PlacementDecision>,
   context?: PlacementCatalogContext,
 ): Promise<PlacementReplay> {
@@ -249,7 +273,10 @@ export async function reproducePlacementDecision(
       if (saved.content.modifications.length || !deviceLinksMatch(saved.content)) {
         return blocked(inputDigest, 'replay-mismatch', 'Saved placement device links differ from the accepted coordinates.')
       }
-      return { outputs: saved.content.acceptedOutputs, findings: saved.content.findings, inputDigest }
+      return {
+        outputs: saved.content.acceptedOutputs, findings: saved.content.findings, inputDigest,
+        mode: 'legacy-accepted-output',
+      }
     }
     const modified = saved.content.modifications.length
       ? modifySmokeGrid(generated, saved.content.modifications)
@@ -263,10 +290,90 @@ export async function reproducePlacementDecision(
     if (!deviceLinksMatch(saved.content)) {
       return blocked(inputDigest, 'replay-mismatch', 'Saved placement device links differ from the accepted coordinates.')
     }
-    return { outputs: saved.content.acceptedOutputs, findings: saved.content.findings, inputDigest }
+    return {
+      outputs: saved.content.acceptedOutputs, findings: saved.content.findings, inputDigest,
+      mode: 'catalog-regenerated',
+    }
   } catch {
     return blocked(inputDigest, 'replay-mismatch', 'Saved placement evidence cannot be canonically reproduced.')
   }
+}
+
+async function reproducePlacementDecisionV2(
+  envelope: SnapshotEnvelope<PlacementDecisionV2>,
+): Promise<PlacementReplay> {
+  const content = envelope?.content
+  const parsed = placementDecisionV2SnapshotSchema.safeParse(envelope)
+  if (!parsed.success) {
+    return blocked(await savedInputDigest(content), 'engineering-schema-invalid', 'Saved version-2 placement evidence does not match its strict schema.')
+  }
+  const saved = parsed.data
+  const inputDigest = await savedInputDigest(saved.content)
+  const integrity = await verifySnapshot(saved)
+  if (!integrity.valid) return blocked(inputDigest, integrity.finding!.code, integrity.finding!.explanation)
+  const resolvedIntegrity = await verifySnapshot(saved.content.resolvedConfiguration)
+  if (!resolvedIntegrity.valid) {
+    return blocked(inputDigest, resolvedIntegrity.finding!.code, resolvedIntegrity.finding!.explanation)
+  }
+  if (inputDigest !== saved.content.inputDigest || saved.content.placementInputs.inputDigest !== inputDigest) {
+    return blocked(inputDigest, 'input-digest-mismatch', 'Saved version-2 placement inputs differ from their digest.')
+  }
+  const selectionIds = saved.content.equipmentSelections.map((selection) => selection.selectionId)
+  const selectionDigests = saved.content.equipmentSelections.map((selection) => selection.digest)
+  if (new Set(selectionIds).size !== selectionIds.length || new Set(selectionDigests).size !== selectionDigests.length ||
+      saved.content.equipmentSelections.length !== saved.content.devices.length ||
+      saved.content.equipmentSelections.some((selection, index) =>
+        selection.target.kind !== 'device' || selection.target.id !== saved.content.devices[index].deviceId)) {
+    return blocked(inputDigest, 'replay-mismatch', 'Version-2 Equipment selection bindings do not exactly match the ordered generated devices.')
+  }
+  try {
+    const { floor, room } = replayInputs(saved.content)
+    if (!saved.content.catalogModel) throw new Error('Missing version-2 catalog model pin')
+    const generated = await generatePlacement({
+      baseRevision: saved.content.acceptedRevision - 1,
+      floor,
+      room,
+      evidence: {
+        package: saved.content.package,
+        comparisons: saved.content.reviewEvidence.comparisons,
+        reviews: saved.content.reviewEvidence.reviews,
+      },
+      codeProfile: saved.content.codeProfile,
+      ceiling: saved.content.ceiling ?? 'flat-smooth-unobstructed',
+      family: saved.content.family ?? 'HS',
+      catalogModel: saved.content.catalogModel,
+      algorithmVersion: 2,
+      configuration: saved.content.configuration,
+      resolvedConfiguration: saved.content.resolvedConfiguration,
+      ...(saved.content.sleepingArea !== undefined ? { sleepingArea: saved.content.sleepingArea } : {}),
+      proposalId: saved.content.proposalId,
+      generatedAt: saved.content.generatedAt,
+      generatedBy: saved.content.generatedBy,
+    })
+    if (generated.kind !== 'proposal' || generated.algorithmVersion !== 2 || saved.content.modifications.length ||
+        !same(generated, saved.content.placementInputs) || generated.inputDigest !== inputDigest ||
+        !deviceLinksMatch(saved.content)) {
+      return blocked(inputDigest, 'replay-mismatch', 'Version-2 sealed evidence cannot reproduce the accepted placement outputs.')
+    }
+    return {
+      outputs: saved.content.acceptedOutputs,
+      findings: saved.content.findings,
+      inputDigest,
+      mode: 'sealed-resolved-configuration',
+    }
+  } catch {
+    return blocked(inputDigest, 'replay-mismatch', 'Version-2 sealed placement evidence cannot be canonically reproduced.')
+  }
+}
+
+export async function reproducePlacementDecision(
+  envelope: SnapshotEnvelope<AnyPlacementDecision>,
+  context?: PlacementCatalogContext,
+): Promise<PlacementReplay> {
+  if (envelope?.content?.algorithmVersion === 2) {
+    return reproducePlacementDecisionV2(envelope as SnapshotEnvelope<PlacementDecisionV2>)
+  }
+  return reproducePlacementDecisionV1(envelope as SnapshotEnvelope<PlacementDecision>, context)
 }
 
 function assertProposalMatchesGeneration(proposal: PlacementProposal, generated: PlacementProposal): void {
@@ -287,21 +394,39 @@ function assertProposalMatchesGeneration(proposal: PlacementProposal, generated:
   }
 }
 
-export async function buildPlacementAcceptance(
-  currentProject: Project,
-  baseRevision: number,
-  proposalValue: PlacementProposal,
-  actor: string,
-  acceptedAt: string,
-  context?: PlacementCatalogContext,
-): Promise<{
-  project: Project
-  decision: SnapshotEnvelope<PlacementDecision>
-  intent: PlacementAcceptanceIntent
-}> {
+export type PlacementIntermediateDevice = {
+  deviceId: string
+  proposalPointId: string
+  acceptedPlan: CanonicalPoint
+  device: Device
+}
+
+export type PlacementIntermediate = {
+  currentProject: Project
+  baseRevision: number
+  proposal: AnyPlacementProposal
+  actor: string
+  acceptedAt: string
+  context?: PlacementCatalogContext
+  identities: { decisionId: string; deviceIds: string[] }
+  route?: NacRouteBinding
+  devices: PlacementIntermediateDevice[]
+}
+
+export async function buildPlacementIntermediate(input: {
+  currentProject: Project
+  baseRevision: number
+  proposal: AnyPlacementProposal
+  actor: string
+  acceptedAt: string
+  context?: PlacementCatalogContext
+  identities: { decisionId: string; deviceIds: string[] }
+  route?: NacRouteBinding
+}): Promise<PlacementIntermediate> {
+  const { currentProject, baseRevision, actor, acceptedAt, context, identities, route } = input
   if (!Number.isSafeInteger(baseRevision) || baseRevision < 1) throw new Error('A positive base revision is required.')
   const project = projectSchema.parse(currentProject)
-  const proposal = placementProposalSchema.parse(proposalValue)
+  const proposal = anyPlacementProposalSchema.parse(input.proposal)
   if (proposal.baseRevision !== baseRevision) throw new Error('The proposal base revision does not match Accept.')
   if (!proposal.acceptable) throw new Error('A proposal with blocking findings is not acceptable.')
   const floor = project.floors.find((candidate) => candidate.id === proposal.floorId)
@@ -310,17 +435,24 @@ export async function buildPlacementAcceptance(
   const codeProfile = (project.engineering as Engineering | undefined)?.codeProfile ?? null
   const family: PlacementFamily = proposal.family ?? 'S'
   const strobe = proposal.operation === 'wall-strobe-coverage' || proposal.operation === 'ceiling-strobe-coverage'
-  let catalogModel: (PlacementCatalogModelPin & { model: EquipmentModel }) | undefined
+  let catalogModel: (PlacementCatalogModelPin & { model?: EquipmentModel }) | undefined
   if (strobe) {
     if (!proposal.catalogModel) throw new Error('Strobe placement acceptance requires the catalog model pin.')
-    const resolved = await resolveStrobeModel(proposal.catalogModel, context)
-    if (!resolved) throw new Error('Strobe placement acceptance requires the pinned catalog package.')
-    catalogModel = resolved
+    if (proposal.algorithmVersion === 1) {
+      const resolved = await resolveStrobeModel(proposal.catalogModel, context)
+      if (!resolved) throw new Error('Strobe placement acceptance requires the pinned catalog package.')
+      catalogModel = resolved
+    } else {
+      catalogModel = proposal.catalogModel
+    }
   }
   if (proposal.modifications.length && !(GRID_PLACEMENT_OPERATIONS as readonly string[]).includes(proposal.operation)) {
     throw new Error('Placement modifications are only supported for grid operations.')
   }
-  const generated = await generatePlacement({
+  if (proposal.algorithmVersion === 2 && proposal.modifications.length) {
+    throw new Error('Version-2 placement modifications are not supported by the sealed one-step generator.')
+  }
+  const regeneration = {
     baseRevision,
     floor,
     room,
@@ -337,34 +469,154 @@ export async function buildPlacementAcceptance(
     proposalId: proposal.proposalId,
     generatedAt: proposal.generatedAt,
     generatedBy: proposal.generatedBy,
-  })
-  if (generated.kind !== 'proposal') throw new Error('The current project cannot reproduce the placement proposal.')
-  assertProposalMatchesGeneration(proposal, generated)
+  }
+  const generated = proposal.algorithmVersion === 2
+    ? await generatePlacement({
+      ...regeneration,
+      algorithmVersion: 2,
+      configuration: proposal.configuration,
+      resolvedConfiguration: proposal.resolvedConfiguration,
+    })
+    : await generatePlacement({ ...regeneration, algorithmVersion: 1 })
+  if (generated.kind !== 'proposal' || generated.algorithmVersion !== proposal.algorithmVersion) {
+    throw new Error('The current project cannot reproduce the placement proposal.')
+  }
+  if (proposal.algorithmVersion === 1 && generated.algorithmVersion === 1) {
+    assertProposalMatchesGeneration(proposal, generated)
+  } else if (proposal.algorithmVersion === 2 && generated.algorithmVersion === 2) {
+    if (!same(proposal, generated)) {
+      throw new Error('The version-2 proposal does not match sealed configuration-bound regeneration.')
+    }
+  }
 
+  if (!identities || identities.deviceIds.length !== proposal.outputs.points.length ||
+      new Set(identities.deviceIds).size !== identities.deviceIds.length) {
+    throw new Error('Caller-supplied placement device IDs must be unique and match the ordered proposal points.')
+  }
+  if (floor.devices.some((device) => identities.deviceIds.includes(device.id))) {
+    throw new Error('A caller-supplied placement device ID already exists.')
+  }
+  if (route) {
+    const boundRoute = floor.routes.find((candidate) => candidate.id === route.routeId)
+    if (route.floorId !== floor.id || route.kind !== 'NAC' || boundRoute?.kind !== 'NAC') {
+      throw new Error('The intermediate placement route must be an existing NAC on the proposal floor.')
+    }
+    if (await routeMembershipDigest(project, route.floorId, route.routeId) !== route.membershipDigest) {
+      throw new Error('The NAC route membership binding is stale.')
+    }
+  }
   const prefix = familyLabelPrefix(family)
   const usedLabels = new Set(floor.devices.map((device) => device.label))
   let sequence = 1
-  const devices = proposal.outputs.points.map((point) => {
+  const devices = proposal.outputs.points.map((point, index) => {
     while (usedLabels.has(`${prefix}-${String(sequence).padStart(2, '0')}`)) sequence++
     const label = `${prefix}-${String(sequence).padStart(2, '0')}`
     usedLabels.add(label)
+    const deviceId = identities.deviceIds[index]
     return {
-      deviceId: uid(),
+      deviceId,
       proposalPointId: point.proposalPointId,
       acceptedPlan: point.plan,
       device: {
-        id: '',
+        id: deviceId,
         label,
         kind: family,
         at: numericPoint(point.plan),
         angle: 0,
         locked: false,
+        ...(route ? { load: { nac: route.routeId } } : {}),
       } satisfies Device,
     }
   })
-  for (const entry of devices) entry.device.id = entry.deviceId
+  return {
+    currentProject: project, baseRevision, proposal, actor, acceptedAt, identities,
+    ...(context ? { context } : {}), ...(route ? { route } : {}), devices,
+  }
+}
 
+function sameKeys(left: object, right: object): boolean {
+  const leftKeys = Object.keys(left)
+  const rightKeys = Object.keys(right)
+  return leftKeys.length === rightKeys.length && leftKeys.every((key) => rightKeys.includes(key))
+}
+
+function assertPreparedDevicesMatch(
+  actualDevices: PlacementIntermediateDevice[],
+  expectedDevices: PlacementIntermediateDevice[],
+): void {
+  const matches = actualDevices.length === expectedDevices.length && expectedDevices.every((expected, index) => {
+    const actual = actualDevices[index]
+    const actualLoad = actual.device.load
+    const expectedLoad = expected.device.load
+    const loadMatches = actualLoad === undefined || expectedLoad === undefined
+      ? actualLoad === expectedLoad
+      : sameKeys(actualLoad, expectedLoad) &&
+        Object.is(actualLoad.nacMa, expectedLoad.nacMa) &&
+        Object.is(actualLoad.slcMa, expectedLoad.slcMa) &&
+        Object.is(actualLoad.addresses, expectedLoad.addresses) &&
+        actualLoad.nac === expectedLoad.nac && actualLoad.slc === expectedLoad.slc
+    return actual.deviceId === expected.deviceId &&
+      actual.proposalPointId === expected.proposalPointId &&
+      actual.acceptedPlan.x === expected.acceptedPlan.x && actual.acceptedPlan.y === expected.acceptedPlan.y &&
+      sameKeys(actual, expected) && sameKeys(actual.device, expected.device) && sameKeys(actual.device.at, expected.device.at) &&
+      actual.device.id === expected.device.id && actual.device.label === expected.device.label &&
+      actual.device.kind === expected.device.kind && actual.device.angle === expected.device.angle &&
+      actual.device.locked === expected.device.locked && actual.device.affected === expected.device.affected &&
+      Object.is(actual.device.at.x, expected.device.at.x) && Object.is(actual.device.at.y, expected.device.at.y) &&
+      loadMatches
+  })
+  if (!matches) throw new Error('The prepared intermediate devices differ from the validated proposal reconstruction.')
+}
+
+export async function finalizePlacementAcceptance(
+  prepared: PlacementIntermediate,
+  equipmentSelections?: EquipmentSelectionBinding[],
+): Promise<{
+  project: Project
+  decision: SnapshotEnvelope<AnyPlacementDecision>
+}> {
+  // Rebuild from the retained proposal and current project so the asynchronous Equipment
+  // step cannot turn an altered intermediate device, route binding, or base revision into a seal.
+  const expected = await buildPlacementIntermediate(prepared)
+  assertPreparedDevicesMatch(prepared.devices, expected.devices)
+  const project = projectSchema.parse(expected.currentProject)
+  const { baseRevision, proposal, actor, acceptedAt, identities, devices } = expected
+  const floor = project.floors.find((candidate) => candidate.id === proposal.floorId)
+  if (!floor) throw new Error('The prepared placement floor is unavailable.')
   const engineering = project.engineering! as Engineering
+  let boundSelections: EquipmentSelectionBinding[] = []
+  if (proposal.algorithmVersion === 2) {
+    if (!equipmentSelections?.length) throw new Error('Version-2 placement requires Equipment selection bindings before finalization.')
+    if (equipmentSelections.length !== devices.length ||
+        new Set(equipmentSelections.map((selection) => selection.selectionId)).size !== equipmentSelections.length ||
+        new Set(equipmentSelections.map((selection) => selection.digest)).size !== equipmentSelections.length) {
+      throw new Error('Version-2 Equipment selections must be unique and match every generated device.')
+    }
+    for (const [index, selection] of equipmentSelections.entries()) {
+      const current = engineering.selections.find((candidate) => candidate.content.selectionId === selection.selectionId)
+      if (!current) throw new Error('An Equipment selection is unavailable for the prepared device.')
+      const integrity = await verifySnapshot(current)
+      const resolved = proposal.resolvedConfiguration.content
+      const applicableEvidenceMatches = v2ApplicableEvidenceMatches(
+        resolved,
+        { facts: current.content.model.facts, sources: current.content.sources },
+        resolved.configuration,
+        v2GeometryRoomShape(proposal.geometry),
+      )
+      if (!integrity.valid || current.digest !== selection.digest || !same(current.content.target, selection.target) ||
+          selection.target.kind !== 'device' || selection.target.id !== devices[index].deviceId ||
+          !proposal.catalogModel || !same(current.content.package, proposal.catalogModel.package) ||
+          current.content.model.id !== proposal.catalogModel.modelId ||
+          current.content.model.revision !== proposal.catalogModel.modelRevision ||
+          !current.content.configuration || !same(current.content.configuration, resolved.configuration) ||
+          !applicableEvidenceMatches) {
+        throw new Error('An Equipment selection does not match the prepared device, model, package, complete configuration, or exact applicable evidence set.')
+      }
+      boundSelections.push(structuredClone(selection))
+    }
+  } else if (equipmentSelections?.length) {
+    throw new Error('Version-1 placement cannot carry version-2 Equipment selection bindings.')
+  }
   const pin = {
     packageId: proposal.package.id,
     revision: proposal.package.revision,
@@ -372,8 +624,11 @@ export async function buildPlacementAcceptance(
   }
   const existingPin = engineering.rulePackages.find((candidate) => candidate.packageId === pin.packageId)
   if (existingPin && !same(existingPin, pin)) throw new Error('A different revision of the placement package is already pinned.')
-  const decisionContent: PlacementDecision = {
-    decisionId: uid(),
+  const deviceLinks = devices.map(({ deviceId, proposalPointId, acceptedPlan }) => ({
+    deviceId, proposalPointId, acceptedPlan,
+  }))
+  const common = {
+    decisionId: identities.decisionId,
     proposalId: proposal.proposalId,
     acceptedRevision: baseRevision + 1,
     floorId: proposal.floorId,
@@ -391,7 +646,6 @@ export async function buildPlacementAcceptance(
     operation: proposal.operation,
     ...(proposal.family ? { family: proposal.family } : {}),
     operationVersion: proposal.operationVersion,
-    algorithmVersion: proposal.algorithmVersion,
     inputDigest: proposal.inputDigest,
     constraints: proposal.constraints,
     assumptions: proposal.assumptions,
@@ -400,15 +654,27 @@ export async function buildPlacementAcceptance(
     modifications: proposal.modifications,
     findings: proposal.findings,
     reviewReferences: proposal.reviewReferences,
-    devices: devices.map(({ deviceId, proposalPointId, acceptedPlan }) => ({
-      deviceId, proposalPointId, acceptedPlan,
-    })),
+    devices: deviceLinks,
     generatedAt: proposal.generatedAt,
     generatedBy: proposal.generatedBy,
     acceptedAt,
     acceptedBy: actor,
   }
-  const decision = await sealPlacementDecision(decisionContent)
+  const decision: SnapshotEnvelope<AnyPlacementDecision> = proposal.algorithmVersion === 2
+    ? await sealPlacementDecisionV2({
+      ...common,
+      algorithmVersion: 2,
+      configuration: proposal.configuration,
+      resolvedConfiguration: proposal.resolvedConfiguration,
+      placementInputs: proposal,
+      placementOutputs: {
+        acceptedOutputs: proposal.outputs,
+        modifications: proposal.modifications,
+        devices: deviceLinks,
+      },
+      equipmentSelections: boundSelections,
+    })
+    : await sealPlacementDecision({ ...common, algorithmVersion: 1 })
   const acceptedProject = projectSchema.parse({
     ...project,
     floors: project.floors.map((candidate) => candidate.id === floor.id
@@ -420,27 +686,103 @@ export async function buildPlacementAcceptance(
       placementDecisions: [...(engineering.placementDecisions ?? []), decision],
     },
   })
-  const replayed = await reproducePlacementDecision(decision, context)
+  const replayed = await reproducePlacementDecision(decision, prepared.context)
   if (!replayed.outputs || !same(replayed.outputs, decision.content.acceptedOutputs) ||
       !same(replayed.findings, decision.content.findings)) {
     throw new Error('The accepted placement failed independent snapshot replay.')
   }
+  return { project: acceptedProject, decision }
+}
+
+export async function buildPlacementAcceptance(
+  currentProject: Project,
+  baseRevision: number,
+  proposalValue: PlacementProposal,
+  actor: string,
+  acceptedAt: string,
+  context?: PlacementCatalogContext,
+): Promise<{
+  project: Project
+  decision: SnapshotEnvelope<PlacementDecision>
+  intent: PlacementAcceptanceIntent
+}> {
+  const proposal = placementProposalSchema.parse(proposalValue)
+  const identities = {
+    deviceIds: proposal.outputs.points.map(() => uid()),
+    decisionId: uid(),
+  }
+  const prepared = await buildPlacementIntermediate({
+    currentProject, baseRevision, proposal, actor, acceptedAt, context, identities,
+  })
+  const accepted = await finalizePlacementAcceptance(prepared)
+  if (accepted.decision.content.algorithmVersion !== 1) throw new Error('Standalone placement requires algorithm version 1.')
   return {
-    project: acceptedProject,
-    decision,
+    ...accepted,
+    decision: accepted.decision as SnapshotEnvelope<PlacementDecision>,
     intent: {
-      decisionId: decision.content.decisionId,
+      decisionId: accepted.decision.content.decisionId,
       proposalId: proposal.proposalId,
       baseRevision,
       inputDigest: proposal.inputDigest,
-      decisionDigest: decision.digest,
+      decisionDigest: accepted.decision.digest,
     },
   }
 }
 
+export function placementLinkedReconfigurationFindings(
+  project: Project,
+  candidate: ConfiguredEquipmentCandidate,
+): PlacementFinding[] {
+  const findings: PlacementFinding[] = []
+  const selectedIds = new Set(candidate.groups.flatMap((group) => group.deviceIds))
+  const engineering = project.engineering as Engineering | undefined
+  const decisions = (engineering?.placementDecisions ?? [])
+    .map((envelope) => envelope.content)
+    .filter((decision): decision is AnyPlacementDecision =>
+      decision.devices.some((device) => selectedIds.has(device.deviceId)))
+  for (const decision of decisions) {
+    findings.push(...placementStaleness(project, decision))
+    for (const accepted of decision.devices) {
+      if (!selectedIds.has(accepted.deviceId)) continue
+      const details = { decisionId: decision.decisionId, deviceId: accepted.deviceId }
+      if (decision.algorithmVersion === 1) {
+        findings.push({
+          code: 'placement-equipment-reconfiguration',
+          message: 'Equipment-only acceptance cannot reconfigure a device linked by a v1 placement decision because exact legacy configuration equivalence is unavailable; use placement re-acceptance.',
+          details,
+        })
+        continue
+      }
+      const binding = decision.equipmentSelections.find((selection) =>
+        selection.target.kind === 'device' && selection.target.id === accepted.deviceId)
+      if (!binding) {
+        findings.push({
+          code: 'placement-selection-stale',
+          message: 'The placement-linked device no longer has an exact Equipment selection binding.',
+          details,
+        })
+      }
+      const group = candidate.groups.find((item) => item.deviceIds.includes(accepted.deviceId))
+      const configurationMatches = group && same(group.configuration, decision.configuration)
+      const modelMatches = group && decision.catalogModel &&
+        same(group.package, decision.catalogModel.package) &&
+        group.modelId === decision.catalogModel.modelId &&
+        group.modelRevision === decision.catalogModel.modelRevision
+      if (!group || !configurationMatches || !modelMatches) {
+        findings.push({
+          code: 'placement-equipment-reconfiguration',
+          message: 'Equipment-only acceptance cannot change a placement-linked model, configuration, candela, mounting, or package.',
+          details,
+        })
+      }
+    }
+  }
+  return findings
+}
+
 export function placementStaleness(
   project: Project,
-  decision: PlacementDecision,
+  decision: AnyPlacementDecision,
 ): PlacementFinding[] {
   const findings: PlacementFinding[] = []
   const floor = project.floors.find((candidate) => candidate.id === decision.floorId)
@@ -509,6 +851,30 @@ export function placementStaleness(
         message: 'The current device coordinate differs from the accepted decision.',
         details: { decisionId: decision.decisionId, deviceId: accepted.deviceId },
       })
+    }
+  }
+  if (decision.algorithmVersion === 2) {
+    for (const binding of decision.equipmentSelections) {
+      const selection = engineering?.selections.find((candidate) => candidate.content.selectionId === binding.selectionId)
+      if (!selection || selection.digest !== binding.digest || !same(selection.content.target, binding.target) ||
+          !decision.catalogModel || !same(selection.content.package, decision.catalogModel.package) ||
+          selection.content.model.id !== decision.catalogModel.modelId ||
+          selection.content.model.revision !== decision.catalogModel.modelRevision) {
+        findings.push({
+          code: 'placement-selection-stale',
+          message: 'The linked Equipment selection identity, digest, target, model, or package differs from the accepted decision.',
+          details: { decisionId: decision.decisionId, selectionId: binding.selectionId },
+        })
+      }
+      const configuration = selection?.content.configuration
+      if (!configuration || configuration.id !== decision.configuration.id ||
+          configuration.revision !== decision.configuration.revision || configuration.digest !== decision.configuration.digest) {
+        findings.push({
+          code: 'placement-configuration-stale',
+          message: 'The linked Equipment selection complete configuration differs from the accepted placement configuration.',
+          details: { decisionId: decision.decisionId, selectionId: binding.selectionId },
+        })
+      }
     }
   }
   return findings

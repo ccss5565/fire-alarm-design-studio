@@ -5,10 +5,57 @@ import { LeaseLost, save } from './ui.tsx'
 import type { PackageComparison } from '../shared/upgrades.ts'
 import type { PlacementProposal } from '../shared/placement.ts'
 import type { PlacementAcceptanceIntent } from '../shared/placementDecisions.ts'
+import {
+  loadCommittedAcceptance,
+  queryAcceptance,
+  WizardAcceptanceController,
+  type WizardAcceptancePhase,
+  type WizardIntent,
+} from './acceptanceRecovery.ts'
+import {
+  createWizardRecoveryWriter,
+  disposeWizardRecoveryWriter,
+  loadWizardRecovery,
+  saveWizardRecovery,
+  type WizardRecoveryWriter,
+} from './wizardRecoveryStore.ts'
 
-export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) {
+export type WizardRecoveryState = 'loading' | 'ready' | 'unavailable'
+
+export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, accountId: string) {
   const [project, set] = useState(snapshot.project)
   const [stored, setStored] = useState(snapshot.project)
+  const [wizardRecoveryState, setWizardRecoveryState] = useState<WizardRecoveryState>('loading')
+  const wizard = useRef<WizardAcceptanceController | null>(null)
+  const recoveryWriter = useRef<WizardRecoveryWriter | null>(null)
+  const recoveryWriterIdentity = useRef('')
+  const writerIdentity = JSON.stringify([accountId, snapshot.project.id])
+  let persistenceWriter = recoveryWriter.current
+  if (!persistenceWriter || recoveryWriterIdentity.current !== writerIdentity) {
+    if (persistenceWriter) void disposeWizardRecoveryWriter(persistenceWriter)
+    persistenceWriter = createWizardRecoveryWriter(accountId, snapshot.project.id)
+    recoveryWriter.current = persistenceWriter
+    recoveryWriterIdentity.current = writerIdentity
+  }
+  const activePersistenceWriter: WizardRecoveryWriter = persistenceWriter
+  async function persistWizardAcceptance() {
+    try {
+      if (!wizard.current) throw new Error('Wizard recovery is not initialized.')
+      await saveWizardRecovery(accountId, snapshot.project.id, wizard.current.serialize(), activePersistenceWriter)
+    } catch (cause) {
+      if (recoveryWriter.current === activePersistenceWriter) setWizardRecoveryState('unavailable')
+      throw cause
+    }
+  }
+  if (!wizard.current) {
+    wizard.current = WizardAcceptanceController.integrityBlocked(
+      'Wizard recovery is still loading.',
+      (phase) => setWizardPhase(phase),
+      persistWizardAcceptance,
+    )
+  }
+  const wizardAcceptance = wizard.current
+  const [wizardPhase, setWizardPhase] = useState<WizardAcceptancePhase>(wizardAcceptance.phase)
   const [error, setError] = useState('')
   const [upgradeFailed, setUpgradeFailed] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -18,10 +65,51 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   const [future, setFuture] = useState<Project[]>([])
   const lease = useEditorLease(snapshot.project.id, snapshot.revision)
   const [pending, offer] = useState(snapshot.interrupted)
-  const readOnly = lease.access !== 'editing' || !!pending
+  const recoveryReady = wizardRecoveryState === 'ready'
+  const wizardRetained = wizardAcceptance.hasRecovery
+  const readOnly = lease.access !== 'editing' || !!pending || wizardPhase !== 'idle' || !recoveryReady
+  useEffect(() => {
+    let active = true
+    async function restore() {
+      try {
+        const serialized = await loadWizardRecovery(accountId, snapshot.project.id)
+        if (!active) return
+        const restored = serialized
+          ? WizardAcceptanceController.rehydrate(
+              serialized,
+              (phase) => setWizardPhase(phase),
+              persistWizardAcceptance,
+            )
+          : new WizardAcceptanceController((phase) => setWizardPhase(phase), persistWizardAcceptance)
+        wizard.current = restored
+        setWizardPhase(restored.phase)
+        setError('')
+        setWizardRecoveryState('ready')
+      } catch (cause) {
+        if (!active) return
+        const detail = cause instanceof Error ? cause.message : 'Preserve the project and diagnose the retained state.'
+        const message = detail.includes('Reload recovery unavailable')
+          ? detail
+          : `Retained wizard recovery is invalid or corrupt. ${detail} Reload recovery unavailable; do not reload this project.`
+        wizard.current = WizardAcceptanceController.integrityBlocked(
+          message,
+          (phase) => setWizardPhase(phase),
+          persistWizardAcceptance,
+        )
+        setWizardPhase('outcome-unknown')
+        setError(message)
+        setWizardRecoveryState('unavailable')
+      }
+    }
+    void restore()
+    return () => {
+      active = false
+      void disposeWizardRecoveryWriter(activePersistenceWriter)
+    }
+  }, [snapshot.project.id, accountId])
   const sequence = useRef(0)
   async function resolveDraft(apply: boolean) {
-    if (!pending || !lease.canEdit()) return
+    if (!pending || !recoveryReady || !lease.canEdit()) return
     if (apply) {
       if (pending.revision !== rev) return
       setPast([project])
@@ -45,15 +133,16 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   const atomic = useRef(false)
   const [atomicSave, setAtomicSave] = useState(false)
   useEffect(() => {
-    dirty(changed || saving)
-    if (!changed && !saving) return
+    const wizardActive = !recoveryReady || wizardPhase !== 'idle' || wizardRetained
+    dirty(changed || saving || wizardActive)
+    if (!changed && !saving && !wizardActive) return
     const guard = (event: BeforeUnloadEvent) => {
       event.preventDefault()
       event.returnValue = true
     }
     window.addEventListener('beforeunload', guard)
     return () => window.removeEventListener('beforeunload', guard)
-  }, [changed, saving, dirty])
+  }, [changed, saving, wizardPhase, wizardRetained, recoveryReady, dirty])
   useEffect(() => {
     if (readOnly || !changed || saving || error) return
     // Recovery is best effort. An independent revision check protects newer saves.
@@ -69,7 +158,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       signal: controller.signal,
     }).catch(() => {})
     const t = setTimeout(async () => {
-      if (blocked.current || !lease.canEdit()) return
+      if (blocked.current || wizardAcceptance.locked || !lease.canEdit()) return
       blocked.current = true
       setSaving(true)
       try {
@@ -95,7 +184,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       alert('The upgrade was not saved. Undo it before editing or staging a fresh comparison.')
       return false
     }
-    if (atomicSave || atomic.current || pending || !lease.canEdit()) return false
+    if (atomicSave || atomic.current || wizardAcceptance.locked || !recoveryReady || pending || !lease.canEdit()) return false
     if (!projectSchema.safeParse(next).success) {
       alert('Invalid change. Check names, coordinates and project limits.')
       return false
@@ -106,7 +195,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     return true
   }
   function undo() {
-    if (atomicSave || atomic.current || !lease.canEdit() || !past.length) return
+    if (atomicSave || atomic.current || wizardAcceptance.locked || !recoveryReady || !lease.canEdit() || !past.length) return
     setUpgradeFailed(false)
     setError('')
     setFuture([project, ...future])
@@ -114,13 +203,66 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     setPast(past.slice(0, -1))
   }
   function redo() {
-    if (atomicSave || atomic.current || upgradeFailed || !lease.canEdit() || !future.length) return
+    if (atomicSave || atomic.current || wizardAcceptance.locked || !recoveryReady || upgradeFailed || !lease.canEdit() || !future.length) return
     setPast([...past, project])
     set(future[0])
     setFuture(future.slice(1))
   }
+  function reportWizardError(message: string, outcomeUnknown: boolean) {
+    setError(outcomeUnknown
+      ? `${message} Acceptance outcome is unknown; reconcile the retained draft before editing or restaging.`
+      : message)
+  }
+  function finishWizardRecovery(action: boolean): boolean {
+    if (action) void wizardAcceptance.flushRecovery(reportWizardError).catch(() => {})
+    return action
+  }
+  async function finishWizardRecoveryBeforeClose(action: boolean): Promise<boolean> {
+    if (!action) return false
+    try {
+      await wizardAcceptance.flushRecovery(reportWizardError)
+      return true
+    } catch {
+      return false
+    }
+  }
+  async function acceptWizard(
+    next: Project,
+    intent: WizardIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
+  ): Promise<boolean> {
+    if (!recoveryReady) throw new Error('Wizard recovery is not ready. Preserve this window and do not reload.')
+    try {
+      return await wizardAcceptance.accept(next, intent, {
+        before: project,
+        revision: rev,
+        clean: !changed,
+        leaseCurrent: lease.canEdit(),
+        available: recoveryReady && !pending && !upgradeFailed && !blocked.current && !atomic.current,
+        onSuccess: (accepted) => {
+          setPast([...past.slice(-39), project])
+          setFuture([])
+          set(accepted.project)
+          setStored(accepted.project)
+          setRev(accepted.revision)
+          setSavedAt(Date.now())
+          setError('')
+          setUpgradeFailed(false)
+          onAccepted?.(accepted)
+        },
+        onError: reportWizardError,
+      }, {
+        query: queryAcceptance,
+        load: loadCommittedAcceptance,
+        save: (candidate, command, revision) => save(candidate, revision, lease.editor, command),
+      })
+    } catch (cause) {
+      if (cause instanceof LeaseLost) lease.lost()
+      throw cause
+    }
+  }
   async function acceptUpgrade(next: Project, comparison: PackageComparison) {
-    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw Error('Save the current project and resolve editing access before accepting an upgrade.')
     }
     if (comparison.projectRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -165,7 +307,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     proposal: PlacementProposal,
     intent: PlacementAcceptanceIntent,
   ): Promise<boolean> {
-    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before accepting placement.')
     }
     if (proposal.baseRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -199,8 +341,10 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
   async function acceptEquipment(
     next: Project,
     intent: import('../shared/equipment.ts').EquipmentIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
   ): Promise<boolean> {
-    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+    if ('acceptanceId' in intent) return acceptWizard(next, intent, onAccepted)
+    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before applying equipment.')
     }
     if (intent.baseRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -231,11 +375,18 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
       setSaving(false)
     }
   }
+  async function acceptPlacementEquipment(
+    next: Project,
+    intent: import('../shared/placementEquipment.ts').PlacementEquipmentIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
+  ): Promise<boolean> {
+    return acceptWizard(next, intent, onAccepted)
+  }
   async function acceptSurvey(
     next: Project,
     intent: import('../shared/survey.ts').SurveyIntent,
   ): Promise<boolean> {
-    if (pending || !lease.canEdit() || changed || saving || blocked.current || upgradeFailed) {
+    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before saving survey evidence.')
     }
     if (intent.baseRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -276,23 +427,32 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void) 
     pending,
     resolveDraft,
     retryEditing: () => {
-      if (!changed && !saving) return location.reload()
-      if (!upgradeFailed) setError('')
+      if (recoveryReady && !changed && !saving && !wizardAcceptance.locked && !wizardAcceptance.hasRecovery) {
+        return location.reload()
+      }
+      if (recoveryReady && !upgradeFailed && wizardPhase === 'idle') setError('')
       lease.retry(rev)
     },
     canUndo: !readOnly && !atomicSave && !atomic.current && !!past.length,
     canRedo: !readOnly && !atomicSave && !atomic.current && !!future.length,
     rev,
     savedAt,
-    saving: saving || changed,
+    saving: saving || changed || wizardPhase !== 'idle',
     error,
     acceptUpgrade,
     acceptPlacement,
     acceptEquipment,
+    acceptPlacementEquipment,
     acceptSurvey,
+    discardWizardAcceptance: (acceptanceId: string) => finishWizardRecovery(wizardAcceptance.discard(acceptanceId)),
+    dismissWizardAcceptance: (acceptanceId: string) => finishWizardRecovery(wizardAcceptance.dismiss(acceptanceId)),
+    completeWizardAcceptance: (acceptanceId: string) => finishWizardRecoveryBeforeClose(wizardAcceptance.dismiss(acceptanceId)),
+    wizardPhase,
+    wizardRecoveryState,
+    canDismissWizard: recoveryReady && wizardPhase === 'idle',
     upgradeFailed,
     retry: () => {
-      if (!upgradeFailed) setError('')
+      if (recoveryReady && !upgradeFailed && wizardPhase === 'idle') setError('')
     },
   }
 }

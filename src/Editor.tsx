@@ -2,7 +2,6 @@ import { shapes, areaFeet, validShape, layerFor, isCircuit, isArea, pathOf, dime
 import { History } from './History.tsx'
 import { History as ClockHistory } from 'lucide-react'
 import { Calculations } from './Calculations.tsx'
-import { Equipment } from './Equipment.tsx'
 import { Survey } from './Survey.tsx'
 import { currentSurvey, type SurveyDeviceEnvelope, type SurveyPathwayEnvelope } from '../shared/survey.ts'
 import { ProjectImpact } from './ProjectImpact.tsx'
@@ -10,8 +9,8 @@ import { calculate } from '../shared/electrical.ts'
 import { canonicalize } from '../shared/canonical.ts'
 import type { Engineering } from '../shared/engineering.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
-import { reproducePlacementDecision, placementStaleness } from '../shared/placementDecisions.ts'
-import { coverageGeometry } from '../shared/placement.ts'
+import { reproducePlacementDecision, placementStaleness, type PlacementReplayMode } from '../shared/placementDecisions.ts'
+import { coverageFact, coverageGeometry, resolveV2Coverage } from '../shared/placement.ts'
 import { activeScale } from '../shared/scales.ts'
 import { calculationStaleness, currentRunBasis } from './engineeringActions.ts'
 import { clearChangedRoomConfirmations, loadStrobeCatalogModels } from './placementActions.ts'
@@ -74,7 +73,8 @@ import { useProject } from './useProject.ts'
 import { SymbolMark } from './Plan.tsx'
 import { Sheet, type CoverageLayer, type Layers, type Tool } from './Sheet.tsx'
 import { Modal, download } from './ui.tsx'
-import { Placement, PlacementRationale } from './Placement.tsx'
+import { PlacementRationale } from './Placement.tsx'
+import { EquipmentWizard } from './EquipmentWizard.tsx'
 
 type Props = {
   snapshot: Snapshot
@@ -83,6 +83,7 @@ type Props = {
   actor: string
   role: 'Admin' | 'Manager' | 'User'
   dirty: (value: boolean) => void
+  setWizardActive: (value: boolean) => void
   door: string
   setDoor: (value: string) => void
 }
@@ -95,9 +96,12 @@ const initialLayers = {
   restrictions: true,
 }
 const isRoute = (item: Device | Route): item is Route => 'points' in item
-export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door, setDoor }: Props) {
-  const store = useProject(snapshot, dirty)
+export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWizardActive, door, setDoor }: Props) {
+  const store = useProject(snapshot, dirty, actor)
   const { project: p, edit, rev, readOnly, access } = store
+  useEffect(() => {
+    setWizardActive(store.wizardPhase !== 'idle')
+  }, [setWizardActive, store.wizardPhase])
   const [floorId, go] = useState(p.floors[0].id)
   const f = p.floors.find((item) => item.id === floorId) || p.floors[0]
   const [tool, setTool] = useState<Tool>('Select')
@@ -106,7 +110,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
   const [selected, pick] = useState('')
   const [points, mark] = useState<Point[]>([])
   const [modal, show] = useState('')
-  const [placementRoom, setPlacementRoom] = useState('')
+  const [wizardInitial, setWizardInitial] = useState<'existing' | 'generated'>('existing')
   const [drawer, toggle] = useState(innerWidth > 780)
   useEffect(() => {
     const q = matchMedia('(max-width:780px)')
@@ -181,17 +185,19 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
   }, [p])
   const replayFailed = Object.values(runStates).includes('integrity-finding')
   const placementDecisions = engineering?.placementDecisions ?? []
-  const [placementReplayStates, setPlacementReplayStates] = useState<Record<string, string>>({})
+  const [placementReplayStates, setPlacementReplayStates] = useState<Record<string, { status: 'reproduced' | 'integrity-finding'; mode: PlacementReplayMode | null }>>({})
   useEffect(() => {
     let active = true
     void (async () => {
-      const states: Record<string, string> = {}
+      const states: Record<string, { status: 'reproduced' | 'integrity-finding'; mode: PlacementReplayMode | null }> = {}
       for (const decision of placementDecisions) {
         try {
           const replay = await reproducePlacementDecision(decision)
-          states[decision.content.decisionId] = replay.outputs ? 'reproduced' : 'integrity-finding'
+          states[decision.content.decisionId] = {
+            status: replay.outputs ? 'reproduced' : 'integrity-finding', mode: replay.mode,
+          }
         } catch {
-          states[decision.content.decisionId] = 'integrity-finding'
+          states[decision.content.decisionId] = { status: 'integrity-finding', mode: null }
         }
       }
       if (active) setPlacementReplayStates(states)
@@ -209,7 +215,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
       const floorDecisions = placementDecisions.filter((decision) =>
         decision.content.floorId === f.id && (decision.content.family ?? 'S') !== 'F')
       const strobeNeeded = floorDecisions.some((decision) =>
-        ['V', 'HS'].includes(decision.content.family ?? 'S'))
+        decision.content.algorithmVersion === 1 && ['V', 'HS'].includes(decision.content.family ?? 'S'))
       const models = strobeNeeded ? await loadStrobeCatalogModels().catch(() => []) : []
       const layers: CoverageLayer[] = []
       for (const envelope of floorDecisions) {
@@ -223,31 +229,49 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
           layer = { family, gaps: [], rects: [], unknown: [] }
           layers.push(layer)
         }
+        const decisionStale = decision.algorithmVersion === 2 && placementStaleness(p, decision).length > 0
         let placed = 0
         for (const linked of decision.devices) {
           const device = f.devices.find((candidate) => candidate.id === linked.deviceId)
           if (!device) continue
           placed += 1
           const pin = decision.catalogModel
-          const model = pin
-            ? models.find((entry) =>
-                entry.package.id === pin.package.packageId &&
-                entry.package.revision === pin.package.revision &&
-                entry.package.digest === pin.package.digest &&
-                entry.model.id === pin.modelId &&
-                entry.model.revision === pin.modelRevision)?.model ?? null
-            : null
+          const replay = placementReplayStates[decision.decisionId]
+          if (decision.algorithmVersion === 2 && (replay?.mode !== 'sealed-resolved-configuration' || decisionStale)) {
+            layer.unknown.push({ deviceId: device.id, at: device.at })
+            continue
+          }
+          const model = decision.algorithmVersion === 2
+            ? { facts: decision.resolvedConfiguration.content.facts }
+            : pin
+              ? models.find((entry) =>
+                  entry.package.id === pin.package.packageId &&
+                  entry.package.revision === pin.package.revision &&
+                  entry.package.digest === pin.package.digest &&
+                  entry.model.id === pin.modelId &&
+                  entry.model.revision === pin.modelRevision)?.model ?? null
+              : null
           const geometry = coverageGeometry(device, decision, model)
           if (geometry.kind === 'rect' && pxPerFoot > 0) {
             const width = Number(geometry.widthFt) * pxPerFoot
             const height = Number(geometry.heightFt) * pxPerFoot
             if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+              const rating = family === 'V' || family === 'HS'
+                ? decision.algorithmVersion === 2
+                  ? resolveV2Coverage({
+                      configuration: decision.resolvedConfiguration.content.configuration,
+                      facts: decision.resolvedConfiguration.content.facts,
+                      geometry: decision.geometry,
+                    })
+                  : model ? coverageFact(model) : null
+                : null
               layer.rects.push({
                 deviceId: device.id,
                 x: device.at.x - width / 2,
                 y: device.at.y - height / 2,
                 width,
                 height,
+                ...(rating ? { coverageSqFt: rating.value, coverageUnit: rating.unit } : {}),
               })
               continue
             }
@@ -261,7 +285,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
       }
     })()
     return () => { active = false }
-  }, [coverage, p, f.id])
+  }, [coverage, p, f.id, placementReplayStates])
   const outcomeCounts = ruleOutcomeCountsSchema.parse({
     Pass: 0, Fail: 0, 'Not Applicable': 0, 'Insufficient Information': 0,
     'Requires Professional Review': 0,
@@ -293,7 +317,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
       status: 'Requires Professional Review',
       detail: `Calculation run ${run.content.runId} failed digest verification.`,
     })),
-    ...placementDecisions.filter((decision) => placementReplayStates[decision.content.decisionId] === 'integrity-finding').map((decision) => ({
+    ...placementDecisions.filter((decision) => placementReplayStates[decision.content.decisionId]?.status === 'integrity-finding').map((decision) => ({
       code: 'integrity-placement',
       title: 'Placement integrity finding',
       status: 'Requires Professional Review',
@@ -554,8 +578,12 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         e.target instanceof HTMLSelectElement
       )
         return
-      if (e.key === 'Escape') choose()
-      if (modal === 'placement') return
+      if (e.key === 'Escape') {
+        if (modal === 'equipment-wizard') {
+          if (store.canDismissWizard) show('')
+        } else choose()
+      }
+      if (modal === 'placement' || modal === 'equipment-wizard') return
       if (readOnly) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
@@ -585,7 +613,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
   }
   const length = item && isRoute(item) ? lengthFeet(f, pathOf(item)) : null
   const area = item && isRoute(item) ? areaFeet(f, item) : null
-  const itemPlacement = item && !isRoute(item) && item.kind === 'S'
+  const itemPlacement = item && !isRoute(item)
     ? placementDecisions.find((decision) => decision.content.devices.some((device) => device.deviceId === item.id))
     : undefined
   function exportSvg() {
@@ -707,13 +735,12 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         <button
           title="Place devices"
           aria-label="Place devices"
-          disabled={readOnly}
+          disabled={store.wizardPhase !== 'idle'}
           onClick={() => {
-            setPlacementRoom(selected)
+            setWizardInitial('generated')
             setTool('Select')
             mark([])
-            pick('')
-            show('placement')
+            show('equipment-wizard')
           }}
         >
           <Plus />
@@ -745,7 +772,13 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         <button
           title="Equipment"
           aria-label="Equipment"
-          onClick={() => show('equipment')}
+          disabled={store.wizardPhase !== 'idle'}
+          onClick={() => {
+            setWizardInitial('existing')
+            setTool('Select')
+            mark([])
+            show('equipment-wizard')
+          }}
         >
           <Cable />
           <span>Equipment</span>
@@ -1016,22 +1049,27 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
                 : 'Rendering plan…'}
             </div>
           ) : (
-            modal === 'placement' ? (
-              <Placement
+            modal === 'equipment-wizard' ? (
+              <EquipmentWizard
                 project={p}
-                floor={f}
                 revision={rev}
                 actor={actor}
                 advanced={advanced}
-                readOnly={readOnly}
+                readOnly={store.access !== 'editing' || !!store.pending}
+                phase={store.wizardPhase}
+                initialScope={wizardInitial}
                 saving={store.saving}
-                selectedRoom={placementRoom}
-                close={() => show('')}
-                edit={edit}
-                accept={store.acceptPlacement}
-                accepted={pick}
+                canDismiss={store.canDismissWizard}
+                accept={(next, intent, onAccepted) => intent.kind === 'placementEquipment'
+                  ? store.acceptPlacementEquipment(next, intent, onAccepted)
+                  : store.acceptEquipment(next, intent, onAccepted)}
+                onAccepted={() => show('')}
+                dismiss={store.completeWizardAcceptance}
+                onClose={() => {
+                  if (store.canDismissWizard) show('')
+                }}
               >
-                {(ghostProps) => (
+                {(targetProps) => (
                   <Sheet
                     background={plan.url}
                     key={f.id}
@@ -1049,10 +1087,13 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
                     surveyPathways={surveyPathwayMarks}
                     stagedSurveyPath={stagedSurveyPath}
                     coverageLayers={coverageLayers}
-                    {...ghostProps}
+                    ghosts={targetProps.ghosts}
+                    wizardTargetSelection={targetProps.targetSelection}
+                    wizardTargetIds={targetProps.targetIds}
+                    onWizardTargetToggle={targetProps.toggleTarget}
                   />
                 )}
-              </Placement>
+              </EquipmentWizard>
             ) : (
               <Sheet
                 background={plan.url}
@@ -1104,7 +1145,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
               </button>
             </div>
           )}
-          {item && (
+          {item && modal !== 'equipment-wizard' && (
             <section className="inspector" key={item.id}>
               <header>
                 <h3>
@@ -1268,22 +1309,10 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         <PlacementRationale
           project={p}
           deviceId={item.id}
-          replayed={placementReplayStates[itemPlacement.content.decisionId] === 'reproduced'}
+          replayed={placementReplayStates[itemPlacement.content.decisionId]?.status === 'reproduced'}
+          replayMode={placementReplayStates[itemPlacement.content.decisionId]?.mode ?? null}
           close={() => show('')}
         />
-      )}
-      {modal === 'equipment' && (
-        <Modal title="Equipment" close={() => show('')}>
-          <Equipment
-            project={p}
-            rev={rev}
-            actor={actor}
-            readOnly={readOnly}
-            advanced={advanced}
-            close={() => show('')}
-            accept={store.acceptEquipment}
-          />
-        </Modal>
       )}
       {modal === 'review' && (
         <Modal title="Review" close={() => show('')}>

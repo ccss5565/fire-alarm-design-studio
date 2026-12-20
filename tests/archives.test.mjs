@@ -11,7 +11,11 @@ import { signedIn } from './local-user.mjs'
 import { makeProject, uid } from '../shared/design.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import { sealedSourcedCalculationRun } from './fixtures/saved-run.mjs'
-import { acceptedPlacementFixture } from './fixtures/placement-decision.mjs'
+import {
+  acceptedPlacementFixture,
+  combinedPlacementEquipmentFixture,
+} from './fixtures/placement-decision.mjs'
+import { buildPlacementEquipmentAcceptance } from '../shared/placementEquipment.ts'
 import { reproducePlacementDecision } from '../shared/placementDecisions.ts'
 
 test('recover encrypted revisions into a new profile and preserve originals', async (t) => {
@@ -336,4 +340,77 @@ test('encrypted restore preserves and replays placement evidence without catalog
   assert.deepEqual(replayed.outputs, decision.content.acceptedOutputs)
   assert.deepEqual(replayed.findings, decision.content.findings)
   assert.equal(replayed.inputDigest, decision.content.inputDigest)
+})
+
+
+test('encrypted v2 combined acceptance restores and re-imports with sealed replay and corruption findings', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'placement-v2-history-'))
+  const source = await start(0, join(root, 'studio.sqlite'))
+  let sourceOpen = true
+  t.after(async () => { if (sourceOpen) await source.close() })
+  const admin = await signedIn(source)
+  const fixture = await combinedPlacementEquipmentFixture()
+  const accepted = await buildPlacementEquipmentAcceptance(fixture)
+  const importedResponse = await admin(source.url + '/api/v1/projects/import', {
+    method: 'POST',
+    headers: { origin: source.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ project: accepted.project }),
+  })
+  assert.equal(importedResponse.status, 200)
+  const imported = await importedResponse.json()
+  const id = imported.project.id
+  const endpoint = source.url + '/api/v1/projects/' + id
+  const originalLatest = await (await admin(endpoint)).json()
+  assert.deepEqual(originalLatest.project.engineering.placementDecisions, [accepted.decision])
+  assert.deepEqual(await (await admin(source.url + '/api/v1/catalog/packages')).json(), [])
+
+  const backup = await admin(source.url + '/api/v1/backups', {
+    method: 'POST', headers: { origin: source.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ hours: 1, keep: 1, now: true }),
+  })
+  assert.equal(backup.status, 200)
+  const status = await backup.json()
+  const archive = readdirSync(status.destination).find((name) => name.endsWith('.fadsenc'))
+  assert.ok(archive)
+  await source.close()
+  sourceOpen = false
+
+  const destination = join(root, 'restored')
+  await restore(join(status.destination, archive), status.keyPath, destination)
+  assert.equal(existsSync(join(destination, 'studio.catalog.sqlite')), false)
+  assert.equal(existsSync(join(destination, 'studio.catalog.sqlite.sources')), false)
+  const restored = await start(0, join(destination, 'studio.sqlite'))
+  t.after(() => restored.close())
+  const load = await signedIn(restored)
+  const latest = await (await load(restored.url + '/api/v1/projects/' + id)).json()
+  assert.deepEqual(latest, originalLatest)
+  assert.deepEqual(await (await load(restored.url + '/api/v1/catalog/packages')).json(), [])
+  const replayed = await reproducePlacementDecision(latest.project.engineering.placementDecisions[0])
+  assert.equal(replayed.mode, 'sealed-resolved-configuration')
+  assert.equal(replayed.inputDigest, accepted.decision.content.inputDigest)
+  assert.equal(latest.project.engineering.placementDecisions[0].digest, accepted.decision.digest)
+  assert.deepEqual(replayed.outputs, accepted.decision.content.acceptedOutputs)
+  assert.deepEqual(replayed.findings, accepted.decision.content.findings)
+
+  const reimportResponse = await load(restored.url + '/api/v1/projects/import', {
+    method: 'POST',
+    headers: { origin: restored.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ project: latest.project }),
+  })
+  assert.equal(reimportResponse.status, 200)
+  const reimported = await reimportResponse.json()
+  assert.notEqual(reimported.project.id, id)
+  assert.deepEqual(reimported.project.engineering.placementDecisions, [accepted.decision])
+  assert.deepEqual(await (await load(restored.url + '/api/v1/catalog/packages')).json(), [])
+  const reimportReplay = await reproducePlacementDecision(reimported.project.engineering.placementDecisions[0])
+  assert.equal(reimportReplay.mode, 'sealed-resolved-configuration')
+  assert.equal(reimportReplay.inputDigest, accepted.decision.content.inputDigest)
+  assert.deepEqual(reimportReplay.outputs, accepted.decision.content.acceptedOutputs)
+
+  const corrupted = structuredClone(reimported.project.engineering.placementDecisions[0])
+  corrupted.content.resolvedConfiguration.content.configuration.settings.candela = '30'
+  const rejected = await reproducePlacementDecision(corrupted)
+  assert.equal(rejected.outputs, null)
+  assert.ok(rejected.findings.length > 0)
+  assert.ok(!rejected.findings.some((finding) => finding.outcome === 'Pass'))
 })

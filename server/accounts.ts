@@ -58,6 +58,7 @@ function derive(password: string, salt: Buffer) {
 
 export function accounts(db: DatabaseSync, path: string, clock: () => number, initialCode?: string) {
   db.prepare('ATTACH DATABASE ? AS identity').run(path === ':memory:' ? path : path + '.accounts.sqlite')
+  db.exec('PRAGMA identity.journal_mode=DELETE; PRAGMA identity.synchronous=FULL')
   db.exec(`CREATE TABLE IF NOT EXISTS identity.users(
     id TEXT PRIMARY KEY, username TEXT COLLATE NOCASE UNIQUE NOT NULL,
     role TEXT NOT NULL, canCreate INTEGER NOT NULL, canEdit INTEGER NOT NULL,

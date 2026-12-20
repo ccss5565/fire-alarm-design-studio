@@ -26,7 +26,14 @@ import {
   type EngineeringCatalog,
 } from './engineering.ts'
 import { equipmentIntentSchema } from '../shared/equipment.ts'
+import { placementEquipmentIntentSchema } from '../shared/placementEquipment.ts'
+import { validatePlacementEquipmentAcceptance } from './placementEquipment.ts'
 import { surveyIntentSchema } from '../shared/survey.ts'
+import {
+  AcceptanceConflictError,
+  AcceptanceLedger,
+  acceptanceIntentDigest,
+} from './acceptanceLedger.ts'
 
 const upgradeIntent = z.strictObject({
   kind: z.enum(['catalog', 'rules']),
@@ -49,9 +56,10 @@ const command = z.strictObject({
   upgrade: upgradeIntent.optional(),
   placement: placementIntent.optional(),
   equipment: equipmentIntentSchema.optional(),
+  placementEquipment: placementEquipmentIntentSchema.optional(),
   survey: surveyIntentSchema.optional(),
 }).superRefine((input, context) => {
-  if ([input.upgrade, input.placement, input.equipment, input.survey].filter(Boolean).length > 1) {
+  if ([input.upgrade, input.placement, input.equipment, input.placementEquipment, input.survey].filter(Boolean).length > 1) {
     context.addIssue({ code: 'custom', message: 'A project save permits at most one engineering command' })
   }
 })
@@ -84,13 +92,32 @@ function comparableUpgrade(project: import('../shared/design.ts').Project, histo
   })
 }
 
+const historicalIntegrityCodes = new Set([
+  'engineering-schema-invalid',
+  'snapshot-digest-mismatch',
+  'input-digest-mismatch',
+  'unsupported-operation-version',
+  'replay-mismatch',
+])
+const knownEngineeringValidationMessages = new Set([
+  'Only Room routes can carry geometry confirmation.',
+  'Room geometry confirmation does not match the current polygon.',
+  'Room geometry confirmation must be attributed to the authenticated actor.',
+])
+
 function engineeringError(error: unknown) {
-  const code = error instanceof CatalogError
-    ? error.code
-    : typeof error === 'object' && error && 'code' in error
-      ? String(error.code)
-      : 'validation-failed'
-  const status = code === 'digest-conflict' || code === 'revision-conflict'
+  let code: string
+  if (error instanceof CatalogError) {
+    code = error.code
+  } else if (error instanceof Error && knownEngineeringValidationMessages.has(error.message)) {
+    code = 'validation-failed'
+  } else if (typeof error === 'object' && error && 'code' in error &&
+      historicalIntegrityCodes.has(String(error.code))) {
+    code = String(error.code)
+  } else {
+    throw error
+  }
+  const status = code === 'digest-conflict' || code === 'revision-conflict' || code === 'acceptance-conflict'
     ? 409
     : code === 'source-unavailable' || code === 'storage-unavailable'
       ? 503
@@ -111,7 +138,7 @@ const types: Record<string, string> = {
   '.json': 'application/json',
 }
 const limit = 24 * 1024 * 1024
-export async function start(
+async function startService(
   port: number,
   path: string,
   clock = Date.now,
@@ -128,7 +155,7 @@ export async function start(
     db.close()
     throw Error('Unsupported project database version. Restore a compatible copy.')
   }
-  db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000')
+  db.exec('PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000')
   if (version === 0)
     db.exec(`BEGIN IMMEDIATE;
 CREATE TABLE projects(id TEXT, revision INTEGER, updated TEXT, snapshot TEXT NOT NULL, PRIMARY KEY(id,revision));
@@ -161,6 +188,8 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
   }
   const leases = editorLeases(db, path, clock)
   const auth = accounts(db, path, clock, setupCode)
+  const acceptanceLedger = new AcceptanceLedger(db)
+  acceptanceLedger.recoverInterrupted()
   db.exec(
     'CREATE TABLE IF NOT EXISTS coordination.sessions(project TEXT PRIMARY KEY, holder TEXT, session TEXT)',
   )
@@ -492,6 +521,12 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         (req.method !== 'PUT' || raw.endsWith('/lease') || latest.get(resource[1]))
       )
         return send(404)
+      const acceptanceResource = /^\/api\/v1\/projects\/([a-f0-9-]{36})\/acceptances\/([a-f0-9-]{36})$/.exec(raw)
+      if (acceptanceResource) {
+        if (req.method !== 'GET') return send(405)
+        if (!latest.get(acceptanceResource[1])) return send(404)
+        return send(200, acceptanceLedger.get(acceptanceResource[1], acceptanceResource[2]))
+      }
       if (raw.endsWith('/lease') || raw.endsWith('/lease/release')) {
         if (!actor?.edit) return send(403)
       }
@@ -615,11 +650,18 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         }
         const parsed = command.safeParse(body)
         if (!parsed.success || parsed.data.project.id !== id) return send(400)
-        const { revision, project, upgrade, placement, equipment, survey } = parsed.data
+        const { revision, project, upgrade, placement, equipment, placementEquipment, survey } = parsed.data
+        const wizardIntent = placementEquipment ?? (equipment && 'acceptanceId' in equipment ? equipment : undefined)
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
+        if (wizardIntent && (staging || !revision)) return send(400)
+        if (wizardIntent && (!actor.edit || !['Admin', 'Manager'].includes(actor.role) || !auth.visible(actor, id))) {
+          return send(403)
+        }
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
-        if ((staging && (!revision || upgrade || placement || equipment || survey)) || (placement && !revision) ||
-            (equipment && !revision) || (survey && !revision)) return send(400)
+        if ((staging && (!revision || upgrade || placement || equipment || placementEquipment || survey)) ||
+            (placement && !revision) || (equipment && !revision) || (placementEquipment && !revision) ||
+            (survey && !revision)) return send(400)
+        if (wizardIntent && !leases.canWrite(id, scoped(req.headers['x-studio-editor']))) return send(423)
         const baseRow = latest.get(id)
         let baseProject
         if (baseRow) {
@@ -630,10 +672,52 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           }))
           baseProject = storedProjectSchema.parse(stored)
         }
+        let intentDigest: string | undefined
+        let executingAcceptance = false
+        if (wizardIntent) {
+          intentDigest = await acceptanceIntentDigest(wizardIntent)
+          let decision: ReturnType<AcceptanceLedger['begin']>
+          try {
+            decision = acceptanceLedger.begin({
+              projectId: id, acceptanceId: wizardIntent.acceptanceId,
+              kind: wizardIntent.kind, intentDigest,
+            })
+          } catch (error) {
+            if (error instanceof AcceptanceConflictError) {
+              return send(409, {
+                error: { code: 'acceptance-conflict', message: 'Engineering evidence could not be validated.' },
+              })
+            }
+            if ((error instanceof CatalogError && error.code === 'storage-unavailable') ||
+                (typeof error === 'object' && error && 'code' in error && error.code === 'ERR_SQLITE_ERROR')) {
+              return send(503, {
+                error: { code: 'storage-unavailable', message: 'Engineering evidence could not be validated.' },
+              })
+            }
+            throw error
+          }
+          if (decision.action === 'return') {
+            if (decision.status.state === 'committed') {
+              return send(200, {
+                revision: decision.status.revision,
+                updated: decision.status.updated,
+              })
+            }
+            return send(202, { acceptance: decision.status })
+          }
+          executingAcceptance = true
+        }
+        const rejectAcceptance = (code: string, message: string) => {
+          if (!wizardIntent || !executingAcceptance) return
+          acceptanceLedger.reject({
+            projectId: id, acceptanceId: wizardIntent.acceptanceId, code, message,
+          })
+          executingAcceptance = false
+        }
         let engineeringChanged: boolean
         let replacementSelections: string[] = []
         try {
-          const historicalRestore = !upgrade && !placement && !equipment && !survey && baseRow &&
+          const historicalRestore = !upgrade && !placement && !equipment && !placementEquipment && !survey && baseRow &&
             (canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) ||
               canonicalize(baseProject?.survey ?? null) !== canonicalize(project.survey ?? null)) &&
             exactHistoricalRestore(id, revision, project)
@@ -688,6 +772,14 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               projectSchema.parse(baseProject), project, equipment, exactCatalog, actor.id, revision,
             ))
           }
+          if (placementEquipment) {
+            if (!baseProject || Number(baseRow?.revision) !== revision) {
+              throw new CatalogError('revision-conflict', 'Combined placement and Equipment acceptance base revision changed')
+            }
+            replacementSelections.push(...await validatePlacementEquipmentAcceptance(
+              projectSchema.parse(baseProject), project, placementEquipment, exactCatalog, actor.id, revision,
+            ))
+          }
           if (survey) {
             if (!baseProject || Number(baseRow?.revision) !== revision) {
               throw new CatalogError('revision-conflict', 'Survey acceptance base revision changed')
@@ -706,7 +798,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             exactCatalog,
             {
               project, actor: actor.id, replacementSelections, historicalRestore,
-              acceptedPlacementDecisionId: placement?.decisionId,
+              acceptedPlacementDecisionId: placement?.decisionId ?? placementEquipment?.decisionId,
             },
           )
           if (upgrade && !engineeringChanged) {
@@ -714,6 +806,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           }
         } catch (error) {
           const failure = engineeringError(error)
+          rejectAcceptance(failure.body.error.code, failure.body.error.message)
           return send(failure.status, failure.body)
         }
         if (engineeringChanged && revision === 0) return send(403)
@@ -728,22 +821,27 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
           const current = auth.current(req)
           if (!current || current.id !== actor.id || (revision > 0 && !auth.visible(current, id)) ||
               (revision === 0 ? !current.create : !current.edit) ||
+              (wizardIntent && !['Admin', 'Manager'].includes(current.role)) ||
               (engineeringChanged && authorityChanged && !['Admin', 'Manager'].includes(current.role))) {
             db.exec('ROLLBACK')
+            rejectAcceptance('forbidden', 'The current account is not authorized for acceptance.')
             return send(403)
           }
           if (revision > 0 && !leases.canWrite(id, scoped(req.headers['x-studio-editor']))) {
             db.exec('ROLLBACK')
+            rejectAcceptance('lease-required', 'The required editing lease is not held.')
             return send(423)
           }
           const currentBase = latest.get(id)
           if ((currentBase?.revision ?? 0) !== revision) {
             db.exec('ROLLBACK')
+            rejectAcceptance('revision-conflict', 'The project revision changed before commit.')
             return send(409)
           }
           if ((currentBase?.snapshot ?? null) !== (baseRow?.snapshot ?? null) ||
               (currentBase?.updated ?? null) !== (baseRow?.updated ?? null)) {
             db.exec('ROLLBACK')
+            rejectAcceptance('revision-conflict', 'The stored base project changed before commit.')
             return send(409)
           }
           if (staging) {
@@ -773,6 +871,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             if (!existing) addFile.run(id, file.id, file.base64)
             else if (existing.data !== file.base64) {
               db.exec('ROLLBACK')
+              rejectAcceptance('digest-conflict', 'A stored source attachment differs from its original bytes.')
               return send(409)
             }
           }
@@ -788,7 +887,14 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             actor.id,
             'Revision saved',
             id,
-            JSON.stringify({ before: revision, after: revision + 1 }),
+            JSON.stringify({
+              before: revision,
+              after: revision + 1,
+              ...(wizardIntent && intentDigest ? {
+                acceptanceId: wizardIntent.acceptanceId,
+                intentDigest,
+              } : {}),
+            }),
           )
           if (upgrade) {
             const beforeEngineering = baseProject?.engineering as Engineering | undefined
@@ -824,7 +930,16 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               surveyDigest: survey.surveyDigest,
             }))
           }
+          if (wizardIntent) {
+            acceptanceLedger.commit({
+              projectId: id,
+              acceptanceId: wizardIntent.acceptanceId,
+              revision: revision + 1,
+              updated,
+            })
+          }
           db.exec('COMMIT')
+          executingAcceptance = false
         } catch (err) {
           db.exec('ROLLBACK')
           throw err
@@ -866,5 +981,58 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
       db.close()
       catalog?.close()
     },
+  }
+}
+
+function acquireService(path: string): DatabaseSync | undefined {
+  if (path === ':memory:') return undefined
+  const owner = new DatabaseSync(path + '.service.sqlite')
+  try {
+    owner.exec(
+      'PRAGMA busy_timeout=0; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; BEGIN EXCLUSIVE',
+    )
+    return owner
+  } catch (error) {
+    owner.close()
+    if (error instanceof Error && /locked|busy/i.test(error.message)) {
+      throw Error('The project database is already in use by another service.')
+    }
+    throw error
+  }
+}
+
+function releaseService(owner: DatabaseSync | undefined): void {
+  if (!owner) return
+  try {
+    if (owner.isTransaction) owner.exec('ROLLBACK')
+  } finally {
+    owner.close()
+  }
+}
+
+export async function start(
+  port: number,
+  path: string,
+  clock = Date.now,
+  setupCode?: string,
+  office?: Office,
+  catalogPath?: string,
+) {
+  const owner = acquireService(path)
+  try {
+    const service = await startService(port, path, clock, setupCode, office, catalogPath)
+    return {
+      ...service,
+      close: async () => {
+        try {
+          await service.close()
+        } finally {
+          releaseService(owner)
+        }
+      },
+    }
+  } catch (error) {
+    releaseService(owner)
+    throw error
   }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { ApiError, apiResponseError } from './acceptanceRecovery.ts'
 export function Modal({
   title,
   close,
@@ -45,18 +46,19 @@ export function download(name: string, contents: string, type = 'application/jso
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
-export class LeaseLost extends Error {}
+export class LeaseLost extends ApiError {
+  constructor(message = 'The required editing lease is not held.', code: string | null = 'lease-required') {
+    super(423, code, message)
+    this.name = 'LeaseLost'
+  }
+}
 export async function api(path = '', init?: RequestInit) {
   const response = await fetch('/api/v1/projects' + path, init)
-  if (response.status === 423) throw new LeaseLost()
-  if (!response.ok)
-    throw Error(
-      response.status === 409
-        ? 'Another edit was saved first. Export your copy before reloading.'
-        : response.status === 413
-          ? 'Project exceeds 24 MiB. Export a copy.'
-          : 'Could not access this project. Check the local service.',
-    )
+  if (!response.ok) {
+    const failure = await apiResponseError(response)
+    if (failure.status === 423) throw new LeaseLost(failure.message, failure.code)
+    throw failure
+  }
   return response.json()
 }
 export function save(
@@ -66,17 +68,20 @@ export function save(
   intent?: import('../shared/upgrades.ts').ProjectUpgradeIntent |
     import('../shared/placementDecisions.ts').PlacementAcceptanceIntent |
     import('../shared/equipment.ts').EquipmentIntent |
+    import('../shared/placementEquipment.ts').PlacementEquipmentIntent |
     import('../shared/survey.ts').SurveyIntent,
 ) {
-  const command = intent && 'candidateDigest' in intent
-    ? { equipment: intent }
-    : intent && 'surveyDigest' in intent
-      ? { survey: intent }
-      : intent && 'decisionId' in intent
-        ? { placement: intent }
-        : intent
-          ? { upgrade: intent }
-          : {}
+  const command = intent && 'kind' in intent && intent.kind === 'placementEquipment'
+    ? { placementEquipment: intent }
+    : intent && 'candidateDigest' in intent
+      ? { equipment: intent }
+      : intent && 'surveyDigest' in intent
+        ? { survey: intent }
+        : intent && 'decisionId' in intent
+          ? { placement: intent }
+          : intent
+            ? { upgrade: intent }
+            : {}
   return api('/' + project.id, {
     method: 'PUT',
     headers: { 'content-type': 'application/json', ...(editor ? { 'x-studio-editor': editor } : {}) },

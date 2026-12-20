@@ -1,5 +1,26 @@
-import { test, expect } from './signedIn.ts'
+import { test, expect, type Page } from './signedIn.ts'
 import { readFile } from 'node:fs/promises'
+const importDiagnostics = new WeakMap<Page, string[]>()
+test.beforeEach(async ({ page }) => {
+  const entries: string[] = []
+  importDiagnostics.set(page, entries)
+  page.on('response', (response) => {
+    if (response.url().includes('/api/v1/projects')) {
+      entries.push(`RESPONSE ${response.request().method()} ${response.status()} ${response.url()}`)
+    }
+  })
+  page.on('requestfailed', (request) => {
+    if (request.url().includes('/api/v1/projects')) {
+      entries.push(`FAILED ${request.method()} ${request.url()} ${request.failure()?.errorText ?? ''}`)
+    }
+  })
+  page.on('pageerror', (error) => entries.push(`PAGE ERROR ${error.message}`))
+})
+test.afterEach(async ({ page }, testInfo) => {
+  if (!testInfo.error) return
+  console.log('IMPORT DIAGNOSTICS', JSON.stringify(importDiagnostics.get(page), null, 2))
+  console.log('IMPORT FAILURE BODY', (await page.locator('body').innerText()).slice(-6000))
+})
 test('import and reopen original-backed PNG, multipage PDF and DXF with no implied scale', async ({
   page,
 }) => {
