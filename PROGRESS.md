@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.10.0 M7 Task 13 hosted gate blocked; synthetic recovery complete
+
+Verified pushed candidate `e521ca2b27b7280ec5e60a42cd4def554f6a928d` (tree `e818c54e3cb15814c919898f66c104ae99ddaccc`, parent `64132c673c2985ff7f7654e6ecd70a76774676ad`) preserves implementation tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement.
+
+Hosted push run `50594537804` / job `156115522391` completed/failed at `2026-12-20T07:12:49Z`: its verify step passed Node **663/663** and Chromium **110/110**, zero skips, plus packaged service/storage and all **16 retention combinations**. It then failed because baseline run `49031028276` had no downloadable `unsigned-internal-windows-x64` artifact; install/reopen/reinstall/uninstall was skipped. PR run `50594540678` / job `156115530147` completed/failed at `2026-12-20T07:16:33Z`: Node **663/663**, Chromium **99 pass / 11 fail / 0 skip**; packaging/retention/baseline/installer steps did not run. Neither failed run is promoted to the green dashboard table. Logs are `artifacts/diagnostics/manufacturer-hosted-push-job.log` and `manufacturer-hosted-pr-job.log`.
+
+Fresh clone `artifacts/recovery/manufacturer-e521ca2` matched independent GitHub commit/tree IDs, 281 tracked files, clean initial/final all-untracked status and fsck. Clean install added 83 packages with zero vulnerabilities. TypeScript/build/assets/status/diff and Chromium **110/110** passed; direct Node repeated **660/663**, zero skips, with the same launcher clipboard and two office `pwsh ENOENT` failures. Separate interrupted/disconnected synthetic tests each passed 1/1. Manual synthetic reconnection, divergent ancestry, merge reconciliation and normal non-force push dry-run also passed, preserving both sides and leaving the disposable remote unchanged. See `evidence/manufacturer.md` §8 and `evidence/recovery.md`.
+
+**Task 13 is not complete:** exact-candidate green hosted Windows remains blocked by the push baseline retrieval failure and PR browser failures. Next is owner-directed diagnosis/rerun outside this evidence-only handoff, plus fresh-maintainer next-task identification by the main agent. All 14 owner acceptance demonstrations remain Pending. Final handoff head is the commit of this entry; actual full SHA and fetch/remote comparison are in ignored `.superpowers/sdd/task-13-report.md`. No merge, release, installation, migration, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.10.0 M7 Task 13 local candidate verified; hosted/recovery pending
 
 Task 13 verified the exact implementation/documentation starting checkpoint `64132c673c2985ff7f7654e6ecd70a76774676ad` (tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`, parent `17b6fc7d78078a24af7debc84337f447dce19679`) on `dev/0.10.0-incomplete`. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement. GitHub directly reported draft PR #14 open and unmerged at the starting head.

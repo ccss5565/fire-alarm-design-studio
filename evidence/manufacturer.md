@@ -137,7 +137,29 @@ The unchanged launcher failure was thrown by its temporary `LauncherTest.exe`; n
 
 ## 8. Hosted Windows and recovery record
 
-**Task 13 hosted and fresh/interrupted/disconnected recovery results are recorded here only after execution.** The authoritative detailed recovery log is `artifacts/diagnostics/manufacturer-recovery.log`, with the durable summary in `evidence/recovery.md`. No green hosted run or completed recovery is implied by the local suite alone. Fresh-maintainer next-task identification is separately obtained by the main agent; synthetic recovery tests do not substitute for that review or a separate-office test.
+### 8.1 Exact pushed candidate and hosted results
+
+The verified pushed documentation candidate is `e521ca2b27b7280ec5e60a42cd4def554f6a928d`, tree `e818c54e3cb15814c919898f66c104ae99ddaccc`, parent `64132c673c2985ff7f7654e6ecd70a76774676ad`. Its implementation content is unchanged from the starting tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`; the commit adds the Task 13 evidence/continuity records only. Normal push/fetch/full-SHA comparison matched before the hosted and recovery observations below.
+
+| Trigger | Run / job | Completed (UTC) | Actual result |
+|---|---|---|---|
+| Push | `50594537804` / `156115522391` | `2026-12-20T07:12:49Z` | **Failure overall.** `npm run verify` itself passed: Node **663/663, 0 failed, 0 skipped**; Chromium **110/110, 0 failed, 0 skipped** in 4.8 minutes. Packaged service/storage checks and all **16 retention combinations** passed. The job then failed at `Retrieve exact internal 0.1.0 baseline`: `gh run download 49031028276 -n unsigned-internal-windows-x64 -D artifacts/baseline` returned `no valid artifacts found to download`. Install/reopen/reinstall/uninstall was skipped. |
+| Pull request #14 | `50594540678` / `156115530147` | `2026-12-20T07:16:33Z` | **Failure overall and in `npm run verify`.** Node **663/663, 0 failed, 0 skipped**. Chromium **99 passed / 11 failed / 0 skipped** in 7.5 minutes: one same-model Accept observed a stale-revision alert, nine later equipment-wizard cases reported missing fixture scratch files, and the Juniper Office workspace case timed out on a disabled battery input. Packaging, all 16 retention combinations, baseline retrieval and install/reopen/reinstall/uninstall did not run. |
+
+Full retained logs are `artifacts/diagnostics/manufacturer-hosted-push-job.log` and `manufacturer-hosted-pr-job.log`; run/job metadata is retained in `artifacts/diagnostics/manufacturer-hosted-*.json`. Neither failed workflow is represented as a green result in the dashboard run table. **Exact-candidate hosted Windows verification remains unresolved and Task 13 is not complete.**
+
+### 8.2 Fresh clone, interrupted checkpoint and disconnected recovery
+
+Fresh single-branch clone `artifacts/recovery/manufacturer-e521ca2` recovered exactly `e521ca2b27b7280ec5e60a42cd4def554f6a928d`. Independently obtained GitHub REST commit/tree IDs matched `e521ca2b27b7280ec5e60a42cd4def554f6a928d` / `e818c54e3cb15814c919898f66c104ae99ddaccc`; `scripts/check-recovery.mjs` passed with **281 tracked files**. Initial/final `git status --short --untracked-files=all` and `git fsck --full` were clean. Clean `npm ci --ignore-scripts` installed 83 packages with zero vulnerabilities. TypeScript, production build, icons/OCR/cache assets, status generation/check and diff check passed. Chromium again passed **110/110, 0 failed, 0 skipped** in 4.0 minutes. Direct Node was **663 total / 660 pass / 3 fail / 0 skipped**, with the same launcher clipboard case at `tests/launcher.test.mjs:8` and two `spawnSync pwsh ENOENT` office cases at `tests/office.test.mjs:100` and `:158`.
+
+Separate named disposable-repository tests each passed **1/1, 0 failed, 0 skipped**, using distinct temporary directories:
+
+- `recovery rejects an interrupted checkpoint, preserving untracked and staged work`;
+- `disconnected fetch retains the local commit and rejects stale remote evidence`.
+
+The additional manual **synthetic** disconnected/reconnected exercise passed. It proved failed fetch, retained local commit, stale tracking evidence, reconnection, divergent ancestry, merge reconciliation preserving both sides and a successful normal non-force `push --dry-run` without changing the synthetic remote. IDs were base `eab90b5f3cfdd0754cd19f1ec048562a145b8db4`, retained local `b6da37c90add9c867a5918f3990f892776fd5c21`, divergent remote `6689ab97bb2f8cafb3f970269f05b906cc08b48c`, merged `0b95c4b8a38e38fb51633d38a1069fda24b609e3`, merged tree `b4e859ab3ac15b8cc102c0733d8edef3bb1fbec4`; remote remained `6689ab97bb2f8cafb3f970269f05b906cc08b48c` after dry-run.
+
+Logs: `artifacts/diagnostics/manufacturer-recovery.log`, `manufacturer-recovery-e2e.log`, `manufacturer-disconnected-manual-attempt2.log`; independent GitHub IDs: `manufacturer-github-commit.json`. Disposable manual repositories: `artifacts/recovery/manual-e521ca2-r2`. These are **synthetic recovery exercises only**, not fresh-maintainer next-task identification, independent software/security review, separate-office testing or engineering approval. The main agent separately obtains fresh-maintainer identification; separate-office review remains pending.
 
 ## 9. Owner interactive acceptance checklist — all Pending
 
