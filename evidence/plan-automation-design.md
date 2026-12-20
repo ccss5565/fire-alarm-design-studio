@@ -6,7 +6,7 @@ December 20, 2026 · application `0.11.0` · source specification `0.1.0` · pro
 
 Specification: `docs/superpowers/specs/2026-12-20-one-floor-plan-automation-design.md`.
 
-The owner approved the simplified direction and final workflow presentation. The written specification is awaiting explicit owner review. That future approval authorizes a separate implementation plan only; neither the plan nor implementation is approved yet.
+The owner approved the simplified direction and final workflow presentation, then explicitly approved the committed written specification on December 20, 2026 with **“approved.”** That approval authorized preparation of a separate implementation plan only. The completed plan is `docs/superpowers/plans/2026-12-20-one-floor-plan-automation.md`; it and all implementation remain unapproved.
 
 Branch `dev/0.11.0-incomplete`; base `348e6ce85c4032b5e609ca55e2085b648e3c6538`; base tree `3451e8a2bc1ffce261ccf5bb89eafb59fca3cec8`. M7 remains separate on `dev/0.10.0-incomplete`, with draft PR #14 open/unmerged and all 14 owner demonstrations Pending.
 
@@ -50,6 +50,14 @@ The complete written specification was read after drafting and checked against t
 
 No independent reviewer or subagent was used for this self-review. No owner acceptance or engineering approval is inferred.
 
+## Implementation-plan self-review
+
+The completed implementation plan contains 15 dependency-ordered tasks and 75 numbered red-first steps. The main agent read the entire plan and mapped every specification §§1–18 to implementing tasks in the plan's final `Main-agent self-review` section. No section is unmapped and no production/test implementation exists.
+
+The review corrected generation seeding and candidate-input fixtures, exact rule/reference/source types, scale-conflict resolution, active company-template persistence, generated observation provenance, retained equipment evidence and independent server fixtures. Final corrections made `PlacementDecisionV3.placementInputs` use `PlacementProposalV3`, represented the initially incomplete wizard with partial drafts plus `ReadyPlanGenerationDraft`, and moved the production `acceptGeneration()` delegate and minimum generation recovery unions into Task 13. `shared/generationAcceptance.ts` now has explicit strict intent/command-schema responsibility. Task 14 retains those contracts and adds recovery behavior.
+
+A placeholder scan found no unresolved implementation placeholders after the self-review text was normalized. The completed plan remains **awaiting explicit owner approval**; neither specification approval nor the earlier “swarm it” planning authorization approves implementation.
+
 ## Verification boundary
 
 The isolated worktree began cleanly at the verified base. `npm ci --ignore-scripts` added 83 packages with zero vulnerabilities.
@@ -58,4 +66,8 @@ The required pre-edit `npm run verify` passed TypeScript and production build/as
 
 After the documentation/version checkpoint, `npm run status`, `npm run check` and `npm run build` passed. Production build retained the inherited chunk-size, module-directive and dynamic-import warnings. `git diff --check` and the package/package-lock 0.11.0 consistency assertion passed. These checks validate the inherited application plus documentation/metadata changes; they do not demonstrate any proposed plan-automation behavior.
 
-Written-spec checkpoint `f99b0c4a67400366022bcd479fb3fd49b2a11129` (tree `7a4cfdbf401323c0972c5b50c6879844a06b8010`) was non-force pushed, fetched and local/remote matched; GitHub independently returned the same commit. Separate draft PR #15 is open and unmerged. Next: obtain explicit owner review of the written specification. No implementation, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+Written-spec checkpoint `f99b0c4a67400366022bcd479fb3fd49b2a11129` (tree `7a4cfdbf401323c0972c5b50c6879844a06b8010`) was non-force pushed, fetched and local/remote matched; GitHub independently returned the same commit. Separate draft PR #15 is open and unmerged. The owner explicitly approved that written specification on December 20, 2026.
+
+For the completed-plan checkpoint, `npm run status`, `npm run status -- --check` and `npm run check` passed. Two initial `npm run build` attempts failed with EPERM while Vite deleted empty `dist/assets`. Investigation found no Node/Vite preview process; the empty directory was ReadOnly/ReparsePoint with an inherited Everyone `DeleteSubdirectoriesAndFiles` deny ACL, while deletion of a fresh probe directory succeeded. Moving only that empty generated directory aside allowed the unchanged `npm run build` to pass. Existing chunk-size, module-directive and dynamic-import warnings remain. Logs: `artifacts/diagnostics/plan-automation-0.11.0-plan-checkpoint.log`, `plan-automation-0.11.0-plan-build-retry.log` and `plan-automation-0.11.0-plan-build-final.log`. No full `npm run verify` result is claimed.
+
+Next: obtain explicit owner approval of the completed implementation plan and execution mode before any implementation. No implementation, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.

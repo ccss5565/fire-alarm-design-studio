@@ -7,9 +7,9 @@
 - **Branch:** `dev/0.11.0-incomplete`
 - **Base:** `348e6ce85c4032b5e609ca55e2085b648e3c6538`
 - **Draft PR:** `#15`
-- **Status:** Direction and workflow approved by the owner; written specification awaiting explicit owner review
+- **Status:** Written specification explicitly approved by the owner on December 20, 2026; separate implementation plan awaiting owner review
 
-The owner approved the simplified upload-to-plan direction and its final workflow presentation on December 20, 2026. This document records that direction as the binding design for the first implementation cycle. Approval of this written specification will authorize preparation of a separate implementation plan only; it will not approve that plan or authorize production or test implementation.
+The owner approved the simplified upload-to-plan direction and its final workflow presentation on December 20, 2026, then explicitly approved this committed written specification with **“approved.”** This document is the binding design for the first implementation cycle. That approval authorizes preparation of a separate implementation plan only; it does not approve that plan or authorize production or test implementation.
 
 ## 1. Purpose and priority
 
@@ -524,7 +524,7 @@ Version 0.11.0 is implementation-complete for this first cycle only when all are
 9. Synthetic generalization tests, independent engineering arithmetic, exact owner-sample comparison, real Chromium workflows, complete local/hosted verification and recovery evidence pass or have every remaining limitation explicitly unresolved.
 10. The owner completes the five-step acceptance checklist. Merge, release, installation, professional approval and the single release-candidate software/security review remain separate decisions.
 
-Approval of this written specification permits preparation of a separate implementation plan only. It does not approve that plan, authorize implementation or satisfy any criterion above.
+The owner explicitly approved this written specification on December 20, 2026 with **“approved.”** That approval permits preparation of a separate implementation plan only. It does not approve that plan, authorize implementation or satisfy any criterion above.
 
 ## 16. Later expansion to the complete package
 
