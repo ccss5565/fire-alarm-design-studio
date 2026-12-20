@@ -58,6 +58,7 @@ export type RoomDetectionFinding = {
   code: 'room-open' | 'room-duplicate' | 'room-overlap' | 'room-exterior-unbounded' | 'room-ambiguous-partition' | 'room-resource-limit'
   message: string
   sourcePathIds: string[]
+  sourceTextIds?: string[]
 }
 
 export type RoomDetectionResult = {
@@ -427,53 +428,89 @@ function recognizeObservations(
   }
 
   const singleLines = infos.filter(info => !info.curved && info.segments.length === 1)
-  const windowPaths = new Set<string>()
-  for (const text of texts.filter(item => /\bWINDOW\b/i.test(item.text))) {
-    const textAt = point(text.planPosition.x, text.planPosition.y)
-    const candidates = singleLines.filter(info => {
-      if (windowPaths.has(info.path.id)) return false
-      const at = centroid([info.segments[0].a, info.segments[0].b])
-      return compare(distanceSquared(at, textAt), rational(1600n)) <= 0
+  const windowCandidates = texts.filter(item => /\bWINDOW\b/i.test(item.text))
+    .sort((left, right) => left.id.localeCompare(right.id))
+    .map(text => {
+      const textAt = point(text.planPosition.x, text.planPosition.y)
+      const candidates = singleLines.filter(info => {
+        const at = centroid([info.segments[0].a, info.segments[0].b])
+        return compare(distanceSquared(at, textAt), rational(1600n)) <= 0
+      })
+      const eligible: [PathInfo, PathInfo][] = []
+      for (let left = 0; left < candidates.length; left += 1) {
+        for (let right = left + 1; right < candidates.length; right += 1) {
+          const a = candidates[left].segments[0]
+          const b = candidates[right].segments[0]
+          const directionA = vector(a.a, a.b)
+          const directionB = vector(b.a, b.b)
+          if (!equal(cross(directionA, directionB), zero()) ||
+              !equal(lengthSquared(directionA), lengthSquared(directionB))) continue
+          const separation = projectToSegment(a, b.a).distance2
+          if (compare(separation, zero()) <= 0 || compare(separation, rational(36n)) > 0) continue
+          eligible.push([candidates[left], candidates[right]])
+        }
+      }
+      const participating = [...new Map(eligible.flat().map(info => [info.path.id, info])).values()]
+        .sort((left, right) => left.path.id.localeCompare(right.path.id))
+      return { text, eligible, participating }
     })
-    const eligible: [PathInfo, PathInfo][] = []
-    for (let left = 0; left < candidates.length; left += 1) {
-      for (let right = left + 1; right < candidates.length; right += 1) {
-        const a = candidates[left].segments[0]
-        const b = candidates[right].segments[0]
-        const directionA = vector(a.a, a.b)
-        const directionB = vector(b.a, b.b)
-        if (!equal(cross(directionA, directionB), zero()) ||
-            !equal(lengthSquared(directionA), lengthSquared(directionB))) continue
-        const separation = projectToSegment(a, b.a).distance2
-        if (compare(separation, zero()) <= 0 || compare(separation, rational(36n)) > 0) continue
-        eligible.push([candidates[left], candidates[right]])
+    .filter(candidate => candidate.eligible.length > 0)
+
+  const annotationAdjacency = new Map<number, Set<number>>()
+  for (let left = 0; left < windowCandidates.length; left += 1) {
+    for (let right = left + 1; right < windowCandidates.length; right += 1) {
+      const rightPaths = new Set(windowCandidates[right].participating.map(info => info.path.id))
+      if (!windowCandidates[left].participating.some(info => rightPaths.has(info.path.id))) continue
+      if (!annotationAdjacency.has(left)) annotationAdjacency.set(left, new Set())
+      if (!annotationAdjacency.has(right)) annotationAdjacency.set(right, new Set())
+      annotationAdjacency.get(left)!.add(right)
+      annotationAdjacency.get(right)!.add(left)
+    }
+  }
+  const visitedAnnotations = new Set<number>()
+  for (let start = 0; start < windowCandidates.length; start += 1) {
+    if (visitedAnnotations.has(start)) continue
+    const pending = [start]
+    const component: number[] = []
+    visitedAnnotations.add(start)
+    while (pending.length > 0) {
+      const current = pending.shift()!
+      component.push(current)
+      for (const neighbour of [...(annotationAdjacency.get(current) ?? [])].sort((a, b) => a - b)) {
+        if (visitedAnnotations.has(neighbour)) continue
+        visitedAnnotations.add(neighbour)
+        pending.push(neighbour)
       }
     }
-    if (eligible.length === 0) continue
-    const participating = [...new Map(eligible.flat().map(info => [info.path.id, info])).values()]
-      .sort((left, right) => left.path.id.localeCompare(right.path.id))
-    if (eligible.length > 1) {
+    component.sort((a, b) => a - b)
+    const competingAnnotations = component.length > 1
+    if (!competingAnnotations && windowCandidates[component[0]].eligible.length === 1) {
+      const { text, eligible } = windowCandidates[component[0]]
+      const matched = eligible[0]
+      const at = centroid(matched.flatMap(info => [info.segments[0].a, info.segments[0].b]))
+      observations.push(observation('window', matched, [text], at, 'window-pair-label@1', 'equal-parallel-pair-with-positive-separation-at-most-6pt'))
       consumedText.add(text.id)
-      for (const info of participating) {
-        windowPaths.add(info.path.id)
-        quarantined.add(info.path.id)
-        unknown.add(info.path.id)
-      }
-      ambiguities.push({
-        code: 'room-ambiguous-partition',
-        message: 'Competing window line pairs require review; no window winner was selected.',
-        sourcePathIds: participating.map(info => info.path.id),
-      })
+      for (const info of matched) quarantined.add(info.path.id)
       continue
     }
-    const matched = eligible[0]
-    const at = centroid(matched.flatMap(info => [info.segments[0].a, info.segments[0].b]))
-    observations.push(observation('window', matched, [text], at, 'window-pair-label@1', 'equal-parallel-pair-with-positive-separation-at-most-6pt'))
-    consumedText.add(text.id)
-    for (const info of matched) {
-      windowPaths.add(info.path.id)
+
+    const participating = [...new Map(component.flatMap(index => windowCandidates[index].participating)
+      .map(info => [info.path.id, info])).values()].sort((left, right) => left.path.id.localeCompare(right.path.id))
+    const competingTexts = component.map(index => windowCandidates[index].text)
+      .sort((left, right) => left.id.localeCompare(right.id))
+    for (const text of competingTexts) consumedText.add(text.id)
+    for (const info of participating) {
       quarantined.add(info.path.id)
+      unknown.add(info.path.id)
     }
+    ambiguities.push({
+      code: 'room-ambiguous-partition',
+      message: competingAnnotations
+        ? 'Competing window annotations share eligible geometry; no window winner was selected.'
+        : 'Competing window line pairs require review; no window winner was selected.',
+      sourcePathIds: participating.map(info => info.path.id),
+      sourceTextIds: competingTexts.map(text => text.id),
+    })
   }
 
   const stairPaths = new Set<string>()

@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 4 cross-annotation window correction locally verified
+
+Addressed the remaining Important re-review finding above verified local/fetched-remote base `1bc60f1aad138806b6694cb3d1a58c5726f50432`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.
+
+Window recognition now identifies all annotation/geometry candidates before consuming paths. Annotations connected by any shared participating line form one global candidate component; multiple annotations, or multiple eligible pairs under one annotation, produce no window winner. Ambiguity findings retain all participating source path IDs and source text IDs. Competing WINDOW annotations are consumed as window evidence rather than room labels, while all their lines remain quarantined and unresolved as unknown source content. Unique one-annotation/one-pair recognition is unchanged.
+
+The new regression uses two distinct nearby WINDOW labels eligible for the same pair and reverses both source paths and text order. It compares canonical topology, detection IDs, polygons and finding content, while asserting no selected window and no competing label in room identity. Intended RED was **22 tests / 21 pass / 1 intended failure / 0 skipped**. Room-only GREEN passed **22/22, zero skipped**; required focused Node passed **53/53, zero skipped**; TypeScript passed with no diagnostics. The existing three-line/one-label ambiguity control remains green. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-4-review-2-*`. No real sample/E104 output, Chromium, full Node or full `npm run verify` result is claimed.
+
+Next - privately checkpoint/push/fetch/compare this correction and obtain final main-agent re-review before Task 5. Actual commit/tree/parent and remote comparison belong in `.superpowers/sdd/task-4-report.md`. Tasks 5–15 remain pending. No migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 4 review corrections implemented and locally verified
 
 Addressed all three Important independent-review findings and the Minor runtime-policy validation issue above verified local/fetched-remote base `50e23932fbcc06a1528344faa4a60be45242ea73`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.

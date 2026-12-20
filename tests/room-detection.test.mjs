@@ -163,6 +163,53 @@ test('three eligible window lines preserve all unknown evidence without choosing
   assert.deepEqual(reversed.rooms[0].polygon, result.rooms[0].polygon)
 })
 
+test('two window annotations competing for one pair retain all evidence in either source and text order', async () => {
+  const paths = [
+    rectangle(20, 20, 120, 100),
+    { points: [[40, 40], [70, 40]] },
+    { points: [[40, 45], [70, 45]] },
+  ]
+  const text = [
+    label('WINDOW CONTROL', 90, 80),
+    label('WINDOW W-ALPHA', 85, 42),
+    label('WINDOW W-BETA', 90, 48),
+  ]
+  const extraction = await roomDrawingExtraction({ paths, text })
+  const reversedExtraction = await roomDrawingExtraction({ paths, text, reverseSource: true })
+  const result = await detectRooms(extraction)
+  const reversed = await detectRooms(reversedExtraction)
+
+  for (const [current, source] of [[result, extraction], [reversed, reversedExtraction]]) {
+    assert.equal(current.rooms.length, 1)
+    assert.equal(current.rooms[0].features.some(feature => feature.kind === 'window'), false)
+    const control = source.text.find(item => item.text === 'WINDOW CONTROL')
+    assert.deepEqual(current.rooms[0].labelTextIds, [control.id])
+    const ambiguity = current.findings.find(finding => finding.code === 'room-ambiguous-partition' &&
+      finding.message.includes('window') && finding.message.includes('annotation'))
+    assert.ok(ambiguity)
+    const linePaths = source.paths.filter(path => path.planCommands.length === 2)
+    const windowTexts = source.text.filter(item => item.text !== 'WINDOW CONTROL')
+    assert.equal(linePaths.length, 2)
+    assert.equal(windowTexts.length, 2)
+    assert.deepEqual(ambiguity.sourcePathIds, linePaths.map(path => path.id).sort())
+    assert.deepEqual(ambiguity.sourceTextIds, windowTexts.map(item => item.id).sort())
+    for (const path of linePaths) {
+      assert.ok(current.rooms[0].unresolved.includes(`unknown-source-content:${path.id}`))
+    }
+  }
+  const findingSignature = (current, source) => current.findings.map(finding => ({
+    code: finding.code,
+    message: finding.message,
+    paths: finding.sourcePathIds.map(id => source.paths.find(path => path.id === id).planCommands)
+      .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right))),
+    texts: (finding.sourceTextIds ?? []).map(id => source.text.find(item => item.id === id).text).sort(),
+  })).sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)))
+  assert.deepEqual(topologySignature(reversed), topologySignature(result))
+  assert.deepEqual(reversed.rooms.map(room => room.detectionId), result.rooms.map(room => room.detectionId))
+  assert.deepEqual(reversed.rooms.map(room => room.polygon), result.rooms.map(room => room.polygon))
+  assert.deepEqual(findingSignature(reversed, reversedExtraction), findingSignature(result, extraction))
+})
+
 test('endpoint gaps close at 0.75 pt and stay open just outside the literal bound', async () => {
   // PDF.js exposes path coordinates as single-precision values; use a
   // representable over-bound delta rather than one rounded back to 0.75 pt.
