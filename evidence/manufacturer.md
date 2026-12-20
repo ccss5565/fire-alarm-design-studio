@@ -183,7 +183,18 @@ The correction base is local/remote-matched `835369198235f81e4a1c13b50c90d04f377
 
 A first local focused attempt using `npm exec` with installed Chrome failed all six enrollment attempts on synthetic setup-code mismatch before reaching either target scenario; it is retained as `m7-task13-focused-browser-attempt1-red.log` and is not correction evidence. The repository's previously successful direct Playwright/Edge invocation produced the GREEN results above without any code change between attempts.
 
-**Task 13 remains incomplete pending green push and PR workflows on the exact final head.** Those jobs must include Node/Chromium, package/storage, all 16 retention combinations, baseline hash retrieval and hosted install/reopen/reinstall/uninstall. Candidate/final IDs and actual hosted totals will be recorded after observation.
+### 8.4 Corrected candidate — both hosted workflows GREEN
+
+The corrected candidate is `fd27405168461f31627aefaf868a24b0fad3baba`, tree `99012322b25cf0d4abea59560ddf342049a34ae1`, parent `835369198235f81e4a1c13b50c90d04f3770c892`. Normal push/fetch/full-SHA comparison matched. Its hosted results were observed directly from run/job metadata and complete logs:
+
+| Trigger | Run / job | Completed (UTC) | Actual result |
+|---|---|---|---|
+| Push | `50601410000` / `156136972822` | `2026-12-20T08:32:03Z` | **Success.** Node **664/664**, Chromium **110/110**, zero failures/skips (5.7 minutes). Packaged service/storage and all **16 retention combinations** passed. Tracked baseline staging and installer hash assertion passed; both install scopes, four shortcut choices, populated 0.1.0 upgrade, reinstall and silent uninstall completed. |
+| Pull request #14 | `50601413853` / `156136984367` | `2026-12-20T08:34:10Z` | **Success.** Node **664/664**, Chromium **110/110**, zero failures/skips (7.4 minutes). Packaged service/storage, all **16 retention combinations**, tracked baseline/hash and complete hosted installer lifecycle passed. |
+
+The push recovery clone independently matched commit/tree and **282 tracked files**. Both jobs' baseline retrieval and installer steps have `success` conclusions; the logs contain no `Wrong upgrade baseline` or workflow error. Full logs are `m7-task13-hosted-push-50601410000-job-156136972822.log` and `m7-task13-hosted-pull_request-50601413853-job-156136984367.log` under `artifacts/diagnostics/`; corresponding run/job JSON is retained alongside them. Each run is recorded in `evidence/current.json` as **790 total / 790 passed / 0 failed / 0 skipped / 0 not run**, comprising 664 Node + 110 Chromium + 16 retention cases, with package/baseline/installer steps identified separately rather than inflating the test count.
+
+The final documentation-only head is the commit containing this record. Its exact identity, remote comparison and own push/PR outcomes are recorded after observation in ignored `.superpowers/sdd/task-13-report.md`; no result is inherited merely from this parent candidate. Owner acceptance and the other §10 gates remain separate.
 
 ## 9. Owner interactive acceptance checklist — all Pending
 

@@ -1,12 +1,12 @@
 # Milestones
 
-## December 20, 2026 · 0.10.0 M7 Task 13 hosted corrections locally verified; hosted rerun pending
+## December 20, 2026 · 0.10.0 M7 Task 13 corrected candidate green locally and hosted
 
 Above verified local/remote base `835369198235f81e4a1c13b50c90d04f3770c892` (tree `53012ce953c78f96834548987691482f7bfe15bc`), only the four traced hosted causes were corrected. The immutable 0.1.0 baseline is now a tracked fixture with its existing installer SHA-256 assertion unchanged; CI stages it locally instead of downloading expired run `49031028276`. The wizard test removes only its fixed post-Accept delay/transient-alert assertion, uses a per-worker database filename, and retains response/persistence/replay assertions. The Juniper test waits for the reloaded battery input to be enabled without a timeout increase. No product source changed.
 
 Repository RED was **5/6**, failing because the fixture was untracked; GREEN is **6/6**. Focused corrected Chromium scenarios passed **6/6** across three repetitions and the full wizard suite passed **19/19**. TypeScript/build/assets, status generation/check and diff validation passed. Full Chromium passed **110/110, zero skips**. Full direct Node was **664 total / 661 pass / 3 fail / 0 skip**, retaining only the known launcher clipboard and two office `spawnSync pwsh ENOENT` cases. Logs are `artifacts/diagnostics/m7-task13-*`; details are in `evidence/manufacturer.md` §8.3 and ignored `.superpowers/sdd/task-13-report.md`.
 
-**Task 13 remains incomplete** until push and PR Windows verification are green on the exact final head, including package/storage, all 16 retention combinations, baseline hash and installer lifecycle. Next commit/push this candidate and verify both hosted workflows. All 14 owner demonstrations remain Pending; fresh-maintainer identification and separate-office review remain separate gates. No merge, release, installation, migration, real-equipment enablement or engineering approval is claimed.
+Correction candidate `fd27405168461f31627aefaf868a24b0fad3baba` (tree `99012322b25cf0d4abea59560ddf342049a34ae1`) matched its remote and passed both hosted workflows. Push run `50601410000` / job `156136972822` completed `2026-12-20T08:32:03Z`; PR run `50601413853` / job `156136984367` completed `2026-12-20T08:34:10Z`. Each passed **664/664 Node, 110/110 Chromium, zero skips**, package/storage, all **16 retention combinations**, baseline hash and hosted install/reopen/reinstall/uninstall. The final documentation-only head's own push/PR identity and results are recorded in `.superpowers/sdd/task-13-report.md` after observation. All 14 owner demonstrations remain Pending; fresh-maintainer identification and separate-office review remain separate gates. No merge, release, local installation, migration, real-equipment enablement or engineering approval is claimed.
 
 ## December 20, 2026 · 0.10.0 M7 Task 13 hosted gate blocked; synthetic recovery complete
 

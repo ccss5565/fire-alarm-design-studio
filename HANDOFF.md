@@ -1,6 +1,6 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
-## December 20, 2026 · M7 Task 13 hosted corrections ready for hosted verification
+## December 20, 2026 · M7 Task 13 corrected candidate green; final-head record
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Correction base: `835369198235f81e4a1c13b50c90d04f3770c892` (tree `53012ce953c78f96834548987691482f7bfe15bc`). Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement. The candidate commit/remote comparison is recorded in ignored `.superpowers/sdd/task-13-report.md` after checkpointing.
 
@@ -8,7 +8,7 @@ Only test/CI corrections and records changed: the verified 32,121,534-byte 0.1.0
 
 Local evidence: repository RED 5/6 then GREEN 6/6; focused corrected Chromium 6/6 across three repetitions; full wizard 19/19; TypeScript/build/assets/status/diff passed; full Chromium **110/110, zero skips**; direct Node **661/664, zero skips**, with only the known launcher clipboard and two office `spawnSync pwsh ENOENT` failures. The earlier hosted failures remain historical RED in `evidence/manufacturer.md` §8.1; correction evidence is §8.3.
 
-Next - push/fetch/compare the correction candidate, verify both push and PR Windows workflows, then record actual hosted IDs in a final documentation-only checkpoint and reverify both on that exact final head. **Task 13 remains incomplete until those final hosted jobs are green**, including package/storage, all 16 retention combinations and installer lifecycle. All 14 owner demonstrations remain Pending; fresh-maintainer identification and separate-office review remain pending. No merge, release, installation, migration, real-equipment enablement or engineering approval is claimed.
+Correction candidate `fd27405168461f31627aefaf868a24b0fad3baba` (tree `99012322b25cf0d4abea59560ddf342049a34ae1`) matched its remote and passed push run `50601410000` / job `156136972822` plus PR run `50601413853` / job `156136984367`. Each passed **664/664 Node, 110/110 Chromium, zero skips**, package/storage, all 16 retention combinations, baseline hash and hosted install/reopen/reinstall/uninstall. The final head is the documentation-only commit of this entry; its exact commit/tree, remote comparison and own push/PR outcomes are recorded after observation in `.superpowers/sdd/task-13-report.md`. All 14 owner demonstrations remain Pending; fresh-maintainer identification and separate-office review remain pending. No merge, release, local installation, migration, real-equipment enablement or engineering approval is claimed.
 
 ## December 20, 2026 · M7 Task 13 hosted blocker recorded; recovery handoff ready
 

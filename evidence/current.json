@@ -1,6 +1,6 @@
 {
-  "checkpoint": "e521ca2b27b7280ec5e60a42cd4def554f6a928d",
-  "tests": "0.10.0 M7 Task 13 verified pushed candidate e521ca2b27b7280ec5e60a42cd4def554f6a928d (tree e818c54e3cb15814c919898f66c104ae99ddaccc), preserving implementation tree aa0b8f658db05ddac5b22686e4cf1fc09d830352. Local and fresh-clone TypeScript, build, assets, status/diff and Chromium 110/110 with zero skips passed; direct Node was 660/663 with zero skips and the same launcher clipboard plus two office spawnSync pwsh ENOENT failures. Startup npm run verify stalled during Node and remains incomplete. Hosted push run 50594537804/job 156115522391 passed 663/663 Node, 110/110 Chromium, packaged service/storage and all 16 retention combinations, but failed overall retrieving unsigned-internal-windows-x64 from baseline run 49031028276 and skipped installer checks. PR run 50594540678/job 156115530147 passed 663/663 Node but Chromium was 99 pass / 11 fail / 0 skip; packaging, retention and installer checks did not run. Neither failed workflow is promoted into the green dashboard run table. Fresh-clone identity/status/fsck, separate interrupted/disconnected synthetic tests and manual reconnect/divergent-merge/non-force-dry-run reconciliation passed; these are not fresh-maintainer or separate-office review. Task 13 remains incomplete pending green hosted Windows. All 14 owner demonstrations remain Pending; fresh-maintainer identification is separately pending. Final handoff is the commit of this entry; actual SHA/remote comparison is in ignored .superpowers/sdd/task-13-report.md. Application/source specification/project schema remain 0.10.0/0.1.0/1; no migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.",
+  "checkpoint": "fd27405168461f31627aefaf868a24b0fad3baba",
+  "tests": "0.10.0 M7 Task 13 corrected candidate fd27405168461f31627aefaf868a24b0fad3baba (tree 99012322b25cf0d4abea59560ddf342049a34ae1) is locally and hosted verified. Local Chromium passed 110/110 with zero skips; direct Node was 661/664 with zero skips and only the known launcher clipboard plus two office spawnSync pwsh ENOENT failures. Hosted push run 50601410000/job 156136972822 completed 2026-12-20T08:32:03Z and PR run 50601413853/job 156136984367 completed 2026-12-20T08:34:10Z; each passed 664/664 Node, 110/110 Chromium, package/storage, all 16 retention combinations, immutable baseline staging/hash and hosted install/reopen/reinstall/uninstall. Both are recorded as 790/790 counted checks. Historical failed runs 50594537804 and 50594540678 remain RED evidence, not green results. The final documentation-only head is the commit of this entry; its own push/PR results and remote identity are recorded in ignored .superpowers/sdd/task-13-report.md after observation. All 14 owner demonstrations remain Pending; fresh-maintainer identification and separate-office review remain pending. Application/source specification/project schema remain 0.10.0/0.1.0/1; no product behavior change, migration, merge, release, local installation, real-equipment enablement or engineering approval is claimed.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -415,6 +415,28 @@
     ]
   },
   "runs": [
+    {
+      "commit": "fd27405168461f31627aefaf868a24b0fad3baba",
+      "completed": "2026-12-20T08:34:10Z",
+      "job": 156136984367,
+      "suites": "PR (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall)",
+      "total": 790,
+      "passed": 790,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    {
+      "commit": "fd27405168461f31627aefaf868a24b0fad3baba",
+      "completed": "2026-12-20T08:32:03Z",
+      "job": 156136972822,
+      "suites": "Push (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall)",
+      "total": 790,
+      "passed": 790,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
     {
       "commit": "a473f4365eca492217c26b7ade1e413ff79b61ef",
       "completed": "2026-12-19T00:27:44Z",
