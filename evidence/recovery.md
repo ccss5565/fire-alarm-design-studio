@@ -1,5 +1,12 @@
 # Recovery and verification
 
+## 0.10.0 M7 Task 13 hosted-correction checkpoint · December 20, 2026
+
+- Correction base: local/remote-matched `835369198235f81e4a1c13b50c90d04f3770c892`, tree `53012ce953c78f96834548987691482f7bfe15bc`. Application/specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration.
+- Only the four traced hosted test/CI causes changed: CI stages the tracked immutable 0.1.0 installer fixture while preserving its hash assertion; wizard storage is per-worker; the fixed Accept delay/transient-alert assertion is removed without weakening response/persistence/replay coverage; the battery input waits to be enabled. No product source changed.
+- Local repository RED/GREEN: 5/6 then 6/6. Focused Chromium 6/6 over three repetitions, full wizard 19/19 and full Chromium 110/110 passed with zero skips. TypeScript/build/assets/status/diff passed. Direct Node was 664 total / 661 pass / 3 fail / 0 skip, only the known launcher clipboard and two office `spawnSync pwsh ENOENT` cases. See `evidence/manufacturer.md` §8.3 and `artifacts/diagnostics/m7-task13-*`.
+- The earlier fresh-clone and separate synthetic interrupted/disconnected recovery results below remain valid for their recorded candidate; they are not relabelled as recovery proof for this new head. Hosted push/PR verification on the exact correction/final heads remains pending, so Task 13 is incomplete. Fresh-maintainer identification and separate-office testing remain pending. No destructive reset, merge, release, installation, real-equipment enablement or owner/engineering approval is claimed.
+
 ## 0.10.0 M7 Task 13 hosted blocker and synthetic recovery · December 20, 2026
 
 - Candidate: `dev/0.10.0-incomplete` at `e521ca2b27b7280ec5e60a42cd4def554f6a928d`, tree `e818c54e3cb15814c919898f66c104ae99ddaccc`, parent `64132c673c2985ff7f7654e6ecd70a76774676ad`. Application/specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. This documentation candidate preserves starting implementation tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`.

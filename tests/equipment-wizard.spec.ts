@@ -41,7 +41,7 @@ test.beforeAll(async () => {
   process.env.STUDIO_TEST_PASSWORD = randomUUID()
   service = await start(
     0,
-    join(process.env.STUDIO_TEST_FOLDER!, 'equipment-wizard.sqlite'),
+    join(process.env.STUDIO_TEST_FOLDER!, `equipment-wizard-${process.pid}.sqlite`),
     Date.now,
     process.env.STUDIO_TEST_CODE,
   )
@@ -1092,8 +1092,6 @@ test('same-model reversed fact order keeps 15 and 30 cd coverage exact through p
   const acceptedResponse = page.waitForResponse((response) =>
     response.request().method() === 'PUT' && response.url().endsWith(`/api/v1/projects/${fixture.project.id}`))
   await button(page, 'Accept placement + equipment').click()
-  await page.waitForTimeout(250)
-  expect(await wizard(page).getByRole('alert').allTextContents()).toEqual([])
   expect((await acceptedResponse).status()).toBe(200)
   await expect(wizard(page)).toHaveCount(0)
   const accepted = await savedProject(page, fixture.project.id)

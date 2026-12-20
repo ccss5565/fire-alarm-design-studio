@@ -161,6 +161,30 @@ The additional manual **synthetic** disconnected/reconnected exercise passed. It
 
 Logs: `artifacts/diagnostics/manufacturer-recovery.log`, `manufacturer-recovery-e2e.log`, `manufacturer-disconnected-manual-attempt2.log`; independent GitHub IDs: `manufacturer-github-commit.json`. Disposable manual repositories: `artifacts/recovery/manual-e521ca2-r2`. These are **synthetic recovery exercises only**, not fresh-maintainer next-task identification, independent software/security review, separate-office testing or engineering approval. The main agent separately obtains fresh-maintainer identification; separate-office review remains pending.
 
+### 8.3 Four hosted-failure corrections — local GREEN, hosted pending
+
+The correction base is local/remote-matched `835369198235f81e4a1c13b50c90d04f3770c892`, tree `53012ce953c78f96834548987691482f7bfe15bc`. The §8.1 failed runs remain historical RED. Only their four traced causes are addressed:
+
+1. **Expired baseline artifact:** the independently verified original `Studio-0.1.0-unsigned-dev-x64.exe` is tracked at `windows/baseline/Studio-0.1.0-unsigned-dev-x64.exe` (32,121,534 bytes; SHA-256 `2ccc6c3126e78d49fe417a9f438ba62e4fdaff42ad9da2bb0111469f71379209`). CI copies it to `artifacts/baseline`; `windows/verify-installer.ps1` and its exact hash assertion are unchanged. The workflow no longer references run `49031028276` or `gh run download`.
+2. **Transient post-Accept alert:** only `waitForTimeout(250)` and the immediately following empty-alert assertion were removed. The existing PUT 200, wizard closure, accepted configuration/device identities, coverage, reopen and offline assertions remain in their original order.
+3. **Worker-restart OTP mismatch:** only the wizard database filename changed to `equipment-wizard-${process.pid}.sqlite`; OTP scratch remains service-port keyed. No intentional permanent browser failure was added because the hosted PR log is the RED evidence.
+4. **Disabled reloaded battery input:** an explicit `toBeEnabled()` assertion now precedes the existing fill. No timeout increased and no product alert/behavior was suppressed or changed.
+
+| Verification | Actual outcome |
+|---|---|
+| `"$NODE" --test tests/repository.test.mjs` before fixture/CI correction | RED: **6 total / 5 pass / 1 fail / 0 skip**; `git ls-files --error-unmatch` found no tracked baseline. Log `m7-task13-baseline-red.log`. |
+| Same repository test after correction, with fixture staged | GREEN: **6/6, 0 failed, 0 skipped**. Log `m7-task13-baseline-green.log`. |
+| Direct Playwright focused same-model + Juniper scenarios, `--repeat-each=3` | GREEN: **6/6, 0 skipped**. Log `m7-task13-focused-browser-green.log`. |
+| Direct Playwright complete `tests/equipment-wizard.spec.ts` | GREEN: **19/19, 0 skipped**, exercising worker lifecycle. Log `m7-task13-equipment-wizard-green.log`. |
+| `npm run check && npm run build` | TypeScript, Vite, icons, OCR and cache assets passed; existing nonfatal warnings retained. Log `m7-task13-check-build.log`. |
+| `"$NODE" node_modules/playwright/cli.js test` | GREEN: **110/110, 0 failed, 0 skipped** in 4.3 minutes. Log `m7-task13-full-browser.log`. |
+| `"$NODE" --test tests/*.test.mjs` | **664 total / 661 pass / 3 fail / 0 skip**. Only the known launcher clipboard case and two office `spawnSync pwsh ENOENT` cases remain. Log `m7-task13-full-node.log`. |
+| Status generation/check, `git diff --check`, complete untracked status | Passed; changed paths are CI/tests/records plus the baseline fixture, with no product source. Log `m7-task13-local-status.log`. |
+
+A first local focused attempt using `npm exec` with installed Chrome failed all six enrollment attempts on synthetic setup-code mismatch before reaching either target scenario; it is retained as `m7-task13-focused-browser-attempt1-red.log` and is not correction evidence. The repository's previously successful direct Playwright/Edge invocation produced the GREEN results above without any code change between attempts.
+
+**Task 13 remains incomplete pending green push and PR workflows on the exact final head.** Those jobs must include Node/Chromium, package/storage, all 16 retention combinations, baseline hash retrieval and hosted install/reopen/reinstall/uninstall. Candidate/final IDs and actual hosted totals will be recorded after observation.
+
 ## 9. Owner interactive acceptance checklist — all Pending
 
 These are unchecked owner demonstrations, not prefilled acceptance. “Synthetic success” means only the conspicuously synthetic installed package can save successfully. “Real blocked” is an expected evidence-preservation result. “Legacy/offline evidence” concerns historical/sealed replay, not real-equipment enablement.

@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 20, 2026 · M7 Task 13 hosted corrections ready for hosted verification
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Correction base: `835369198235f81e4a1c13b50c90d04f3770c892` (tree `53012ce953c78f96834548987691482f7bfe15bc`). Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement. The candidate commit/remote comparison is recorded in ignored `.superpowers/sdd/task-13-report.md` after checkpointing.
+
+Only test/CI corrections and records changed: the verified 32,121,534-byte 0.1.0 baseline is tracked under `windows/baseline/` and copied by CI without changing its pinned SHA-256; wizard acceptance no longer uses a fixed delay/transient-alert assertion; wizard storage is isolated by worker process; the Juniper battery input has an explicit enabled wait. All downstream Accept, persistence, reopen and offline assertions remain. No product source changed.
+
+Local evidence: repository RED 5/6 then GREEN 6/6; focused corrected Chromium 6/6 across three repetitions; full wizard 19/19; TypeScript/build/assets/status/diff passed; full Chromium **110/110, zero skips**; direct Node **661/664, zero skips**, with only the known launcher clipboard and two office `spawnSync pwsh ENOENT` failures. The earlier hosted failures remain historical RED in `evidence/manufacturer.md` §8.1; correction evidence is §8.3.
+
+Next - push/fetch/compare the correction candidate, verify both push and PR Windows workflows, then record actual hosted IDs in a final documentation-only checkpoint and reverify both on that exact final head. **Task 13 remains incomplete until those final hosted jobs are green**, including package/storage, all 16 retention combinations and installer lifecycle. All 14 owner demonstrations remain Pending; fresh-maintainer identification and separate-office review remain pending. No merge, release, installation, migration, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · M7 Task 13 hosted blocker recorded; recovery handoff ready
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Verified pushed candidate: `e521ca2b27b7280ec5e60a42cd4def554f6a928d` (tree `e818c54e3cb15814c919898f66c104ae99ddaccc`, parent `64132c673c2985ff7f7654e6ecd70a76774676ad`), preserving implementation tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`. Final handoff head is **the commit of this entry**; its actual full SHA, parent, push/fetch/remote comparison and PR #14 confirmation are in ignored `.superpowers/sdd/task-13-report.md`. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement.

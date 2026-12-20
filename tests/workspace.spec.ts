@@ -213,6 +213,7 @@ test('the Juniper Office battery sample persists and each opened copy stays isol
   await btn(page, 'Calculations').click()
   await expect(page.getByTestId('estimate')).toHaveText('6.468 Ah')
   await expect(page.getByLabel('Selected battery (Ah)', { exact: true })).toHaveValue('7')
+  await expect(page.getByLabel('Selected battery (Ah)', { exact: true })).toBeEnabled()
   await page.getByLabel('Selected battery (Ah)', { exact: true }).fill('9')
   await expect(page.getByTestId('estimate')).toHaveText('6.468 Ah')
   await expect(page.locator('.calcReadout')).toContainText('2.532 Ah')

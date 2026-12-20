@@ -39,6 +39,21 @@ test('the active changelog entry matches the package, lockfile, launcher and ins
   assert.ok(read('windows/START.txt').startsWith('Fire Alarm Design Studio ' + v))
 })
 
+test('the immutable 0.1.0 baseline is tracked and CI uses the repository fixture', () => {
+  const baselinePath = 'windows/baseline/Studio-0.1.0-unsigned-dev-x64.exe'
+  execFileSync('git', ['ls-files', '--error-unmatch', baselinePath], { stdio: 'pipe' })
+  const baseline = readFileSync(baselinePath)
+  assert.equal(baseline.byteLength, 32121534)
+  assert.equal(
+    createHash('sha256').update(baseline).digest('hex'),
+    '2ccc6c3126e78d49fe417a9f438ba62e4fdaff42ad9da2bb0111469f71379209',
+  )
+  const workflow = readFileSync('.github/workflows/verify.yml', 'utf8')
+  assert.doesNotMatch(workflow, /49031028276|gh run download/)
+  assert.ok(workflow.includes(baselinePath))
+  assert.ok(workflow.includes('artifacts/baseline'))
+})
+
 test('the dashboard separates missing, incomplete and older results from the recorded checkpoint', () => {
   const commit = '1'.repeat(40)
   const run = {
