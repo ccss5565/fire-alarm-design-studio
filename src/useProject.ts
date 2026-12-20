@@ -217,7 +217,11 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     if (action) void wizardAcceptance.flushRecovery(reportWizardError).catch(() => {})
     return action
   }
-  async function acceptWizard(next: Project, intent: WizardIntent): Promise<boolean> {
+  async function acceptWizard(
+    next: Project,
+    intent: WizardIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
+  ): Promise<boolean> {
     if (!recoveryReady) throw new Error('Wizard recovery is not ready. Preserve this window and do not reload.')
     try {
       return await wizardAcceptance.accept(next, intent, {
@@ -235,6 +239,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
           setSavedAt(Date.now())
           setError('')
           setUpgradeFailed(false)
+          onAccepted?.(accepted)
         },
         onError: reportWizardError,
       }, {
@@ -327,8 +332,9 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
   async function acceptEquipment(
     next: Project,
     intent: import('../shared/equipment.ts').EquipmentIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
   ): Promise<boolean> {
-    if ('acceptanceId' in intent) return acceptWizard(next, intent)
+    if ('acceptanceId' in intent) return acceptWizard(next, intent, onAccepted)
     if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before applying equipment.')
     }

@@ -163,7 +163,7 @@ export function Sheet({
     const id = target.closest('[data-id]')?.getAttribute('data-id') || ''
     if (!pan && wizardTargetSelection && f.devices.some((device) => device.id === id)) {
       e.preventDefault()
-      if (!readOnly) onWizardTargetToggle(id)
+      onWizardTargetToggle(id)
       dragging.current = undefined
       return
     }
@@ -245,12 +245,12 @@ export function Sheet({
         role: 'checkbox',
         'aria-label': `Drawing target ${d.label}`,
         'aria-checked': wizardTargetIds.includes(d.id),
-        tabIndex: readOnly ? -1 : 0,
+        tabIndex: 0,
         onKeyDown: (event: ReactKeyboardEvent<SVGGElement>) => {
           if (event.key !== ' ' && event.key !== 'Enter') return
           event.preventDefault()
           event.stopPropagation()
-          if (!readOnly) onWizardTargetToggle(d.id)
+          onWizardTargetToggle(d.id)
         },
       } : {})}
     >

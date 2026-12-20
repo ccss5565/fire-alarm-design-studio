@@ -1,5 +1,15 @@
 # Milestones
 
+## December 19, 2026 · 0.10.0 M7 Task 11 review corrections implemented, follow-up pending
+
+All five Important findings and the Minor active-step finding from independent Task 11 review are corrected red-first above verified local/remote base `0bfaeb9c78f9153f828838d00fabe00855fff842` (tree `c78b582ccba6df5e8d3461215bd34444cd4eb440`). Application/source specification/project schema remain 0.10.0/0.1.0/1; no migration.
+
+Changed `shared/equipmentResolution.ts`, `src/EquipmentWizard.tsx`, `src/equipmentWizardActions.ts`, `src/Editor.tsx`, `src/Sheet.tsx`, `src/useProject.ts` and `tests/equipment-wizard.spec.ts`. Read-only local inspection now reaches model/configuration/evidence/findings through both entries without writes or Accept. The UI renders resolver-derived Decimal values and allowance provenance, every contributing source/locator and exact panel citations; real records no longer use synthetic wording. Explicit same-draft reconciliation is available in outcome-unknown state, known success adopts the validated Snapshot without an extra GET, ordinary single selection survives wizard close, and one step is active. Added browser coverage for pending mutual exclusion and unresolved unselected route members.
+
+Review RED logs are `artifacts/diagnostics/m7-task11-review-red-*.log`; intended viewer/reconciliation/readback/active-step failures were captured before correction, while unresolved-route behavior was a passing characterization control. Final sequential Chromium passed wizard 9/9, Equipment 11/11 and Placement 12/12 with zero skips (`m7-task11-review-focused-final.log`, `m7-task11-review-equipment-final.log`, `m7-task11-review-placement-final.log`). TypeScript/build and final full direct Node 656/658 are recorded in `m7-task11-review-check-final.log`, `m7-task11-review-build-final.log` and `m7-task11-review-node-final.log`; only the two inherited `spawnSync pwsh ENOENT` office cases fail.
+
+Next - Independently re-review the Task 11 corrections and confirm the normal private commit/fetch/remote SHA record. Do not start Task 12 until review passes. Generated preview/combined Accept, dropped-response recovery, reopen/Undo/archive/offline proof and complete browser regression remain undone. No migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 11 implemented, review pending
 
 Task 11 of the owner-approved M7 plan is implemented red-first on `dev/0.10.0-incomplete` above verified local/remote base `0a408bd4b639f8113e70f5020ebcf49ddb064491` (tree `20738b6d46e57bc5bb1b39a7667e6331a50a2e32`); application/source specification/project schema remain 0.10.0/0.1.0/1. Both production entries now open the shared five-step wizard. Existing-device scope/route validation, exact equipment/configuration selection, Simple/Advanced evidence, arithmetic review, drawing/keyboard target toggles and strict Accept are implemented; generated scope is inspection only until Task 12.

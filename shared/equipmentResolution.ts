@@ -276,7 +276,7 @@ async function resolveMappings(
   return mappings
 }
 
-function resolveDerivedCurrent(
+export function resolveDerivedCurrent(
   model: EquipmentModel,
   configuration: CatalogConfiguration,
   findings: ResolverFinding[],
@@ -312,7 +312,7 @@ function resolveDerivedCurrent(
   }
 }
 
-function resolveAllowance(
+export function resolveAllowance(
   model: EquipmentModel,
   configuration: CatalogConfiguration,
   derivedCurrent: DerivedCurrent | null,

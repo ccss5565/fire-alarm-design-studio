@@ -293,8 +293,14 @@ export async function acceptExistingWizard(input: {
   staging: WizardStaging
   packages: CatalogPackage[]
   actor: string
-  accept: (project: Project, intent: WizardEquipmentIntent) => Promise<boolean>
-}): Promise<Snapshot> {
+  accept: (
+    project: Project,
+    intent: WizardEquipmentIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
+  ) => Promise<boolean>
+  onAccepted?: (snapshot: Snapshot) => void
+  reconcile?: boolean
+}): Promise<Snapshot | null> {
   const { staging, packages, actor, accept } = input
   if (!staging.acceptable || staging.baseProject === undefined) {
     throw new Error('The staged candidate is blocked. Review and restage every finding before Accept.')
@@ -318,9 +324,15 @@ export async function acceptExistingWizard(input: {
     selectionIdentities: staging.selectionIdentities,
     candidateTimestamp: staging.draft.candidateTimestamp,
   }
-  const accepted = await accept(applied.project, intent)
-  if (!accepted) throw new Error('Equipment Accept did not commit. The staged candidate remains available for reconciliation.')
-  const response = await fetch(`/api/v1/projects/${staging.baseProject.id}`)
-  if (!response.ok) throw new Error('The accepted snapshot could not be read back. Reconcile before editing or restaging.')
-  return await response.json() as Snapshot
+  let acceptedSnapshot: Snapshot | undefined
+  const accepted = await accept(applied.project, intent, (snapshot) => {
+    acceptedSnapshot = snapshot
+    input.onAccepted?.(snapshot)
+  })
+  if (!accepted) {
+    if (input.reconcile) return null
+    throw new Error('Equipment Accept did not commit. The staged candidate remains available for reconciliation.')
+  }
+  if (!acceptedSnapshot) throw new Error('The accepted transaction did not provide its validated Snapshot.')
+  return acceptedSnapshot
 }

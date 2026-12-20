@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 19, 2026 · M7 Task 11 review corrections implemented, follow-up pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 11 correction base `0bfaeb9c78f9153f828838d00fabe00855fff842` (tree `c78b582ccba6df5e8d3461215bd34444cd4eb440`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. All five Important and one Minor review findings are implemented; independent follow-up review is required before Task 12. Original and correction report: `.superpowers/sdd/task-11-report.md`.
+
+Changed `shared/equipmentResolution.ts`, `src/EquipmentWizard.tsx`, `src/equipmentWizardActions.ts`, `src/Editor.tsx`, `src/Sheet.tsx`, `src/useProject.ts` and `tests/equipment-wizard.spec.ts`, plus continuity/changelog/generated status. Both entries now permit read-only local model/configuration/evidence/findings inspection without writes or Accept. Complete resolver-backed derived/allowance evidence and all source/panel citations are shown, synthetic wording is lifecycle-scoped, outcome-unknown has explicit same-draft Reconcile acceptance, known success uses the validated Snapshot without a post-commit GET, single-selection state survives close and only one step is current. Added pending mutual-exclusion and unresolved-unselected-member browser coverage.
+
+Verification: intended RED is recorded in `artifacts/diagnostics/m7-task11-review-red-*.log`; the unresolved-route control passed before correction and remains green. Sequential final Chromium: wizard 9/9, Equipment 11/11 and Placement 12/12, zero skips (`m7-task11-review-focused-final.log`, `m7-task11-review-equipment-final.log`, `m7-task11-review-placement-final.log`). TypeScript/build passed; full direct Node 656/658 with only the two inherited office `spawnSync pwsh ENOENT` failures (`m7-task11-review-node-final.log`). No full all-spec Chromium or real-browser dropped-response run is claimed.
+
+Next - Independently re-review these corrections and confirm the final private local/remote SHA, then execute Task 12 only after review passes. Generated preview/combined Accept, dropped-response recovery, reopen/Undo/Redo, archive/offline replay and full Chromium verification remain undone. No migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · M7 Task 11 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 11 base `0a408bd4b639f8113e70f5020ebcf49ddb064491` (tree `20738b6d46e57bc5bb1b39a7667e6331a50a2e32`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 11 is implementation complete pending independent review. Report: `.superpowers/sdd/task-11-report.md`.

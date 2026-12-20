@@ -14,7 +14,15 @@ import {
   type InstalledModelBrowserRow,
   type WizardEquipmentIntent,
 } from '../shared/equipment.ts'
-import type { ResolverFinding } from '../shared/equipmentResolution.ts'
+import {
+  resolveAllowance,
+  resolveDerivedCurrent,
+  type DerivedCurrent,
+  type ResolvedEquipmentGroup,
+  type ResolverFinding,
+} from '../shared/equipmentResolution.ts'
+import type { StudioAllowance } from '../shared/studioAllowances.ts'
+import type { WizardAcceptancePhase } from './acceptanceRecovery.ts'
 import {
   acceptExistingWizard,
   createExistingDraft,
@@ -32,12 +40,17 @@ type Props = {
   project: Project
   advanced: boolean
   readOnly: boolean
+  phase: WizardAcceptancePhase
   initialScope: 'existing' | 'generated'
   revision: number
   actor: string
   saving: boolean
   canDismiss: boolean
-  accept: (project: Project, intent: WizardEquipmentIntent) => Promise<boolean>
+  accept: (
+    project: Project,
+    intent: WizardEquipmentIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
+  ) => Promise<boolean>
   onAccepted: (snapshot: Snapshot) => void
   onClose: () => void
   children: (props: {
@@ -87,45 +100,71 @@ function currentFact(model: EquipmentModel, configuration: CatalogConfiguration)
     fact?.fieldPath === 'nacCurrent')
 }
 
-function derivedText(model: EquipmentModel, configuration: CatalogConfiguration) {
-  if (model.manufacturer === 'Potter' && model.model === 'HS-24WR') {
-    const facts = configuration.facts.map((reference) => model.facts.find((fact) =>
-      fact.id === reference.id && fact.revision === reference.revision))
-    const strobe = facts.find((fact) => fact?.fieldPath === 'strobeCurrent')
-    const horn = facts.find((fact) => fact?.fieldPath === 'hornCurrent')
-    if (strobe?.value && horn?.value) {
-      return `Derived (decimal-sum@1): ${strobe.value} + ${horn.value} = ${Number(strobe.value) + Number(horn.value)} mA.`
-    }
-    return 'Derived: component evidence unavailable; no arithmetic result.'
-  }
-  return 'Derived: Not used; the published combined NAC current is selected.'
+function configurationFacts(entry: Entry, configuration: CatalogConfiguration) {
+  return configuration.facts.map((reference) => entry.model.facts.find((fact) =>
+    fact.id === reference.id && fact.revision === reference.revision))
+    .filter((fact): fact is Fact => !!fact)
 }
 
-function allowanceText(model: EquipmentModel, configuration: CatalogConfiguration) {
-  if (model.manufacturer === 'Potter' && model.model === 'HS-24WR') {
-    return configuration.settings.candela === '15'
-      ? 'Allowance: the HS-24WR 15 cd Studio allowance is identified, but is not applied while this evidence preview is blocked.'
-      : 'Allowance: None; no allowance transfers to this configuration.'
-  }
-  return 'Allowance: None; the synthetic published value remains unchanged.'
-}
-
-function ConfigurationEvidence({ entry, configuration }: { entry: Entry; configuration: CatalogConfiguration }) {
-  const publishedCurrent = currentFact(entry.model, configuration)
-  const fact = publishedCurrent ?? configuration.facts.map((reference) => entry.model.facts.find((candidate) =>
-    candidate.id === reference.id && candidate.revision === reference.revision)).find((candidate) => candidate?.source && candidate.locator)
+function FactEvidence({ entry, fact }: { entry: Entry; fact: Fact }) {
   const source = sourceFor(entry.package, fact)
+  return <article data-testid={`wizard-fact-${fact.id}`}>
+    <strong>{fact.id}@{fact.revision}</strong> · {fact.fieldPath}: {value(fact.value)} {fact.unit ?? ''}.
+    <br />Document {source?.documentNumber ?? 'Unavailable'} · revision/date {source?.revision ?? fact.source?.revision ?? 'Unavailable'} · {locatorText(fact)}.
+  </article>
+}
+
+function DerivedEvidence({ entry, derived }: {
+  entry: Entry
+  derived: DerivedCurrent | null
+}) {
+  if (!derived) return <p>{entry.model.manufacturer === 'Potter' && entry.model.model === 'HS-24WR'
+    ? 'Derived: component evidence unavailable; no arithmetic result.'
+    : 'Derived: Not used; the published combined NAC current is selected.'}</p>
+  const components = derived.componentFacts.map((reference) => entry.model.facts.find((fact) =>
+    fact.id === reference.id && fact.revision === reference.revision))
+  return <p>Derived {derived.operation}: {components[0]?.value ?? 'Unavailable'} {components[0]?.unit ?? ''} + {components[1]?.value ?? 'Unavailable'} {components[1]?.unit ?? ''} = {derived.value} {derived.unit}.</p>
+}
+
+function AllowanceEvidence({ allowance }: { allowance: StudioAllowance | null }) {
+  if (!allowance) return <p>Allowance: None; no Studio allowance applies to this configuration.</p>
+  const scope = allowance.scope
+  return <article data-testid={`wizard-allowance-${allowance.id}`}>
+    <strong>Studio allowance {allowance.id}: {allowance.value} {allowance.unit}.</strong>
+    <p>Scope: {scope.manufacturer} {scope.model}; {scope.waveform}; {scope.voltage}; {scope.candela} cd; {scope.pattern}; {scope.volume} volume; {scope.tones[0]} and {scope.tones[1]} tones.</p>
+    <p>Reason: {allowance.reason}</p>
+    <p>Provenance: {allowance.provenance}</p>
+  </article>
+}
+
+function ConfigurationEvidence({ entry, configuration, resolved }: {
+  entry: Entry
+  configuration: CatalogConfiguration
+  resolved?: Pick<ResolvedEquipmentGroup, 'derivedCurrent' | 'allowance'>
+}) {
+  const publishedCurrent = currentFact(entry.model, configuration)
+  const inspectionFindings: ResolverFinding[] = []
+  const derived = resolved?.derivedCurrent ?? resolveDerivedCurrent(entry.model, configuration, inspectionFindings)
+  const allowance = resolved ? resolved.allowance : resolveAllowance(entry.model, configuration, derived)
   return <div className="wizardEvidence">
     <p><strong>{entry.model.manufacturer} {entry.model.model}</strong> · model revision {entry.model.revision}; configuration {configuration.id} revision {configuration.revision}.</p>
     <p>Status: {configuration.completeness === 'complete' ? 'Complete configuration' : 'Evidence preview — inspection only; cannot Accept'}.</p>
-    <p>Document {source?.documentNumber ?? 'Unavailable'} · revision/date {source?.revision ?? 'Unavailable'} · {locatorText(fact)}.</p>
-    <p>Published combined current: {publishedCurrent?.value ?? 'Unavailable'} {publishedCurrent?.unit ?? ''}{publishedCurrent ? ' per device' : '; component facts are shown separately'}. {derivedText(entry.model, configuration)}</p>
-    <p>{allowanceText(entry.model, configuration)}</p>
+    {configurationFacts(entry, configuration).map((fact) => <FactEvidence key={`${fact.id}@${fact.revision}`} entry={entry} fact={fact} />)}
+    <p>Published combined current: {publishedCurrent?.value ?? 'Unavailable'} {publishedCurrent?.unit ?? ''}{publishedCurrent ? ' per device' : '; component facts are shown separately'}.</p>
+    <DerivedEvidence entry={entry} derived={derived} />
+    <AllowanceEvidence allowance={allowance} />
     <p>Settings: candela {configuration.settings.candela}; tone {configuration.settings.tone ?? 'Unknown'}; synchronization {configuration.settings.sync ?? 'Unknown'}.</p>
     {configuration.supplementalConditions.selectorPosition && <p>Position {configuration.supplementalConditions.selectorPosition}.</p>}
     {configuration.supplementalConditions.switchPositions && <p>Switch positions: {Object.entries(configuration.supplementalConditions.switchPositions).map(([key, setting]) => `${key} ${setting}`).join(', ')}.</p>}
     {entry.model.lifecycle === 'synthetic-only' && <p role="note"><strong>SYNTHETIC ONLY — not manufacturer evidence and not for production use.</strong></p>}
   </div>
+}
+
+function PanelRatingEvidence({ entry, ratingOnly = false }: { entry: Entry; ratingOnly?: boolean }) {
+  const facts = entry.model.facts.filter((fact) => !ratingOnly ||
+    fact.fieldPath === 'perNacRatingA' || fact.fieldPath === 'sharedSupplyRatingA')
+  return <section><h4>Panel fact evidence</h4>{facts.map((fact) =>
+    <FactEvidence key={`${fact.id}@${fact.revision}`} entry={entry} fact={fact} />)}</section>
 }
 
 function FindingList({ findings }: { findings: ResolverFinding[] }) {
@@ -140,6 +179,7 @@ export function EquipmentWizard({
   project,
   advanced,
   readOnly,
+  phase,
   initialScope,
   revision,
   actor,
@@ -196,6 +236,15 @@ export function EquipmentWizard({
     .map((route) => ({ floor, route })))
   const rooms = project.floors.flatMap((floor) => floor.routes
     .filter((route) => route.kind === 'Room').map((route) => ({ floor, route })))
+  const selectedRoom = rooms.find(({ route }) => route.id === roomId)
+  const generatedRoutes = routeChoices.filter(({ floor, route }) =>
+    route.kind === 'NAC' && !!selectedRoom && floor.id === selectedRoom.floor.id)
+  const generatedScopeProblems: ResolverFinding[] = [
+    ...(!roomId ? [{ code: 'room-required', message: 'Choose one existing Room.', blocking: true }] : []),
+    ...(!routeId ? [{ code: 'route-required', message: 'Choose one same-floor NAC route.', blocking: true }] : []),
+    ...(roomId && routeId && !generatedRoutes.some(({ route }) => route.id === routeId)
+      ? [{ code: 'generated-route-mismatch', message: 'Choose a NAC route on the same floor as the Room.', blocking: true }] : []),
+  ]
   const scopeProblems = existingScopeFindings(project, selectedIds, routeId)
 
   function clearDerived() {
@@ -261,7 +310,7 @@ export function EquipmentWizard({
   }
 
   function toggleTarget(id: string) {
-    if (readOnly || busy) return
+    if (busy) return
     setSelectedIds((current) => current.includes(id)
       ? current.filter((candidate) => candidate !== id)
       : [...current, id])
@@ -271,7 +320,7 @@ export function EquipmentWizard({
 
   function continueScope() {
     setScopeAttempted(true)
-    if (scopeProblems.length) return
+    if (scopeKind === 'generated' ? generatedScopeProblems.length : scopeProblems.length) return
     clearDerived()
     setStep('equipment')
   }
@@ -313,13 +362,15 @@ export function EquipmentWizard({
     }
   }
 
-  async function acceptStaged() {
-    if (!staged || !staged.acceptable || readOnly || saving || busy || staged.baseProject !== project) return
+  async function acceptStaged(reconcile = false) {
+    if (!staged || !staged.acceptable || readOnly || busy || staged.baseProject !== project ||
+        (!reconcile && (saving || phase !== 'idle')) || (reconcile && phase !== 'outcome-unknown')) return
     setBusy(true)
     setError('')
     try {
-      const snapshot = await acceptExistingWizard({ staging: staged, packages, actor, accept })
-      onAccepted(snapshot)
+      const snapshot = await acceptExistingWizard({ staging: staged, packages, actor, accept, reconcile })
+      if (snapshot) onAccepted(snapshot)
+      else setError('Reconciliation found no committed acceptance. The unchanged draft is ready for a separate explicit Accept.')
     } catch (cause) {
       setError((cause instanceof Error ? cause.message : 'Equipment Accept failed.') +
         ' The staged candidate remains open; no automatic retry was attempted.')
@@ -328,7 +379,7 @@ export function EquipmentWizard({
     }
   }
 
-  const currentNumber = step === 'scope' ? 1 : step === 'equipment' ? 2 : step === 'configuration' ? 3 : 4
+  const currentNumber = step === 'scope' ? 1 : step === 'equipment' ? 2 : step === 'configuration' ? 3 : 5
   return <>
     {children({ targetSelection: scopeKind === 'existing' && step === 'scope', targetIds: selectedIds, toggleTarget })}
     <section className="placementPanel equipmentWizard" data-testid="equipment-wizard" role="dialog" aria-label="Guided equipment wizard">
@@ -339,7 +390,7 @@ export function EquipmentWizard({
     <div className="placementScroll">
       <ol className="wizardSteps" aria-label="Wizard progress">
         {['Scope / route', 'Equipment', 'Configuration', 'Review', 'Accept'].map((label, index) =>
-          <li key={label} aria-current={index + 1 === currentNumber || (step === 'accept' && index === 4) ? 'step' : undefined}>{index + 1}. {label}</li>)}
+          <li key={label} aria-current={index + 1 === currentNumber ? 'step' : undefined}>{index + 1}. {label}</li>)}
       </ol>
       <p className="notice">Opening, target selection, configuration and arithmetic previews do not write the project or an interrupted draft. Accept uses one strict reconciled transaction.</p>
       {readOnly && <p className="notice" role="status">Read-only inspection. Equipment and route evidence remain available; Accept is unavailable.</p>}
@@ -352,14 +403,29 @@ export function EquipmentWizard({
           <button className="box" aria-pressed={scopeKind === 'generated'} disabled={busy} onClick={() => chooseScope('generated')}>Generated Room</button>
         </div>
         {scopeKind === 'generated' ? <>
-          <p className="notice">Generated placement preview and combined Accept are not available until Task 12. No generated candidate or placement ghost is created here.</p>
-          <label>Room<select aria-label="Generated Room scope" value={roomId} onChange={(event) => { setRoomId(event.target.value); clearDerived() }}>
+          <p className="notice">Generated Room and same-floor NAC selection support local equipment inspection. Generated placement preview and combined Accept remain Task 12; no generated candidate or placement ghost is created here.</p>
+          <label>Room<select aria-label="Generated Room scope" value={roomId} disabled={busy} onChange={(event) => {
+            setRoomId(event.target.value)
+            setRouteId('')
+            setScopeAttempted(false)
+            clearDerived()
+          }}>
             <option value="">Choose an existing Room</option>
             {rooms.map(({ floor, route }) => <option key={route.id} value={route.id}>{floor.name} · {route.label}</option>)}
           </select></label>
+          <label>NAC route<select aria-label="Generated NAC route" value={routeId} disabled={!roomId || busy} onChange={(event) => {
+            setRouteId(event.target.value)
+            setScopeAttempted(false)
+            clearDerived()
+          }}>
+            <option value="">Choose one same-floor NAC route</option>
+            {generatedRoutes.map(({ floor, route }) => <option key={route.id} value={route.id}>{floor.name} · {route.label}</option>)}
+          </select></label>
+          {scopeAttempted && <FindingList findings={generatedScopeProblems} />}
+          <button className="primary wide" disabled={!roomId || !routeId || busy} onClick={continueScope}>Continue to equipment</button>
         </> : <>
           <p>{selectedIds.length} selected target{selectedIds.length === 1 ? '' : 's'}. Use these checkboxes or focus/toggle the same devices on the drawing. This does not alter legacy single-selection inspector state.</p>
-          <fieldset disabled={readOnly || busy} className="wizardTargets">
+          <fieldset disabled={busy} className="wizardTargets">
             <legend>Explicit existing targets</legend>
             {project.floors.flatMap((floor) => floor.devices.map((device) => <label className="check" key={device.id}>
               <input type="checkbox" aria-label={`Target ${device.label}`} checked={selectedIds.includes(device.id)} onChange={() => toggleTarget(device.id)} />
@@ -377,7 +443,9 @@ export function EquipmentWizard({
 
       {step === 'equipment' && <section>
         <h3>2. Equipment</h3>
-        <p>Scope: {selectedDevices.map((device) => device.label).join(', ')} · {routeChoices.find(({ route }) => route.id === routeId)?.route.label}.</p>
+        <p>Scope: {scopeKind === 'existing'
+          ? selectedDevices.map((device) => device.label).join(', ')
+          : rooms.find(({ route }) => route.id === roomId)?.route.label} · {routeChoices.find(({ route }) => route.id === routeId)?.route.label}.</p>
         <label>Panel model<select aria-label="Panel model" value={panelKey} disabled={busy} onChange={(event) => {
           setPanelKey(event.target.value)
           setApplianceKey('')
@@ -388,6 +456,7 @@ export function EquipmentWizard({
           {allPanels.map((entry) => <option key={modelKey(entryPin(entry))} value={modelKey(entryPin(entry))}>{entry.model.manufacturer} {entry.model.model} · revision {entry.model.revision} · {entry.package.id}</option>)}
         </select></label>
         {panel && <>
+          <PanelRatingEvidence entry={panel} />
           <label>Appliance model<select aria-label="Appliance model" value={applianceKey} disabled={busy} onChange={(event) => {
             setApplianceKey(event.target.value)
             setConfiguration(null)
@@ -421,20 +490,20 @@ export function EquipmentWizard({
         {selectedConfiguration && advanced && <pre>{JSON.stringify(selectedConfiguration, null, 2)}</pre>}
         <div className="row">
           <button className="box" onClick={() => { clearDerived(); setStep('equipment') }}>Back to equipment</button>
-          <button className="primary" disabled={!selectedConfiguration || selectedConfiguration.completeness !== 'complete' || busy} onClick={() => void review()}>{busy ? 'Staging…' : 'Review equipment'}</button>
+          <button className="primary" disabled={!selectedConfiguration || selectedConfiguration.completeness !== 'complete' || scopeKind !== 'existing' || busy} onClick={() => void review()}>{busy ? 'Staging…' : 'Review equipment'}</button>
         </div>
       </section>}
 
       {step === 'accept' && staged && appliance && selectedConfiguration && <section data-testid="wizard-review">
         <h3>4. Review</h3>
-        <ConfigurationEvidence entry={appliance} configuration={selectedConfiguration} />
+        <ConfigurationEvidence entry={appliance} configuration={selectedConfiguration} resolved={staged.groupEvidence} />
         <p>Compatibility: <strong>{staged.groupEvidence.compatibility.state}</strong>. {staged.groupEvidence.compatibility.state === 'compatible' ? 'Exact panel/appliance assertion resolved.' : 'Accept is blocked until exact compatible evidence resolves.'}</p>
         <h4>Current and route arithmetic</h4>
         {staged.draft.scope.kind === 'existing' && staged.draft.scope.deviceIds.map((id) => {
           const device = project.floors.flatMap((floor) => floor.devices).find((candidate) => candidate.id === id)
           return <p key={id}>{device?.label ?? id}: Published {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.value ?? 'Unavailable'} {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.unit ?? ''}.</p>
         })}
-        <p>{derivedText(appliance.model, selectedConfiguration)} {allowanceText(appliance.model, selectedConfiguration)}</p>
+        {panel && <PanelRatingEvidence entry={panel} ratingOnly />}
         <p><strong>{staged.route.selectedDeviceContributionLabel}: {value(staged.route.selectedDeviceContributionMa)} mA.</strong> This partial subtotal covers only the explicit targets.</p>
         <p><strong>Full route: {value(staged.route.fullRoute?.load.used ?? null)} mA.</strong> Unselected existing route members remain included.</p>
         <p>Full-route loop {value(staged.route.fullRoute?.loop ?? null)} Ω; drop {value(staged.route.fullRoute?.drop ?? null)} V; end {value(staged.route.fullRoute?.end ?? null)} V; margin {value(staged.route.fullRoute?.margin ?? null)} V.</p>
@@ -460,8 +529,9 @@ export function EquipmentWizard({
         <p>Accept applies only resolved Equipment loads and sealed selections. It preserves design properties and routes and creates no placement decision or calculation run.</p>
         {staged.baseProject !== project && <p role="alert">The project changed after staging. Restage from the current saved revision.</p>}
         <div className="row">
-          <button className="box" disabled={busy} onClick={() => { clearDerived(); setStep('equipment') }}>Back to equipment</button>
-          {!readOnly && <button className="primary" disabled={!staged.acceptable || saving || busy || staged.baseProject !== project} onClick={() => void acceptStaged()}>{busy ? 'Accepting…' : 'Accept equipment'}</button>}
+          <button className="box" disabled={busy || phase !== 'idle'} onClick={() => { clearDerived(); setStep('equipment') }}>Back to equipment</button>
+          {!readOnly && phase === 'outcome-unknown' && <button className="primary" disabled={busy} onClick={() => void acceptStaged(true)}>{busy ? 'Reconciling…' : 'Reconcile acceptance'}</button>}
+          {!readOnly && phase !== 'outcome-unknown' && <button className="primary" disabled={!staged.acceptable || saving || busy || phase !== 'idle' || staged.baseProject !== project} onClick={() => void acceptStaged()}>{busy ? 'Accepting…' : 'Accept equipment'}</button>}
         </div>
       </section>}
 

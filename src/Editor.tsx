@@ -715,7 +715,6 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
             setWizardInitial('generated')
             setTool('Select')
             mark([])
-            pick('')
             show('equipment-wizard')
           }}
         >
@@ -752,7 +751,6 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
             setWizardInitial('existing')
             setTool('Select')
             mark([])
-            pick('')
             show('equipment-wizard')
           }}
         >
@@ -1031,7 +1029,8 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
                 revision={rev}
                 actor={actor}
                 advanced={advanced}
-                readOnly={readOnly}
+                readOnly={store.access !== 'editing' || !!store.pending}
+                phase={store.wizardPhase}
                 initialScope={wizardInitial}
                 saving={store.saving}
                 canDismiss={store.canDismissWizard}
@@ -1116,7 +1115,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
               </button>
             </div>
           )}
-          {item && (
+          {item && modal !== 'equipment-wizard' && (
             <section className="inspector" key={item.id}>
               <header>
                 <h3>
