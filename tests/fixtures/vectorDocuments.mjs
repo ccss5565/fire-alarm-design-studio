@@ -275,3 +275,111 @@ export async function exteriorDimensionExtraction(options = {}) {
     notes: options.notes,
   })
 }
+
+// Room fixtures are drawn independently in top-left plan coordinates. The
+// helper performs only the requested affine transform and PDF y inversion;
+// expected room coordinates are authored by the tests from these commands.
+function transformedRoomPoint(point, transform = {}) {
+  const scale = transform.scale ?? 1
+  const rotation = transform.rotateDegrees ?? 0
+  if (![0, 90, 180, 270].includes(rotation)) throw new Error('Room fixture rotation must be a right angle.')
+  const x = Number(point[0]) * scale
+  const y = Number(point[1]) * scale
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(scale)) {
+    throw new Error('Room fixture coordinates must be finite.')
+  }
+  const rotated = rotation === 0 ? [x, y]
+    : rotation === 90 ? [-y, x]
+      : rotation === 180 ? [-x, -y]
+        : [y, -x]
+  return [
+    fixtureCoordinate(rotated[0] + (transform.translate?.[0] ?? 0)),
+    fixtureCoordinate(rotated[1] + (transform.translate?.[1] ?? 0)),
+  ]
+}
+
+function roomPathOperators(path, heightPt, transform) {
+  const point = value => {
+    const [x, y] = transformedRoomPoint(value, transform)
+    return `${x} ${fixtureCoordinate(heightPt - Number(y))}`
+  }
+  const commands = path.commands ?? [
+    ...path.points.slice(1).map(to => ({ op: 'line', to })),
+    ...(path.close ? [{ op: 'close' }] : []),
+  ]
+  const initial = path.commands ? path.commands[0]?.to : path.points[0]
+  if (!initial) throw new Error('Room fixture paths require an initial point.')
+  const body = commands.map(command => {
+    if (command.op === 'move') return ''
+    if (command.op === 'line') return `${point(command.to)} l`
+    if (command.op === 'curve') return `${point(command.c1)} ${point(command.c2)} ${point(command.to)} c`
+    if (command.op === 'close') return 'h'
+    throw new Error('Unsupported independent room fixture command.')
+  })
+  return `${point(initial)} m ${body.join(' ')} S`
+}
+
+export async function roomDrawingExtraction({
+  paths,
+  text = [],
+  widthPt = 240,
+  heightPt = 180,
+  transform,
+  reverseSource = false,
+}) {
+  const orderedPaths = reverseSource ? [...paths].reverse() : paths
+  const orderedText = reverseSource ? [...text].reverse() : text
+  const operators = orderedPaths.map(path => roomPathOperators(path, heightPt, transform))
+  const texts = orderedText.map(item => {
+    const [x, y] = transformedRoomPoint([item.x, item.y], transform)
+    return {
+      x,
+      y: fixtureCoordinate(heightPt - Number(y)),
+      size: item.size ?? 6,
+      value: item.value,
+      rotationDegrees: transform?.rotateDegrees ?? 0,
+    }
+  })
+  return extractVectorPage({
+    bytes: onePageVectorPdf({ widthPt, heightPt, operators: operators.join('\n'), text: texts }),
+    sourceId: '44444444-4444-4444-8444-444444444444',
+    filename: 'synthetic-rooms.pdf',
+    page: 1,
+  })
+}
+
+export async function twoRoomPlanExtraction({
+  leftLabel = 'BEDROOM 101',
+  rightLabel = 'BATH 102',
+  sharedWallDoor = true,
+  leftWindow = true,
+  transform,
+  reverseSource = false,
+  widthPt = 240,
+  heightPt = 180,
+} = {}) {
+  const paths = [
+    { points: [[20, 20], [100, 20], [100, 80], [20, 80]], close: true },
+    { points: [[100, 20], [180, 20], [180, 80], [100, 80]], close: true },
+  ]
+  const text = [
+    { x: 55, y: 50, value: leftLabel },
+    { x: 140, y: 50, value: rightLabel },
+  ]
+  if (sharedWallDoor) {
+    paths.push({ commands: [
+      { op: 'move', to: [100, 45] },
+      { op: 'line', to: [100, 55] },
+      { op: 'curve', c1: [100, 65], c2: [90, 65], to: [90, 55] },
+    ], points: [[100, 45]] })
+    text.push({ x: 108, y: 53, value: 'DOOR D1' })
+  }
+  if (leftWindow) {
+    paths.push(
+      { points: [[20, 35], [20, 45]] },
+      { points: [[22, 35], [22, 45]] },
+    )
+    text.push({ x: 35, y: 40, value: 'WINDOW W1' })
+  }
+  return roomDrawingExtraction({ paths, text, transform, reverseSource, widthPt, heightPt })
+}

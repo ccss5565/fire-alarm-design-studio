@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 4 implemented and locally verified
+
+Executed only Task 4 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote base `440818d8de1957c3db15530474b4dc71b6361b00`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no migration or historical-digest change occurred.
+
+Created `shared/roomDetection.ts`, `tests/room-detection.test.mjs` and independent room-drawing additions in `tests/fixtures/vectorDocuments.mjs` / `.d.mts`. Exact local rational arithmetic, bounded recorded snapping/merging, intersection splitting and deterministic half-edge faces produce canonical evidence-bearing room records. Versioned recognizers require geometry plus nearby labels; unknown/open/duplicate/overlap/unbounded/ambiguous/resource conditions remain reviewable findings or unresolved evidence. Detection identity excludes source SHA and source path/text IDs. The module neither imports nor writes existing Room routes, ArchitectureCandidate records or geometry-confirmation state.
+
+Expected missing-module RED was 8 tests / 7 existing controls passed / 1 expected failure. Room-only GREEN passed **16/16, zero skipped**; required focused Node passed **47/47, zero skipped**; TypeScript passed with no diagnostics. Corrections fixed rational multiplication/ordering and containment bounds, self-collapsing snap pairs, complete merge provenance, perpendicular line-offset merging, blank text, corridor labels and quarantined-open findings. Independent fixtures were corrected to avoid an unintended T-junction/outside label and to use over-bound deltas representable by PDF.js single-precision path coordinates; expected geometry was never captured from detector output. Expected PDF.js warnings remain non-blocking. No real sample output, Chromium, full Node or full `npm run verify` result is claimed.
+
+Next - privately checkpoint/push/fetch/compare Task 4 and obtain main-agent integration review before Task 5. Actual final SHA/tree/parent and remote comparison belong in `.superpowers/sdd/task-4-report.md`. Tasks 5–15 remain pending. No later task, plan/spec edit, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 3 review corrections implemented and locally verified
 
 Addressed both Important independent-review findings and two narrow Minor items above verified local/fetched-remote base `11a9eec3b297eba2e77d39a9e667dea9968e9c4b`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.

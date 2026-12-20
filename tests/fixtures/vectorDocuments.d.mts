@@ -47,3 +47,37 @@ export declare function exteriorDimensionExtraction(options?: Partial<ScaleDimen
   envelope?: boolean
   notes?: string[]
 }): Promise<import('../../shared/vectorPlan.ts').VectorExtraction>
+
+export type RoomFixturePoint = [number, number]
+export type RoomFixtureTransform = {
+  scale?: number
+  rotateDegrees?: 0 | 90 | 180 | 270
+  translate?: [number, number]
+}
+export type RoomFixturePath = {
+  points: RoomFixturePoint[]
+  close?: boolean
+  commands?: (
+    | { op: 'move' | 'line'; to: RoomFixturePoint }
+    | { op: 'curve'; c1: RoomFixturePoint; c2: RoomFixturePoint; to: RoomFixturePoint }
+    | { op: 'close' }
+  )[]
+}
+export declare function roomDrawingExtraction(input: {
+  paths: RoomFixturePath[]
+  text?: VectorTextFixture[]
+  widthPt?: number
+  heightPt?: number
+  transform?: RoomFixtureTransform
+  reverseSource?: boolean
+}): Promise<import('../../shared/vectorPlan.ts').VectorExtraction>
+export declare function twoRoomPlanExtraction(options?: {
+  leftLabel?: string
+  rightLabel?: string
+  sharedWallDoor?: boolean
+  leftWindow?: boolean
+  transform?: RoomFixtureTransform
+  reverseSource?: boolean
+  widthPt?: number
+  heightPt?: number
+}): Promise<import('../../shared/vectorPlan.ts').VectorExtraction>

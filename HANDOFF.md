@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 20, 2026 · Task 4 room detection ready for integration review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 4 base is verified local/fetched-remote `440818d8de1957c3db15530474b4dc71b6361b00`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 4 was executed; the approved specification and plan were not edited, and no later task was implemented.
+
+Changed `shared/roomDetection.ts`, new `tests/room-detection.test.mjs`, synthetic room helpers in `tests/fixtures/vectorDocuments.mjs` / `.d.mts`, and continuity/changelog records. Exact rational predicates, bounded snap/merge provenance, split half-edge traversal, canonical identities/digests and versioned geometry-plus-label observations create preview-only room records. Review findings preserve open, duplicate, overlap, unbounded, ambiguous and resource-limit conditions; wall text and unknown clusters remain unresolved. No Room route, ArchitectureCandidate or confirmation-state write exists.
+
+Strict missing-module RED was 8 tests / 7 pass / 1 expected failure. Final room-only Node passed **16/16, zero skipped**; required focused Node passed **47/47, zero skipped**; TypeScript passed with no diagnostics. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-4-*`. Independent fixture corrections are documented in `.superpowers/sdd/task-4-report.md`, including representable PDF.js over-bound deltas and removal of unintended fixture geometry. Expected PDF.js warning noise remains non-blocking. No real sample output, Chromium, full Node or full `npm run verify` run was performed; do not claim full verification.
+
+Next - confirm the normal private Task 4 commit/push/fetch/remote SHA in `.superpowers/sdd/task-4-report.md`, then obtain main-agent integration review before Task 5. Tasks 5–15 remain pending. Draft PR #15 remains separate/open/unmerged. No migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+
 ## December 20, 2026 · Task 3 review corrections ready for re-review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified local/fetched-remote `11a9eec3b297eba2e77d39a9e667dea9968e9c4b`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan were not edited, and no later task was implemented.
