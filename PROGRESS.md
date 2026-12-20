@@ -1,5 +1,11 @@
 # Milestones
 
+## December 20, 2026 · 0.10.0 M7 Task 12 approved; Task 13 in progress
+
+Independent Task 12 follow-up review approved specification and quality on local/remote-matched commit `17b6fc7d78078a24af7debc84337f447dce19679` (tree `71fd29786faa56b5844b01b1dd5b4661a05bec80`) and explicitly authorized Task 13. All six findings and the same-model finalization correction passed. Fresh reviewer verification: TypeScript/build passed, focused direct Node 119/119 and Chromium 44/44. Recorded full Chromium passed 110/110; full Node remains 660/663 with the documented unrelated office/clipboard environment failures. Repository/status checks passed 5/5.
+
+Task 13 now covers complete candidate evidence, hosted Windows on the exact head, fresh/interrupted/disconnected recovery and the pending 14-item owner acceptance checklist. Application/source specification/project schema remain 0.10.0/0.1.0/1; no migration. Draft PR #14 remains open and unmerged. No release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.10.0 M7 Task 12 review corrections implemented, follow-up pending
 
 All Critical/Important/Minor findings from independent Task 12 review are corrected red-first above verified local/remote base `1145b99f8c4218db6d50239b01ba9bdbec13066c` (tree `d16ca77c98bce23fcb9fea690beed86910cf46d6`). Application/source specification/project schema remain 0.10.0/0.1.0/1; no migration.

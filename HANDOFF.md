@@ -1,5 +1,11 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 20, 2026 · M7 Task 12 approved; Task 13 in progress
+
+Task 12 correction head `17b6fc7d78078a24af7debc84337f447dce19679` (tree `71fd29786faa56b5844b01b1dd5b4661a05bec80`) is local/remote matched and clean on `dev/0.10.0-incomplete`; draft PR #14 remains open and unmerged. Independent reviewer agent-26 approved both specification and quality and explicitly approved Task 13 advancement. Fresh focused Node passed 119/119 and Chromium 44/44; recorded full Chromium is 110/110. Full Node remains 660/663 with the two inherited office `spawnSync pwsh ENOENT` failures and unchanged launcher clipboard failure.
+
+Continue Task 13 from `.superpowers/sdd/task-13-brief.md` and the approved plan: record the complete local candidate, produce `evidence/manufacturer.md` and the separate 14-item owner checklist, verify hosted Windows on the exact pushed candidate, exercise fresh/interrupted/disconnected recovery separately, and prepare the owner-acceptance handoff. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Do not merge, release, install, enable real equipment or claim engineering approval.
+
 ## December 20, 2026 · M7 Task 12 review corrections implemented, follow-up pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 12 correction base `1145b99f8c4218db6d50239b01ba9bdbec13066c` (tree `d16ca77c98bce23fcb9fea690beed86910cf46d6`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. All six review findings are implemented; independent follow-up review is required before Task 13. Original and correction report: `.superpowers/sdd/task-12-report.md`.
