@@ -6,6 +6,7 @@
 - **Project schema:** `1` (additive optional generation evidence; no migration)
 - **Branch:** `dev/0.11.0-incomplete`
 - **Base:** `348e6ce85c4032b5e609ca55e2085b648e3c6538`
+- **Draft PR:** `#15`
 - **Status:** Direction and workflow approved by the owner; written specification awaiting explicit owner review
 
 The owner approved the simplified upload-to-plan direction and its final workflow presentation on December 20, 2026. This document records that direction as the binding design for the first implementation cycle. Approval of this written specification will authorize preparation of a separate implementation plan only; it will not approve that plan or authorize production or test implementation.
