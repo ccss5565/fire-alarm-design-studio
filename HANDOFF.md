@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 20, 2026 · Task 2 review corrections ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified local/remote `52393412be66af570c70047d63d857d142c837a3`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan were not edited, and no later task was implemented.
+
+All three Important findings are corrected in `shared/vectorPlan.ts`: pre-allocation text-item counting and immediate ceiling rejection; nearest-active optional-content resolution for nested marked content; and packed-path periodic work/abort checks plus iterative bounds without argument spreading. Four regressions in `tests/vector-plan.test.mjs` cover the non-text-prefix text ceiling, `/OC /MC0 BDC /Span BMC` nesting, deterministic large-packed-path cancellation and reduced serialized-byte enforcement.
+
+Observed RED logs: text 21 tests / 20 pass / 1 fail (`plan-automation-0.11.0-task-2-review-text-red.log`); nested 22 / 21 / 1 (`...-nested-red.log`); packed 24 / 22 / 2 (`...-packed-red.log`). The packed cases failed with `RangeError` before correction. Final vector-only Node passed **24/24, zero skipped**; required focused Node passed **34/34, zero skipped**; TypeScript passed with no diagnostics. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-2-review-*`. Expected PDF.js warning noise remains a non-blocking Minor diagnostic item. No full Node/verify or Chromium run was performed; do not claim full verification.
+
+Next - confirm the normal private review-fix commit/push/fetch/remote SHA in `.superpowers/sdd/task-2-report.md`, then obtain main-agent re-review before Task 3. Draft PR #15 remains separate/open/unmerged. No migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · Task 2 bounded vector-plan extraction ready for integration review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 2 base is independently reviewed, verified local/fetched-remote `616963642aebad11dfab034cd24a92fbf397afd5`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 2 was executed; the approved specification and plan were not edited, and no later task was implemented.

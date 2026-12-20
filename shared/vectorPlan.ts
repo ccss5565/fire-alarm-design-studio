@@ -256,12 +256,20 @@ function bounds(commands: VectorPathCommand[]): VectorPathRecord['sourceBounds']
     else if (command.op === 'curve') points.push(command.c1, command.c2, command.to)
   }
   if (points.length === 0) throw new VectorPlanError('Cannot bound an empty vector path.')
-  const numeric = points.map(numericPoint)
-  const xs = numeric.map(point => point[0])
-  const ys = numeric.map(point => point[1])
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+  for (const point of points) {
+    const [x, y] = numericPoint(point)
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
   return {
-    min: { x: decimal(Math.min(...xs), 'path bound'), y: decimal(Math.min(...ys), 'path bound') },
-    max: { x: decimal(Math.max(...xs), 'path bound'), y: decimal(Math.max(...ys), 'path bound') },
+    min: { x: decimal(minX, 'path bound'), y: decimal(minY, 'path bound') },
+    max: { x: decimal(maxX, 'path bound'), y: decimal(maxY, 'path bound') },
   }
 }
 
@@ -271,6 +279,14 @@ function optionalContentId(properties: unknown): string | null {
   if (typeof record.id === 'string' || typeof record.id === 'number') return String(record.id)
   if (Array.isArray(record.ids) && record.ids.every(id => typeof id === 'string' || typeof id === 'number')) {
     return record.ids.join('|')
+  }
+  return null
+}
+
+function nearestOptionalContent(markedContent: (string | null)[]): string | null {
+  for (let index = markedContent.length - 1; index >= 0; index -= 1) {
+    const id = markedContent[index]
+    if (id !== null) return id
   }
   return null
 }
@@ -393,7 +409,7 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
       closePath()
     }
     if (paths.length >= limits.maxPaths) throw new VectorPlanError('Vector extraction path limit exceeded.')
-    const record = pathRecord(source, path, paint, graphics, markedContent.at(-1) ?? null)
+    const record = pathRecord(source, path, paint, graphics, nearestOptionalContent(markedContent))
     if (record) paths.push(record)
     resetPath()
   }
@@ -539,7 +555,10 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
         }
         const buffer = Array.from(data as ArrayLike<unknown>)
         let cursor = 0
+        let constructedCommands = 0
         while (cursor < buffer.length) {
+          if (constructedCommands % 256 === 0) checkWork(startedAt, limits, signal)
+          constructedCommands += 1
           const drawOperator = finite(buffer[cursor++], 'constructed path command')
           if (drawOperator === 0 || drawOperator === 1) {
             const x = finite(buffer[cursor++], 'constructed path coordinate')
@@ -573,8 +592,14 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
   checkWork(startedAt, limits, signal)
 
   if (!Array.isArray(input.textContent.items)) throw new VectorPlanError('Malformed PDF.js text content.')
+  let textItemCount = 0
+  for (const item of input.textContent.items) {
+    if (typeof item === 'object' && item !== null && 'str' in item) {
+      textItemCount += 1
+      if (textItemCount > limits.maxTextItems) throw new VectorPlanError('Vector extraction text-item limit exceeded.')
+    }
+  }
   const textItems = input.textContent.items.filter(item => typeof item === 'object' && item !== null && 'str' in item)
-  if (textItems.length > limits.maxTextItems) throw new VectorPlanError('Vector extraction text-item limit exceeded.')
   const text: VectorTextRecord[] = textItems.map((value, index) => {
     if (index % 256 === 0) checkWork(startedAt, limits, signal)
     const item = value as Record<string, unknown>

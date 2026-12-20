@@ -1,5 +1,13 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 2 review corrections implemented and locally verified
+
+Addressed all three Important independent-review findings above verified local/remote base `52393412be66af570c70047d63d857d142c837a3`, without editing the approved specification/plan or implementing later tasks. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`.
+
+`shared/vectorPlan.ts` now scans and counts valid text items with immediate over-limit rejection before allocating the filtered array; resolves the nearest active non-null optional-content entry across nested marked content; checks work/abort state every 256 packed constructed-path commands; and computes bounds iteratively without spread-based `Math.min`/`Math.max`. Four focused regressions were added in `tests/vector-plan.test.mjs` for early text rejection with a non-text prefix, nested `/OC /MC0 BDC /Span BMC`, deterministic large-packed-path cancellation and serialized-limit enforcement without bounds spread failures.
+
+Each production correction followed observed RED: text 21 tests / 20 pass / 1 fail; nested content 22 / 21 / 1; packed paths 24 / 22 / 2. The packed failures showed `RangeError` where `AbortError` and the serialized-byte ceiling were required. After the fixes, vector-only Node passed **24/24, zero skipped**; the required focused command passed **34/34, zero skipped**; TypeScript passed with no diagnostics. The nested test's expected ID was corrected from the source name `MC0` to PDF.js's exposed object identity `4R` after the first fix run; the production correction remained unchanged. Expected PDF.js warning noise remains a non-blocking Minor diagnostic item. No full Node/verify or Chromium run was performed. Next - privately checkpoint/push/fetch/compare the review fixes and obtain main-agent re-review before Task 3. Actual new SHA/remote comparison belongs in `.superpowers/sdd/task-2-report.md`. No migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 2 implemented and locally verified
 
 Executed only Task 2 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above independently reviewed, verified local/fetched-remote base `616963642aebad11dfab034cd24a92fbf397afd5`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no migration or historical-digest change occurred.

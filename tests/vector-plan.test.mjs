@@ -176,6 +176,17 @@ test('optional content, duplicate paths, unsupported appearance findings, and ca
   assert.deepEqual(first.paths.map(path => path.id), second.paths.map(path => path.id))
 })
 
+test('nested marked content retains the nearest active optional-content ID', async () => {
+  const result = await extractVectorPage(extractionInput(onePageVectorPdf({
+    widthPt: 50,
+    heightPt: 50,
+    operators: '/OC /MC0 BDC /Span BMC 1 1 m 5 1 l S EMC EMC',
+  })))
+  assert.equal(result.paths.length, 1)
+  // PDF.js resolves the fixture's /MC0 reference to its object identity, 4 0 R.
+  assert.equal(result.paths[0].stroke.optionalContentId, '4R')
+})
+
 test('drawing helpers independently describe rectangles, dimensions, openings, and text as data', async () => {
   const bytes = onePageVectorPdf({
     widthPt: 120,
@@ -259,6 +270,66 @@ test('multi-page input selects only the requested one-based page', async () => {
   assert.equal(result.paths.length, 1)
   assert.deepEqual(result.paths[0].planCommands[0], { op: 'move', to: { x: '10', y: '90' } })
   assert.deepEqual(result.text.map(item => item.text), ['SECOND'])
+})
+
+test('text ceiling rejects during the item scan before filtering a non-text prefix', async () => {
+  const textItem = value => ({
+    str: value,
+    fontName: 'synthetic',
+    transform: [8, 0, 0, 8, 10, 10],
+  })
+  const items = new Proxy([{ width: 10 }, textItem('ONE'), textItem('TWO')], {
+    get(target, property, receiver) {
+      if (property === 'filter') throw new Error('Text filtering occurred before the limit check.')
+      return Reflect.get(target, property, receiver)
+    },
+  })
+  await expectRejection(normalizeVectorPage({
+    source: fakeSource(),
+    viewportTransform: fakeViewport().transform,
+    operatorList: { fnArray: [OPS.moveTo, OPS.lineTo, OPS.stroke], argsArray: [[1, 1], [2, 2], []] },
+    textContent: { items },
+    limits: { ...DEFAULT_VECTOR_EXTRACTION_LIMITS, maxTextItems: 1 },
+  }), /text-item limit/i)
+})
+
+function packedPathNormalization(commandCount) {
+  const buffer = [0, 0, 0]
+  for (let index = 0; index < commandCount; index += 1) {
+    buffer.push(1, index % 1000, Math.floor(index / 1000))
+  }
+  return {
+    source: fakeSource(),
+    viewportTransform: fakeViewport().transform,
+    operatorList: { fnArray: [OPS.constructPath], argsArray: [[OPS.stroke, [buffer]]] },
+    textContent: emptyText,
+    limits: DEFAULT_VECTOR_EXTRACTION_LIMITS,
+  }
+}
+
+test('packed constructPath checks cancellation every 256 constructed commands', async () => {
+  let abortChecks = 0
+  const signal = {
+    get aborted() {
+      abortChecks += 1
+      return abortChecks >= 6
+    },
+  }
+  await assert.rejects(normalizeVectorPage({
+    ...packedPathNormalization(140000),
+    signal,
+  }), error => {
+    assert.equal(error.name, 'AbortError')
+    return true
+  })
+  assert.equal(abortChecks, 6)
+})
+
+test('large packed paths reach the serialized ceiling without spread-based bounds', async () => {
+  await expectRejection(normalizeVectorPage({
+    ...packedPathNormalization(140000),
+    limits: { ...DEFAULT_VECTOR_EXTRACTION_LIMITS, maxSerializedBytes: 1 },
+  }), /serialized|byte/i)
 })
 
 test('reduced limits exercise exact operator, path, text, byte, and work ceilings', async () => {
