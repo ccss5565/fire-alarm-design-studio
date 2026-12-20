@@ -1,5 +1,13 @@
 # Milestones
 
+## December 20, 2026 · 0.10.0 M7 Task 13 local candidate verified; hosted/recovery pending
+
+Task 13 verified the exact implementation/documentation starting checkpoint `64132c673c2985ff7f7654e6ecd70a76774676ad` (tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`, parent `17b6fc7d78078a24af7debc84337f447dce19679`) on `dev/0.10.0-incomplete`. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement. GitHub directly reported draft PR #14 open and unmerged at the starting head.
+
+Under Node 24.19.0/npm 11.12.1, clean installation added 83 packages with zero vulnerabilities. The required startup `npm run verify` passed TypeScript/build then stalled during Node and was stopped; it remains incomplete, not green. The bounded exact-command rerun passed TypeScript, production build, all three asset scripts, status generation/check and `git diff --check`. Chromium passed **110/110 with zero skips**; full Node was **663 total / 660 pass / 3 fail / 0 skip**, retaining the unchanged launcher clipboard failure and two office `spawnSync pwsh ENOENT` failures. Logs: `artifacts/diagnostics/manufacturer-startup-incomplete.log`, `manufacturer-local.log` and `manufacturer-e2e.log`.
+
+Created `evidence/manufacturer.md` with the full Tasks 1–12 red/green/review record, deviations, independent arithmetic, source identities/blocks, synthetic/real separation, recovery evidence and all 14 owner demonstrations unchecked/Pending. Updated `evidence/manufacturer-design.md` to distinguish its historical design checkpoint from the completed implementation state. Next - privately checkpoint these documentation records as `docs: record M7 verification and acceptance`, verify hosted Windows on that pushed candidate, then exercise fresh/interrupted/disconnected recovery including reconnection/reconciliation and dry-run non-force push. Fresh-maintainer next-task identification is obtained separately by the main agent. Owner acceptance, merge, release, installation, real-equipment enablement and engineering approval are not claimed.
+
 ## December 20, 2026 · 0.10.0 M7 Task 12 approved; Task 13 in progress
 
 Independent Task 12 follow-up review approved specification and quality on local/remote-matched commit `17b6fc7d78078a24af7debc84337f447dce19679` (tree `71fd29786faa56b5844b01b1dd5b4661a05bec80`) and explicitly authorized Task 13. All six findings and the same-model finalization correction passed. Fresh reviewer verification: TypeScript/build passed, focused direct Node 119/119 and Chromium 44/44. Recorded full Chromium passed 110/110; full Node remains 660/663 with the documented unrelated office/clipboard environment failures. Repository/status checks passed 5/5.

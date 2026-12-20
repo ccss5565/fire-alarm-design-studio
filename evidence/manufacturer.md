@@ -1,0 +1,163 @@
+# M7 manufacturer catalog — verification and owner acceptance evidence
+
+December 20, 2026 · application `0.10.0` · source specification `0.1.0` · project schema `1` · branch `dev/0.10.0-incomplete` · draft PR #14
+
+## 1. Scope, candidate and approval boundary
+
+The owner approved the written M7 specification and separate test-first implementation plan on December 18, 2026 with **“approved swarm it”**. Tasks 1–12 and their independent per-task specification/quality reviews are complete. Independent Task 12 follow-up review approved correction head `17b6fc7d78078a24af7debc84337f447dce19679`, tree `71fd29786faa56b5844b01b1dd5b4661a05bec80`, and authorized Task 13.
+
+Task 13 started at local/fetched-remote commit `64132c673c2985ff7f7654e6ecd70a76774676ad`, tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`. GitHub directly reported draft PR #14 open and unmerged at that head. The exact implementation content is verified below; this evidence and the subsequent hosted/recovery records are documentation-only changes.
+
+Software verification and independent task reviews are not owner acceptance, professional/engineering approval, production release or equipment enablement. No project schema migration occurred. Owner acceptance remains entirely **Pending** in §9. Any milestone merge requires its separate owner decision under ADR 006; the once-per-release independent software/security review remains a release-candidate gate.
+
+## 2. Command convention and retained records
+
+For the direct-Node commands below, `NODE` is exactly:
+
+```text
+C:/Users/ccss5/OneDrive/Documents/ChatGPT/Fire Alarm Design Studio/artifacts/runtime/m4-node/node_modules/node/bin/node.exe
+```
+
+The observed runtime is Node `v24.19.0`, npm `11.12.1`. Its directory was prepended to `PATH` for every npm invocation; the PATH Node shim was not used. Unless otherwise stated, each task also ran `"$NODE" node_modules/typescript/bin/tsc --noEmit` with no diagnostics, `"$NODE" --test tests/*.test.mjs`, `npm run status`, `npm run status -- --check`, and `git diff --check`; the table records actual results. Full Node totals are **total / pass / fail**, all with zero skips. Existing nonfatal Vite chunk-size, Lucide module-directive and static/dynamic `placementDecisions` import warnings remained.
+
+Detailed commands, outcomes and log names are in ignored `.superpowers/sdd/task-1-report.md` through `task-12-report.md` and `artifacts/diagnostics/m7-task*-*.log`. This section consolidates every reported red/green command rather than treating a final green suite as the only evidence.
+
+## 3. Tasks 1–12 red/green verification record
+
+### 3.1 Initial implementation cycles
+
+| Task | Expected RED command and actual result | GREEN/regression commands and actual results | Full Node result |
+|---|---|---|---|
+| 1 — versioned configurations and fixtures | `"$NODE" --test tests/catalog-configurations.test.mjs` → 1 test, 0 pass, 1 fail, expected missing `shared/acceptance.ts`. | Focused `"$NODE" --test tests/catalog-configurations.test.mjs tests/catalog-packages.test.mjs tests/catalog.test.mjs` → 41/41/0. Independent canonical SHA-256 script matched configuration digest `fdf975cc9a9374c4dcfe631605cb499bea38408a4b7a1ebfc047f98a22b35f73`. | 266 / 264 / 2. |
+| 2 — exact resolver and browsing | `"$NODE" --test tests/equipment-resolution.test.mjs` → 19 tests, 1 pass, 18 fail; legacy characterization control passed. | Focused `"$NODE" --test tests/equipment-resolution.test.mjs tests/equipment.test.mjs tests/catalog-configurations.test.mjs` → 50/50/0. | 285 / 282 / 3. |
+| 3 — selection/run currentness | `"$NODE" --test tests/equipment.test.mjs tests/engineering-actions.test.mjs` → 29 tests, 21 pass, 8 fail. | Same command → 29/29/0. Expanded `"$NODE" --test tests/equipment.test.mjs tests/engineering-actions.test.mjs tests/saved-calculations.test.mjs tests/archives.test.mjs` → 38/38/0. | 297 / 294 / 3. |
+| 4 — independent arithmetic and full-route adapter | `"$NODE" --test tests/m7-arithmetic.test.mjs tests/wizard-electrical.test.mjs` → 5 tests, 4 pass, 1 fail; four existing radial characterizations passed and the missing adapter module failed. | `"$NODE" --test tests/m7-arithmetic.test.mjs tests/wizard-electrical.test.mjs tests/electrical.test.mjs tests/electrical-typed.test.mjs` → 42/42/0. | 324 / 321 / 3. |
+| 5 — v1/v2 placement evidence | `"$NODE" --test tests/placement-decisions.test.mjs tests/placement-families.test.mjs` → 41 tests, 24 pass, 17 fail. A separate intermediate-mutation finalization regression → 1 test, 0 pass, 1 fail. | Same pair → 42/42/0; expanded `"$NODE" --test tests/placement-decisions.test.mjs tests/placement-families.test.mjs tests/placement.test.mjs tests/engineering.test.mjs` → 77/77/0. Separate finalization correction → 1/1/0. | 343 / 340 / 3. |
+| 6 — existing-device wizard acceptance | `"$NODE" --test tests/equipment.test.mjs tests/equipment-server.test.mjs` → 53 tests, 27 pass, 26 fail. | Same command → 61/61/0; expanded `"$NODE" --test tests/equipment.test.mjs tests/equipment-server.test.mjs tests/engineering.test.mjs tests/placement-decisions.test.mjs` → 121/121/0. Production Vite build passed. | 431 / 428 / 3. |
+| 7 — atomic combined acceptance | `"$NODE" --test tests/placement-equipment.test.mjs tests/placement-equipment-server.test.mjs` → 2 tests, 0 pass, 2 fail, expected missing module. | Same pair → 50/50/0; expanded `"$NODE" --test tests/placement-equipment.test.mjs tests/placement-equipment-server.test.mjs tests/equipment-server.test.mjs tests/placement-decisions.test.mjs` → 134/134/0. | 490 / 487 / 3. |
+| 8 — durable ledger/recovery | `"$NODE" --test tests/acceptance-ledger.test.mjs` → 1 test, 0 pass, 1 fail, expected missing ledger. Sticky-integrity regression also failed before its correction. | `"$NODE" --test tests/acceptance-ledger.test.mjs tests/interrupt.test.mjs tests/accounts.test.mjs` → 15/15/0; ledger alone 11/11/0. | 501 / 498 / 3. |
+| 9 — atomic server API and query | `"$NODE" --test tests/wizard-api.test.mjs` → 22 tests, 1 pass, 21 fail. | Same command → 22/22/0; focused `"$NODE" --test tests/wizard-api.test.mjs tests/acceptance-ledger.test.mjs tests/equipment-server.test.mjs tests/placement-equipment-server.test.mjs tests/interrupt.test.mjs` → 111/111/0. | 536 / 534 / 2. |
+| 10 — client outcome-unknown recovery | `"$NODE" --test tests/acceptance-recovery.test.mjs` → initial missing module 1/0/1; after module creation the real API error case 18 tests, 17 pass, 1 fail; duplicate-completion guard 20 tests, 19 pass, 1 fail. | Focused same command → 20/20/0; related `"$NODE" --test tests/acceptance-recovery.test.mjs tests/wizard-api.test.mjs tests/acceptance-ledger.test.mjs tests/interrupt.test.mjs tests/projects.test.mjs` → 144/144/0. | 615 / 613 / 2. |
+| 11 — shared guided wizard | `"$NODE" node_modules/playwright/cli.js test tests/equipment-wizard.spec.ts` on the pre-implementation build proved both production entries lacked `data-testid="equipment-wizard"`. Obsolete competing-entry failures were not used as justification to restore those entries. | Sequential direct Playwright CLI invocations for `tests/equipment-wizard.spec.ts`, `tests/equipment.spec.ts`, and `tests/placement.spec.ts` → 5/5, 11/11 and 12/12, zero skips. `npm run check` and `npm run build` passed. No full all-spec Chromium result was claimed. | 658 / 656 / 2. |
+| 12 — generated Accept, recovery and offline replay | Initial full Chromium `"$NODE" node_modules/playwright/cli.js test` → 87/95 pass, exposing the coverage-toggle race and worker-restart OTP cascades. Full Node after an attempted shared-rating change → 652/659 pass. Focused wizard/recovery/offline after incomplete fixture scoping → 13/16 pass. | Final full Chromium same command → 95/95/0 skip; focused wizard/recovery/offline → 16/16; placement/history → 13/13. Node archive/recovery `"$NODE" --test tests/archives.test.mjs tests/catalog-recovery.test.mjs` → 10/10; direct regression set → 81/81. TypeScript/build passed. | 659 / 657 / 2. |
+
+Tasks 1–10 had no new post-implementation Chromium result; their reports do not relabel the inherited 79/79 baseline as new evidence. Task 11's three browser suites were **sequential**, not a concurrent success claim.
+
+### 3.2 Independent-review correction cycles
+
+| Task | RED evidence | GREEN evidence and disposition |
+|---|---|---|
+| 2 review | `"$NODE" --test tests/equipment-resolution.test.mjs` → 23 tests, 19 pass, 4 fail: omitted candela/selector conditions and duplicate HS strobe/horn references. | Required-current name-pattern command → 2/2; duplicate/precision command → 3/3; focused three suites → 54/54; TypeScript clean; full Node 289 / 286 / 3. Required-current facts now cover selected conditions and HS derivation requires exactly one horn and strobe. |
+| 3 review | `"$NODE" --test tests/equipment.test.mjs tests/engineering-actions.test.mjs` → 29 tests, 27 pass, 2 fail: unrelated-package currentness plus an invalid package-import fixture. | Same → 29/29; saved/archive expansion → 38/38; TypeScript clean; full Node 297 / 294 / 3. Exact original package dependencies, real API save/restart persistence and shared condition flattening passed. |
+| 5 first review | `"$NODE" --test tests/placement-decisions.test.mjs tests/placement-families.test.mjs` → 85 tests, 43 pass, 42 fail (36 leaves plus six parents). | Category gates 27/27, 18/18 and 7/7; same pair 85/85; plus placement/engineering 120/120; TypeScript clean; full Node 386 / 383 / 3. Embedded-proposal equality, geometry preconditions, exact evidence sets, valid synthetic catalog fixtures and wall coordinates were corrected. |
+| 5 second review | `"$NODE" --test --test-name-pattern="finalization rejects same-ID" tests/placement-decisions.test.mjs` → 8 tests, 0 pass, 8 fail (seven behavioral leaves plus parent). | Same target 8/8; placement pair 93/93; plus placement/engineering 128/128; TypeScript clean; full Node 394 / 391 / 3. Same-ID fact/source content drift now fails finalization. |
+| 6 review | `"$NODE" --test tests/equipment.test.mjs tests/equipment-server.test.mjs tests/wizard-electrical.test.mjs` → 93 tests, 85 pass, 8 fail. Two strict-preview/Unknown controls intentionally passed. | Focused 93/93; expanded Equipment/server/engineering/placement/resolution/wizard/catalog suites 301/301; TypeScript clean; full Node 440 / 437 / 3. V1 linked changes fail closed; split-package provenance, route-scoped findings, UUID/deterministic identity and revision agreement passed. |
+| 8 review | `"$NODE" --test tests/acceptance-ledger.test.mjs tests/acceptance-crash.test.mjs` → 24 tests, 14 pass, 10 fail. | Focused ledger plus genuine crash suite 24/24; related persistence/startup suites 60/60; TypeScript clean; full Node 514 / 512 / 2. Rollback journals, exclusive service ownership, replay ordering, exact recovery evidence, fixed-message rejection and bounded worker cleanup passed. |
+| 9 review | `"$NODE" --test tests/wizard-api.test.mjs` → 81 tests, 73 pass, 8 fail. | Wizard 81/81; focused adjacent suites 174/174; TypeScript clean. An intermediate full run exposed two Room-validation regressions; the affected projects/wizard run then passed 103/103. Final full Node 595 / 593 / 2. Arbitrary exceptions remain outcome-unknown; transaction authorization is independently rechecked. |
+| 10 first review | Controller RED 28 tests / 20 pass / 8 fail; valid real-store RED 14 / 4 / 10; raw invalid JSON classification separately failed. | `"$NODE" --test tests/acceptance-recovery.test.mjs tests/acceptance-recovery-store.test.mjs` → 42/42; related API/ledger/interruption/projects → 166/166; TypeScript clean; full Node 637 / 635 / 2. Exact immutable retained bytes, revision guards, strict response parsing and serialization passed. |
+| 10 second review | Controller 4 / 1 / 3; real-store 26 / 12 / 14; confirmed-sign-out helper 0/1. | Focused recovery/controller+store 59/59; related recovery/API/ledger/interruption/projects/accounts 186/186; TypeScript clean; full Node 654 / 652 / 2. Rehydration now requires reconciliation, durable account-scoped IndexedDB state is fail-closed and sign-out cleanup is ordered. |
+| 10 third review | Initial-persistence controller 0/1; store race suite 0/6; delayed initial-write pair 0/2. | Focused 63/63; related suites 190/190; TypeScript clean; full Node 658 / 656 / 2. Persistence precedes query/save and delayed old writers cannot recreate cleared recovery. |
+| 11 review | Browser RED logs covered disabled viewer inspection, duplicate current steps, absent explicit reconciliation and an extra post-commit GET. | Wizard 9/9, Equipment 11/11 and Placement 12/12 sequentially; TypeScript/build clean; full Node 658 / 656 / 2. Resolver-backed evidence, read-only inspection, same-draft reconciliation and direct Snapshot adoption passed. |
+| 12 review | RED logs covered three wrong 784 sq ft overlays for selected 15 cd, disabled preview Review, missing placement-linked findings and generated lock behavior. | Full Chromium 110/110, zero skips; adjacent browser matrix 44/44; TypeScript/build clean; focused Node 26/26; full Node 663 / 660 / 3. Independent follow-up review then approved specification and quality, with fresh focused Node 119/119 and Chromium 44/44. |
+
+### 3.3 Corrections, harnesses and deviations that remain material
+
+- Test-only corrections fixed invalid expectations/setup rather than weakening assertions: Task 3 normalized the project through its schema before byte comparison; Task 4 corrected the continuous-capacity remaining literal from −40 to −50 mA; Task 5 corrected an empty-findings probe and true-square/encompassing-square boundary controls; Task 8 corrected the concurrency barrier and bounded workers; Task 9 used the restarted endpoint and preserved the original Admin identity; Task 10 corrected React/IndexedDB harness setup, immediate rejection handlers and storage fixtures; Task 12 corrected asynchronous reopen waits, actual v1 replay mode, coverage preferences and archive selection.
+- Task 11 deliberately removed competing legacy production Equipment/Placement entry surfaces. An **isolated test-only real-component workflow harness** serves the old components under `STUDIO_TEST_FOLDER/workflow-harness` and same-origin `/__workflow-test`, using the real isolated API. Nothing from that harness enters production `dist`. Equipment/Placement browser results passed sequentially; one concurrent Placement attempt failed at harness lease acquisition and cascaded into missing OTP scratch files.
+- Task 12's attempted shared synthetic coverage change from 100/150 to 400/784 sq ft caused five regressions and was **fully reverted**. New 400/784 sq ft values are locally scoped only in wizard/recovery/offline fixtures; `tests/fixtures/m7-catalog.mjs` is unchanged in Task 12.
+- Task 12 generated preview uses nonpersisted staging. Final Accept calls the combined builder and client acceptance once. Full-route arithmetic includes unselected members; unresolved members block Accept. Wizard Accept never creates a calculation run.
+- The Task 9 role/edit transaction cases use the real access endpoint and its session revocation; they prove denial/rollback but do not isolate the cached-role conditional. Visibility is separately exercised by live sharing-table mutation.
+- Task 10's production-store Node harness uses an asynchronous in-memory IndexedDB fake; it is not real-browser persistence evidence. Task 12 supplies the real Chromium dropped-response/offline evidence.
+
+## 4. Independent arithmetic
+
+All four fixtures contain four identical far-end appliances, 100 ft plan length, zero extra length, 8 Ω/1000 ft conductor resistance, 24 V source and 16 V minimum:
+
+```text
+Rloop = 2 × 100 × 8 / 1000 = 1.6 Ω
+drop = Rloop × full load in mA / 1000
+end = 24 − drop
+margin = end − 16
+```
+
+| Basis | Independent current/load | Drop | End voltage | Margin |
+|---|---|---:|---:|---:|
+| HS 15 cd derived comparison | `4 × (42 + 28) = 280 mA` | `0.448 V` | `23.552 V` | `7.552 V` |
+| HS 30 cd derived comparison | `4 × (58 + 28) = 344 mA` | `0.5504 V` | `23.4496 V` | `7.4496 V` |
+| P2RLED 15 cd published combined | `4 × 35 = 140 mA` | `0.224 V` | `23.776 V` | `7.776 V` |
+| P2RLED 30 cd published combined | `4 × 38 = 152 mA` | `0.2432 V` | `23.7568 V` | `7.7568 V` |
+
+HS 70/86 mA are **derived comparisons only**, never applied manufacturer facts or `run.sourceFacts`. The separate 70 mA Studio allowance applies only to HS 15 cd regulated 24 VDC, high-volume Temporal 3 mechanical/2400 Hz cases; no 30 cd allowance is inferred. P2RLED uses published combined 35/38 mA RMS over 16–33 V DC. Arithmetic agreement does not prove compatibility, installation suitability or engineering adequacy.
+
+## 5. Real source identities and continuing blocks
+
+Official retrieved originals remain only under ignored `artifacts/source-research/m7/`; no originals, proprietary source contents, real customer data or secrets are committed.
+
+| Official document | Exact observed identity | Original-byte SHA-256 | Evidence boundary |
+|---|---|---|---|
+| Potter HS-24 series datasheet | `8830054 Rev D`, `5/24` | `50b8aa14294ceed8dfc6baf97a5acdd907730afe2c38f61f7e790fbfea3306f7` | pp. 2–3: 15/30 cd UL-maximum strobes 42/58 mA and high 2400 Hz Temporal 3 horn 28 mA; derived sums are not published combined ratings. |
+| Potter EH/HS/S/CHS/CS installation manual | `550-0593`, issue `02/01/13` | `50300fa809bb4bd0f42674ba0714ff42b8b5ba4f38124c74e93a64a9d9abd357` | p. 1: one-light square maxima 20 × 20 ft at 15 cd and 28 × 28 ft at 30 cd; wall lens 80–96 in. Non-square, four-light NA and sleeping-area restrictions remain blocks. |
+| Potter notification compatibility | `5403592 Rev Q`, `4/26` | `5d7463f77ac7f675b86527efc1bd81d348d40aea5d15a24b463281b1d63769ae` | pp. 3, 5, 8: IPA column D and rows for HS-24W/P2RL/P2WL do not identify exact HS-24WR/P2RLED. Counts 27/68 are not transferred. |
+| Potter IPA-4000 datasheet | `8830102-K`, `08/26` | `d4925bb49727c4601470a4b22fda3cd2e3493debb98f3a770480dd42787dd6e2` | p. 1: six NACs at 3 A each, separate 10 A supply shared by NACs/I/O/P-Link and System Sensor strobe-only synchronization. No exact pairing proof. |
+| System Sensor P2RLED installation instructions | `I56-0022-000`, `8/25/2023` | `d6869b5a559e403e7c852853a7d68f817581dc7d9a328e5ec413f0580d3b7590` | pp. 1, 4, 6: exact P2RLED identity and position-1 Temporal 3 High combined maxima 35/38 mA RMS over 16–33 V DC. Model-specific 15/30 cd room-size coverage remains unresolved. |
+
+Public `5403641_ipa-4000.pdf` returned **HTTP 401** during M7. Owner-supplied Rev T metadata in the M3 register was not represented as a fresh M7 inspection.
+
+**Real IPA-4000 pairings with HS-24WR/P2RLED remain `Unknown — exact model evidence missing` and blocked.** Real configurations remain evidence previews; no real Accept or saved numeric Pass is established. Synthetic packages alone demonstrate successful persistence, acceptance, replay and recovery.
+
+## 6. Atomicity, server recovery, dropped responses and legacy continuity
+
+- Both wizard kinds independently reconstruct exact stored-base results using installed package evidence, strict identities, explicit NAC membership, complete project equality and immutable history. Pre-commit failures create no partial device, decision, selection or success audit.
+- Durable acceptance IDs/kinds/complete intent digests serialize first requests. Pending/committed requests do not reapply; changed same-ID content conflicts. Rejected/retryable/absent recovery requires a separate explicit identical same-ID retry; a changed draft requires explicit discard and a new ID.
+- Real subprocess crash tests exercise: project/audit commit without ledger commit → one recovered committed revision; ledger identity without project commit → sticky integrity-blocked, never nonexistent replay; actual termination before commit → retryable and one explicit identical retry; actual termination after commit → original committed revision without duplication. Main/identity/coordination stores use rollback journals and FULL synchronization; exclusive per-project service ownership prevents competing recovery.
+- Chromium uses `route.fetch()` followed by `route.abort()` for genuine commit-then-lost-response cases. Existing and generated flows reconcile by acceptance ID to exactly one committed revision without automatic retry. Pending locks edits/Undo/competing actions/dismissal; restart resolves durable pending state before new writes; malformed/conflicting evidence fails closed.
+- Schema-1 v1 decisions/digests remain byte-stable and no migration occurred. Fixed v1 smoke input digest: `f3abaefb2391104d92625275587e51f7355d3c143084552e0f0cf2fd4e8b5d30`. M6 strobe input/decision digests: `270eef99f1d5744aed765f9e75cc799a139d27f6039af32478d89c21ba812680` and `4dc47c478eeaad2fca8f368b7ab78625abf31f0adcc03d81fe13bbd0b870981a`.
+- Generated v2 decisions replay offline from sealed resolved-configuration evidence without installed catalogs. Corrupt/mismatched evidence produces no numeric Pass. Save/close/reopen/reload, Undo/Redo, archive/restore/re-import and synthetic badges retain exact identities and evidence.
+
+## 7. Task 13 exact local candidate verification
+
+Candidate before this documentation edit: `64132c673c2985ff7f7654e6ecd70a76774676ad`, tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`. Clean `npm ci --ignore-scripts` added 83 packages and reported zero vulnerabilities. The required startup `npm run verify` passed TypeScript/build and then stalled during its Node stage; it was stopped and is **incomplete, not green**. Its partial log is `artifacts/diagnostics/manufacturer-startup-incomplete.log`.
+
+The bounded exact-command rerun uses `artifacts/diagnostics/run-task13-candidate.sh`; retained logs are `artifacts/diagnostics/manufacturer-local.log` and `artifacts/diagnostics/manufacturer-e2e.log`.
+
+| Command | Actual outcome |
+|---|---|
+| `"$NODE" node_modules/typescript/bin/tsc --noEmit` | Passed, no diagnostics. |
+| `"$NODE" node_modules/vite/bin/vite.js build` | Passed; existing nonfatal bundle/module/import warnings retained. |
+| `"$NODE" scripts/icons.mjs` | Passed. |
+| `"$NODE" scripts/ocr-assets.mjs` | Passed. |
+| `"$NODE" scripts/cache.mjs` | Passed. |
+| `"$NODE" --test tests/*.test.mjs` | Exit 1: **663 total, 660 pass, 3 fail, 0 skipped**. Only the two inherited `tests/office.test.mjs` `spawnSync pwsh ENOENT` cases and unchanged `tests/launcher.test.mjs` Windows `System.Windows.Forms.Clipboard.GetText()` failure. This is not a complete local Node pass. |
+| `"$NODE" node_modules/playwright/cli.js test` | Exit 0: **110 passed, 0 failed, 0 skipped** in installed Chromium (4.2 minutes). |
+| `npm run status` / `npm run status -- --check` | Both exit 0 in the bounded rerun with this new evidence file present but untracked; final regeneration/check is required after all record edits. |
+| `git diff --check` | Exit 0 in the bounded rerun. |
+| `git status --short --untracked-files=all` | Exit 0; listed only `?? evidence/manufacturer.md`, the new evidence file. |
+
+The unchanged launcher failure was thrown by its temporary `LauncherTest.exe`; no unrelated launcher source was changed. PowerShell 7 remains unavailable to the two office certificate cases. Hosted Windows must establish those results on the pushed documentation candidate rather than inheriting local totals.
+
+## 8. Hosted Windows and recovery record
+
+**Task 13 hosted and fresh/interrupted/disconnected recovery results are recorded here only after execution.** The authoritative detailed recovery log is `artifacts/diagnostics/manufacturer-recovery.log`, with the durable summary in `evidence/recovery.md`. No green hosted run or completed recovery is implied by the local suite alone. Fresh-maintainer next-task identification is separately obtained by the main agent; synthetic recovery tests do not substitute for that review or a separate-office test.
+
+## 9. Owner interactive acceptance checklist — all Pending
+
+These are unchecked owner demonstrations, not prefilled acceptance. “Synthetic success” means only the conspicuously synthetic installed package can save successfully. “Real blocked” is an expected evidence-preservation result. “Legacy/offline evidence” concerns historical/sealed replay, not real-equipment enablement.
+
+- [ ] **Pending — 1. Both entries (synthetic success):** Open the same wizard from **Place devices** and **Equipment**.
+- [ ] **Pending — 2. Existing devices (synthetic success):** Select manually placed horn/strobes on one NAC, choose exact panel/model, switch 15 ↔ 30 cd, inspect rebuilt sources/arithmetic, Accept once, and confirm all existing design properties/routes remain unchanged with no placement decision.
+- [ ] **Pending — 3. Generated devices (synthetic success):** Select a confirmed Room, existing NAC, equipment/configuration, review ghosts/evidence, Accept once, and confirm devices, routes, v2 decision, selections and inputs persist together with no new run.
+- [ ] **Pending — 4. Simple-mode evidence (synthetic success with real evidence display):** Without Advanced, inspect document revision/date and page/table/position, distinct HS-derived/P2RLED-published bases, the separately labelled 70 mA Studio allowance and synthetic status.
+- [ ] **Pending — 5. Independent checks (synthetic success with real-evidence arithmetic previews):** Compare all four fixture current/load/drop/end/margin results with §4; switch settings and confirm results/overlays rebuild without stale first/latest-fact values.
+- [ ] **Pending — 6. Full route (synthetic success):** Confirm selected and unselected appliances all contribute, the selected subtotal remains separate, and an unresolved member blocks Accept.
+- [ ] **Pending — 7. Route/eligibility blocks (synthetic success):** Exercise missing/mixed/wrong-floor/wrong-kind routes and wrong-family targets; confirm actionable findings and server rejection of a forged wrong-family intent.
+- [ ] **Pending — 8. Real-evidence blocks (real blocked):** Confirm exact HS-24WR/P2RLED IPA pairings remain Unknown/missing exact evidence with no Accept or saved Pass; inspect HS unsupported-placement and unresolved P2RLED coverage explanations.
+- [ ] **Pending — 9. Placement-linked protection (synthetic success with legacy evidence where applicable):** Confirm model/candela/mounting changes cannot silently reconfigure a linked device and decision/selection mismatches become stale/blocking.
+- [ ] **Pending — 10. Failure behavior (synthetic success):** Confirm Cancel/Reject/Escape/read-only write nothing; pending Accept blocks edits/Undo/competing actions/prohibited dismissal; known failure retains the draft without automatic retry.
+- [ ] **Pending — 11. Uncertain/interrupted response (synthetic success):** For both kinds, drop the response after commit and reconcile by acceptance ID after reload to exactly one revision; exercise pending/restart/retryable/absent and changed-candidate identity rules.
+- [ ] **Pending — 12. Persistence (synthetic success):** Save, close/reopen and reload exact models, complete settings, sources and current results; verify Undo/Redo and visible synthetic badges.
+- [ ] **Pending — 13. Legacy history (legacy/offline evidence):** Open schema-1 M6 history and preserve/replay v1 smoke/strobe decisions and fixed digests without migration or rewrite.
+- [ ] **Pending — 14. Offline history (legacy/offline evidence; synthetic v2):** Export/restore/re-import and replay a v2 M7 decision without installed catalogs from sealed evidence; confirm corruption gives no numeric Pass and the result is labelled sealed-evidence replay.
+
+## 10. Remaining gates
+
+Owner completion of §9 is required before any owner-acceptance claim. Any milestone merge remains a separate owner decision after exact-candidate green Windows verification and manual review. Qualified professional review, office/field acceptance, release, installation, migration, real-equipment enablement and deferred server/API roadmap work remain separate. No passing software test is engineering approval.

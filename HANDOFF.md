@@ -1,5 +1,13 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 20, 2026 · M7 Task 13 local verification recorded; hosted/recovery next
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Task 13 started at local/fetched-remote head `64132c673c2985ff7f7654e6ecd70a76774676ad` (tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`, parent `17b6fc7d78078a24af7debc84337f447dce19679`). Draft PR #14 was directly confirmed open, draft and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement.
+
+Exact local candidate: TypeScript, Vite build, icons/OCR/cache assets, status generation/check and diff check passed. Chromium **110/110, zero skips**. Full Node **660/663, zero skips**, with only the unchanged launcher clipboard failure and two `spawnSync pwsh ENOENT` office certificate cases. Startup `npm run verify` stalled during Node and was stopped; it is incomplete, not green. Logs: `artifacts/diagnostics/manufacturer-startup-incomplete.log`, `manufacturer-local.log` and `manufacturer-e2e.log`. `evidence/manufacturer.md` contains the consolidated evidence and 14 owner checklist items, all Pending; `evidence/manufacturer-design.md` now distinguishes historical design review from current implementation state.
+
+Next - commit documentation as `docs: record M7 verification and acceptance`, push/fetch/compare full SHAs, verify hosted Windows on that exact pushed commit with enumerated totals, and perform fresh-clone plus separate interrupted/disconnected synthetic recovery. The disconnected exercise must additionally reconnect, reconcile divergent ancestry and dry-run a normal non-force push; the named repository test alone does not cover those steps. Record results in `evidence/recovery.md` and `artifacts/diagnostics/manufacturer-recovery.log`. The main agent separately obtains fresh-maintainer next-task identification. No temporary service may remain running. Owner interactive acceptance remains required before any merge decision; no merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · M7 Task 12 approved; Task 13 in progress
 
 Task 12 correction head `17b6fc7d78078a24af7debc84337f447dce19679` (tree `71fd29786faa56b5844b01b1dd5b4661a05bec80`) is local/remote matched and clean on `dev/0.10.0-incomplete`; draft PR #14 remains open and unmerged. Independent reviewer agent-26 approved both specification and quality and explicitly approved Task 13 advancement. Fresh focused Node passed 119/119 and Chromium 44/44; recorded full Chromium is 110/110. Full Node remains 660/663 with the two inherited office `spawnSync pwsh ENOENT` failures and unchanged launcher clipboard failure.

@@ -6,9 +6,17 @@ December 18, 2026 · application `0.10.0` · source specification `0.1.0` · pro
 
 Specification: `docs/superpowers/specs/2026-12-18-m7-manufacturer-catalog-design.md`.
 
-The owner explicitly approved the written specification on December 18, 2026 with "approved swarm it" and authorized parallel implementation planning. No production or test implementation has occurred. The separate test-first implementation plan and its explicit approval remain required.
+The owner explicitly approved the written specification and separate test-first implementation plan on December 18, 2026 with "approved swarm it" and authorized parallel implementation. At the original design-review checkpoint no production or test implementation had occurred; the implementation statements below are historical, not the current state.
 
-Branch `dev/0.10.0-incomplete`; draft PR #14; documentation base `763b7dd45f383ecdbd2815352d2ea424a8ab275f`.
+Branch `dev/0.10.0-incomplete`; draft PR #14; original design documentation base `763b7dd45f383ecdbd2815352d2ea424a8ab275f`.
+
+## Current implementation and Task 13 state — December 20, 2026
+
+Tasks 1–12 and their independent per-task specification/quality reviews are complete. Independent Task 12 follow-up review approved correction head `17b6fc7d78078a24af7debc84337f447dce19679`, tree `71fd29786faa56b5844b01b1dd5b4661a05bec80`, and authorized Task 13.
+
+Task 13 began at local/fetched-remote commit `64132c673c2985ff7f7654e6ecd70a76774676ad`, tree `aa0b8f658db05ddac5b22686e4cf1fc09d830352`; GitHub directly reported draft PR #14 open and unmerged. The exact local candidate passed TypeScript, production build, asset generation, status generation/check and diff validation. Chromium passed **110/110 with zero skips**. Full Node was **663 total / 660 pass / 3 fail / 0 skip**: the unchanged Windows launcher clipboard case and two `spawnSync pwsh ENOENT` office certificate cases. The required startup `npm run verify` stalled during Node and was stopped; it is incomplete, not green. Hosted Windows, fresh/interrupted/disconnected recovery and owner acceptance remain pending at this checkpoint.
+
+The complete red/green record, review corrections, deviations, arithmetic, real-source blocks, recovery behavior and pending 14-item owner checklist are in `evidence/manufacturer.md`. No migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
 
 ## Official-source observations
 
@@ -76,7 +84,7 @@ Following explicit written-specification approval, the same three owner-authoriz
 
 Main-agent integration produced `docs/superpowers/plans/2026-12-18-m7-manufacturer-catalog.md` with 13 red-first tasks. Review corrected three planning inconsistencies against the approved specification: interrupted pending entries use committed/retryable/integrity-blocked recovery rather than blanket terminal rejection; v2 types omit the v1 algorithm literal before adding version 2; known rejected attempts permit explicit identical same-ID retry or a changed new-ID draft. `ResolvedPanelEvidence` was added to type the separate per-NAC/shared-supply evaluation. The false planning-track report that startup recovery was absent was checked against approved §§8.2–8.3 and not propagated.
 
-The plan's self-review maps every specification section and acceptance criterion, confirms existing test paths, and records interface/type consistency. Implementation remains gated on separate explicit owner plan approval.
+The plan's self-review maps every specification section and acceptance criterion, confirms existing test paths, and records interface/type consistency. At that historical planning checkpoint, implementation remained gated on separate explicit owner plan approval; that approval was subsequently given as recorded above.
 
 ## Verification boundary
 
@@ -84,4 +92,4 @@ The inherited M7 clean baseline remains: 83 packages, zero vulnerabilities; Type
 
 The design checkpoint ran documentation/status/diff verification only. `npm run status`, `npm run status -- --check` and `git diff --check` passed; the command record is `artifacts/diagnostics/m7-spec-status.log`. The plan checkpoint repeated status generation/check and diff validation and passed repository tests 5/5; its command record is `artifacts/diagnostics/m7-plan-status.log`. These do not claim implementation behavior, owner acceptance, real-equipment enablement, engineering approval, merge, release or installation.
 
-Next: obtain explicit owner approval of the written test-first implementation plan for subagent-driven execution. No production or test implementation is authorized before that approval.
+Historical next action at the design checkpoint: obtain explicit owner approval of the written test-first implementation plan for subagent-driven execution. That approval and Tasks 1–12 are now complete; the current next actions are hosted/recovery verification and the pending owner acceptance in `evidence/manufacturer.md`.
