@@ -1,5 +1,11 @@
 # Milestones
 
+## December 20, 2026 · 0.10.0 M7 Task 13 fresh-maintainer review and final-head hosted record
+
+Exact local/remote head `820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581` (tree `3bcdcaeec782415ba18833da906c7044c71254f5`) has one green and one failed hosted workflow. PR run `50603221088` / job `156142654575` passed **664/664 Node, 110/110 Chromium**, zero skips, all 16 retention combinations, baseline hash and installer lifecycle. Push run `50603216880` / job `156142640281` passed Node 664/664 but Chromium was **109 passed / 1 failed / 0 skipped** because `tests/import.spec.ts:3:1` timed out waiting for exact `Saved`; downstream packaging/retention/baseline/installer steps were skipped. The identical PR head and both corrected-candidate workflows passed this scenario. The failed run remains RED and Task 13 remains incomplete.
+
+Fresh-maintainer agent-28 independently confirmed the clean local/remote candidate and Task 13 state, and identified an unchanged final-push rerun followed by recorded outcome and review as the next action. Repository privacy was re-confirmed private before continuing. Next is one documentation-only handoff commit and normal non-force push to obtain fresh exact-head push/PR verification; a repeated import timeout requires root-cause investigation, not a timeout increase. Whole-branch specification/quality review and the recorded Minor test triage follow exact-head green. All 14 owner demonstrations remain Pending; no merge, release, local installation, migration, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.10.0 M7 Task 13 corrected candidate green locally and hosted
 
 Above verified local/remote base `835369198235f81e4a1c13b50c90d04f3770c892` (tree `53012ce953c78f96834548987691482f7bfe15bc`), only the four traced hosted causes were corrected. The immutable 0.1.0 baseline is now a tracked fixture with its existing installer SHA-256 assertion unchanged; CI stages it locally instead of downloading expired run `49031028276`. The wizard test removes only its fixed post-Accept delay/transient-alert assertion, uses a per-worker database filename, and retains response/persistence/replay assertions. The Juniper test waits for the reloaded battery input to be enabled without a timeout increase. No product source changed.

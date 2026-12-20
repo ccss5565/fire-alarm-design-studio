@@ -1,5 +1,11 @@
 # Recovery and verification
 
+## 0.10.0 M7 Task 13 fresh-maintainer identification · December 20, 2026
+
+- Fresh-maintainer agent-28 independently inspected `dev/0.10.0-incomplete` at clean local/remote commit `820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581`, tree `3bcdcaeec782415ba18833da906c7044c71254f5`, parent `fd27405168461f31627aefaf868a24b0fad3baba`. It confirmed Task 13 incomplete and identified an unchanged rerun of failed push run `50603216880`, followed by recording the outcome and fresh-maintainer review, as the next action.
+- The exact-head PR run `50603221088` / job `156142654575` is green with 664/664 Node, 110/110 Chromium, all 16 retention combinations and complete baseline/installer lifecycle. The push run remains RED at 109/110 Chromium because `tests/import.spec.ts:3:1` waited for exact `Saved`; its skipped downstream steps are not claimed. The fresh-maintainer review does not relabel that failure or replace software verification.
+- Repository privacy was re-confirmed private before the documentation-only handoff continuation; the agent did not change visibility. The next normal non-force checkpoint supplies a fresh exact-head run. Separate-office testing, owner acceptance, merge/release and professional approval remain pending.
+
 ## 0.10.0 M7 Task 13 hosted-correction checkpoint · December 20, 2026
 
 - Correction base: local/remote-matched `835369198235f81e4a1c13b50c90d04f3770c892`, tree `53012ce953c78f96834548987691482f7bfe15bc`. Application/specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration.

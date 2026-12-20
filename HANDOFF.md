@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 20, 2026 · M7 Task 13 fresh-maintainer review complete; exact-head hosted gap remains
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Current local/fetched-remote head is `820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581` (tree `3bcdcaeec782415ba18833da906c7044c71254f5`, parent `fd27405168461f31627aefaf868a24b0fad3baba`). Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement.
+
+Final-head PR run `50603221088` / job `156142654575` is green: **664/664 Node, 110/110 Chromium, zero skips**, all 16 retention combinations, baseline hash and complete installer lifecycle. Final-head push run `50603216880` / job `156142640281` remains failed: Node 664/664, Chromium 109 passed / 1 failed / 0 skipped, with `tests/import.spec.ts:3:1` waiting for exact `Saved`; packaging/retention/baseline/installer steps were skipped. The same import scenario passed on the identical PR head and both corrected-candidate workflows. A no-change rerun request returned 404; neither failed run is called green.
+
+Fresh-maintainer agent-28 independently inspected the clean local/remote candidate, confirmed Task 13 incomplete, and identified an unchanged rerun of the final push followed by outcome recording and fresh-maintainer review as the next action. Repository privacy was re-confirmed as private before this continuation; no visibility setting was changed by the agent.
+
+Next - make one documentation-only handoff checkpoint, non-force push it, and verify both hosted Windows workflows on that exact new head. Record actual run/job IDs in ignored `.superpowers/sdd/task-13-report.md`; if the import timeout repeats, investigate its cause rather than merely increasing a timeout. Then perform the whole-branch specification/quality review and triage the recorded Minor items. All 14 owner demonstrations remain Pending; separate-office testing, owner merge, release-candidate security review, release, installation and engineering approval remain separate gates.
+
 ## December 20, 2026 · M7 Task 13 corrected candidate green; final-head record
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Correction base: `835369198235f81e4a1c13b50c90d04f3770c892` (tree `53012ce953c78f96834548987691482f7bfe15bc`). Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement. The candidate commit/remote comparison is recorded in ignored `.superpowers/sdd/task-13-report.md` after checkpointing.

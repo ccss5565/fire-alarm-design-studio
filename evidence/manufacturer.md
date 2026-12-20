@@ -196,6 +196,12 @@ The push recovery clone independently matched commit/tree and **282 tracked file
 
 The final documentation-only head is the commit containing this record. Its exact identity, remote comparison and own push/PR outcomes are recorded after observation in ignored `.superpowers/sdd/task-13-report.md`; no result is inherited merely from this parent candidate. Owner acceptance and the other §10 gates remain separate.
 
+### 8.5 Documentation head and fresh-maintainer review — Task 13 still incomplete
+
+Documentation head `820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581`, tree `3bcdcaeec782415ba18833da906c7044c71254f5`, parent `fd27405168461f31627aefaf868a24b0fad3baba`, matched its fetched remote. Its PR run `50603221088` / job `156142654575` succeeded with **664/664 Node, 110/110 Chromium**, zero skips, package/storage, all 16 retention combinations, tracked baseline/hash and complete installer lifecycle. Its push run `50603216880` / job `156142640281` failed: Node 664/664; Chromium **109 passed / 1 failed / 0 skipped** at `tests/import.spec.ts:3:1`, waiting for exact `Saved`; packaging, retention, baseline and installer steps were skipped. The identical scenario passed on that head's PR run and both corrected-candidate workflows. A no-change rerun request returned 404 and was not repeatedly retried. The failed run is not included as a green result.
+
+Fresh-maintainer agent-28 independently inspected the clean local/remote candidate, confirmed Task 13 incomplete, and identified an unchanged rerun of the failed final push followed by outcome recording and review as the next action. This satisfies fresh-maintainer next-task identification; it is not engineering approval or separate-office testing. Repository privacy was re-confirmed private before continuing. The next documentation-only handoff commit supplies a fresh exact-head push/PR verification; if the import timeout repeats, its cause must be investigated without simply increasing a timeout. Actual new-head results belong in ignored `.superpowers/sdd/task-13-report.md` so the failed historical result remains unchanged.
+
 ## 9. Owner interactive acceptance checklist — all Pending
 
 These are unchecked owner demonstrations, not prefilled acceptance. “Synthetic success” means only the conspicuously synthetic installed package can save successfully. “Real blocked” is an expected evidence-preservation result. “Legacy/offline evidence” concerns historical/sealed replay, not real-equipment enablement.
