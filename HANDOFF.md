@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 20, 2026 · Task 3 exterior plan-scale evidence ready for integration review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 3 base is verified local/fetched-remote `0e65f8f205ad7c5398cd211559f636c7af852296`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 3 was executed; the approved specification and plan were not edited, and no later task was implemented.
+
+Changed `shared/planScale.ts`, new `tests/plan-scale.test.mjs`, synthetic additions to `tests/fixtures/vectorDocuments.mjs` / `.d.mts`, and continuity/changelog records. Exact BigInt-backed rational arithmetic and geometry associate exterior dimensions with the unique largest closed four-vertex outer envelope. Interior dimensions are checks only. All observations remain reviewable, conflicts fail closed, canonical proposal/confirmation identities exclude actor/time, and explicit exterior confirmation validates corrections and complete conflict-resolution coverage. No `Floor.scale` import or write exists.
+
+Expected missing-module RED was 4 tests / 3 pass / 1 fail. Final new-suite Node passed **17/17, zero skipped**; required focused Node passed **44/44, zero skipped**; TypeScript passed with no diagnostics. Intermediate corrections and accurately labelled outcomes are recorded in `.superpowers/sdd/task-3-report.md`; logs use `artifacts/diagnostics/plan-automation-0.11.0-task-3-*`. In particular, `...task-3-focused-green.log` is a historical 42/44 failure, not a green result. Expected PDF.js warning noise remains non-blocking. No Chromium, full Node or full `npm run verify` run was performed; do not claim full verification.
+
+Next - confirm the normal private Task 3 commit/push/fetch/remote SHA in `.superpowers/sdd/task-3-report.md`, then obtain main-agent integration review before Task 4. Tasks 4–15 remain pending. Draft PR #15 remains separate/open/unmerged. No migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · Task 2 review corrections ready for re-review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified local/remote `52393412be66af570c70047d63d857d142c837a3`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan were not edited, and no later task was implemented.

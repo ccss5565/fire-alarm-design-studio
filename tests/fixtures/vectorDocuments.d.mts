@@ -3,6 +3,7 @@ export type VectorTextFixture = {
   y: number
   size: number
   value: string
+  rotationDegrees?: 0 | 90 | 180 | 270
 }
 
 export type VectorPageFixture = {
@@ -25,3 +26,22 @@ export declare function dimensionOperators(
   extension?: number,
 ): string
 export declare function openingOperators(x: number, y: number, width: number): string
+
+export type ScaleDimensionFixture = {
+  text: string
+  measuredPt: string
+  angle?: 0 | 90
+  exterior?: boolean
+  slot?: number
+}
+
+export declare function scaleDrawingExtraction(input: {
+  dimensions: ScaleDimensionFixture[]
+  envelope?: boolean
+  notes?: string[]
+}): Promise<import('../../shared/vectorPlan.ts').VectorExtraction>
+
+export declare function exteriorDimensionExtraction(options?: Partial<ScaleDimensionFixture> & {
+  envelope?: boolean
+  notes?: string[]
+}): Promise<import('../../shared/vectorPlan.ts').VectorExtraction>

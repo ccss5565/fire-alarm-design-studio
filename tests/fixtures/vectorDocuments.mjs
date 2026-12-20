@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { extractVectorPage } from '../../server/vectorPlanSource.ts'
 
 const PDF_PASSWORD_PADDING = Uint8Array.from([
   0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41,
@@ -29,9 +30,18 @@ function pdfText(value) {
 }
 
 function pageContent(page) {
-  const text = (page.text ?? []).map(item =>
-    `BT /F1 ${item.size} Tf 1 0 0 1 ${item.x} ${item.y} Tm (${pdfText(item.value)}) Tj ET`,
-  ).join('\n')
+  const rotations = {
+    0: [1, 0, 0, 1],
+    90: [0, 1, -1, 0],
+    180: [-1, 0, 0, -1],
+    270: [0, -1, 1, 0],
+  }
+  const text = (page.text ?? []).map(item => {
+    const rotation = rotations[item.rotationDegrees ?? 0]
+    if (!rotation) throw new Error('Fixture text rotation must be a right angle.')
+    const [a, b, c, d] = rotation
+    return `BT /F1 ${item.size} Tf ${a} ${b} ${c} ${d} ${item.x} ${item.y} Tm (${pdfText(item.value)}) Tj ET`
+  }).join('\n')
   return [page.operators, text].filter(Boolean).join('\n') + '\n'
 }
 
@@ -155,4 +165,97 @@ export function dimensionOperators(x1, y1, x2, y2, extension = 4) {
 
 export function openingOperators(x, y, width) {
   return `${x} ${y} m ${x + width / 2} ${y} l ${x + width / 2} ${y + width / 2} ${x + width / 2} ${y + width} ${x} ${y + width} c S`
+}
+
+function fixtureCoordinate(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) throw new Error('Fixture coordinates must be finite.')
+  return String(number)
+}
+
+// These helpers draw every source mark independently. No production geometry
+// writer or scale calculator supplies the dimension line, extensions or text.
+export async function scaleDrawingExtraction({ dimensions, envelope = true, notes = [] }) {
+  if (!Array.isArray(dimensions) || dimensions.length === 0) {
+    throw new Error('At least one synthetic dimension is required.')
+  }
+  const prepared = dimensions.map((dimension, index) => {
+    const measuredPt = fixtureCoordinate(dimension.measuredPt)
+    if (!/^\d+(?:\.\d+)?$/.test(measuredPt) || Number(measuredPt) <= 0) {
+      throw new Error('Fixture measured length must be a positive decimal.')
+    }
+    const angle = dimension.angle ?? 0
+    if (angle !== 0 && angle !== 90) throw new Error('Fixture dimensions support horizontal or vertical geometry.')
+    return {
+      text: dimension.text,
+      measuredPt: Number(measuredPt),
+      angle,
+      exterior: dimension.exterior !== false,
+      slot: dimension.slot ?? index,
+    }
+  })
+  const horizontal = Math.max(0, ...prepared.filter(item => item.angle === 0).map(item => item.measuredPt))
+  const vertical = Math.max(0, ...prepared.filter(item => item.angle === 90).map(item => item.measuredPt))
+  const envelopeWidth = Math.max(300, horizontal + 80)
+  const envelopeHeight = Math.max(240, vertical + 80)
+  const operators = []
+  const text = []
+  if (envelope) operators.push(rectangleOperators(100, 150, envelopeWidth, envelopeHeight))
+
+  for (const item of prepared) {
+    if (item.angle === 0) {
+      const y = item.exterior ? 110 - item.slot * 50 : 250 + item.slot * 50
+      const x = item.exterior ? 100 : 140
+      const extensionY = item.exterior ? 150 : y - 40
+      operators.push(
+        `${x} ${y} m ${fixtureCoordinate(x + item.measuredPt)} ${y} l S`,
+        `${x} ${y} m ${x} ${extensionY} l S`,
+        `${fixtureCoordinate(x + item.measuredPt)} ${y} m ${fixtureCoordinate(x + item.measuredPt)} ${extensionY} l S`,
+      )
+      text.push({
+        x: fixtureCoordinate(x + item.measuredPt / 2),
+        y: y - 10,
+        size: 8,
+        value: item.text,
+        rotationDegrees: 0,
+      })
+    } else {
+      const x = item.exterior ? 70 - item.slot * 50 : 200 + item.slot * 50
+      const y = 150
+      const extensionX = item.exterior ? 100 : x - 40
+      operators.push(
+        `${x} ${y} m ${x} ${fixtureCoordinate(y + item.measuredPt)} l S`,
+        `${x} ${y} m ${extensionX} ${y} l S`,
+        `${x} ${fixtureCoordinate(y + item.measuredPt)} m ${extensionX} ${fixtureCoordinate(y + item.measuredPt)} l S`,
+      )
+      text.push({
+        x: x - 10,
+        y: fixtureCoordinate(y + item.measuredPt / 2),
+        size: 8,
+        value: item.text,
+        rotationDegrees: 90,
+      })
+    }
+  }
+  notes.forEach((value, index) => text.push({ x: 20, y: 40 + index * 12, size: 6, value }))
+  const bytes = onePageVectorPdf({
+    widthPt: Math.max(720, 160 + envelopeWidth),
+    heightPt: Math.max(600, 200 + envelopeHeight),
+    operators: operators.join('\n'),
+    text,
+  })
+  return extractVectorPage({
+    bytes,
+    sourceId: '33333333-3333-4333-8333-333333333333',
+    filename: 'synthetic-scale.pdf',
+    page: 1,
+  })
+}
+
+export async function exteriorDimensionExtraction(options = {}) {
+  return scaleDrawingExtraction({
+    dimensions: [{ text: "38'-0\"", measuredPt: '342', ...options }],
+    envelope: options.envelope,
+    notes: options.notes,
+  })
 }

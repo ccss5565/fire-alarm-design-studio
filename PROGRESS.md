@@ -1,5 +1,17 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 3 implemented and locally verified
+
+Executed only Task 3 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote base `0e65f8f205ad7c5398cd211559f636c7af852296`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no migration or historical-digest change occurred.
+
+Created `shared/planScale.ts`, `tests/plan-scale.test.mjs` and synthetic dimension/title/geometry additions in `tests/fixtures/vectorDocuments.mjs` / `.d.mts`. Exact BigInt-backed rational parsing and arithmetic derive `planFeetPerPdfPoint = L / d`, `paperInchesPerPlanFoot = d / (72 × L)` and `ratioDenominator = 864 × L / d`. Rational geometry associates straight dimension lines, perpendicular extensions and uniquely owned text, then accepts only candidates measured on a shared edge of the unique largest closed four-vertex outer envelope. Interior observations are retained as checks only; conflicts produce `scale-dimension-conflict`, `scale-title-conflict` and `scale-exterior-unresolved` findings without automatic selection.
+
+Canonical proposal/confirmation digests and source/geometry-derived detection IDs exclude actor/time. Confirmation requires an explicit exterior candidate, nonblank actor, valid ISO timestamp, unchanged-geometry correction parsing and complete conflict-resolution coverage/action/rationale; proposal tampering and action mismatch are rejected. The module returns evidence only and neither imports nor writes `Floor.scale`. Independent synthetic fixtures invoke real Task 2 extraction; unit text matrices preserve legacy unrotated fixture behavior.
+
+Expected missing-module RED was 4 tests / 3 pass / 1 fail. New-suite GREEN is **17/17 passed, zero skipped**; required focused Node passed **44/44, zero skipped**; TypeScript passed with no diagnostics. Intermediate logs retain association, confirmation, test-arithmetic and fixture-matrix corrections, including the misleadingly named `...task-3-focused-green.log` run that was 42/44 before correction. Expected PDF.js standard-font and deliberately malformed/encrypted-input warnings remain non-blocking diagnostic noise. No Chromium, full Node or full `npm run verify` result is claimed.
+
+Next - privately checkpoint/push/fetch/compare this task and obtain main-agent integration review before Task 4. Actual final SHA and remote comparison belong in `.superpowers/sdd/task-3-report.md`. Tasks 4–15 remain pending. No later task, plan/spec edit, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 2 review corrections implemented and locally verified
 
 Addressed all three Important independent-review findings above verified local/remote base `52393412be66af570c70047d63d857d142c837a3`, without editing the approved specification/plan or implementing later tasks. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`.
