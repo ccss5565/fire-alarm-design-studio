@@ -68,6 +68,7 @@ function App({ user }: { user: Account }) {
   const file = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(() => makeProject(''))
   const [dirty, setDirty] = useState(false)
+  const [wizardActive, setWizardActive] = useState(false)
   function open(s: Snapshot) {
     history.replaceState(null, '', '#' + s.project.id)
     setSnapshot(s)
@@ -177,6 +178,7 @@ function App({ user }: { user: Account }) {
           <button
             className="box coverageToggle"
             aria-pressed={coverage}
+            disabled={wizardActive}
             onClick={() => void updatePrefs({ ...prefs, coverage: !coverage })}
           >
             Coverage
@@ -199,6 +201,7 @@ function App({ user }: { user: Account }) {
           actor={user.id}
           role={user.role}
           dirty={setDirty}
+          setWizardActive={setWizardActive}
         />
       ) : (
         <main className="home">

@@ -10,7 +10,7 @@ import { canonicalize } from '../shared/canonical.ts'
 import type { Engineering } from '../shared/engineering.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
 import { reproducePlacementDecision, placementStaleness, type PlacementReplayMode } from '../shared/placementDecisions.ts'
-import { coverageFact, coverageGeometry } from '../shared/placement.ts'
+import { coverageFact, coverageGeometry, resolveV2Coverage } from '../shared/placement.ts'
 import { activeScale } from '../shared/scales.ts'
 import { calculationStaleness, currentRunBasis } from './engineeringActions.ts'
 import { clearChangedRoomConfirmations, loadStrobeCatalogModels } from './placementActions.ts'
@@ -83,6 +83,7 @@ type Props = {
   actor: string
   role: 'Admin' | 'Manager' | 'User'
   dirty: (value: boolean) => void
+  setWizardActive: (value: boolean) => void
   door: string
   setDoor: (value: string) => void
 }
@@ -95,9 +96,12 @@ const initialLayers = {
   restrictions: true,
 }
 const isRoute = (item: Device | Route): item is Route => 'points' in item
-export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door, setDoor }: Props) {
+export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWizardActive, door, setDoor }: Props) {
   const store = useProject(snapshot, dirty, actor)
   const { project: p, edit, rev, readOnly, access } = store
+  useEffect(() => {
+    setWizardActive(store.wizardPhase !== 'idle')
+  }, [setWizardActive, store.wizardPhase])
   const [floorId, go] = useState(p.floors[0].id)
   const f = p.floors.find((item) => item.id === floorId) || p.floors[0]
   const [tool, setTool] = useState<Tool>('Select')
@@ -225,6 +229,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
           layer = { family, gaps: [], rects: [], unknown: [] }
           layers.push(layer)
         }
+        const decisionStale = decision.algorithmVersion === 2 && placementStaleness(p, decision).length > 0
         let placed = 0
         for (const linked of decision.devices) {
           const device = f.devices.find((candidate) => candidate.id === linked.deviceId)
@@ -232,7 +237,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
           placed += 1
           const pin = decision.catalogModel
           const replay = placementReplayStates[decision.decisionId]
-          if (decision.algorithmVersion === 2 && replay?.mode !== 'sealed-resolved-configuration') {
+          if (decision.algorithmVersion === 2 && (replay?.mode !== 'sealed-resolved-configuration' || decisionStale)) {
             layer.unknown.push({ deviceId: device.id, at: device.at })
             continue
           }
@@ -251,7 +256,15 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
             const width = Number(geometry.widthFt) * pxPerFoot
             const height = Number(geometry.heightFt) * pxPerFoot
             if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
-              const rating = model && (family === 'V' || family === 'HS') ? coverageFact(model) : null
+              const rating = family === 'V' || family === 'HS'
+                ? decision.algorithmVersion === 2
+                  ? resolveV2Coverage({
+                      configuration: decision.resolvedConfiguration.content.configuration,
+                      facts: decision.resolvedConfiguration.content.facts,
+                      geometry: decision.geometry,
+                    })
+                  : model ? coverageFact(model) : null
+                : null
               layer.rects.push({
                 deviceId: device.id,
                 x: device.at.x - width / 2,
@@ -722,6 +735,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         <button
           title="Place devices"
           aria-label="Place devices"
+          disabled={store.wizardPhase !== 'idle'}
           onClick={() => {
             setWizardInitial('generated')
             setTool('Select')
@@ -758,6 +772,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         <button
           title="Equipment"
           aria-label="Equipment"
+          disabled={store.wizardPhase !== 'idle'}
           onClick={() => {
             setWizardInitial('existing')
             setTool('Select')

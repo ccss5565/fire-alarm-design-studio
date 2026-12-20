@@ -947,10 +947,18 @@ export function coverageGeometry(
     }
   }
   if (family === 'V' || family === 'HS') {
-    const rating = model ? coverageFact(model) : null
-    const area = rating ? new ExactDecimal(rating.value) : null
-    if (!area || !area.isFinite() || area.lte(0)) return { kind: 'unknown' }
-    const side = area.sqrt()
+    const rating = decision.algorithmVersion === 2
+      ? resolveV2Coverage({
+          configuration: decision.resolvedConfiguration.content.configuration,
+          facts: decision.resolvedConfiguration.content.facts,
+          geometry: decision.geometry,
+        })
+      : model ? coverageFact(model) : null
+    if (!rating) return { kind: 'unknown' }
+    const side = 'sideFt' in rating
+      ? new ExactDecimal(String(rating.sideFt))
+      : new ExactDecimal((rating as { value: string }).value).sqrt()
+    if (!side.isFinite() || side.lte(0)) return { kind: 'unknown' }
     return {
       kind: 'rect',
       center: { ...device.at },
@@ -1698,17 +1706,57 @@ export function v2ApplicableEvidenceMatches(
   const selectedConditions = configuration.completeness === 'complete' ? configurationConditions(configuration) : null
   if (!selectedConditions) return false
   const applicable = retained.facts.filter((fact) => isV2FactApplicable(fact, selectedConditions, roomShape))
-  if (!sameCanonicalEvidence(sealed.facts, applicable)) return false
+  const sealedApplicable = sealed.facts.filter((fact) =>
+    isV2FactApplicable(fact, selectedConditions, roomShape))
+  if (!sameCanonicalEvidence(sealedApplicable, applicable)) return false
   const referencedSources = new Map<string, SourceDocument>()
+  const sealedSources = new Map<string, SourceDocument>()
   for (const fact of applicable) {
     if (!fact.source) continue
     const key = `${fact.source.documentId}\0${fact.source.revision}`
     const source = retained.sources.find((candidate) =>
       candidate.id === fact.source!.documentId && candidate.revision === fact.source!.revision)
-    if (!source) return false
+    const sealedSource = sealed.sources.find((candidate) =>
+      candidate.id === fact.source!.documentId && candidate.revision === fact.source!.revision)
+    if (!source || !sealedSource) return false
     referencedSources.set(key, source)
+    sealedSources.set(key, sealedSource)
   }
-  return sameCanonicalEvidence(sealed.sources, [...referencedSources.values()])
+  return sameCanonicalEvidence([...sealedSources.values()], [...referencedSources.values()])
+}
+
+export type V2CoverageRating = { value: string; unit: 'sq ft'; sideFt: string; fact: Fact }
+
+// Presentation resolves only the exact sealed configuration and accepted Room shape.
+// It deliberately has no first/last-fact fallback and never dispatches to legacy v1.
+export function resolveV2Coverage(input: {
+  configuration: CatalogConfiguration
+  facts: Fact[]
+  geometry: { lengthU: string; lengthV: string }
+}): V2CoverageRating | null {
+  const conditions = input.configuration.completeness === 'complete'
+    ? configurationConditions(input.configuration)
+    : null
+  if (!conditions) return null
+  const coverage = selectV2Fact(
+    'coverage', ['coverage.visibleAreaSqFt', 'coverage.squareSideMax'], input.facts,
+    conditions, v2GeometryRoomShape(input.geometry),
+  )
+  if ('kind' in coverage || coverage.value === null) return null
+  try {
+    if (coverage.fieldPath === 'coverage.visibleAreaSqFt') {
+      if (coverage.unit !== 'sq ft' && coverage.unit !== 'ft2') return null
+      const area = decimal(coverage.value)
+      if (!area.isFinite() || !area.gt(0)) return null
+      return { value: area.toFixed(), unit: 'sq ft', sideFt: area.sqrt().toFixed(), fact: coverage }
+    }
+    if (coverage.unit !== 'ft') return null
+    const side = decimal(coverage.value)
+    if (!side.isFinite() || !side.gt(0)) return null
+    return { value: side.pow(2).toFixed(), unit: 'sq ft', sideFt: side.toFixed(), fact: coverage }
+  } catch {
+    return null
+  }
 }
 
 function selectV2Fact(
@@ -1922,6 +1970,43 @@ async function strobeStrategyV2(
   } catch {
     return failure('placement-arithmetic-invalid', 'Version-2 placement arithmetic or coordinate conversion failed; no coordinates were generated.')
   }
+}
+
+// Diagnostic-only explanation after the strict generator rejects an evidence preview.
+// It never returns points or converts an incomplete configuration into a proposal.
+export async function inspectEvidencePreviewCoverage(
+  input: PlacementGenerationInputV2,
+): Promise<PlacementFailure | null> {
+  const configuration = input.resolvedConfiguration?.content.configuration
+  if (!configuration || configuration.completeness === 'complete') return null
+  const prepared = await prepareRoomGeometry(input)
+  if ('findings' in prepared) return null
+  const conditions: Record<string, string> = {}
+  for (const [key, value] of Object.entries(configuration.settings)) {
+    if (value !== null) conditions[key] = value
+  }
+  for (const key of ['volume', 'selectorPosition', 'mounting'] as const) {
+    const value = configuration.supplementalConditions[key]
+    if (value !== undefined) conditions[key] = value
+  }
+  for (const [position, value] of Object.entries(configuration.supplementalConditions.switchPositions ?? {})) {
+    conditions[`switch.${position}`] = value
+  }
+  const lengthU = scaleLength(prepared.frame.lengthU, prepared.scale)
+  const lengthV = scaleLength(prepared.frame.lengthV, prepared.scale)
+  const roomShape = v2GeometryRoomShape({ lengthU: lengthU.toFixed(), lengthV: lengthV.toFixed() })
+  const coverage = selectV2Fact(
+    'coverage', ['coverage.visibleAreaSqFt', 'coverage.squareSideMax'],
+    input.resolvedConfiguration!.content.facts, conditions, roomShape,
+  )
+  if (!('kind' in coverage)) return null
+  if (coverage.findings[0]?.code === 'placement-coverage-fact-missing') {
+    return failure(
+      'placement-coverage-fact-missing',
+      `No exact applicable coverage fact exists for the sealed evidence-preview configuration and Room shape${roomShape === 'encompassing-square' ? '; square-only coverage cannot be applied to this non-square Room' : ''}.`,
+    )
+  }
+  return coverage
 }
 
 export function generatePlacement(

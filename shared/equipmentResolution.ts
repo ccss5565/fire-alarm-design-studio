@@ -387,7 +387,28 @@ export async function resolveConfiguredGroup(input: {
   panel: EquipmentModel
   group: ConfiguredEquipmentGroup
 }): Promise<ResolvedEquipmentGroup> {
-  const group = configuredEquipmentGroupSchema.parse(input.group)
+  return resolveConfiguredGroupInternal(input, false)
+}
+
+// Real evidence-preview configurations may contain a null synchronization setting.
+// This inspection path resolves labelled arithmetic only; it cannot create a ConfiguredEquipmentGroup
+// or pass the strict candidate/intent schemas used by Accept.
+export async function inspectConfiguredGroup(input: {
+  pkg: CatalogPackage
+  panelPkg: CatalogPackage
+  panel: EquipmentModel
+  group: ConfiguredEquipmentGroup
+}): Promise<ResolvedEquipmentGroup> {
+  return resolveConfiguredGroupInternal(input, true)
+}
+
+async function resolveConfiguredGroupInternal(input: {
+  pkg: CatalogPackage
+  panelPkg: CatalogPackage
+  panel: EquipmentModel
+  group: ConfiguredEquipmentGroup
+}, inspection: boolean): Promise<ResolvedEquipmentGroup> {
+  const group = inspection ? input.group : configuredEquipmentGroupSchema.parse(input.group)
   const pkg = await verifiedPackage(input.pkg)
   const panelPkg = await verifiedPackage(input.panelPkg)
   requirePackagePin(pkg, group.package)

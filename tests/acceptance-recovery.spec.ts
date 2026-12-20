@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { start } from '../server/api.ts'
+import { AcceptanceLedger, acceptanceIntentDigest } from '../server/acceptanceLedger.ts'
 import { expect, test, type Page } from './signedIn.ts'
 import { contentDigest } from '../shared/canonical.ts'
 import { makeProject, uid, type Project } from '../shared/design.ts'
@@ -323,38 +325,103 @@ for (const generated of [false, true]) {
   })
 }
 
-test('generated absent reconciliation requires an explicit byte-identical retry', async ({ page }) => {
-  test.setTimeout(180000)
-  const fixture = await createProject(page, true)
-  await stage(page, fixture, true)
-  const before = await savedProject(page, fixture.project.id)
-  const writes = trackProjectPuts(page, fixture.project.id)
-  await page.route(`**/api/v1/projects/${fixture.project.id}`, (route) =>
-    route.request().method() === 'PUT' ? route.abort('failed') : route.continue(), { times: 1 })
-  await button(page, 'Accept placement + equipment').click()
-  await expect(button(page, 'Reconcile acceptance')).toBeVisible()
-  expect(writes).toHaveLength(1)
-  expect(await savedProject(page, fixture.project.id)).toEqual(before)
-  await restartService(page)
-  await button(page, 'Reconcile acceptance').click()
-  await expect(button(page, 'Accept placement + equipment')).toBeEnabled()
-  await expect(button(page, 'Reconcile acceptance')).toHaveCount(0)
-  expect(writes).toHaveLength(1)
-  expect(await savedProject(page, fixture.project.id)).toEqual(before)
+for (const generated of [false, true]) {
+  const kind = generated ? 'generated' : 'existing'
+  const acceptanceKind = generated ? 'placementEquipment' : 'equipment'
+  const acceptLabel = generated ? 'Accept placement + equipment' : 'Accept equipment'
+  for (const recovered of ['absent', 'retryable'] as const) {
+    test(`${kind} ${recovered} restart reconciliation requires an explicit byte-identical same-ID retry`, async ({ page }) => {
+      test.setTimeout(180000)
+      const fixture = await createProject(page, generated)
+      await stage(page, fixture, generated)
+      const before = await savedProject(page, fixture.project.id)
+      const writes = trackProjectPuts(page, fixture.project.id)
+      await page.route(`**/api/v1/projects/${fixture.project.id}`, (route) =>
+        route.request().method() === 'PUT' ? route.abort('failed') : route.continue(), { times: 1 })
+      await button(page, acceptLabel).click()
+      await expect(button(page, 'Reconcile acceptance')).toBeVisible()
+      expect(writes).toHaveLength(1)
+      expect(await savedProject(page, fixture.project.id)).toEqual(before)
+      const command = JSON.parse(writes[0])
+      const intent = command[acceptanceKind]
+      if (recovered === 'retryable') {
+        const db = new DatabaseSync(databasePath())
+        try {
+          db.prepare('ATTACH DATABASE ? AS identity').run(databasePath() + '.accounts.sqlite')
+          const ledger = new AcceptanceLedger(db)
+          expect(ledger.begin({
+            projectId: fixture.project.id,
+            acceptanceId: intent.acceptanceId,
+            kind: acceptanceKind,
+            intentDigest: await acceptanceIntentDigest(intent),
+          })).toEqual({ action: 'execute' })
+        } finally {
+          db.close()
+        }
+      }
 
-  const committedResponse = page.waitForResponse((response) =>
-    response.request().method() === 'PUT' && response.url().endsWith(`/api/v1/projects/${fixture.project.id}`))
-  await button(page, 'Accept placement + equipment').click()
-  expect((await committedResponse).status()).toBe(200)
-  await expect(wizard(page)).toHaveCount(0)
-  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
-  expect(writes).toHaveLength(2)
-  expect(writes[1]).toBe(writes[0])
-  const committed = await savedProject(page, fixture.project.id)
-  expect(committed.revision).toBe(3)
-  expect(committed.project.floors[0].devices).toHaveLength(5)
-  expect(committed.project.engineering.placementDecisions).toHaveLength(1)
-})
+      await restartService(page)
+      const ledgerResponse = page.waitForResponse((response) =>
+        response.request().method() === 'GET' &&
+        response.url().endsWith(`/api/v1/projects/${fixture.project.id}/acceptances/${intent.acceptanceId}`))
+      await button(page, 'Reconcile acceptance').click()
+      expect((await ledgerResponse).status()).toBe(200)
+      expect(await (await ledgerResponse).json()).toEqual(recovered === 'absent'
+        ? { state: 'absent' }
+        : { state: 'retryable', code: 'acceptance-interrupted' })
+      await expect(button(page, acceptLabel)).toBeEnabled()
+      await expect(button(page, 'Reconcile acceptance')).toHaveCount(0)
+      expect(writes).toHaveLength(1)
+      expect(await savedProject(page, fixture.project.id)).toEqual(before)
+
+      const committedResponse = page.waitForResponse((response) =>
+        response.request().method() === 'PUT' && response.url().endsWith(`/api/v1/projects/${fixture.project.id}`))
+      await button(page, acceptLabel).click()
+      expect((await committedResponse).status()).toBe(200)
+      await expect(wizard(page)).toHaveCount(0)
+      await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+      expect(writes).toHaveLength(2)
+      expect(writes[1]).toBe(writes[0])
+      const committed = await savedProject(page, fixture.project.id)
+      expect(committed.revision).toBe(3)
+      expect(committed.project.floors[0].devices).toHaveLength(generated ? 5 : 2)
+      expect(committed.project.engineering.placementDecisions ?? []).toHaveLength(generated ? 1 : 0)
+    })
+  }
+
+  test(`${kind} same-ID different-digest acceptance conflicts without changing stored bytes`, async ({ page }) => {
+    test.setTimeout(180000)
+    const fixture = await createProject(page, generated)
+    await stage(page, fixture, generated)
+    const writes = trackProjectPuts(page, fixture.project.id)
+    const acceptedRequest = page.waitForRequest((request) =>
+      request.method() === 'PUT' && request.url().endsWith(`/api/v1/projects/${fixture.project.id}`))
+    await button(page, acceptLabel).click()
+    const originalRequest = await acceptedRequest
+    expect((await originalRequest.response())!.status()).toBe(200)
+    await expect(wizard(page)).toHaveCount(0)
+    const committed = await savedProject(page, fixture.project.id)
+    const command = JSON.parse(writes[0])
+    const intent = command[acceptanceKind]
+    const originalDigest = await acceptanceIntentDigest(intent)
+    intent.candidateTimestamp = '2026-12-19T12:30:01.000Z'
+    expect(await acceptanceIntentDigest(intent)).not.toBe(originalDigest)
+    const conflict = await request(
+      page,
+      `/api/v1/projects/${fixture.project.id}`,
+      'PUT',
+      command,
+      originalRequest.headers()['x-studio-editor'],
+      command.revision,
+    )
+    expect(conflict.status(), await conflict.text()).toBe(409)
+    expect(await conflict.json()).toEqual({
+      error: { code: 'acceptance-conflict', message: 'Engineering evidence could not be validated.' },
+    })
+    expect(await savedProject(page, fixture.project.id)).toEqual(committed)
+    expect(writes).toHaveLength(1)
+  })
+}
 
 test('generated known 400 preserves stored bytes and never retries automatically', async ({ page }) => {
   const fixture = await createProject(page, true)

@@ -5,6 +5,7 @@ import { candidateDigest } from '../shared/equipment.ts'
 import {
   buildPlacementEquipmentAcceptance,
   placementEquipmentIntentSchema,
+  previewGeneratedPlacementEquipment,
 } from '../shared/placementEquipment.ts'
 import { routeMembershipDigest } from '../shared/wizardElectrical.ts'
 import { combinedPlacementEquipmentFixture } from './fixtures/placement-decision.mjs'
@@ -96,6 +97,36 @@ test('combined acceptance builds exact placed, route-assigned, configured state 
     await buildPlacementEquipmentAcceptance(inputFrom(fixture)),
     result,
   )
+})
+
+test('shared generated preview and final Accept preserve the supplied identities, timestamps and candidate bytes', async () => {
+  const fixture = await combinedPlacementEquipmentFixture()
+  const input = inputFrom(fixture)
+  const preview = await previewGeneratedPlacementEquipment(input)
+  const final = await buildPlacementEquipmentAcceptance(input)
+
+  assert.deepEqual(final.selections, preview.applied.selections)
+  assert.deepEqual(final.project.floors, preview.applied.project.floors)
+  const { placementDecisions: finalDecisions, ...finalEngineering } = final.project.engineering
+  const { placementDecisions: previewDecisions, ...previewEngineering } = preview.applied.project.engineering
+  assert.deepEqual(finalEngineering, previewEngineering)
+  assert.deepEqual(
+    { ...final.project, engineering: finalEngineering },
+    { ...preview.applied.project, engineering: previewEngineering },
+  )
+  assert.equal(finalDecisions.length, 1)
+  assert.deepEqual(previewDecisions ?? [], [])
+  assert.deepEqual(final.intent.expectedDeviceIds, fixture.deviceIds)
+  assert.deepEqual(final.project.floors[0].devices.slice(-fixture.deviceIds.length).map((device) => device.id), fixture.deviceIds)
+  assert.deepEqual(final.selections.map((selection) => selection.content.selectionId),
+    fixture.selectionIdentities.map((identity) => identity.selectionId))
+  assert.equal(final.decision.content.decisionId, fixture.decisionId)
+  assert.equal(final.decision.content.acceptedAt, fixture.candidateTimestamp)
+  assert.equal(final.intent.candidateTimestamp, fixture.candidateTimestamp)
+  assert.ok(final.selections.every((selection) => selection.content.appliedAt === fixture.candidateTimestamp))
+
+  assert.deepEqual(await previewGeneratedPlacementEquipment(input), preview)
+  assert.deepEqual(await buildPlacementEquipmentAcceptance(input), final)
 })
 
 test('builder rejects forged placement, configuration, route, target and timestamp inputs without mutation', async (t) => {

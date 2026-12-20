@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.10.0 M7 Task 12 review corrections implemented, follow-up pending
+
+All Critical/Important/Minor findings from independent Task 12 review are corrected red-first above verified local/remote base `1145b99f8c4218db6d50239b01ba9bdbec13066c` (tree `d16ca77c98bce23fcb9fea690beed86910cf46d6`). Application/source specification/project schema remain 0.10.0/0.1.0/1; no migration.
+
+Changed shared exact coverage/finalization and placed-route helpers, wizard preview/Accept/reopen inspection, Editor overlay staleness, generated pending lock integration and extensive Chromium/Node coverage. One sealed configuration/Room-shape-aware resolver now drives generated, persisted and offline v2 overlays; same-model reversed 15/30 facts are covered through preview/Accept/reopen/reload/offline replay. Reopen restores authoritative current results without new identity/revision/run. Preview uses nonpersisted staging only; final Accept invokes the combined builder and client acceptance once. Simple shows the complete selected tuple. The full Chromium matrix includes exact four-case arithmetic, real placement blocks, forged server intent, placement-linked/external stale findings, generated pending, both-kind restart/conflict recovery, M6 v1 history and encrypted archive/corruption flows.
+
+Final installed Chromium passed **110/110 with zero skips** (`artifacts/diagnostics/m7-task12-review-full-browser.log`); adjacent browser matrix passed 44/44. TypeScript/build passed (`m7-task12-review-final-check-2.log`, `m7-task12-review-final-build.log`). Focused final Node archive/recovery/wizard-actions/combined suites passed 26/26 (`m7-task12-review-focused-node-final.log`). Full direct Node passed **660/663**, with only two inherited office `spawnSync pwsh ENOENT` failures and the unchanged intermittent launcher clipboard failure (`m7-task12-review-full-node-final.log`).
+
+Next - Independently re-review all Task 12 corrections and confirm the normal private commit/fetch/remote SHA record. Do not start Task 13 until review passes. No hosted Windows run, fresh-clone recovery, owner acceptance, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · 0.10.0 M7 Task 12 implemented, review pending
 
 Task 12 of the owner-approved M7 plan is implemented and locally verified above verified local/remote base `a394322d55a488f78973f5614f1daedca4caab6e` (tree `b602a735cd2fcf878a9fdf1df2b64d6aef13b7fd`). Application/source specification/project schema remain 0.10.0/0.1.0/1; no migration.

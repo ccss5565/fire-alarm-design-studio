@@ -9,7 +9,7 @@ import type {
 } from '../shared/catalog.ts'
 import type { Project, Snapshot } from '../shared/design.ts'
 import type { Engineering } from '../shared/engineering.ts'
-import { coverageFact } from '../shared/placement.ts'
+import { resolveV2Coverage } from '../shared/placement.ts'
 import { activeScale } from '../shared/scales.ts'
 import type { PlacementEquipmentIntent } from '../shared/placementEquipment.ts'
 import {
@@ -33,6 +33,8 @@ import {
   createExistingDraft,
   existingScopeFindings,
   loadWizardCatalog,
+  restoreExistingWizard,
+  restoreGeneratedWizard,
   stageExistingWizard,
   stageGeneratedWizard,
   type PackageModelPin,
@@ -121,6 +123,7 @@ function FactEvidence({ entry, fact }: { entry: Entry; fact: Fact }) {
   return <article data-testid={`wizard-fact-${fact.id}`}>
     <strong>{fact.id}@{fact.revision}</strong> · {fact.fieldPath}: {value(fact.value)} {fact.unit ?? ''}.
     <br />Document {source?.documentNumber ?? 'Unavailable'} · revision/date {source?.revision ?? fact.source?.revision ?? 'Unavailable'} · {locatorText(fact)}.
+    {fact.exceptions.length > 0 && <><br />Exceptions: {fact.exceptions.join(' ')}</>}
   </article>
 }
 
@@ -153,19 +156,26 @@ function ConfigurationEvidence({ entry, configuration, resolved }: {
   resolved?: Pick<ResolvedEquipmentGroup, 'derivedCurrent' | 'allowance'>
 }) {
   const publishedCurrent = currentFact(entry.model, configuration)
+  const referencedFacts = configurationFacts(entry, configuration)
+  const coverageFacts = entry.model.facts.filter((fact) =>
+    fact.fieldPath.startsWith('coverage.') &&
+    fact.conditions?.candela === configuration.settings.candela &&
+    fact.conditions?.mounting === configuration.supplementalConditions.mounting &&
+    !referencedFacts.some((referenced) => referenced.id === fact.id && referenced.revision === fact.revision))
   const inspectionFindings: ResolverFinding[] = []
   const derived = resolved?.derivedCurrent ?? resolveDerivedCurrent(entry.model, configuration, inspectionFindings)
   const allowance = resolved ? resolved.allowance : resolveAllowance(entry.model, configuration, derived)
   return <div className="wizardEvidence">
     <p><strong>{entry.model.manufacturer} {entry.model.model}</strong> · model revision {entry.model.revision}; configuration {configuration.id} revision {configuration.revision}.</p>
     <p>Status: {configuration.completeness === 'complete' ? 'Complete configuration' : 'Evidence preview — inspection only; cannot Accept'}.</p>
-    {configurationFacts(entry, configuration).map((fact) => <FactEvidence key={`${fact.id}@${fact.revision}`} entry={entry} fact={fact} />)}
+    {referencedFacts.map((fact) => <FactEvidence key={`${fact.id}@${fact.revision}`} entry={entry} fact={fact} />)}
+    {coverageFacts.length > 0
+      ? <><p>Coverage evidence applies only to its exact configuration and Room shape; listed exceptions remain blocking limitations.</p>{coverageFacts.map((fact) => <FactEvidence key={`${fact.id}@${fact.revision}`} entry={entry} fact={fact} />)}</>
+      : <p>Coverage: Unknown — no exact applicable coverage evidence; no placement count or coverage overlay is produced.</p>}
     <p>Published combined current: {publishedCurrent?.value ?? 'Unavailable'} {publishedCurrent?.unit ?? ''}{publishedCurrent ? ' per device' : '; component facts are shown separately'}.</p>
     <DerivedEvidence entry={entry} derived={derived} />
     <AllowanceEvidence allowance={allowance} />
-    <p>Settings: candela {configuration.settings.candela}; tone {configuration.settings.tone ?? 'Unknown'}; synchronization {configuration.settings.sync ?? 'Unknown'}.</p>
-    {configuration.supplementalConditions.selectorPosition && <p>Position {configuration.supplementalConditions.selectorPosition}.</p>}
-    {configuration.supplementalConditions.switchPositions && <p>Switch positions: {Object.entries(configuration.supplementalConditions.switchPositions).map(([key, setting]) => `${key} ${setting}`).join(', ')}.</p>}
+    <p>Settings: candela {configuration.settings.candela ?? 'Unknown'}; tone {configuration.settings.tone ?? 'Unknown'}; synchronization {configuration.settings.sync ?? 'Unknown'}; waveform {configuration.settings.waveform ?? 'Unknown'}; mode {configuration.settings.mode ?? 'Unknown'}; voltage {configuration.settings.voltage ?? 'Unknown'}; volume {configuration.supplementalConditions.volume ?? 'Unknown'}; selector {configuration.supplementalConditions.selectorPosition ?? 'Unknown'}; switch positions {Object.entries(configuration.supplementalConditions.switchPositions ?? {}).map(([key, setting]) => `${key} ${setting}`).join(', ') || 'Unknown'}; mounting {configuration.supplementalConditions.mounting ?? 'Unknown'}.</p>
     {entry.model.lifecycle === 'synthetic-only' && <p role="note"><strong>SYNTHETIC ONLY — not manufacturer evidence and not for production use.</strong></p>}
   </div>
 }
@@ -282,9 +292,6 @@ export function EquipmentWizard({
   useEffect(() => {
     let active = true
     setRows([])
-    setApplianceKey('')
-    setConfiguration(null)
-    clearDerived()
     if (!panel) return () => { active = false }
     void browseInstalledModels(packages, panel.model, 'NAC').then((loaded) => {
       if (active) setRows(loaded)
@@ -297,6 +304,30 @@ export function EquipmentWizard({
   useEffect(() => {
     clearDerived()
   }, [project])
+
+  useEffect(() => {
+    if (!packages.length) return
+    let active = true
+    const token = generation.current
+    const restore = initialScope === 'generated' ? restoreGeneratedWizard : restoreExistingWizard
+    void restore({ project, revision, packages }).then((result) => {
+      if (!active || !result || generation.current !== token) return
+      setScopeKind(result.staging.restored!)
+      setSelectedIds(result.deviceIds)
+      setRouteId(result.routeId)
+      setRoomId(result.roomId ?? '')
+      setPanelKey(modelKey(result.panel))
+      setApplianceKey(modelKey(result.appliance))
+      setConfiguration(result.configuration)
+      setStaged(result.staging)
+      setStep('accept')
+    }).catch((cause) => {
+      if (active && generation.current === token) {
+        setError(cause instanceof Error ? cause.message : 'Persisted Equipment inspection could not be restored.')
+      }
+    })
+    return () => { active = false }
+  }, [packages, revision, initialScope])
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
@@ -397,16 +428,16 @@ export function EquipmentWizard({
   }
 
   async function acceptStaged(reconcile = false) {
-    if (!staged || !staged.acceptable || readOnly || busy || staged.baseProject !== project ||
+    if (!staged || !staged.draft || !staged.acceptable || readOnly || busy || staged.baseProject !== project ||
         (!reconcile && (saving || phase !== 'idle')) || (reconcile && phase !== 'outcome-unknown')) return
     setBusy(true)
     setError('')
     try {
       const snapshot = staged.placement
-        ? await acceptGeneratedWizard({ staging: staged, accept, reconcile })
+        ? await acceptGeneratedWizard({ staging: staged, packages, actor, accept, reconcile })
         : await acceptExistingWizard({ staging: staged, packages, actor, accept, reconcile })
       if (snapshot) {
-        if (!await dismiss(staged.draft.acceptanceId)) {
+        if (!await dismiss(staged.draft!.acceptanceId)) {
           setError('Acceptance committed, but its local recovery record could not be dismissed. Preserve this window and reload to reconcile the retained acceptance.')
           return
         }
@@ -421,7 +452,11 @@ export function EquipmentWizard({
   }
 
   const generatedProposal = staged?.placement?.proposal
-  const generatedCoverage = appliance ? coverageFact(appliance.model) : null
+  const generatedCoverage = generatedProposal ? resolveV2Coverage({
+    configuration: generatedProposal.resolvedConfiguration.content.configuration,
+    facts: generatedProposal.resolvedConfiguration.content.facts,
+    geometry: generatedProposal.geometry,
+  }) : null
   const generatedFloor = generatedProposal
     ? project.floors.find((floor) => floor.id === generatedProposal.floorId)
     : undefined
@@ -431,7 +466,7 @@ export function EquipmentWizard({
   const generatedPxPerFoot = generatedScale
     ? Math.hypot(generatedScale.b.x - generatedScale.a.x, generatedScale.b.y - generatedScale.a.y) / generatedScale.feet
     : 0
-  const generatedSideFt = generatedCoverage ? Math.sqrt(Number(generatedCoverage.value)) : 0
+  const generatedSideFt = generatedCoverage ? Number(generatedCoverage.sideFt) : 0
   const ghosts: PlacementGhost[] = generatedProposal?.outputs.points.map((point) => ({
     proposalPointId: point.proposalPointId,
     plan: { x: Number(point.plan.x), y: Number(point.plan.y) },
@@ -558,7 +593,7 @@ export function EquipmentWizard({
         {selectedConfiguration && advanced && <pre>{JSON.stringify(selectedConfiguration, null, 2)}</pre>}
         <div className="row">
           <button className="box" onClick={() => { clearDerived(); setStep('equipment') }}>Back to equipment</button>
-          <button className="primary" disabled={!selectedConfiguration || selectedConfiguration.completeness !== 'complete' || busy} onClick={() => void review()}>{busy ? 'Staging…' : 'Review equipment'}</button>
+          <button className="primary" disabled={!selectedConfiguration || !['complete', 'evidence-preview'].includes(selectedConfiguration.completeness) || busy} onClick={() => void review()}>{busy ? 'Staging…' : 'Review equipment'}</button>
         </div>
       </section>}
 
@@ -567,7 +602,7 @@ export function EquipmentWizard({
         <ConfigurationEvidence entry={appliance} configuration={selectedConfiguration} resolved={staged.groupEvidence} />
         <p>Compatibility: <strong>{staged.groupEvidence.compatibility.state}</strong>. {staged.groupEvidence.compatibility.state === 'compatible' ? 'Exact panel/appliance assertion resolved.' : 'Accept is blocked until exact compatible evidence resolves.'}</p>
         <h4>Current and route arithmetic</h4>
-        {staged.draft.scope.kind === 'existing' ? staged.draft.scope.deviceIds.map((id) => {
+        {staged.draft?.scope.kind === 'existing' || staged.restored === 'existing' ? (staged.draft?.scope.kind === 'existing' ? staged.draft.scope.deviceIds : selectedIds).map((id) => {
           const device = project.floors.flatMap((floor) => floor.devices).find((candidate) => candidate.id === id)
           return <p key={id}>{device?.label ?? id}: Published {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.value ?? 'Unavailable'} {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.unit ?? ''}.</p>
         }) : staged.placement && <>
@@ -589,9 +624,13 @@ export function EquipmentWizard({
             configuration: selectedConfiguration,
             mappings: staged.groupEvidence.mappings,
             assertions: staged.groupEvidence.assertions,
-            panel: staged.draft.panel,
-            appliance: staged.draft.appliance,
-            route: staged.draft.scope,
+            panel: staged.draft?.panel ?? staged.candidate.panel,
+            appliance: staged.draft?.appliance ?? {
+              package: staged.candidate.groups[0].package,
+              modelId: staged.candidate.groups[0].modelId,
+              modelRevision: staged.candidate.groups[0].modelRevision,
+            },
+            route: staged.draft?.scope ?? staged.candidate.route,
           }, null, 2)}</pre>
           <p>Package digest <code>{appliance.package.digest}</code></p>
           <p>Resolved group digest <code>{staged.groupEvidence.digest}</code></p>
@@ -603,7 +642,13 @@ export function EquipmentWizard({
         </div>}
         {staged.placement && <p>Placement proposal digest <code data-testid="wizard-placement-proposal-digest">{staged.placement.proposal.inputDigest}</code></p>}
         <p>Candidate digest <code data-testid="wizard-candidate-digest">{staged.candidateDigest}</code></p>
-        <p>Acceptance {staged.draft.acceptanceId}; base revision {staged.draft.baseRevision}; candidate timestamp {staged.draft.candidateTimestamp}.</p>
+        {staged.restored ? <>
+          <p><strong>{staged.restored === 'generated'
+            ? 'Persisted generated placement inspection — no new acceptance or draft was created.'
+            : 'Persisted Equipment inspection — no new acceptance or draft was created.'}</strong></p>
+          <p>Source selection identities: <code data-testid="wizard-restored-selections">{staged.selectionIdentities.map((identity) => identity.selectionId).join(', ')}</code>.</p>
+          <p>Recalculated from the current project and retained exact evidence. Choose Back to equipment to stage an explicit new action.</p>
+        </> : staged.draft && <p>Acceptance {staged.draft.acceptanceId}; base revision {staged.draft.baseRevision}; candidate timestamp {staged.draft.candidateTimestamp}.</p>}
         <h3>5. Accept</h3>
         <p>{staged.placement
           ? 'Accept adds the reviewed generated devices, explicit NAC assignments, resolved Equipment loads and selections, and exactly one sealed v2 placement decision in one transaction. It preserves existing design properties, routes, and calculation runs.'
@@ -611,8 +656,8 @@ export function EquipmentWizard({
         {staged.baseProject !== project && <p role="alert">The project changed after staging. Restage from the current saved revision.</p>}
         <div className="row">
           <button className="box" disabled={busy || phase !== 'idle'} onClick={() => { clearDerived(); setStep('equipment') }}>Back to equipment</button>
-          {!readOnly && phase === 'outcome-unknown' && <button className="primary" disabled={busy} onClick={() => void acceptStaged(true)}>{busy ? 'Reconciling…' : 'Reconcile acceptance'}</button>}
-          {!readOnly && phase !== 'outcome-unknown' && <button className="primary" disabled={!staged.acceptable || saving || busy || phase !== 'idle' || staged.baseProject !== project} onClick={() => void acceptStaged()}>{busy ? 'Accepting…' : staged.placement ? 'Accept placement + equipment' : 'Accept equipment'}</button>}
+          {!readOnly && staged.draft && phase === 'outcome-unknown' && <button className="primary" disabled={busy} onClick={() => void acceptStaged(true)}>{busy ? 'Reconciling…' : 'Reconcile acceptance'}</button>}
+          {!readOnly && staged.draft && phase !== 'outcome-unknown' && <button className="primary" disabled={!staged.acceptable || saving || busy || phase !== 'idle' || staged.baseProject !== project} onClick={() => void acceptStaged()}>{busy ? 'Accepting…' : staged.placement ? 'Accept placement + equipment' : 'Accept equipment'}</button>}
         </div>
       </section>}
 

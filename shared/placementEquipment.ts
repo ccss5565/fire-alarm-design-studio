@@ -62,27 +62,21 @@ function same(left: unknown, right: unknown): boolean {
   return canonicalize(left) === canonicalize(right)
 }
 
-export async function buildPlacementEquipmentAcceptance(input: {
+type GeneratedPlacementEquipmentInput = {
   project: Project
   proposal: PlacementProposalV2
   candidate: ConfiguredEquipmentCandidate
-  packages: CatalogPackage[]
   actor: string
-  acceptanceId: string
   decisionId: string
   deviceIds: string[]
   selectionIdentities: SelectionIdentity[]
   candidateTimestamp: string
-}): Promise<{
-  project: Project
-  decision: SnapshotEnvelope<PlacementDecisionV2>
-  selections: SnapshotEnvelope<SelectionContent>[]
-  intent: PlacementEquipmentIntent
-}> {
+}
+
+export async function prepareGeneratedPlacementEquipment(input: GeneratedPlacementEquipmentInput) {
   const project = projectSchema.parse(input.project)
   const proposal = placementProposalV2Schema.parse(input.proposal)
   const candidate = configuredEquipmentCandidateSchema.parse(input.candidate)
-  const acceptanceId = acceptanceIdSchema.parse(input.acceptanceId)
   const decisionId = z.uuid().parse(input.decisionId)
   const deviceIds = z.array(z.uuid()).min(1).max(500).refine(uniqueIds).parse(input.deviceIds)
   const candidateTimestamp = z.iso.datetime().parse(input.candidateTimestamp)
@@ -92,7 +86,6 @@ export async function buildPlacementEquipmentAcceptance(input: {
   if (!same(candidate.groups.flatMap((group) => group.deviceIds), deviceIds)) {
     throw new Error('Combined Equipment targets must exactly match the ordered generated device IDs.')
   }
-
   const prepared = await buildPlacementIntermediate({
     currentProject: project,
     baseRevision: proposal.baseRevision,
@@ -123,9 +116,6 @@ export async function buildPlacementEquipmentAcceptance(input: {
           ...prepared.devices.map((entry) => ({
             ...entry.device,
             load: {
-              // A generated NAC notification appliance has no SLC address or SLC
-              // load in this operation. Explicit zeros let the authoritative
-              // full-route and aggregate-input checks evaluate every field.
               standby: 0, alarm: 0, aux: 0, other: 0, slcMa: 0, addresses: 0,
               ...entry.device.load,
               source: generatedLoadSource,
@@ -144,6 +134,43 @@ export async function buildPlacementEquipmentAcceptance(input: {
       ),
     },
   }
+  return { prepared, placedProject, applicationCandidate, candidateTimestamp }
+}
+
+export async function previewGeneratedPlacementEquipment(input: GeneratedPlacementEquipmentInput & {
+  packages: CatalogPackage[]
+}) {
+  const prepared = await prepareGeneratedPlacementEquipment(input)
+  const applied = await applyEquipmentCandidate({
+    project: prepared.placedProject,
+    candidate: prepared.applicationCandidate,
+    packages: input.packages,
+    actor: input.actor,
+    identities: {
+      selectionIdentities: input.selectionIdentities,
+      candidateTimestamp: prepared.candidateTimestamp,
+    },
+  })
+  return { ...prepared, applied }
+}
+
+export async function buildPlacementEquipmentAcceptance(input: GeneratedPlacementEquipmentInput & {
+  packages: CatalogPackage[]
+  acceptanceId: string
+}): Promise<{
+  project: Project
+  decision: SnapshotEnvelope<PlacementDecisionV2>
+  selections: SnapshotEnvelope<SelectionContent>[]
+  intent: PlacementEquipmentIntent
+}> {
+  const acceptanceId = acceptanceIdSchema.parse(input.acceptanceId)
+  const project = projectSchema.parse(input.project)
+  const proposal = placementProposalV2Schema.parse(input.proposal)
+  const candidate = configuredEquipmentCandidateSchema.parse(input.candidate)
+  const { prepared: placement, placedProject, applicationCandidate, candidateTimestamp } =
+    await prepareGeneratedPlacementEquipment(input)
+  const decisionId = z.uuid().parse(input.decisionId)
+  const deviceIds = z.array(z.uuid()).min(1).max(500).refine(uniqueIds).parse(input.deviceIds)
   // Equipment must see generated devices after their NAC assignment. Its configured
   // path performs exact compatibility, selection, and full-route electrical checks.
   const applied = await applyEquipmentCandidate({
@@ -156,7 +183,7 @@ export async function buildPlacementEquipmentAcceptance(input: {
       candidateTimestamp,
     },
   })
-  const bindings = prepared.devices.map(({ deviceId }) => {
+  const bindings = placement.devices.map(({ deviceId }) => {
     const matches = applied.selections.filter((selection) =>
       selection.content.target.kind === 'device' && selection.content.target.id === deviceId)
     if (matches.length !== 1) throw new Error('Combined acceptance requires one Equipment selection per generated device.')
@@ -169,10 +196,10 @@ export async function buildPlacementEquipmentAcceptance(input: {
   // Finalization resolves and replays bindings from an engineering base containing
   // the new selections, while placement itself still starts without generated devices.
   const finalized = await finalizePlacementAcceptance({
-    ...prepared,
+    ...placement,
     currentProject: {
       ...applied.project,
-      floors: prepared.currentProject.floors,
+      floors: placement.currentProject.floors,
     },
   }, bindings)
   if (finalized.decision.content.algorithmVersion !== 2) {

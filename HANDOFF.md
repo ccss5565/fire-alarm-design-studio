@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 20, 2026 · M7 Task 12 review corrections implemented, follow-up pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 12 correction base `1145b99f8c4218db6d50239b01ba9bdbec13066c` (tree `d16ca77c98bce23fcb9fea690beed86910cf46d6`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. All six review findings are implemented; independent follow-up review is required before Task 13. Original and correction report: `.superpowers/sdd/task-12-report.md`.
+
+Exact sealed configuration/Room-shape coverage now drives generated previews and persisted/offline overlays, including reversed-order same-model 15/30 facts. Persisted reopen restores authoritative models/settings/sources/arithmetic/badges without new draft/revision/run. Final Accept constructs the combined acceptance once; preview never builds final acceptance. Shared placed-route preparation and complete Simple settings remove drift/omissions. Chromium now covers the previously missing real arithmetic, placement explanation, forged intent, placement-link/staleness, generated pending, both-kind recovery, M6 history and encrypted archive/corruption workflows. Real evidence remains inspection-only and Unknown/blocked.
+
+Verification: full installed Chromium **110/110, zero skips** (`artifacts/diagnostics/m7-task12-review-full-browser.log`); adjacent 44/44. TypeScript/build passed. Final focused Node 26/26; full direct Node **660/663** with only two inherited office `spawnSync pwsh ENOENT` failures and the unchanged intermittent launcher clipboard failure. Logs: `artifacts/diagnostics/m7-task12-review-*`. No temporary test/development services are to remain running.
+
+Next - Independently re-review these corrections and confirm the final private local/remote SHA, then execute Task 13 only after review passes. No hosted Windows, fresh-clone recovery, owner acceptance, migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 19, 2026 · M7 Task 12 implemented, review pending
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`, above remote-matched Task 12 base `a394322d55a488f78973f5614f1daedca4caab6e` (tree `b602a735cd2fcf878a9fdf1df2b64d6aef13b7fd`). Draft PR #14 remains open and unmerged. Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration. Task 12 is implementation complete and locally verified; independent Task 12 review is pending. Report: `.superpowers/sdd/task-12-report.md`.

@@ -5,6 +5,7 @@ import type { Locator, Request } from '@playwright/test'
 import { confirmFactor, expect, test, type Page } from './signedIn.ts'
 import { makeProject, uid, type Project } from '../shared/design.ts'
 import { contentDigest } from '../shared/canonical.ts'
+import { candidateDigest } from '../shared/equipment.ts'
 import { geometryConfirmationDigest } from '../shared/placement.ts'
 import {
   syntheticPlacementCodeProfile,
@@ -32,6 +33,7 @@ const mainEnvironment = {
 let service: Awaited<ReturnType<typeof start>> | undefined
 let catalogReady = false
 let syntheticCatalogPin: { packageId: string; revision: number; digest: string } | undefined
+let reversedCatalogPin: { packageId: string; revision: number; digest: string } | undefined
 let generatedRulePin: { packageId: string; revision: number; digest: string } | undefined
 
 test.beforeAll(async () => {
@@ -124,6 +126,50 @@ async function seedCatalogs(page: Page) {
     digest: await contentDigest(unsigned),
   })
   expect(real.status()).toBe(200)
+
+  const fifteen = await updateModel(syntheticHs15, '400')
+  const thirty = await updateModel(syntheticHs30, '784')
+  const transferredThirtyFacts = thirty.facts.map((fact: any) => ({ ...fact, subjectId: fifteen.id }))
+  const sameModel = {
+    ...fifteen,
+    model: 'SYNTHETIC HS SAME MODEL',
+    factIds: [...thirty.factIds, ...fifteen.factIds],
+    facts: [...transferredThirtyFacts, ...fifteen.facts],
+    configurations: [thirty.configurations[0], fifteen.configurations[0]],
+  }
+  const compatible = (id: string, configuration: any, currentFactId: string) => ({
+    ...structuredClone(syntheticCatalogPackage.compatibility.find((assertion: any) => assertion.id === 'syn-compatible-hs-15')),
+    id,
+    settings: structuredClone(configuration.settings),
+    participants: [
+      structuredClone(syntheticCatalogPackage.compatibility[0].participants[0]),
+      { role: 'appliance', manufacturer: sameModel.manufacturer, model: sameModel.model, modelRevision: sameModel.revision },
+    ],
+    factIds: ['syn-panel-nac-rating', currentFactId],
+  })
+  const unsignedReversed = {
+    ...structuredClone(syntheticCatalogPackage),
+    id: 'synthetic.m7.catalog',
+    revision: 2,
+    sources: [source],
+    models: [panel, sameModel],
+    compatibility: [
+      compatible('syn-reversed-compatible-30', thirty.configurations[0], transferredThirtyFacts[0].id),
+      compatible('syn-reversed-compatible-15', fifteen.configurations[0], fifteen.facts[0].id),
+    ],
+  }
+  const { digest: _oldReversedDigest, ...reversedContent } = unsignedReversed
+  const reversed = await request(page, '/api/v1/catalog/packages/import', 'POST', {
+    ...unsignedReversed,
+    digest: await contentDigest(reversedContent),
+  })
+  expect(reversed.status(), await reversed.text()).toBe(200)
+  const publishedReversed = await reversed.json()
+  reversedCatalogPin = {
+    packageId: publishedReversed.id,
+    revision: publishedReversed.revision,
+    digest: publishedReversed.digest,
+  }
   catalogReady = true
 }
 
@@ -169,6 +215,8 @@ type Fixture = {
     room: string
     hs1: string
     hs2: string
+    hs3: string
+    hs4: string
     mixed: string
     wrongFloor: string
     wrongKind: string
@@ -178,7 +226,7 @@ type Fixture = {
 
 async function createProject(
   page: Page,
-  options: { unresolved?: boolean; generated?: boolean } = {},
+  options: { unresolved?: boolean; generated?: boolean; reversed?: boolean; fourDevice?: boolean; nonSquare?: boolean } = {},
 ): Promise<Fixture> {
   await seedCatalogs(page)
   if (options.generated) await seedGeneratedEvidence(page)
@@ -200,6 +248,8 @@ async function createProject(
     room: uid(),
     hs1: uid(),
     hs2: uid(),
+    hs3: uid(),
+    hs4: uid(),
     mixed: uid(),
     wrongFloor: uid(),
     wrongKind: uid(),
@@ -218,7 +268,7 @@ async function createProject(
   })
   floor.scale = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: options.generated ? 10 : 100, confirmed: true }
   const roomPoints = options.generated
-    ? [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 300 }, { x: 0, y: 300 }]
+    ? [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: options.nonSquare ? 200 : 300 }, { x: 0, y: options.nonSquare ? 200 : 300 }]
     : [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 200 }, { x: 0, y: 200 }]
   floor.routes = [
     { id: ids.nac, label: 'SYNTHETIC N1', kind: 'NAC', locked: false, points: [{ x: 0, y: 0 }, { x: options.generated ? 1000 : 100, y: 0 }], circuit: circuit('SYNTHETIC N1 inputs · Rev 1') },
@@ -257,10 +307,16 @@ async function createProject(
     device(ids.hs2, 'HS-02', 'HS', 1, ids.nac),
     device(ids.mixed, 'HS-OTHER-NAC', 'HS', 2, ids.otherNac),
     {
-      ...device(ids.wrongKind, 'S-WRONG-FAMILY', 'S', 3),
-      load: { standby: 0, alarm: 0, aux: 0, other: 0, nacMa: 0, slcMa: 0, addresses: 0, source: 'SYNTHETIC known non-NAC zero loads' },
+      ...device(ids.wrongKind, 'S-WRONG-FAMILY', 'S', 3, ids.nac),
+      load: { standby: 0, alarm: 0, aux: 0, other: 0, nacMa: 0, slcMa: 0, addresses: 0, nac: ids.nac, source: 'SYNTHETIC known wrong-family zero loads' },
     },
   ]
+  if (options.fourDevice) {
+    floor.devices.push(
+      device(ids.hs3, 'HS-03', 'HS', 6, ids.nac),
+      device(ids.hs4, 'HS-04', 'HS', 7, ids.nac),
+    )
+  }
   if (options.unresolved) {
     floor.devices.push({
       ...device(ids.unresolved, 'HS-UNRESOLVED', 'HS', 5, ids.nac),
@@ -287,7 +343,8 @@ async function createProject(
     source: 'SYNTHETIC existing worksheet · Rev 1',
   }
   project.engineering = {
-    catalogPackages: options.generated && syntheticCatalogPin ? [syntheticCatalogPin] : [],
+    catalogPackages: options.generated && (options.reversed ? reversedCatalogPin : syntheticCatalogPin)
+      ? [options.reversed ? reversedCatalogPin! : syntheticCatalogPin!] : [],
     rulePackages: options.generated && generatedRulePin ? [generatedRulePin] : [],
     selections: [], calculationRuns: [],
     ...(options.generated ? { codeProfile: syntheticPlacementCodeProfile() } : {}),
@@ -329,11 +386,16 @@ function trackWrites(page: Page) {
   return writes
 }
 
-async function openExisting(page: Page, entry: 'Equipment' | 'Place devices' = 'Equipment') {
+async function openExisting(page: Page, entry: 'Equipment' | 'Place devices' = 'Equipment', expectRestored = false) {
   await button(page, entry).click()
   await expect(wizard(page)).toBeVisible()
-  await expect(wizard(page)).toContainText('1. Scope / route')
+  const restored = page.getByTestId('wizard-review')
+  if (expectRestored) {
+    await expect(restored).toBeVisible()
+    return
+  }
   const existing = wizard(page).getByRole('button', { name: 'Existing devices', exact: true })
+  await expect(existing).toBeVisible()
   if (await existing.getAttribute('aria-pressed') !== 'true') await existing.click()
   await expect(existing).toHaveAttribute('aria-pressed', 'true')
 }
@@ -345,11 +407,17 @@ async function chooseValidScope(page: Page, fixture: Fixture) {
   await button(page, 'Continue to equipment').click()
 }
 
-async function selectModel(page: Page, label: 'Panel model' | 'Appliance model', text: RegExp) {
+async function selectModel(page: Page, label: 'Panel model' | 'Appliance model', text: RegExp, revision?: number) {
   const select = page.getByLabel(label, { exact: true })
   const option = select.locator('option').filter({ hasText: text })
-  await expect(option).toHaveCount(1)
-  await select.selectOption((await option.getAttribute('value'))!)
+  const values = await option.evaluateAll((items) => items.map((item) => item.getAttribute('value')))
+  if (revision === undefined && values.length === 1) {
+    await select.selectOption(values[0]!)
+    return
+  }
+  const value = values.find((candidate) => candidate?.split(':')[1] === String(revision ?? 1))
+  expect(value).toBeTruthy()
+  await select.selectOption(value!)
 }
 
 async function expectFact(scope: Locator, input: {
@@ -581,6 +649,27 @@ test('15 to 30 cd restaging rebuilds evidence and arithmetic and one strict Acce
   expect(accepted.project.floors[0].devices.find((device: any) => device.id === fixture.ids.hs2).load.nacMa).toBe(61)
   expect(accepted.project.floors[0].devices.find((device: any) => device.id === fixture.ids.mixed).load.nacMa).toBe(30)
   expect(accepted.project.worksheet).toEqual(before.project.worksheet)
+
+  const beforeReopen = JSON.stringify(await savedProject(page, fixture.project.id))
+  await openExisting(page, 'Equipment', true)
+  const restored = page.getByTestId('wizard-review')
+  await expect(restored).toBeVisible()
+  await expect(restored).toContainText('Persisted Equipment inspection — no new acceptance or draft was created.')
+  await expect(restored).toContainText('SYNTHETIC HS 15')
+  await expect(restored).toContainText('syn-hs-15-complete')
+  await expect(restored).toContainText(/Partial.*122 mA/i)
+  await expect(restored).toContainText(/Full route.*122 mA/i)
+  await expect(restored).toContainText('Full-route loop 1.6 Ω; drop 0.1952 V; end 23.8048 V; margin 7.8048 V.')
+  await expect(restored).toContainText('SYNTHETIC ONLY')
+  for (const selection of accepted.project.engineering.selections) {
+    await expect(restored).toContainText(selection.content.selectionId)
+  }
+  expect(writes).toHaveLength(1)
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(beforeReopen)
+  await page.reload()
+  await openExisting(page, 'Equipment', true)
+  await expect(page.getByTestId('wizard-review')).toContainText('syn-hs-15-complete')
+  expect(writes).toHaveLength(1)
 })
 
 test('real IPA HS and P2RLED evidence remains inspectable but Unknown and blocked', async ({ page }) => {
@@ -629,10 +718,60 @@ test('real IPA HS and P2RLED evidence remains inspectable but Unknown and blocke
       await expect(card).toContainText('Allowance: None; no Studio allowance applies to this configuration.')
       await expect(card).not.toContainText(/synthetic/i)
     }
-    await expect(button(page, 'Review equipment')).toBeDisabled()
+    await button(page, `Use ${expression.source.includes('HS') ? 'HS-24WR' : 'P2RLED'} 15 cd`).click()
+    await expect(button(page, 'Review equipment')).toBeEnabled()
     await button(page, 'Back to equipment').click()
   }
   expect(writes).toEqual([])
+})
+
+test('real four-device evidence previews rebuild exact arithmetic for every sealed configuration without Accept or writes', async ({ page }) => {
+  test.setTimeout(180000)
+  const fixture = await createProject(page, { fourDevice: true })
+  await openProject(page, fixture.project.id)
+  const before = JSON.stringify(await savedProject(page, fixture.project.id))
+  const writes = trackWrites(page)
+  await openExisting(page)
+  for (const label of ['HS-01', 'HS-02', 'HS-03', 'HS-04']) {
+    await page.getByLabel(`Target ${label}`, { exact: true }).check()
+  }
+  await wizard(page).getByLabel('NAC route', { exact: true }).selectOption(fixture.ids.nac)
+  await button(page, 'Continue to equipment').click()
+  await selectModel(page, 'Panel model', /IPA-4000/)
+
+  const cases = [
+    { model: /HS-24WR/, name: 'HS-24WR', candela: '15', current: '70', total: '280', drop: '0.448', end: '23.552', margin: '7.552' },
+    { model: /HS-24WR/, name: 'HS-24WR', candela: '30', current: '86', total: '344', drop: '0.5504', end: '23.4496', margin: '7.4496' },
+    { model: /P2RLED/, name: 'P2RLED', candela: '15', current: '35', total: '140', drop: '0.224', end: '23.776', margin: '7.776' },
+    { model: /P2RLED/, name: 'P2RLED', candela: '30', current: '38', total: '152', drop: '0.2432', end: '23.7568', margin: '7.7568' },
+  ]
+  for (const item of cases) {
+    await selectModel(page, 'Appliance model', item.model)
+    await button(page, 'Continue to configuration').click()
+    await button(page, `Use ${item.name} ${item.candela} cd`).click()
+    await expect(button(page, 'Review equipment')).toBeEnabled()
+    await button(page, 'Review equipment').click()
+    const review = page.getByTestId('wizard-review')
+    await expect(review).toBeVisible()
+    await expect(review).toContainText('Evidence preview — inspection only; cannot Accept')
+    await expect(review).toContainText('Compatibility: unknown')
+    await expect(review).toContainText('Unknown — exact model evidence missing')
+    await expect(review).toContainText(`Partial — selected devices only: ${item.total} mA`)
+    await expect(review).toContainText(`Full route: ${item.total} mA`)
+    await expect(review).toContainText(`Full-route loop 1.6 Ω; drop ${item.drop} V; end ${item.end} V; margin ${item.margin} V.`)
+    await expect(button(page, 'Accept equipment')).toBeDisabled()
+    if (item.name === 'HS-24WR') {
+      await expect(review).toContainText(`Derived decimal-sum@1: ${item.candela === '15' ? '42' : '58'} mA + 28 mA = ${item.current} mA.`)
+      await expect(review.getByTestId(`wizard-fact-hs-square-side-${item.candela}`)).toContainText('Four-light entries are NA at 15/30 cd; no four-light coverage is inferred.')
+      await expect(review.getByTestId(`wizard-fact-hs-square-side-${item.candela}`)).toContainText('Sleeping-area visible-appliance limitations block these 15/30 cd configurations')
+    } else {
+      await expect(review).toContainText(`Published ${item.current} mA RMS`)
+      await expect(review).toContainText('Coverage: Unknown — no exact applicable coverage evidence; no placement count or coverage overlay is produced.')
+    }
+    await button(page, 'Back to equipment').click()
+  }
+  expect(writes).toEqual([])
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
 })
 
 test('read-only inspection works through both entries and Cancel Reject and Escape never write', async ({ page }) => {
@@ -697,7 +836,8 @@ test('read-only inspection works through both entries and Cancel Reject and Esca
     const p2Card = wizard(page).locator('.wizardConfiguration').filter({ hasText: 'Settings: candela 15;' })
     await expect(p2Card).toContainText('I56-0022-000')
     await expect(p2Card).not.toContainText(/synthetic/i)
-    await expect(button(page, 'Review equipment')).toBeDisabled()
+    await button(page, 'Use P2RLED 15 cd').click()
+    await expect(button(page, 'Review equipment')).toBeEnabled()
     await button(page, 'Back to equipment').click()
     await button(page, 'Back to scope').click()
 
@@ -724,6 +864,44 @@ test('read-only inspection works through both entries and Cancel Reject and Esca
 })
 
 
+test('non-square HS generation reports missing exact square-room coverage without ghosts or writes', async ({ page }) => {
+  const fixture = await createProject(page, { generated: true, nonSquare: true })
+  await openProject(page, fixture.project.id)
+  const before = JSON.stringify(await savedProject(page, fixture.project.id))
+  const writes = trackWrites(page)
+  await openGenerated(page, fixture)
+  await selectModel(page, 'Panel model', /IPA-4000/)
+  await selectModel(page, 'Appliance model', /HS-24WR/)
+  await button(page, 'Continue to configuration').click()
+  await button(page, 'Use HS-24WR 15 cd').click()
+  await button(page, 'Review equipment').click()
+  await expect(wizard(page).getByRole('alert')).toContainText('placement-coverage-fact-missing')
+  await expect(wizard(page).getByRole('alert')).toContainText(/No exact applicable coverage fact.*non-square Room/i)
+  await expect(page.getByTestId('placement-ghost')).toHaveCount(0)
+  await expect(button(page, 'Accept placement + equipment')).toHaveCount(0)
+  expect(writes).toEqual([])
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
+})
+
+test('P2RLED generation reports missing exact coverage and cannot create an evidence-preview placement', async ({ page }) => {
+  const fixture = await createProject(page, { generated: true })
+  await openProject(page, fixture.project.id)
+  const before = JSON.stringify(await savedProject(page, fixture.project.id))
+  const writes = trackWrites(page)
+  await openGenerated(page, fixture)
+  await selectModel(page, 'Panel model', /IPA-4000/)
+  await selectModel(page, 'Appliance model', /P2RLED/)
+  await button(page, 'Continue to configuration').click()
+  await button(page, 'Use P2RLED 15 cd').click()
+  await button(page, 'Review equipment').click()
+  await expect(wizard(page).getByRole('alert')).toContainText('placement-coverage-fact-missing')
+  await expect(wizard(page).getByRole('alert')).toContainText(/No exact applicable coverage fact/i)
+  await expect(page.getByTestId('placement-ghost')).toHaveCount(0)
+  await expect(button(page, 'Accept placement + equipment')).toHaveCount(0)
+  expect(writes).toEqual([])
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
+})
+
 test('generated 15 to 30 cd restaging and one combined Accept preserve stable identities and sealed replay', async ({ page }) => {
   test.setTimeout(180000)
   const fixture = await createProject(page, { generated: true })
@@ -734,6 +912,7 @@ test('generated 15 to 30 cd restaging and one combined Accept preserve stable id
   await chooseGeneratedSynthetic(page)
 
   const review = page.getByTestId('wizard-review')
+  await expect(review).toContainText('Settings: candela 15; tone synthetic-temporal-3-high; synchronization synthetic-sync; waveform synthetic-regulated-dc; mode synthetic-horn-strobe; voltage synthetic-24-vdc; volume synthetic-high; selector Unknown; switch positions 1 SYNTHETIC-ON; mounting synthetic-wall.')
   const ghosts = page.getByTestId('placement-ghost')
   await expect(ghosts).toHaveCount(3)
   expect(await ghosts.evaluateAll((items) => items.map((item) => item.getAttribute('data-kind')))).toEqual(Array(3).fill('HS'))
@@ -880,6 +1059,154 @@ test('generated 15 to 30 cd restaging and one combined Accept preserve stable id
 })
 
 
+test('same-model reversed fact order keeps 15 and 30 cd coverage exact through preview persistence reload and offline replay', async ({ page }) => {
+  test.setTimeout(180000)
+  const fixture = await createProject(page, { generated: true, reversed: true })
+  await openProject(page, fixture.project.id)
+  await openGenerated(page, fixture)
+  await selectModel(page, 'Panel model', /SYNTHETIC PANEL A/, 2)
+  await selectModel(page, 'Appliance model', /SYNTHETIC HS SAME MODEL/, 2)
+  await button(page, 'Continue to configuration').click()
+  await button(page, 'Use SYNTHETIC HS SAME MODEL 15 cd').click()
+  await button(page, 'Review equipment').click()
+  const review = page.getByTestId('wizard-review')
+  const coverage = page.getByTestId('wizard-placement-coverage')
+  await expect(review).toBeVisible()
+  await expect(page.getByTestId('placement-ghost')).toHaveCount(3)
+  await expect(coverage).toHaveCount(3)
+  expect(await coverage.evaluateAll((items) => items.map((item) => item.getAttribute('data-coverage-sq-ft')))).toEqual(Array(3).fill('400'))
+  await expect(review).toContainText('900 sq ft ÷ 400 sq ft = 3 generated devices.')
+
+  await button(page, 'Back to equipment').click()
+  await button(page, 'Continue to configuration').click()
+  await button(page, 'Use SYNTHETIC HS SAME MODEL 30 cd').click()
+  await button(page, 'Review equipment').click()
+  await expect(page.getByTestId('placement-ghost')).toHaveCount(2)
+  expect(await coverage.evaluateAll((items) => items.map((item) => item.getAttribute('data-coverage-sq-ft')))).toEqual(Array(2).fill('784'))
+  await expect(review).toContainText('900 sq ft ÷ 784 sq ft = 2 generated devices.')
+
+  await button(page, 'Back to equipment').click()
+  await button(page, 'Continue to configuration').click()
+  await button(page, 'Use SYNTHETIC HS SAME MODEL 15 cd').click()
+  await button(page, 'Review equipment').click()
+  const acceptedResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && response.url().endsWith(`/api/v1/projects/${fixture.project.id}`))
+  await button(page, 'Accept placement + equipment').click()
+  await page.waitForTimeout(250)
+  expect(await wizard(page).getByRole('alert').allTextContents()).toEqual([])
+  expect((await acceptedResponse).status()).toBe(200)
+  await expect(wizard(page)).toHaveCount(0)
+  const accepted = await savedProject(page, fixture.project.id)
+  const decision = accepted.project.engineering.placementDecisions[0]
+  expect(decision.content.configuration.id).toBe('syn-hs-15-complete')
+  expect(decision.content.generatedOutputs.count).toBe(3)
+  const selectionIds = accepted.project.engineering.selections.map((selection: any) => selection.content.selectionId)
+
+  await button(page, 'Place devices').click()
+  await expect(review).toBeVisible()
+  await expect(review).toContainText('Persisted generated placement inspection — no new acceptance or draft was created.')
+  await expect(review).toContainText('SYNTHETIC HS SAME MODEL')
+  await expect(review).toContainText('syn-hs-15-complete')
+  await expect(review).toContainText('900 sq ft ÷ 400 sq ft = 3 generated devices.')
+  await expect(review).toContainText(/Generated subtotal.*183 mA/i)
+  await expect(review).toContainText('Full-route loop 1.6 Ω; drop 0.3888 V; end 23.6112 V; margin 7.6112 V.')
+  await expect(review).toContainText('SYNTHETIC ONLY')
+  for (const id of selectionIds) await expect(review).toContainText(id)
+  await button(page, 'Reject wizard').click()
+
+  const catalogRequests: string[] = []
+  await page.route('**/api/v1/catalog/**', async (route) => {
+    catalogRequests.push(route.request().url())
+    await route.abort('failed')
+  })
+  await openProject(page, fixture.project.id)
+  await page.locator(`[data-testid="device"][data-id="${decision.content.devices[0].deviceId}"] text`).first().click()
+  await button(page, 'Why is this here?').click()
+  await expect(page.getByTestId('placement-rationale')).toContainText('Replay mode: sealed-resolved-configuration.')
+  await button(page, 'Close rationale').click()
+  const coverageToggle = button(page, 'Coverage')
+  if (await coverageToggle.getAttribute('aria-pressed') !== 'true') await coverageToggle.click()
+  const persistedCoverage = page.getByTestId('coverage-rectangle')
+  await expect(persistedCoverage).toHaveCount(3)
+  expect(await persistedCoverage.evaluateAll((items) => items.map((item) => item.getAttribute('data-coverage-sq-ft')))).toEqual(Array(3).fill('400'))
+  expect(catalogRequests).toEqual([])
+})
+
+
+test('placement-linked generated devices block model candela and mounting reconfiguration through Existing devices', async ({ page }) => {
+  test.setTimeout(120000)
+  const fixture = await createProject(page, { generated: true })
+  await openProject(page, fixture.project.id)
+  await openGenerated(page, fixture)
+  await chooseGeneratedSynthetic(page)
+  await button(page, 'Accept placement + equipment').click()
+  await expect(wizard(page)).toHaveCount(0)
+  const accepted = await savedProject(page, fixture.project.id)
+  const before = JSON.stringify(accepted)
+  const decision = accepted.project.engineering.placementDecisions[0]
+  const generatedDevices = accepted.project.floors[0].devices.filter((device: any) =>
+    decision.content.devices.some((item: any) => item.deviceId === device.id))
+  const writes = trackWrites(page)
+
+  await openExisting(page)
+  for (const device of generatedDevices) {
+    await page.getByLabel(`Target ${device.label}`, { exact: true }).check()
+  }
+  await wizard(page).getByLabel('NAC route', { exact: true }).selectOption(fixture.ids.nac)
+  await button(page, 'Continue to equipment').click()
+  await selectModel(page, 'Panel model', /SYNTHETIC PANEL A/)
+  for (const item of [
+    { model: /SYNTHETIC HS 30/, name: 'SYNTHETIC HS 30', candela: '30', button: 'Use SYNTHETIC HS 30 cd' },
+    { model: /HS-24WR/, name: 'HS-24WR', candela: '15', button: 'Use HS-24WR 15 cd' },
+    { model: /P2RLED/, name: 'P2RLED', candela: '15', button: 'Use P2RLED 15 cd' },
+  ]) {
+    await selectModel(page, 'Appliance model', item.model)
+    await button(page, 'Continue to configuration').click()
+    await button(page, item.button).click()
+    await button(page, 'Review equipment').click()
+    const review = page.getByTestId('wizard-review')
+    await expect(review).toBeVisible()
+    await expect(review).toContainText('placement-equipment-reconfiguration')
+    await expect(review).toContainText('Equipment-only acceptance cannot change a placement-linked model, configuration, candela, mounting, or package.')
+    await expect(button(page, 'Accept equipment')).toBeDisabled()
+    await button(page, 'Back to equipment').click()
+  }
+  expect(writes).toEqual([])
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
+})
+
+test('an external placement selection mismatch reports staleness and blocks affected numeric coverage', async ({ page }) => {
+  const fixture = await createProject(page, { generated: true })
+  await openProject(page, fixture.project.id)
+  await openGenerated(page, fixture)
+  await chooseGeneratedSynthetic(page)
+  await button(page, 'Accept placement + equipment').click()
+  await expect(wizard(page)).toHaveCount(0)
+  const accepted = await savedProject(page, fixture.project.id)
+  const before = JSON.stringify(accepted)
+  const writes = trackWrites(page)
+  await page.route(`**/api/v1/projects/${fixture.project.id}`, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const response = await route.fetch()
+    const payload = await response.json()
+    const decision = payload.project.engineering.placementDecisions[0]
+    decision.content.equipmentSelections[0].digest = '0'.repeat(64)
+    decision.digest = await contentDigest({ content: decision.content })
+    await route.fulfill({ response, json: payload })
+  })
+  await openProject(page, fixture.project.id)
+  await page.unroute(`**/api/v1/projects/${fixture.project.id}`)
+  await button(page, 'Review issues').click()
+  await expect(page.getByText(/placement-selection-stale: The linked Equipment selection identity, digest, target, model, or package differs/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  const coverageToggle = button(page, 'Coverage')
+  if (await coverageToggle.getAttribute('aria-pressed') !== 'true') await coverageToggle.click()
+  await expect(page.getByTestId('coverage-unknown')).toHaveCount(3)
+  await expect(page.getByTestId('coverage-rectangle')).toHaveCount(0)
+  expect(writes).toEqual([])
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
+})
+
 test('generated unresolved route arithmetic remains diagnostic and blocks combined Accept without writes', async ({ page }) => {
   test.setTimeout(90000)
   const fixture = await createProject(page, { generated: true, unresolved: true })
@@ -919,6 +1246,71 @@ test('known-success Accept adopts the returned Snapshot without a post-commit pr
   await expect(wizard(page)).toHaveCount(0)
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   expect(projectReads).toEqual([])
+})
+
+test('a sealed wrong-family forgery with recomputed candidate and selection digests is rejected without a project write', async ({ page }) => {
+  const fixture = await createProject(page)
+  await openProject(page, fixture.project.id)
+  await openExisting(page)
+  await chooseValidScope(page, fixture)
+  await chooseSynthetic(page)
+  const before = JSON.stringify(await savedProject(page, fixture.project.id))
+  let captured: { body: any; editor: string; revision: string } | undefined
+  const intercepted = page.waitForRequest((item) =>
+    item.method() === 'PUT' && item.url().endsWith(`/api/v1/projects/${fixture.project.id}`) &&
+    !!item.postData()?.includes('"acceptanceId"'))
+  await page.route(`**/api/v1/projects/${fixture.project.id}`, async (route) => {
+    const headers = route.request().headers()
+    captured = {
+      body: JSON.parse(route.request().postData()!),
+      editor: headers['x-studio-editor'],
+      revision: headers['x-studio-revision'],
+    }
+    await route.abort('failed')
+  }, { times: 1 })
+  await button(page, 'Accept equipment').click()
+  await intercepted
+  await expect(wizard(page).getByRole('alert')).toContainText(/Failed to fetch|Accept failed|outcome|unknown/i)
+  expect(captured).toBeTruthy()
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
+
+  const forged = structuredClone(captured!.body)
+  const candidate = forged.equipment.candidate
+  candidate.groups[0].deviceIds = [fixture.ids.wrongKind]
+  forged.equipment.candidateDigest = await candidateDigest(candidate)
+  const deviceIdentity = forged.equipment.selectionIdentities.find((identity: any) =>
+    identity.target.kind === 'device' && identity.target.id === fixture.ids.hs1)
+  deviceIdentity.target.id = fixture.ids.wrongKind
+  forged.equipment.selectionIdentities = forged.equipment.selectionIdentities.filter((identity: any) =>
+    identity.target.kind === 'worksheet' || identity.target.id === fixture.ids.wrongKind)
+
+  const project = structuredClone(JSON.parse(before).project)
+  const wrongFamily = project.floors[0].devices.find((device: any) => device.id === fixture.ids.wrongKind)
+  wrongFamily.load.nacMa = 61
+  wrongFamily.load.source = 'SYNTHETIC forged but internally sealed wrong-family load'
+  const sourceDeviceSelection = forged.project.engineering.selections.find((selection: any) =>
+    selection.content.target.kind === 'device' && selection.content.target.id === fixture.ids.hs1)
+  sourceDeviceSelection.content.target.id = fixture.ids.wrongKind
+  sourceDeviceSelection.content.appliedFields[0].previousValue = '0'
+  sourceDeviceSelection.content.appliedFields[0].previousSource = 'SYNTHETIC known wrong-family zero loads'
+  sourceDeviceSelection.digest = await contentDigest({ content: sourceDeviceSelection.content })
+  project.engineering.selections = [
+    forged.project.engineering.selections.find((selection: any) => selection.content.target.kind === 'worksheet'),
+    sourceDeviceSelection,
+  ]
+  forged.project = project
+  const response = await page.request.fetch(`${origin()}/api/v1/projects/${fixture.project.id}`, {
+    method: 'PUT',
+    headers: {
+      origin: origin(),
+      'content-type': 'application/json',
+      'x-studio-editor': captured!.editor,
+      'x-studio-revision': captured!.revision,
+    },
+    data: JSON.stringify(forged),
+  })
+  expect(response.status(), await response.text()).toBe(400)
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
 })
 
 test('pending Accept excludes competing actions and known success needs no project readback', async ({ page }) => {
@@ -964,6 +1356,40 @@ test('pending Accept excludes competing actions and known success needs no proje
   expect(writes).toHaveLength(1)
   expect(projectReads).toEqual([])
   page.off('request', observeRead)
+})
+
+test('generated pending Accept locks editing Undo competing actions and prohibited dismissal', async ({ page }) => {
+  test.setTimeout(120000)
+  const fixture = await createProject(page, { generated: true })
+  await openProject(page, fixture.project.id)
+  await openGenerated(page, fixture)
+  await chooseGeneratedSynthetic(page)
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  const requestStarted = page.waitForRequest((request) =>
+    request.method() === 'PUT' && request.url().endsWith(`/api/v1/projects/${fixture.project.id}`) &&
+    !!request.postData()?.includes('"placementEquipment"'))
+  await page.route(`**/api/v1/projects/${fixture.project.id}`, async (route) => {
+    await gate
+    await route.continue()
+  }, { times: 1 })
+  await button(page, 'Accept placement + equipment').click()
+  const acceptedRequest = await requestStarted
+  await expect(button(page, 'Accepting…')).toBeDisabled()
+  await expect(button(page, 'Close wizard')).toBeDisabled()
+  await expect(button(page, 'Reject wizard')).toBeDisabled()
+  await expect(button(page, 'Back to equipment')).toBeDisabled()
+  await expect(button(page, 'Undo')).toBeDisabled()
+  await expect(button(page, 'Equipment')).toBeDisabled()
+  await expect(button(page, 'Place devices')).toBeDisabled()
+  await expect(button(page, 'Coverage')).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(wizard(page)).toBeVisible()
+  await expect(page.getByTestId('placement-ghost')).toHaveCount(3)
+  release()
+  expect((await acceptedRequest.response())!.status()).toBe(200)
+  await expect(wizard(page)).toHaveCount(0)
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
 })
 
 test('an unresolved unselected route member blocks full-route arithmetic and Accept without writes', async ({ page }) => {
