@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 20, 2026 · Task 1 deterministic generation contracts ready for integration review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 1 base is verified local/fetched-remote `366c68d346ba9c88d8a279afbddc9c6ba4e8b0df` (tree `0a2ee88b8aa32e3a916fdb3d9d399ed6509effbd`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 1 was executed; the approved specification and plan were not edited.
+
+Changed `shared/planGeneration.ts`, `tests/plan-generation-contracts.test.mjs`, new `tests/fixtures/plan-generation.mjs` / `.d.mts`, and continuity/changelog records. Strict source/algorithm/seed schemas and normalized fixed decimals retain string coordinates/transforms. Local Decimal precision is 40 without mutating the electrical engine's global configuration. Structural SHA-256 covers `studio-structural@1` plus deterministic UTF-8 serialization for complete project/wire comparisons only. Deterministic UUIDs use local synchronous browser-safe SHA-256 with version 5 and the RFC 4122 variant; generation seeds use existing `contentDigest()` after strict validation. Synthetic Alpha/Beta projects and source identities are independently authored with translated geometry and different labels, without owner/customer content.
+
+Expected RED was the missing shared module: 1 test / 0 pass / 1 fail. Final focused Node passed **30/30, zero skipped** (8 contract + 22 project); final TypeScript passed. Intermediate failures and corrections are retained in `artifacts/diagnostics/plan-automation-0.11.0-task-1-focused-attempt-*.log`. Clean install added 83 packages with zero vulnerabilities; baseline TypeScript passed. The single bounded full Node baseline timed out at 300 seconds at 628 tests / 544 pass / 84 fail / 0 skipped and is not green. No post-change full Node/verify or Chromium run was performed. Do not claim full verification.
+
+Next - review the exact Task 1 diff, confirm its normal private commit/push/fetch/remote SHA in `.superpowers/sdd/task-1-report.md`, and only then advance to Task 2 under the approved dependency order. Draft PR #15 remains separate/open/unmerged. M7 and its 14 Pending owner demonstrations remain on `dev/0.10.0-incomplete` / draft PR #14. No merge, release, installation, migration, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · Implementation plan complete; explicit owner approval pending
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. The branch began at verified M7 base `348e6ce85c4032b5e609ca55e2085b648e3c6538` (tree `3451e8a2bc1ffce261ccf5bb89eafb59fca3cec8`). Application/source specification/project schema are `0.11.0` / `0.1.0` / `1`; no migration or production/test implementation has occurred.

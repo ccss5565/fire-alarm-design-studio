@@ -1,5 +1,13 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 1 implemented and locally verified
+
+Executed only Task 1 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote base `366c68d346ba9c88d8a279afbddc9c6ba4e8b0df` (tree `0a2ee88b8aa32e3a916fdb3d9d399ed6509effbd`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; no migration or historical-digest change.
+
+Created `shared/planGeneration.ts`, its focused contract suite and two independent synthetic project/source fixture pairs. The module provides strict normalized decimal/source/algorithm/seed records, local 40-digit Decimal normalization without global configuration changes, deterministic structural serialization/digests, synchronous version-5 UUIDs and canonical seed seals. Structural serialization sorts record keys but preserves array order and rejects ambiguous/non-finite values; it does not replace safe-integer canonical engineering records.
+
+Expected missing-module RED: 1 test / 0 pass / 1 fail. Final focused GREEN: **30/30 passed, zero skipped** across the new contracts and existing project regressions; final TypeScript passed. Startup clean install added 83 packages with zero vulnerabilities and baseline TypeScript passed. The one permitted bounded full Node baseline timed out at 300 seconds with 628 tests / 544 pass / 84 fail / 0 skipped; this remains incomplete and is not attributed wholesale to known failures. No full post-change Node/verify or Chromium run was performed. Next - privately checkpoint/push/fetch/compare this task and obtain main-agent integration review before Task 2. Actual final SHA and remote comparison are recorded in `.superpowers/sdd/task-1-report.md`. No merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 implementation plan complete; owner approval pending
 
 Completed `docs/superpowers/plans/2026-12-20-one-floor-plan-automation.md`: 15 dependency-ordered tasks and 75 numbered red-first steps cover deterministic vector intake, exterior scale, room review, exact evidence, placement/identity/routing/calculations, exact symbols and OnGuard templates, shared-scene vector PDF, the simple wizard, independent server reconstruction/atomic commit, recovery/reopen/archives, generalization/performance and five-step owner acceptance. No production or test implementation has been written.
