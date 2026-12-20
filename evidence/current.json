@@ -1,6 +1,6 @@
 {
-  "checkpoint": "820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581",
-  "tests": "0.10.0 M7 Task 13 documentation head 820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581 (tree 3bcdcaeec782415ba18833da906c7044c71254f5) has mixed hosted results. PR run 50603221088/job 156142654575 passed 664/664 Node, 110/110 Chromium, all 16 retention combinations, baseline hash and installer lifecycle (790/790 counted checks). Push run 50603216880/job 156142640281 remains failed: Node 664/664, Chromium 109 passed / 1 failed / 0 skipped at tests/import.spec.ts waiting for exact Saved; downstream steps were skipped. Corrected candidate fd27405168461f31627aefaf868a24b0fad3baba remains green on both earlier workflows, and historical failed runs remain RED evidence. Fresh-maintainer agent-28 independently confirmed Task 13 incomplete and identified an unchanged rerun followed by outcome recording/review. Repository privacy was re-confirmed private before continuing. The next documentation-only handoff head requires its own push/PR verification, recorded in ignored .superpowers/sdd/task-13-report.md. All 14 owner demonstrations remain Pending; separate-office review remains pending. Application/source specification/project schema remain 0.10.0/0.1.0/1; no product behavior change, migration, merge, release, local installation, real-equipment enablement or engineering approval is claimed.",
+  "checkpoint": "736a487f1a2dfba13042bb0ab161253b4132ad19",
+  "tests": "0.10.0 M7 Task 13 handoff 736a487f1a2dfba13042bb0ab161253b4132ad19 (tree 0e1ab4bed4dad483358b2779d42701e58ca7f5dc) has mixed hosted results. Push run 50650624685/job 156291124682 passed 664/664 Node, 110/110 Chromium, recovery, package/storage, all 16 retention combinations, baseline hash and installer lifecycle (790/790 counted checks). PR run 50650630408/job 156291141694 remains failed: Node 664/664, Chromium 109 passed / 1 failed / 0 skipped at tests/import.spec.ts waiting for exact Saved; downstream steps were skipped. A different import scenario failed similarly on the preceding head. Local focused diagnostics passed 20/20 and the complete instrumented browser suite passed 110/110, but root cause remains unknown and hosted failure-state capture is active. All 14 owner demonstrations remain Pending; separate-office review remains pending. Application/source specification/project schema remain 0.10.0/0.1.0/1; no product behavior change, migration, merge, release, local installation, real-equipment enablement or engineering approval is claimed.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [
@@ -415,6 +415,17 @@
     ]
   },
   "runs": [
+    {
+      "commit": "736a487f1a2dfba13042bb0ab161253b4132ad19",
+      "completed": "2026-12-20T16:45:57Z",
+      "job": 156291124682,
+      "suites": "Push (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall)",
+      "total": 790,
+      "passed": 790,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
     {
       "commit": "820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581",
       "completed": "2026-12-20T08:50:06Z",

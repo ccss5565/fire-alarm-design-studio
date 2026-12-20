@@ -1,5 +1,13 @@
 # Milestones
 
+## December 20, 2026 · 0.10.0 M7 Task 13 import-save diagnosis active
+
+Verified local/remote base `736a487f1a2dfba13042bb0ab161253b4132ad19` has a green push run (`50650624685` / `156291124682`: 664/664 Node, 110/110 Chromium, complete downstream lifecycle) and a failed PR run (`50650630408` / `156291141694`: 664/664 Node, 109/110 Chromium). The failure waits for exact `Saved` in the reviewed-DXF import scenario; the preceding head failed the original-backed import scenario at the same indicator. This repetition requires root-cause investigation, not a timeout increase.
+
+Local focused import diagnostics passed 20/20 and a complete failure-instrumented Chromium run passed 110/110 with zero skips, so non-reproduction is retained but not treated as resolution. The hosted error says no `Saved` element exists; the relevant paths are editing lease/access, recovery read-only state and save completion. Temporary failure-only instrumentation captures project API responses/request failures, page errors and page text, with no application change. A separate door-distance assertion failure from all-import repetition remains isolated.
+
+Next - run the instrumented exact head on both hosted workflows, inspect actual failure state, establish root cause, then use a red-first minimal regression/fix and complete verification. Remove temporary diagnostics before final handoff unless deliberately retained. Task 13 remains incomplete; whole-branch specification/quality review and all 14 owner demonstrations remain pending. No merge, release, installation, migration, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.10.0 M7 Task 13 fresh-maintainer review and final-head hosted record
 
 Exact local/remote head `820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581` (tree `3bcdcaeec782415ba18833da906c7044c71254f5`) has one green and one failed hosted workflow. PR run `50603221088` / job `156142654575` passed **664/664 Node, 110/110 Chromium**, zero skips, all 16 retention combinations, baseline hash and installer lifecycle. Push run `50603216880` / job `156142640281` passed Node 664/664 but Chromium was **109 passed / 1 failed / 0 skipped** because `tests/import.spec.ts:3:1` timed out waiting for exact `Saved`; downstream packaging/retention/baseline/installer steps were skipped. The identical PR head and both corrected-candidate workflows passed this scenario. The failed run remains RED and Task 13 remains incomplete.

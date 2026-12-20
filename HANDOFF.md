@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 20, 2026 · M7 Task 13 hosted import diagnosis active
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Verified local/fetched-remote base is `736a487f1a2dfba13042bb0ab161253b4132ad19` (tree `0e1ab4bed4dad483358b2779d42701e58ca7f5dc`, parent `820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581`). Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; draft PR #14 remains open, draft and unmerged.
+
+At that base, push run `50650624685` / job `156291124682` passed **664/664 Node, 110/110 Chromium**, zero skips, recovery, package/storage, all 16 retention combinations, baseline/hash and installer lifecycle. PR run `50650630408` / job `156291141694` passed Node 664/664 but failed Chromium **109/110** at `tests/import.spec.ts:174:1`, waiting for exact `Saved`; downstream steps were skipped. The preceding head failed a different import scenario at the same indicator. Hosted logs report no matching element, not an `Unsaved` message.
+
+The root cause is not known. Local focused import diagnostics passed 20/20 and the complete failure-instrumented browser suite passed **110/110, zero skips** (`artifacts/diagnostics/m7-task13-full-browser-diagnostics.log`). A separate repeated door-distance assertion failed 4/25 and remains outside the `Saved` fix until independently diagnosed. Current temporary `tests/import.spec.ts` instrumentation records only project API responses/request failures, page errors and failure-page text; it does not change production behavior or timeouts.
+
+Next - checkpoint and non-force push the diagnostic instrumentation, inspect both hosted runs on the exact new head, and use the captured page/network state to identify the failing component. Remove temporary diagnostics after diagnosis unless a deliberate permanent assertion is justified. Only then write a failing regression and minimal correction, rerun complete verification, and obtain green push/PR workflows on the final exact head. Do not merely increase timeouts. Task 13 and all 14 owner demonstrations remain incomplete/Pending; whole-branch review follows. No merge, release, local installation, migration, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · M7 Task 13 fresh-maintainer review complete; exact-head hosted gap remains
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Current local/fetched-remote head is `820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581` (tree `3bcdcaeec782415ba18833da906c7044c71254f5`, parent `fd27405168461f31627aefaf868a24b0fad3baba`). Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; no migration or real-equipment enablement.
