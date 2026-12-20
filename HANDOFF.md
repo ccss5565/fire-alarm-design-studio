@@ -1,5 +1,15 @@
 # Resume 0.10.0 on dev/0.10.0-incomplete
 
+## December 20, 2026 · M7 whole-branch review approved; final hosted verification pending
+
+Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Verified local/fetched-remote base is `8041ca5887178720a4a5e51837b38372e4656b72` (tree `74778ffd81c46d2a33c90718782a0da9566bbe91`, parent `736a487f1a2dfba13042bb0ab161253b4132ad19`). Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; draft PR #14 remains open, draft and unmerged.
+
+Exact-base push run `50654190293` / job `156302257132` and PR run `50654195917` / job `156302273867` are both green. Each passed **664/664 Node, 110/110 Chromium**, zero skips, all 16 retention combinations, package/storage, baseline/hash and complete installer lifecycle; push recovery also passed. Neither reproduced the earlier exact-`Saved` failure. No root cause or fix is claimed. Failure-only import diagnostics are deliberately retained, and the separate door-distance repetition failure remains undiagnosed.
+
+Independent whole-branch reviewers agent-30 and agent-31 found no Critical or Important production issue. Quality approved; specification was **With fixes** for two Minor test gaps and this record closeout. The test-only corrections now separate bad-digest from genuine resealed one-sided source/locator/verification drift, accurately name the compatibility control, and independently prove missing/over-limit per-NAC and over-limit shared-supply outcomes. Focused suites pass **23/23** and **28/28**. TypeScript/build/assets and complete Chromium **110/110, zero skips** passed; full direct Node is **673 total / 670 pass / 3 fail / 0 skip**, only the known launcher clipboard and two office `spawnSync pwsh ENOENT` cases. Independent follow-up reviewers agent-30 and agent-31 both approved specification and quality with no remaining Critical, Important or Minor findings; their verdicts are recorded in `.superpowers/sdd/task-13-report.md`.
+
+Next - run final status/repository/diff checks and normally commit/push/fetch the reviewed corrections and records. The final handoff is the commit containing this entry; its actual identity and own push/PR outcomes belong in `.superpowers/sdd/task-13-report.md`, not inherited from `8041ca5`. All 14 owner demonstrations remain Pending. No merge, release, local installation, migration, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · M7 Task 13 hosted import diagnosis active
 
 Continue in `artifacts/worktrees/manufacturer-0.10.0` on `dev/0.10.0-incomplete`. Verified local/fetched-remote base is `736a487f1a2dfba13042bb0ab161253b4132ad19` (tree `0e1ab4bed4dad483358b2779d42701e58ca7f5dc`, parent `820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581`). Application/source specification/project schema remain `0.10.0` / `0.1.0` / `1`; draft PR #14 remains open, draft and unmerged.

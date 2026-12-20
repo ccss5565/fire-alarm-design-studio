@@ -124,25 +124,41 @@ test('duplicate configuration identities and absent or mismatched fact revisions
   assert.equal(equipmentModelSchema.safeParse(mismatchedEvidence).success, false)
 })
 
-test('bad configuration digests and evidence/fact/source/locator/verification drift reject', async () => {
+test('a bad configuration digest rejects before evidence validation', async () => {
   const badDigest = clone(syntheticHs15)
   badDigest.configurations[0].digest = '0'.repeat(64)
-  await assert.rejects(verifyModelConfigurations(badDigest), /digest/i)
+  await assert.rejects(verifyModelConfigurations(badDigest), /Configuration digest does not match/i)
+})
 
-  for (const mutate of [
-    (model) => { model.configurations[0].evidence[0].source.digest = '0'.repeat(64) },
-    (model) => { model.configurations[0].evidence[0].locator.pageLabel = '99' },
-    (model) => { model.configurations[0].evidence[0].verification = 'engineering-reviewed' },
-    (model) => { model.configurations[0].evidence[0].factId = 'syn-hs-mounting' },
-  ]) {
-    const changed = clone(syntheticHs15)
-    mutate(changed)
-    if (changed.configurations[0].evidence[0].factId === 'syn-hs-mounting') {
-      assert.equal(equipmentModelSchema.safeParse(changed).success, false)
-      continue
-    }
-    await assert.rejects(verifyModelConfigurations(changed), /evidence|source|locator|verification|digest/i)
+test('resealed evidence source, locator and verification drift reject on exact evidence mismatch', async (t) => {
+  const cases = [
+    ['source', (model) => {
+      const evidence = model.configurations[0].evidence[0]
+      evidence.source = { ...evidence.source, digest: '0'.repeat(64) }
+    }],
+    ['locator', (model) => {
+      const evidence = model.configurations[0].evidence[0]
+      evidence.locator = { ...evidence.locator, pageLabel: '99' }
+    }],
+    ['verification', (model) => { model.configurations[0].evidence[0].verification = 'engineering-reviewed' }],
+  ]
+  for (const [name, mutate] of cases) {
+    await t.test(name, async () => {
+      const changed = clone(syntheticHs15)
+      mutate(changed)
+      const resealed = await resealConfiguration(changed, 0, {})
+      await assert.rejects(
+        verifyModelConfigurations(resealed),
+        /Configuration evidence\/fact\/source\/locator\/verification mismatch/i,
+      )
+    })
   }
+})
+
+test('configuration evidence with a mismatched fact identity fails schema validation', () => {
+  const changed = clone(syntheticHs15)
+  changed.configurations[0].evidence[0].factId = 'syn-hs-mounting'
+  assert.equal(equipmentModelSchema.safeParse(changed).success, false)
 })
 
 test('configuration conditions flatten only the selected complete tuple', () => {

@@ -344,7 +344,7 @@ test('selected targets must be unique eligible appliances already on the bound r
   })
 })
 
-test('panel compatibility findings stay blocking while isolated 3 A and 10 A capacities remain separate', async () => {
+test('panel compatibility findings stay blocking when both capacity ratings pass', async () => {
   const context = await setup()
   const panel = makePanel({
     findings: [{
@@ -360,6 +360,51 @@ test('panel compatibility findings stay blocking while isolated 3 A and 10 A cap
   assert.equal(summary.sharedSupply.state, 'Pass')
   assert.equal(finding(summary, 'exact-model-compatibility-unknown').blocking, true)
   assert.equal(summary.acceptBlocked, true)
+})
+
+test('per-NAC and shared-supply capacities fail independently and block Accept', async (t) => {
+  await t.test('missing per-NAC rating leaves shared supply passing', async () => {
+    const context = await setup()
+    const summary = evaluateWizardRoute(
+      context.project,
+      context.binding,
+      context.selectedDeviceIds,
+      makePanel({ perNacRatingA: null }),
+    )
+    assert.equal(summary.perNac.state, 'Unavailable')
+    assert.equal(summary.perNac.ratingA, null)
+    assert.equal(summary.sharedSupply.state, 'Pass')
+    assert.equal(finding(summary, 'per-nac-unavailable').blocking, true)
+    assert.equal(summary.acceptBlocked, true)
+  })
+
+  await t.test('per-NAC overload leaves shared supply passing', async () => {
+    const context = await setup()
+    const summary = evaluateWizardRoute(
+      context.project,
+      context.binding,
+      context.selectedDeviceIds,
+      makePanel({ perNacRatingA: '0.1' }),
+    )
+    assert.equal(summary.perNac.state, 'Fail')
+    assert.equal(summary.perNac.remainingA, '-0.05')
+    assert.equal(summary.sharedSupply.state, 'Pass')
+    assert.equal(summary.acceptBlocked, true)
+  })
+
+  await t.test('shared-supply overload leaves per-NAC passing', async () => {
+    const context = await setup()
+    const summary = evaluateWizardRoute(
+      context.project,
+      context.binding,
+      context.selectedDeviceIds,
+      makePanel({ sharedSupplyRatingA: '0.15' }),
+    )
+    assert.equal(summary.perNac.state, 'Pass')
+    assert.equal(summary.sharedSupply.state, 'Fail')
+    assert.equal(summary.sharedSupply.remainingA, '-0.055')
+    assert.equal(summary.acceptBlocked, true)
+  })
 })
 
 test('unavailable aggregate NAC/I/O/P-Link inputs make shared supply unavailable, never Pass', async () => {

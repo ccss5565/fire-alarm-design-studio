@@ -1,5 +1,13 @@
 # Milestones
 
+## December 20, 2026 · 0.10.0 M7 whole-branch review corrections
+
+Verified local/remote base `8041ca5887178720a4a5e51837b38372e4656b72` (tree `74778ffd81c46d2a33c90718782a0da9566bbe91`) passed push run `50654190293` / job `156302257132` and PR run `50654195917` / job `156302273867`. Each passed **664/664 Node, 110/110 Chromium**, zero skips, all 16 retention combinations, package/storage, baseline/hash and complete installer lifecycle; push recovery passed. The earlier `Saved` symptom did not recur and remains without an established root cause or fix. Failure-only import diagnostics remain; the separate door-distance repetition remains undiagnosed.
+
+Whole-branch independent review found no Critical or Important production issue. Agent-31 approved quality; agent-30 requested two Minor test corrections plus record closeout before specification approval. Only `tests/catalog-configurations.test.mjs` and `tests/wizard-electrical.test.mjs` changed. Resealed source/locator/verification cases now mutate only evidence rather than shared fact/evidence object references; capacity cases independently prove per-NAC Unavailable/Fail and shared-supply Fail while the other capacity remains Pass. Focused results are **23/23** and **28/28**, zero skips. TypeScript/build/assets and complete Chromium **110/110, zero skips** passed. Full direct Node is **673 total / 670 pass / 3 fail / 0 skip**, retaining only the known launcher clipboard and two office `spawnSync pwsh ENOENT` failures.
+
+Both independent follow-up reviews approved specification and quality with no remaining findings. Next - create the normal private final-head checkpoint. Both hosted workflows must pass on that new exact head. All 14 owner demonstrations remain Pending; no migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.10.0 M7 Task 13 import-save diagnosis active
 
 Verified local/remote base `736a487f1a2dfba13042bb0ab161253b4132ad19` has a green push run (`50650624685` / `156291124682`: 664/664 Node, 110/110 Chromium, complete downstream lifecycle) and a failed PR run (`50650630408` / `156291141694`: 664/664 Node, 109/110 Chromium). The failure waits for exact `Saved` in the reviewed-DXF import scenario; the preceding head failed the original-backed import scenario at the same indicator. This repetition requires root-cause investigation, not a timeout increase.
