@@ -39,6 +39,8 @@ export declare function scaleDrawingExtraction(input: {
   dimensions: ScaleDimensionFixture[]
   envelope?: boolean
   notes?: string[]
+  sheetBorder?: boolean
+  additionalRectangles?: { x: number; y: number; width: number; height: number }[]
 }): Promise<import('../../shared/vectorPlan.ts').VectorExtraction>
 
 export declare function exteriorDimensionExtraction(options?: Partial<ScaleDimensionFixture> & {

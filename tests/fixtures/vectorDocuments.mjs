@@ -175,7 +175,13 @@ function fixtureCoordinate(value) {
 
 // These helpers draw every source mark independently. No production geometry
 // writer or scale calculator supplies the dimension line, extensions or text.
-export async function scaleDrawingExtraction({ dimensions, envelope = true, notes = [] }) {
+export async function scaleDrawingExtraction({
+  dimensions,
+  envelope = true,
+  notes = [],
+  sheetBorder = false,
+  additionalRectangles = [],
+}) {
   if (!Array.isArray(dimensions) || dimensions.length === 0) {
     throw new Error('At least one synthetic dimension is required.')
   }
@@ -200,7 +206,16 @@ export async function scaleDrawingExtraction({ dimensions, envelope = true, note
   const envelopeHeight = Math.max(240, vertical + 80)
   const operators = []
   const text = []
+  const border = sheetBorder
+    ? { x: 40, y: 60, width: envelopeWidth + 140, height: envelopeHeight + 160 }
+    : null
+  if (border) operators.push(rectangleOperators(border.x, border.y, border.width, border.height))
   if (envelope) operators.push(rectangleOperators(100, 150, envelopeWidth, envelopeHeight))
+  for (const rectangle of additionalRectangles) {
+    for (const key of ['x', 'y', 'width', 'height']) fixtureCoordinate(rectangle[key])
+    if (rectangle.width <= 0 || rectangle.height <= 0) throw new Error('Fixture rectangles require positive dimensions.')
+    operators.push(rectangleOperators(rectangle.x, rectangle.y, rectangle.width, rectangle.height))
+  }
 
   for (const item of prepared) {
     if (item.angle === 0) {
@@ -238,9 +253,10 @@ export async function scaleDrawingExtraction({ dimensions, envelope = true, note
     }
   }
   notes.forEach((value, index) => text.push({ x: 20, y: 40 + index * 12, size: 6, value }))
+  const rectangles = [...(border ? [border] : []), ...additionalRectangles]
   const bytes = onePageVectorPdf({
-    widthPt: Math.max(720, 160 + envelopeWidth),
-    heightPt: Math.max(600, 200 + envelopeHeight),
+    widthPt: Math.max(720, 160 + envelopeWidth, ...rectangles.map(rectangle => rectangle.x + rectangle.width + 40)),
+    heightPt: Math.max(600, 200 + envelopeHeight, ...rectangles.map(rectangle => rectangle.y + rectangle.height + 40)),
     operators: operators.join('\n'),
     text,
   })

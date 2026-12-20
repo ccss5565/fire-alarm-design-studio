@@ -44,6 +44,8 @@ export type ConfirmedPlanScale = {
   conflictResolution: ConflictResolution | null
   confirmedBy: string
   confirmedAt: string
+  checks: ScaleCheck[]
+  findings: ScaleFinding[]
   planFeetPerPdfPoint: ExactFraction
   paperInchesPerPlanFoot: ExactFraction
   ratioDenominator: ExactFraction
@@ -227,15 +229,48 @@ function closedEnvelopes(paths: VectorPathRecord[]): Envelope[] {
   return envelopes
 }
 
-function outerEnvelope(paths: VectorPathRecord[]): Envelope | null {
-  const envelopes = closedEnvelopes(paths)
-  if (envelopes.length === 0) return null
-  let maximum = envelopes[0].area
-  for (const envelope of envelopes.slice(1)) {
-    if (compare(envelope.area, maximum) > 0) maximum = envelope.area
+function pointInEnvelope(envelope: Envelope, value: Point): boolean {
+  if (envelopeEdge(envelope, value).length > 0) return true
+  let inside = false
+  for (let index = 0; index < envelope.vertices.length; index += 1) {
+    const a = envelope.vertices[index]
+    const b = envelope.vertices[(index + 1) % envelope.vertices.length]
+    const crosses = (compare(a.y, value.y) > 0) !== (compare(b.y, value.y) > 0)
+    if (!crosses) continue
+    const intersectionX = add(a.x, divide(
+      multiply(subtract(b.x, a.x), subtract(value.y, a.y)),
+      subtract(b.y, a.y),
+    ))
+    if (compare(value.x, intersectionX) < 0) inside = !inside
   }
-  const outer = envelopes.filter(envelope => equal(envelope.area, maximum))
-  return outer.length === 1 ? outer[0] : null
+  return inside
+}
+
+function associatedArchitecturalEnvelope(
+  envelopes: Envelope[],
+  a: Point,
+  b: Point,
+): { envelope: Envelope; evidence: string[] } | null {
+  // Area does not establish architectural meaning. The measured endpoints must
+  // associate with one shared edge of exactly one quadrilateral. A normal sheet
+  // border or unrelated detail rectangle has no such association; two possible
+  // envelopes sharing the measured edge remain ambiguous and fail closed.
+  const candidates = envelopes.map(envelope => ({ envelope, edge: sharedOuterEdge(envelope, a, b) }))
+    .filter((value): value is { envelope: Envelope; edge: number } => value.edge !== null)
+  if (candidates.length !== 1) return null
+  const { envelope, edge } = candidates[0]
+  const containing = envelopes.filter(candidate => candidate.id !== envelope.id &&
+    envelope.vertices.every(vertex => pointInEnvelope(candidate, vertex)))
+    .map(candidate => candidate.id)
+    .sort()
+  return {
+    envelope,
+    evidence: [
+      `dimension-associated-architectural-envelope:${envelope.id}`,
+      `measured-endpoints-on-shared-architectural-edge:${edge}`,
+      ...containing.map(id => `architectural-envelope-contained-by:${id}`),
+    ],
+  }
 }
 
 function envelopeEdge(envelope: Envelope, value: Point): number[] {
@@ -351,7 +386,7 @@ type Association = {
   exteriorEvidence: string[]
 }
 
-function associateGeometry(line: Line, lines: Line[], outer: Envelope | null): Association[] {
+function associateGeometry(line: Line, lines: Line[], envelopes: Envelope[]): Association[] {
   const direction = vector(line.a, line.b)
   const perpendicular = lines.filter(candidate => candidate.id !== line.id &&
     equal(dot(direction, vector(candidate.a, candidate.b)), integer(0n)))
@@ -366,7 +401,7 @@ function associateGeometry(line: Line, lines: Line[], outer: Envelope | null): A
       const measuredDirection = vector(left.endpoint, right.endpoint)
       if (!equal(cross(direction, measuredDirection), integer(0n)) ||
           !equal(lengthSquared(line.a, line.b), lengthSquared(left.endpoint, right.endpoint))) continue
-      const edge = sharedOuterEdge(outer, left.endpoint, right.endpoint)
+      const architectural = associatedArchitecturalEnvelope(envelopes, left.endpoint, right.endpoint)
       const pa = remotePlanEndpoint(left.extension, line.a)
       const pb = remotePlanEndpoint(right.extension, line.b)
       if (!pa || !pb) continue
@@ -376,10 +411,7 @@ function associateGeometry(line: Line, lines: Line[], outer: Envelope | null): A
         secondExtension: right.extension,
         endpoints: [pa, pb],
         exactEndpoints: [left.endpoint, right.endpoint],
-        exteriorEvidence: edge === null ? [] : [
-          `outer-envelope:${outer?.id}`,
-          `measured-endpoints-on-shared-outer-edge:${edge}`,
-        ],
+        exteriorEvidence: architectural?.evidence ?? [],
       }
       const key = canonicalize({ endpoints: association.endpoints, exteriorEvidence: association.exteriorEvidence })
       const existing = associations.get(key)
@@ -394,7 +426,7 @@ function associateGeometry(line: Line, lines: Line[], outer: Envelope | null): A
 
 function observeDimensions(extraction: VectorExtraction): DimensionObservation[] {
   const lines = straightLines(extraction.paths)
-  const outer = outerEnvelope(extraction.paths)
+  const envelopes = closedEnvelopes(extraction.paths)
   const observations = new Map<string, DimensionObservation>()
   for (const text of extraction.text) {
     const feet = parseDimensionText(text.text)
@@ -409,7 +441,7 @@ function observeDimensions(extraction: VectorExtraction): DimensionObservation[]
     const nearest = candidates.filter(candidate => equal(candidate.distance, minimum))
     if (nearest.length !== 1) continue
     const line = nearest[0].line
-    const associations = associateGeometry(line, lines, outer)
+    const associations = associateGeometry(line, lines, envelopes)
     for (const association of associations) {
       const measured = exactLength(association.exactEndpoints[0], association.exactEndpoints[1])
       if (!measured || measured.n <= 0n) continue
@@ -491,50 +523,55 @@ function fractionLabel(value: ExactFraction): string {
   return normalized.denominator === '1' ? normalized.numerator : `${normalized.numerator}/${normalized.denominator}`
 }
 
-export async function proposePlanScale(input: {
-  extraction: VectorExtraction
-  titleHints: string[]
-}): Promise<ScaleProposal> {
-  const dimensions = observeDimensions(input.extraction)
+type TitleHint = { id: string; paper: ExactFraction }
+
+function evidenceFindings(dimensions: DimensionObservation[], titleHints: TitleHint[]): ScaleFinding[] {
   const exterior = dimensions.filter(dimension => dimension.exteriorEvidence.length > 0)
-  const titleHints = parseTitleHints(input.titleHints)
   const dimensionValues = dimensions.map(dimension => scaleValues(dimension.feet, dimension.measuredLengthPt).paperInchesPerPlanFoot)
   const titleValues = titleHints.map(hint => hint.paper)
-  const exteriorValues = exterior.map(dimension => scaleValues(dimension.feet, dimension.measuredLengthPt).paperInchesPerPlanFoot)
+  // With exterior evidence, retain the established title-to-exterior comparison.
+  // Without it, compare title hints to all retained dimensions so conflicts are
+  // still visible even though confirmation remains blocked by exterior evidence.
+  const comparedDimensions = exterior.length > 0 ? exterior : dimensions
+  const comparedValues = comparedDimensions.map(dimension =>
+    scaleValues(dimension.feet, dimension.measuredLengthPt).paperInchesPerPlanFoot)
   const findings: ScaleFinding[] = []
 
   if (exterior.length === 0) {
     findings.push({
       code: 'scale-exterior-unresolved',
-      message: 'No dimension has text, one dimension line, two perpendicular extension lines, exact measured endpoints, and one shared outer-envelope edge.',
+      message: 'No dimension has text, one dimension line, two perpendicular extension lines, exact measured endpoints, and one unambiguous dimension-associated architectural-envelope edge.',
       dimensionIds: dimensions.map(dimension => dimension.id),
     })
-  } else {
-    if (uniquePaperValues(dimensionValues).length > 1) {
-      findings.push({
-        code: 'scale-dimension-conflict',
-        message: `Measured dimensions compute conflicting exact paper scales: ${uniquePaperValues(dimensionValues).map(fractionLabel).join(', ')}. Select or correct a specific exterior dimension.`,
-        dimensionIds: dimensions.map(dimension => dimension.id),
-      })
-    }
-    const titleConflict = titleValues.length > 0 && (
-      uniquePaperValues(titleValues).length > 1 ||
-      uniquePaperValues(exteriorValues).length > 1 ||
-      titleValues.some(value => !fractionEqual(value, exteriorValues[0]))
-    )
-    if (titleConflict) {
-      findings.push({
-        code: 'scale-title-conflict',
-        message: `Title and exterior evidence do not all agree exactly. Dimension values: ${uniquePaperValues(exteriorValues).map(fractionLabel).join(', ')}; title values: ${uniquePaperValues(titleValues).map(fractionLabel).join(', ')}.`,
-        dimensionIds: exterior.map(dimension => dimension.id),
-      })
-    }
   }
+  if (uniquePaperValues(dimensionValues).length > 1) {
+    findings.push({
+      code: 'scale-dimension-conflict',
+      message: `Measured dimensions compute conflicting exact paper scales: ${uniquePaperValues(dimensionValues).map(fractionLabel).join(', ')}. Review or correct the conflicting dimensions and select a specific exterior dimension for confirmation.`,
+      dimensionIds: dimensions.map(dimension => dimension.id),
+    })
+  }
+  const titleConflict = titleValues.length > 0 && comparedValues.length > 0 && (
+    uniquePaperValues(titleValues).length > 1 ||
+    uniquePaperValues(comparedValues).length > 1 ||
+    titleValues.some(value => !fractionEqual(value, comparedValues[0]))
+  )
+  if (titleConflict) {
+    findings.push({
+      code: 'scale-title-conflict',
+      message: `Title and dimension evidence do not all agree exactly. Dimension values: ${uniquePaperValues(comparedValues).map(fractionLabel).join(', ')}; title values: ${uniquePaperValues(titleValues).map(fractionLabel).join(', ')}.`,
+      dimensionIds: comparedDimensions.map(dimension => dimension.id),
+    })
+  }
+  return findings
+}
 
-  const canSelect = exterior.length > 0 && findings.length === 0 && uniquePaperValues(dimensionValues).length === 1
-  const selected = canSelect ? exterior[0] : null
-  const selectedValues = selected ? scaleValues(selected.feet, selected.measuredLengthPt) : null
-  const checks: ScaleCheck[] = [
+function evidenceChecks(
+  dimensions: DimensionObservation[],
+  titleHints: TitleHint[],
+  selectedValues: ScaleValues | null,
+): ScaleCheck[] {
+  return [
     ...dimensions.map(dimension => ({
       source: 'dimension' as const,
       id: dimension.id,
@@ -552,6 +589,21 @@ export async function proposePlanScale(input: {
         ? 'agrees' as const : 'conflicts' as const,
     })),
   ]
+}
+
+export async function proposePlanScale(input: {
+  extraction: VectorExtraction
+  titleHints: string[]
+}): Promise<ScaleProposal> {
+  const dimensions = observeDimensions(input.extraction)
+  const exterior = dimensions.filter(dimension => dimension.exteriorEvidence.length > 0)
+  const titleHints = parseTitleHints(input.titleHints)
+  const dimensionValues = dimensions.map(dimension => scaleValues(dimension.feet, dimension.measuredLengthPt).paperInchesPerPlanFoot)
+  const findings = evidenceFindings(dimensions, titleHints)
+  const canSelect = exterior.length > 0 && findings.length === 0 && uniquePaperValues(dimensionValues).length === 1
+  const selected = canSelect ? exterior[0] : null
+  const selectedValues = selected ? scaleValues(selected.feet, selected.measuredLengthPt) : null
+  const checks = evidenceChecks(dimensions, titleHints, selectedValues)
   const unsigned: Omit<ScaleProposal, 'digest'> = {
     algorithm: 'exterior-dimension-scale@1',
     dimensions,
@@ -569,8 +621,20 @@ function confirmationFinding(code: string, message: string, dimensionIds: string
   return { code, message, dimensionIds }
 }
 function explicitTimestamp(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
-    Number.isFinite(Date.parse(value))
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(?:Z|([+-])(\d{2}):(\d{2}))$/.exec(value)
+  if (!match || !Number.isFinite(Date.parse(value))) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const hour = Number(match[4])
+  const minute = Number(match[5])
+  const second = Number(match[6])
+  const offsetHour = Number(match[8] ?? 0)
+  const offsetMinute = Number(match[9] ?? 0)
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  return month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1] &&
+    hour <= 23 && minute <= 59 && second <= 59 && offsetHour <= 23 && offsetMinute <= 59
 }
 function resolutionMatchesFindings(resolution: ConflictResolution, findings: ScaleFinding[]): boolean {
   const expected = [...new Set(findings.map(finding => finding.code))].sort()
@@ -611,23 +675,35 @@ export async function confirmPlanScale(input: {
     feet = output(corrected)
   }
 
-  if (input.proposal.findings.length > 0) {
+  // A correction changes the evidence being confirmed, not just its selected
+  // number. Recompute every retained dimension/title check and finding before
+  // deciding whether a new explicit resolution is required.
+  const correctedDimensions = input.proposal.dimensions.map(dimension =>
+    dimension.id === selected.id
+      ? { ...dimension, text: input.correctedText ?? dimension.text, feet }
+      : dimension)
+  const titleHints = input.proposal.checks
+    .filter(check => check.source === 'title-hint')
+    .map(check => ({ id: check.id, paper: check.paperInchesPerPlanFoot }))
+  const findings = evidenceFindings(correctedDimensions, titleHints)
+  const values = scaleValues(feet, selected.measuredLengthPt)
+  const checks = evidenceChecks(correctedDimensions, titleHints, values)
+
+  if (findings.length > 0) {
     const resolution = input.conflictResolution
-    if (!resolution) return { findings: input.proposal.findings }
-    const actionMatches = resolution.action === 'use-corrected-dimension'
-      ? input.correctedText !== undefined
-      : input.correctedText === undefined
-    if (!resolutionMatchesFindings(resolution, input.proposal.findings)) {
-      return { findings: input.proposal.findings }
+    if (!resolution) return { findings }
+    const actionMatches = (resolution.action === 'use-corrected-dimension' && input.correctedText !== undefined) ||
+      (resolution.action === 'use-selected-dimension' && input.correctedText === undefined)
+    if (!resolutionMatchesFindings(resolution, findings)) {
+      return { findings }
     }
     if (!resolution.note.trim() || !actionMatches) {
-      return { findings: [...input.proposal.findings, confirmationFinding('scale-conflict-resolution-invalid', 'Conflict resolution must name every displayed finding once, include a rationale, and match the selected or corrected measured dimension.', [selected.id])] }
+      return { findings: [...findings, confirmationFinding('scale-conflict-resolution-invalid', 'Conflict resolution must name every displayed finding once, include a rationale, and match the selected or corrected measured dimension.', [selected.id])] }
     }
   } else if (input.conflictResolution !== null) {
     return { findings: [confirmationFinding('scale-conflict-resolution-invalid', 'No displayed findings require conflict resolution.', [selected.id])] }
   }
 
-  const values = scaleValues(feet, selected.measuredLengthPt)
   const unsigned: Omit<ConfirmedPlanScale, 'digest'> = {
     proposalDigest: input.proposal.digest,
     selectedDimensionId: selected.id,
@@ -635,6 +711,8 @@ export async function confirmPlanScale(input: {
     conflictResolution: input.conflictResolution,
     confirmedBy: input.confirmedBy,
     confirmedAt: input.confirmedAt,
+    checks,
+    findings,
     ...values,
   }
   return { ...unsigned, digest: await contentDigest(unsigned) }

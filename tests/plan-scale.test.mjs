@@ -158,6 +158,44 @@ test('complete dimension linework without outer-envelope evidence stays unresolv
   assert.deepEqual(findingCodes(proposal), ['scale-exterior-unresolved'])
 })
 
+test('a larger sheet border does not replace the dimension-associated architectural envelope', async () => {
+  const extraction = await scaleDrawingExtraction({
+    dimensions: [{ text: "38'-0\"", measuredPt: '342' }],
+    sheetBorder: true,
+  })
+  const proposal = await proposePlanScale({ extraction, titleHints: ['1/8" = 1\'-0"'] })
+  assert.deepEqual(proposal.findings, [])
+  assert.deepEqual(proposal.paperInchesPerPlanFoot, fraction(1, 8))
+  const evidence = proposal.dimensions[0].exteriorEvidence
+  assert.ok(evidence.some(value => value.startsWith('dimension-associated-architectural-envelope:')))
+  assert.ok(evidence.some(value => value.startsWith('measured-endpoints-on-shared-architectural-edge:')))
+  assert.ok(evidence.some(value => value.startsWith('architectural-envelope-contained-by:')))
+})
+
+test('an unrelated larger detail rectangle cannot steal architectural exterior status', async () => {
+  const extraction = await scaleDrawingExtraction({
+    dimensions: [{ text: "38'-0\"", measuredPt: '342' }],
+    additionalRectangles: [{ x: 560, y: 180, width: 500, height: 300 }],
+  })
+  const proposal = await proposePlanScale({ extraction, titleHints: [] })
+  assert.deepEqual(proposal.findings, [])
+  assert.deepEqual(proposal.paperInchesPerPlanFoot, fraction(1, 8))
+  assert.ok(proposal.dimensions[0].exteriorEvidence.some(value =>
+    value.startsWith('dimension-associated-architectural-envelope:')))
+})
+
+test('multiple quadrilaterals sharing the measured edge are ambiguous and fail closed', async () => {
+  const extraction = await scaleDrawingExtraction({
+    dimensions: [{ text: "38'-0\"", measuredPt: '342' }],
+    additionalRectangles: [{ x: 100, y: 150, width: 422, height: 400 }],
+  })
+  const proposal = await proposePlanScale({ extraction, titleHints: [] })
+  assert.equal(proposal.selectedDimensionId, null)
+  assert.equal(proposal.paperInchesPerPlanFoot, null)
+  assert.deepEqual(proposal.dimensions[0].exteriorEvidence, [])
+  assert.deepEqual(findingCodes(proposal), ['scale-exterior-unresolved'])
+})
+
 test('title conflict preserves both 1/8 and 1/4 and requires explicit measured-dimension selection', async () => {
   const extraction = await exteriorDimensionExtraction({ text: "38'-0\"", measuredPt: '342' })
   const proposal = await proposePlanScale({ extraction, titleHints: ['1/4" = 1\'-0"'] })
@@ -246,6 +284,91 @@ test('correction reparses against the same measured geometry and records the cor
   assert.equal(confirmed.proposalDigest, proposal.digest)
 })
 
+test('a correction that creates a title conflict requires new resolution and seals original and corrected checks', async () => {
+  const extraction = await exteriorDimensionExtraction({ text: "38'-0\"", measuredPt: '342' })
+  const proposal = await proposePlanScale({ extraction, titleHints: ['1/8" = 1\'-0"'] })
+  const selectedDimensionId = proposal.dimensions[0].id
+  const original = structuredClone(proposal)
+  assert.deepEqual(proposal.findings, [])
+  assert.deepEqual(checkValues(proposal), ['1/8', '1/8'])
+
+  const blocked = await confirmPlanScale(validConfirmation(proposal, {
+    selectedDimensionId,
+    correctedText: "76'-0\"",
+  }))
+  assert.equal('digest' in blocked, false)
+  assert.deepEqual(findingCodes(blocked), ['scale-title-conflict'])
+  assert.ok(blocked.findings[0].message.includes('1/16'))
+  assert.ok(blocked.findings[0].message.includes('1/8'))
+
+  const confirmed = await confirmPlanScale(validConfirmation(proposal, {
+    selectedDimensionId,
+    correctedText: "76'-0\"",
+    conflictResolution: {
+      findingCodes: ['scale-title-conflict'],
+      action: 'use-corrected-dimension',
+      note: 'Reviewed the corrected 76-foot exterior dimension against the retained 1/8 title hint; the corrected 1/16 value is intentional.',
+    },
+  }))
+  assert.equal(confirmed.correctedText, "76'-0\"")
+  assert.deepEqual(confirmed.findings, blocked.findings)
+  assert.deepEqual(checkValues(confirmed), ['1/16', '1/8'])
+  assert.deepEqual(confirmed.checks.map(check => check.state), ['agrees', 'conflicts'])
+  assert.deepEqual(confirmed.conflictResolution.findingCodes, ['scale-title-conflict'])
+  assert.equal(confirmed.proposalDigest, original.digest)
+  assert.deepEqual(proposal, original)
+  assert.deepEqual(checkValues(proposal), ['1/8', '1/8'])
+})
+
+test('a correction that creates a dimension conflict requires resolution against the other dimension', async () => {
+  const extraction = await scaleDrawingExtraction({ dimensions: [
+    { text: "38'-0\"", measuredPt: '342' },
+    { text: "20'-0\"", measuredPt: '180' },
+  ] })
+  const proposal = await proposePlanScale({ extraction, titleHints: [] })
+  const selectedDimensionId = proposal.dimensions.find(dimension => dimension.feet.numerator === '38').id
+  assert.deepEqual(proposal.findings, [])
+
+  const blocked = await confirmPlanScale(validConfirmation(proposal, {
+    selectedDimensionId,
+    correctedText: "76'-0\"",
+  }))
+  assert.equal('digest' in blocked, false)
+  assert.deepEqual(findingCodes(blocked), ['scale-dimension-conflict'])
+  assert.ok(blocked.findings[0].message.includes('1/16'))
+  assert.ok(blocked.findings[0].message.includes('1/8'))
+
+  const confirmed = await confirmPlanScale(validConfirmation(proposal, {
+    selectedDimensionId,
+    correctedText: "76'-0\"",
+    conflictResolution: {
+      findingCodes: ['scale-dimension-conflict'],
+      action: 'use-corrected-dimension',
+      note: 'Reviewed the corrected exterior dimension and retained the unchanged second dimension as conflicting evidence.',
+    },
+  }))
+  assert.deepEqual(confirmed.findings, blocked.findings)
+  assert.deepEqual(checkValues(confirmed).sort(), ['1/16', '1/8'])
+  assert.deepEqual(proposal.checks.map(check => check.paperInchesPerPlanFoot), [fraction(1, 8), fraction(1, 8)])
+})
+
+test('dimension and title conflicts remain visible when no exterior candidate exists', async () => {
+  const titleExtraction = await exteriorDimensionExtraction({ text: "10'-0\"", measuredPt: '90', exterior: false })
+  const titleProposal = await proposePlanScale({ extraction: titleExtraction, titleHints: ['1/4" = 1\'-0"'] })
+  assert.deepEqual(findingCodes(titleProposal).sort(), ['scale-exterior-unresolved', 'scale-title-conflict'])
+  assert.ok(checkValues(titleProposal).includes('1/8'))
+  assert.ok(checkValues(titleProposal).includes('1/4'))
+
+  const dimensionExtraction = await scaleDrawingExtraction({ dimensions: [
+    { text: "10'-0\"", measuredPt: '90', exterior: false },
+    { text: "20'-0\"", measuredPt: '90', exterior: false, slot: 1 },
+  ] })
+  const dimensionProposal = await proposePlanScale({ extraction: dimensionExtraction, titleHints: [] })
+  assert.deepEqual(findingCodes(dimensionProposal).sort(), ['scale-dimension-conflict', 'scale-exterior-unresolved'])
+  assert.ok(checkValues(dimensionProposal).includes('1/8'))
+  assert.ok(checkValues(dimensionProposal).includes('1/16'))
+})
+
 test('malformed corrections, absent explicit candidate, actor, or timestamp fail closed', async () => {
   const extraction = await exteriorDimensionExtraction({ text: "38'-0\"", measuredPt: '342' })
   const proposal = await proposePlanScale({ extraction, titleHints: [] })
@@ -260,11 +383,18 @@ test('malformed corrections, absent explicit candidate, actor, or timestamp fail
     { selectedDimensionId, confirmedBy: ' ' },
     { selectedDimensionId, confirmedAt: '' },
     { selectedDimensionId, confirmedAt: 'not-a-time' },
+    { selectedDimensionId, confirmedAt: '2027-02-30T12:00:00.000Z' },
+    { selectedDimensionId, confirmedAt: '2028-02-30T12:00:00.000Z' },
   ]) {
     const result = await confirmPlanScale(validConfirmation(proposal, overrides))
     assert.equal('digest' in result, false)
     assert.ok(result.findings.length > 0)
   }
+  const leapDay = await confirmPlanScale(validConfirmation(proposal, {
+    selectedDimensionId,
+    confirmedAt: '2028-02-29T12:00:00.000Z',
+  }))
+  assert.equal(leapDay.confirmedAt, '2028-02-29T12:00:00.000Z')
 })
 
 test('source-byte changes change proposal identity while actor and time never enter detection IDs', async () => {

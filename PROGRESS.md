@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 3 review corrections implemented and locally verified
+
+Addressed both Important independent-review findings and two narrow Minor items above verified local/fetched-remote base `11a9eec3b297eba2e77d39a9e667dea9968e9c4b`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.
+
+Confirmation now reparses a correction against unchanged geometry, recomputes every dimension/title check and finding, and requires resolution against those resulting findings rather than the original proposal. Confirmed evidence seals corrected checks/findings, corrected text and the original proposal digest without mutating or deleting original observations. Regressions start with clean proposals and prove that changing 38 ft / 342 pt to 76 ft cannot confirm until the resulting title or dimension conflict is explicitly resolved. Applicable dimension/title conflicts are also emitted without exterior candidates, and strict calendar validation rejects February 30 while accepting a valid leap day.
+
+Exterior status no longer uses maximum quadrilateral area. The measured endpoints must identify one shared edge of exactly one dimension-associated architectural envelope; larger sheet borders and unrelated detail rectangles do not replace it, containment evidence is retained, and multiple eligible envelopes produce `scale-exterior-unresolved`. Exact arithmetic and legacy scale behavior remain covered.
+
+Observed RED: confirmation/date/no-exterior regressions were 20 tests / 16 pass / 4 fail; envelope regressions were 23 / 20 / 3. New-suite GREEN is **23/23, zero skipped**; required focused Node passed **50/50, zero skipped**; TypeScript passed with no diagnostics. Logs are `artifacts/diagnostics/plan-automation-0.11.0-task-3-review-*`. No Chromium, full Node or full `npm run verify` result is claimed. Next - privately checkpoint/push/fetch/compare the corrections and obtain main-agent re-review before Task 4. Actual new SHA/remote comparison belongs in `.superpowers/sdd/task-3-report.md`. No migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 3 implemented and locally verified
 
 Executed only Task 3 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote base `0e65f8f205ad7c5398cd211559f636c7af852296`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no migration or historical-digest change occurred.

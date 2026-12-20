@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 20, 2026 · Task 3 review corrections ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified local/fetched-remote `11a9eec3b297eba2e77d39a9e667dea9968e9c4b`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan were not edited, and no later task was implemented.
+
+Corrected text now produces recomputed post-correction checks/findings against all retained dimensions and title hints. Confirmation requires explicit resolution of every resulting conflict, with valid action/note, and seals corrected checks/findings plus the unchanged original proposal digest. Exterior candidates require a unique dimension-associated architectural quadrilateral/shared measured edge rather than largest area; sheet-border containment is explicit and ambiguous shared-edge envelopes fail closed. Dimension/title conflicts remain visible without exterior candidates, and impossible calendar dates are rejected.
+
+RED logs: confirmation/date/no-exterior 20 tests / 16 pass / 4 fail (`plan-automation-0.11.0-task-3-review-confirmation-red.log`); envelope 23 / 20 / 3 (`...-envelope-red.log`). New-suite GREEN passed **23/23, zero skipped**; required focused Node passed **50/50, zero skipped**; TypeScript passed with no diagnostics. The first confirmation GREEN attempt was 19/20 because a test incorrectly expected the selected corrected dimension to conflict with its own selected value; only that expectation was corrected. Expected PDF.js warning noise remains non-blocking. No full Node/verify or Chromium run was performed; do not claim full verification.
+
+Next - confirm the normal private review-fix commit/push/fetch/remote SHA in `.superpowers/sdd/task-3-report.md`, then obtain main-agent re-review before Task 4. Tasks 4–15 remain pending. Draft PR #15 remains separate/open/unmerged. No migration, merge, release, installation, real-equipment enablement or engineering approval is claimed.
+
 ## December 20, 2026 · Task 3 exterior plan-scale evidence ready for integration review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 3 base is verified local/fetched-remote `0e65f8f205ad7c5398cd211559f636c7af852296`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 3 was executed; the approved specification and plan were not edited, and no later task was implemented.
