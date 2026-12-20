@@ -5,6 +5,12 @@ import type { Locator, Request } from '@playwright/test'
 import { confirmFactor, expect, test, type Page } from './signedIn.ts'
 import { makeProject, uid, type Project } from '../shared/design.ts'
 import { contentDigest } from '../shared/canonical.ts'
+import { geometryConfirmationDigest } from '../shared/placement.ts'
+import {
+  syntheticPlacementCodeProfile,
+  syntheticPlacementDefinition,
+  syntheticPlacementPackage,
+} from './fixtures/placement-rules.mjs'
 import {
   realCatalogContent,
   syntheticCatalogPackage,
@@ -25,6 +31,8 @@ const mainEnvironment = {
 }
 let service: Awaited<ReturnType<typeof start>> | undefined
 let catalogReady = false
+let syntheticCatalogPin: { packageId: string; revision: number; digest: string } | undefined
+let generatedRulePin: { packageId: string; revision: number; digest: string } | undefined
 
 test.beforeAll(async () => {
   process.env.STUDIO_TEST_CODE = randomUUID()
@@ -65,8 +73,10 @@ async function seedCatalogs(page: Page) {
     originalSha256: 'a'.repeat(64), mediaType: 'application/pdf', byteCount: 100,
   }
   const sourceDigest = await contentDigest(source)
-  const updateModel = async (input: any) => {
+  const updateModel = async (input: any, coverageValue?: string) => {
     const updated = structuredClone(input)
+    const coverage = updated.facts.find((fact: any) => fact.fieldPath === 'coverage.visibleAreaSqFt')
+    if (coverageValue && coverage) Object.assign(coverage, { value: coverageValue, unit: 'sq ft' })
     for (const fact of updated.facts) {
       if (fact.source?.documentId === source.id) fact.source.digest = sourceDigest
     }
@@ -84,7 +94,7 @@ async function seedCatalogs(page: Page) {
   const unsignedSynthetic = {
     ...structuredClone(syntheticCatalogPackage),
     sources: [source],
-    models: [panel, await updateModel(syntheticHs15), await updateModel(syntheticHs30)],
+    models: [panel, await updateModel(syntheticHs15, '400'), await updateModel(syntheticHs30, '784')],
     compatibility: structuredClone(syntheticCatalogPackage.compatibility),
   }
   const { digest: _oldSyntheticDigest, ...syntheticContent } = unsignedSynthetic
@@ -93,6 +103,12 @@ async function seedCatalogs(page: Page) {
     digest: await contentDigest(syntheticContent),
   })
   expect(synthetic.status(), await synthetic.text()).toBe(200)
+  const publishedSynthetic = await synthetic.json()
+  syntheticCatalogPin = {
+    packageId: publishedSynthetic.id,
+    revision: publishedSynthetic.revision,
+    digest: publishedSynthetic.digest,
+  }
   const unsigned = {
     kind: 'catalog',
     id: 'm7.real.inspection',
@@ -109,6 +125,36 @@ async function seedCatalogs(page: Page) {
   })
   expect(real.status()).toBe(200)
   catalogReady = true
+}
+
+async function seedGeneratedEvidence(page: Page) {
+  if (generatedRulePin) return
+  const definition = await syntheticPlacementDefinition({
+    operation: 'wall-strobe-coverage', constraints: {}, packageId: 'synthetic.m7.wizard.placement',
+  })
+  const rulePackage = await syntheticPlacementPackage({
+    id: 'synthetic.m7.wizard.placement', placementDefinitions: [definition],
+  })
+  const imported = await request(page, '/api/v1/catalog/packages/import', 'POST', rulePackage)
+  expect(imported.status(), await imported.text()).toBe(200)
+  const published = await imported.json()
+  for (const [gate, decision, reviewer] of [
+    ['G3', 'reconciled', 'Synthetic source reviewer'],
+    ['G4', 'reviewed', 'Synthetic professional reviewer'],
+  ]) {
+    const attested = await request(
+      page,
+      `/api/v1/catalog/packages/rules/${published.id}/${published.revision}/attestations`,
+      'POST',
+      {
+        digest: published.digest, reviewer, subjectDigest: published.digest,
+        scope: 'wall-strobe-coverage@1', decision, gate,
+        note: 'Synthetic software evidence only; no engineering approval or real code requirement.',
+      },
+    )
+    expect(attested.status(), await attested.text()).toBe(200)
+  }
+  generatedRulePin = { packageId: published.id, revision: published.revision, digest: published.digest }
 }
 
 type Fixture = {
@@ -130,8 +176,15 @@ type Fixture = {
   }
 }
 
-async function createProject(page: Page, options: { unresolved?: boolean } = {}): Promise<Fixture> {
+async function createProject(
+  page: Page,
+  options: { unresolved?: boolean; generated?: boolean } = {},
+): Promise<Fixture> {
   await seedCatalogs(page)
+  if (options.generated) await seedGeneratedEvidence(page)
+  const actor = options.generated
+    ? (await (await request(page, '/api/v1/session')).json()).user.id as string
+    : undefined
   const project = makeProject(`SYNTHETIC M7 wizard ${randomUUID().slice(0, 8)}`)
   const floor = project.floors[0]
   const otherFloor = structuredClone(floor)
@@ -163,12 +216,21 @@ async function createProject(page: Page, options: { unresolved?: boolean } = {})
     minimum: 16,
     radial: true,
   })
-  floor.scale = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: 100, confirmed: true }
+  floor.scale = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: options.generated ? 10 : 100, confirmed: true }
+  const roomPoints = options.generated
+    ? [{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 300 }, { x: 0, y: 300 }]
+    : [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 200 }, { x: 0, y: 200 }]
   floor.routes = [
-    { id: ids.nac, label: 'SYNTHETIC N1', kind: 'NAC', locked: false, points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], circuit: circuit('SYNTHETIC N1 inputs · Rev 1') },
+    { id: ids.nac, label: 'SYNTHETIC N1', kind: 'NAC', locked: false, points: [{ x: 0, y: 0 }, { x: options.generated ? 1000 : 100, y: 0 }], circuit: circuit('SYNTHETIC N1 inputs · Rev 1') },
     { id: ids.otherNac, label: 'SYNTHETIC N2', kind: 'NAC', locked: false, points: [{ x: 0, y: 120 }, { x: 100, y: 120 }], circuit: circuit('SYNTHETIC N2 inputs · Rev 1') },
     { id: ids.slc, label: 'SYNTHETIC wrong-kind SLC', kind: 'SLC', locked: false, points: [{ x: 0, y: 240 }, { x: 100, y: 240 }], circuit: circuit('SYNTHETIC SLC inputs · Rev 1') },
-    { id: ids.room, label: 'SYNTHETIC Room 1', kind: 'Room', locked: false, points: [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 200 }, { x: 0, y: 200 }] },
+    {
+      id: ids.room, label: 'SYNTHETIC Room 1', kind: 'Room', locked: false, points: roomPoints,
+      ...(options.generated ? { geometryConfirmation: {
+        polygonDigest: await geometryConfirmationDigest(roomPoints),
+        confirmedAt: '2026-12-19T02:00:00.000Z', confirmedBy: actor!,
+      } } : {}),
+    },
   ]
   const device = (id: string, label: string, kind: 'HS' | 'V' | 'S', index: number, routeId?: string) => ({
     id,
@@ -224,7 +286,12 @@ async function createProject(page: Page, options: { unresolved?: boolean } = {})
     auxLimit: 100,
     source: 'SYNTHETIC existing worksheet · Rev 1',
   }
-  project.engineering = { catalogPackages: [], rulePackages: [], selections: [], calculationRuns: [] }
+  project.engineering = {
+    catalogPackages: options.generated && syntheticCatalogPin ? [syntheticCatalogPin] : [],
+    rulePackages: options.generated && generatedRulePin ? [generatedRulePin] : [],
+    selections: [], calculationRuns: [],
+    ...(options.generated ? { codeProfile: syntheticPlacementCodeProfile() } : {}),
+  }
   const initial = structuredClone(project)
   delete initial.engineering
   const editor = randomUUID()
@@ -320,6 +387,23 @@ async function chooseSynthetic(page: Page, model: 'syn-hs-15' | 'syn-hs-30' = 's
   await expect(page.getByTestId('wizard-review')).toBeVisible()
 }
 
+async function openGenerated(page: Page, fixture: Fixture) {
+  await button(page, 'Place devices').click()
+  await expect(wizard(page)).toBeVisible()
+  await button(page, 'Generated Room').click()
+  await wizard(page).getByLabel('Generated Room scope', { exact: true }).selectOption(fixture.ids.room)
+  await wizard(page).getByLabel('Generated NAC route', { exact: true }).selectOption(fixture.ids.nac)
+  await button(page, 'Continue to equipment').click()
+}
+
+async function chooseGeneratedSynthetic(
+  page: Page,
+  model: 'syn-hs-15' | 'syn-hs-30' = 'syn-hs-15',
+) {
+  await chooseSynthetic(page, model)
+  await expect(button(page, 'Accept placement + equipment')).toBeVisible()
+}
+
 test('both entries share one wizard and every invalid existing scope blocks without project or draft PUTs', async ({ page }) => {
   test.setTimeout(90000)
   const fixture = await createProject(page)
@@ -363,8 +447,8 @@ test('both entries share one wizard and every invalid existing scope blocks with
   await expect(wizard(page)).toContainText(/wrong floor|another floor/i)
 
   await button(page, 'Generated Room').click()
-  await expect(wizard(page)).toContainText(/Task 12|generated placement preview.*not available/i)
-  await expect(button(page, 'Accept equipment')).toHaveCount(0)
+  await expect(wizard(page)).toContainText(/confirmed Room.*exact existing NAC/i)
+  await expect(button(page, 'Accept placement + equipment')).toHaveCount(0)
   await button(page, 'Cancel wizard').click()
   await expect(wizard(page)).toHaveCount(0)
   expect(writes).toEqual([])
@@ -553,7 +637,7 @@ test('real IPA HS and P2RLED evidence remains inspectable but Unknown and blocke
 
 test('read-only inspection works through both entries and Cancel Reject and Escape never write', async ({ page }) => {
   test.setTimeout(120000)
-  const fixture = await createProject(page)
+  const fixture = await createProject(page, { generated: true })
   await openProject(page, fixture.project.id)
   const before = JSON.stringify(await savedProject(page, fixture.project.id))
   const adminWrites = trackWrites(page)
@@ -627,12 +711,191 @@ test('read-only inspection works through both entries and Cancel Reject and Esca
     await selectModel(page, 'Appliance model', /SYNTHETIC HS 15/)
     await button(page, 'Continue to configuration').click()
     await page.getByRole('button', { name: /Use SYNTHETIC HS 15 cd/ }).click()
-    await expect(button(page, 'Review equipment')).toBeDisabled()
-    await expect(button(page, 'Accept equipment')).toHaveCount(0)
+    await expect(button(page, 'Review equipment')).toBeEnabled()
+    await button(page, 'Review equipment').click()
+    await expect(page.getByTestId('wizard-review')).toBeVisible()
+    await expect(page.getByTestId('placement-ghost')).toHaveCount(3)
+    await expect(button(page, 'Accept placement + equipment')).toHaveCount(0)
     await button(page, 'Reject wizard').click()
     await expect(wizard(page)).toHaveCount(0)
   }
   expect(viewerWrites).toEqual([])
+  expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
+})
+
+
+test('generated 15 to 30 cd restaging and one combined Accept preserve stable identities and sealed replay', async ({ page }) => {
+  test.setTimeout(180000)
+  const fixture = await createProject(page, { generated: true })
+  await openProject(page, fixture.project.id)
+  const before = await savedProject(page, fixture.project.id)
+  const writes = trackWrites(page)
+  await openGenerated(page, fixture)
+  await chooseGeneratedSynthetic(page)
+
+  const review = page.getByTestId('wizard-review')
+  const ghosts = page.getByTestId('placement-ghost')
+  await expect(ghosts).toHaveCount(3)
+  expect(await ghosts.evaluateAll((items) => items.map((item) => item.getAttribute('data-kind')))).toEqual(Array(3).fill('HS'))
+  expect(await ghosts.evaluateAll((items) => items.map((item) => [
+    item.getAttribute('data-plan-x'), item.getAttribute('data-plan-y'),
+  ]))).toEqual([['75', '5'], ['225', '5'], ['150', '295']])
+  const coverage = page.getByTestId('wizard-placement-coverage')
+  await expect(coverage).toHaveCount(3)
+  expect(await coverage.evaluateAll((items) => items.map((item) => item.getAttribute('data-coverage-sq-ft')))).toEqual(Array(3).fill('400'))
+  expect(await coverage.evaluateAll((items) => items.map((item) => item.getAttribute('data-coverage-unit')))).toEqual(Array(3).fill('sq ft'))
+  await expect(review).toContainText('900 sq ft ÷ 400 sq ft = 3 generated devices.')
+  await expect(review).toContainText(/Generated subtotal.*183 mA/i)
+  await expect(review).toContainText(/Full route.*243 mA/i)
+  await expect(review).toContainText('Full-route loop 1.6 Ω; drop 0.3888 V; end 23.6112 V; margin 7.6112 V.')
+  const fifteenDigest = await page.getByTestId('wizard-placement-proposal-digest').innerText()
+  const fifteenCandidateDigest = await page.getByTestId('wizard-candidate-digest').innerText()
+  expect(writes).toEqual([])
+
+  await button(page, 'Back to equipment').click()
+  await expect(ghosts).toHaveCount(0)
+  await expect(coverage).toHaveCount(0)
+  await selectModel(page, 'Appliance model', /SYNTHETIC HS 30/)
+  await button(page, 'Continue to configuration').click()
+  await page.getByRole('button', { name: /Use SYNTHETIC HS 30 cd/ }).click()
+  await button(page, 'Review equipment').click()
+  await expect(ghosts).toHaveCount(2)
+  expect(await ghosts.evaluateAll((items) => items.map((item) => [
+    item.getAttribute('data-plan-x'), item.getAttribute('data-plan-y'),
+  ]))).toEqual([['150', '5'], ['150', '295']])
+  await expect(coverage).toHaveCount(2)
+  expect(await coverage.evaluateAll((items) => items.map((item) => item.getAttribute('data-coverage-sq-ft')))).toEqual(Array(2).fill('784'))
+  await expect(review).toContainText('900 sq ft ÷ 784 sq ft = 2 generated devices.')
+  await expect(review).toContainText(/Generated subtotal.*164 mA/i)
+  await expect(review).toContainText(/Full route.*224 mA/i)
+  await expect(review).toContainText('Full-route loop 1.6 Ω; drop 0.3584 V; end 23.6416 V; margin 7.6416 V.')
+  await expect(review).toContainText(/prohibited/i)
+  await expect(button(page, 'Accept placement + equipment')).toBeDisabled()
+  expect(await page.getByTestId('wizard-placement-proposal-digest').innerText()).not.toBe(fifteenDigest)
+  expect(await page.getByTestId('wizard-candidate-digest').innerText()).not.toBe(fifteenCandidateDigest)
+  expect(writes).toEqual([])
+
+  await button(page, 'Back to equipment').click()
+  await expect(ghosts).toHaveCount(0)
+  await selectModel(page, 'Appliance model', /SYNTHETIC HS 15/)
+  await button(page, 'Continue to configuration').click()
+  await page.getByRole('button', { name: /Use SYNTHETIC HS 15 cd/ }).click()
+  await button(page, 'Review equipment').click()
+  await expect(ghosts).toHaveCount(3)
+  const acceptedResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' &&
+    response.url().endsWith(`/api/v1/projects/${fixture.project.id}`) &&
+    !!response.request().postData()?.includes('"placementEquipment"'))
+  await button(page, 'Accept placement + equipment').click()
+  const acceptedPut = await acceptedResponse
+  expect(acceptedPut.status()).toBe(200)
+  const command = JSON.parse(acceptedPut.request().postData()!)
+  expect(command.placementEquipment.kind).toBe('placementEquipment')
+  expect(command.placementEquipment.expectedDeviceIds).toHaveLength(3)
+  expect(command.placementEquipment.selectionIdentities).toHaveLength(4)
+  expect(command.applyEquipment).toBeUndefined()
+  expect(command.equipment).toBeUndefined()
+  await expect(wizard(page)).toHaveCount(0)
+  await expect(ghosts).toHaveCount(0)
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  expect(writes).toEqual([`/api/v1/projects/${fixture.project.id}`])
+
+  const accepted = await savedProject(page, fixture.project.id)
+  expect(accepted.revision).toBe(3)
+  expect(accepted.project.engineering.calculationRuns).toEqual(before.project.engineering.calculationRuns)
+  expect(accepted.project.engineering.placementDecisions).toHaveLength(1)
+  expect(accepted.project.engineering.selections).toHaveLength(4)
+  const decision = accepted.project.engineering.placementDecisions[0]
+  expect(decision.content.algorithmVersion).toBe(2)
+  expect(decision.content.decisionId).toBe(command.placementEquipment.decisionId)
+  expect(decision.content.configuration).toEqual(command.placementEquipment.placement.configuration)
+  expect(decision.content.resolvedConfiguration).toEqual(command.placementEquipment.placement.resolvedConfiguration)
+  expect(decision.content.generatedOutputs).toEqual(command.placementEquipment.placement.generatedOutputs)
+  expect(decision.content.acceptedOutputs).toEqual(command.placementEquipment.placement.outputs)
+  expect(decision.content.devices.map((item: any) => item.deviceId)).toEqual(command.placementEquipment.expectedDeviceIds)
+  expect(accepted.project.worksheet).toEqual(before.project.worksheet)
+  expect(accepted.project.floors.map((floor: any) => floor.routes)).toEqual(before.project.floors.map((floor: any) => floor.routes))
+  const originalDevices = before.project.floors.flatMap((floor: any) => floor.devices)
+  for (const device of accepted.project.floors.flatMap((floor: any) => floor.devices)) {
+    const original = originalDevices.find((candidate: any) => candidate.id === device.id)
+    if (original) expect(device).toEqual(original)
+  }
+  const generated = accepted.project.floors[0].devices.filter((device: any) =>
+    command.placementEquipment.expectedDeviceIds.includes(device.id))
+  expect(generated).toHaveLength(3)
+  expect(generated.map((device: any) => device.kind)).toEqual(['HS', 'HS', 'HS'])
+  expect(generated.map((device: any) => device.at)).toEqual([
+    { x: 75, y: 5 }, { x: 225, y: 5 }, { x: 150, y: 295 },
+  ])
+  for (const device of generated) {
+    expect(device.load).toMatchObject({
+      nac: fixture.ids.nac, nacMa: 61, standby: 0, alarm: 0, aux: 0, other: 0, slcMa: 0, addresses: 0,
+    })
+    const selection = accepted.project.engineering.selections.find((item: any) =>
+      item.content.target.kind === 'device' && item.content.target.id === device.id)
+    expect(selection.content.configuration).toEqual(command.placementEquipment.placement.resolvedConfiguration.content.configuration)
+    expect(selection.content.sources).toEqual(command.placementEquipment.placement.resolvedConfiguration.content.sources)
+    expect(selection.content.settings).toBeUndefined()
+  }
+  expect(accepted.project.engineering.selections[0].content.target).toEqual({ kind: 'worksheet', id: fixture.project.id })
+
+  await button(page, 'Undo').click()
+  await expect(page.getByText('Rev 4', { exact: true })).toBeVisible()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  expect((await savedProject(page, fixture.project.id)).project).toEqual(before.project)
+  await button(page, 'Redo').click()
+  await expect(page.getByText('Rev 5', { exact: true })).toBeVisible()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  expect((await savedProject(page, fixture.project.id)).project).toEqual(accepted.project)
+  expect(writes).toEqual([
+    `/api/v1/projects/${fixture.project.id}`,
+    `/api/v1/projects/${fixture.project.id}/draft`,
+    `/api/v1/projects/${fixture.project.id}`,
+    `/api/v1/projects/${fixture.project.id}/draft`,
+    `/api/v1/projects/${fixture.project.id}`,
+  ])
+
+  await openProject(page, fixture.project.id)
+  const generatedDevice = page.locator(`[data-testid="device"][data-id="${generated[0].id}"]`)
+  await generatedDevice.locator('text').first().click()
+  await expect(page.locator('.inspector')).toContainText('Sealed placement rationale')
+  await button(page, 'Why is this here?').click()
+  const rationale = page.getByTestId('placement-rationale')
+  await expect(rationale).toContainText('Replay mode: sealed-resolved-configuration.')
+  await expect(rationale).toContainText('Saved placement reproduced from sealed evidence.')
+  await expect(rationale).toContainText('SYNTHETIC ONLY')
+  await expect(rationale).toContainText('syn-hs-15-complete')
+  await expect(rationale).toContainText('syn-hs-combined-15')
+  await expect(rationale).toContainText('SYNTHETIC-M7-ONLY')
+  await expect(rationale).toContainText(decision.digest)
+  await button(page, 'Close rationale').click()
+  const coverageToggle = button(page, 'Coverage')
+  if (await coverageToggle.getAttribute('aria-pressed') !== 'true') await coverageToggle.click()
+  await expect(coverageToggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('coverage-horn-strobe')).toBeVisible()
+  const persistedCoverage = page.getByTestId('coverage-rectangle')
+  await expect(persistedCoverage).toHaveCount(3)
+  expect(await persistedCoverage.evaluateAll((items) => items.map((item) => item.getAttribute('data-coverage-sq-ft')))).toEqual(Array(3).fill('400'))
+  expect(await persistedCoverage.evaluateAll((items) => items.map((item) => item.getAttribute('data-device-id'))).then((ids) => ids.sort())).toEqual([...command.placementEquipment.expectedDeviceIds].sort())
+})
+
+
+test('generated unresolved route arithmetic remains diagnostic and blocks combined Accept without writes', async ({ page }) => {
+  test.setTimeout(90000)
+  const fixture = await createProject(page, { generated: true, unresolved: true })
+  await openProject(page, fixture.project.id)
+  const before = JSON.stringify(await savedProject(page, fixture.project.id))
+  const writes = trackWrites(page)
+  await openGenerated(page, fixture)
+  await chooseGeneratedSynthetic(page)
+  await expect(page.getByTestId('placement-ghost')).toHaveCount(3)
+  const review = page.getByTestId('wizard-review')
+  await expect(review).toContainText(/Generated subtotal.*183 mA/i)
+  await expect(review).toContainText('Full route: Unavailable mA.')
+  await expect(review).toContainText('full-route-current-unavailable')
+  await expect(review).toContainText('Floor 1 · HS-UNRESOLVED: Complete each current and address count. Use zero only when known.')
+  await expect(button(page, 'Accept placement + equipment')).toBeDisabled()
+  expect(writes).toEqual([])
   expect(JSON.stringify(await savedProject(page, fixture.project.id))).toBe(before)
 })
 

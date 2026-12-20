@@ -8,6 +8,10 @@ import type {
   Fact,
 } from '../shared/catalog.ts'
 import type { Project, Snapshot } from '../shared/design.ts'
+import type { Engineering } from '../shared/engineering.ts'
+import { coverageFact } from '../shared/placement.ts'
+import { activeScale } from '../shared/scales.ts'
+import type { PlacementEquipmentIntent } from '../shared/placementEquipment.ts'
 import {
   browseInstalledModels,
   panelOptions,
@@ -25,13 +29,17 @@ import type { StudioAllowance } from '../shared/studioAllowances.ts'
 import type { WizardAcceptancePhase } from './acceptanceRecovery.ts'
 import {
   acceptExistingWizard,
+  acceptGeneratedWizard,
   createExistingDraft,
   existingScopeFindings,
   loadWizardCatalog,
   stageExistingWizard,
+  stageGeneratedWizard,
   type PackageModelPin,
   type WizardStaging,
 } from './equipmentWizardActions.ts'
+import { loadPlacementPackages } from './placementActions.ts'
+import type { PlacementGhost } from './Sheet.tsx'
 
 type Entry = { package: CatalogPackage; model: EquipmentModel }
 type Step = 'scope' | 'equipment' | 'configuration' | 'accept'
@@ -48,15 +56,17 @@ type Props = {
   canDismiss: boolean
   accept: (
     project: Project,
-    intent: WizardEquipmentIntent,
+    intent: WizardEquipmentIntent | PlacementEquipmentIntent,
     onAccepted?: (snapshot: Snapshot) => void,
   ) => Promise<boolean>
   onAccepted: (snapshot: Snapshot) => void
+  dismiss: (acceptanceId: string) => Promise<boolean>
   onClose: () => void
   children: (props: {
     targetSelection: boolean
     targetIds: string[]
     toggleTarget: (id: string) => void
+    ghosts: PlacementGhost[]
   }) => ReactNode
 }
 
@@ -187,6 +197,7 @@ export function EquipmentWizard({
   canDismiss,
   accept,
   onAccepted,
+  dismiss,
   onClose,
   children,
 }: Props) {
@@ -326,9 +337,11 @@ export function EquipmentWizard({
   }
 
   async function review() {
-    if (!panel || !appliance || !selectedConfiguration || busy || scopeKind !== 'existing') return
-    const problems = existingScopeFindings(project, selectedIds, routeId)
-    if (problems.length) {
+    if (!panel || !appliance || !selectedConfiguration || busy) return
+    const problems = scopeKind === 'existing'
+      ? existingScopeFindings(project, selectedIds, routeId)
+      : generatedScopeProblems
+    if (problems.length || (scopeKind === 'generated' && !selectedRoom)) {
       setStep('scope')
       setScopeAttempted(true)
       return
@@ -338,20 +351,41 @@ export function EquipmentWizard({
     setStaged(null)
     const token = ++generation.current
     try {
-      const nextDraft = await createExistingDraft({
-        baseRevision: revision,
-        project,
-        deviceIds: selectedIds,
-        routeId,
-        panel: entryPin(panel),
-        appliance: entryPin(appliance),
-        configuration: {
-          id: selectedConfiguration.id,
-          revision: selectedConfiguration.revision,
-          digest: selectedConfiguration.digest,
-        },
-      })
-      const result = await stageExistingWizard({ project, draft: nextDraft, packages, actor })
+      const configuration = {
+        id: selectedConfiguration.id,
+        revision: selectedConfiguration.revision,
+        digest: selectedConfiguration.digest,
+      }
+      let result: WizardStaging
+      if (scopeKind === 'generated') {
+        const mounting = selectedConfiguration.supplementalConditions.mounting
+        const operation = mounting === 'wall' || mounting === 'synthetic-wall'
+          ? 'wall-strobe-coverage'
+          : mounting === 'ceiling' || mounting === 'synthetic-ceiling'
+            ? 'ceiling-strobe-coverage'
+            : null
+        if (!operation) throw new Error('Generated v2 placement requires exact wall or ceiling mounting evidence.')
+        const engineering = project.engineering as Engineering | undefined
+        const placementPackages = await loadPlacementPackages(operation)
+        const pinned = placementPackages.filter((evidence) =>
+          engineering?.rulePackages.some((candidate) =>
+            candidate.packageId === evidence.package.id && candidate.revision === evidence.package.revision &&
+            candidate.digest === evidence.package.digest))
+        if (pinned.length !== 1) {
+          throw new Error('Generated placement requires exactly one matching reviewed rule package pinned in this project. No real equipment is enabled by incomplete evidence.')
+        }
+        result = await stageGeneratedWizard({
+          project, baseRevision: revision, roomId, routeId,
+          panel: entryPin(panel), appliance: entryPin(appliance), configuration,
+          packages, evidence: pinned[0], actor,
+        })
+      } else {
+        const nextDraft = await createExistingDraft({
+          baseRevision: revision, project, deviceIds: selectedIds, routeId,
+          panel: entryPin(panel), appliance: entryPin(appliance), configuration,
+        })
+        result = await stageExistingWizard({ project, draft: nextDraft, packages, actor })
+      }
       if (generation.current !== token) return
       setStaged(result)
       setStep('accept')
@@ -368,9 +402,16 @@ export function EquipmentWizard({
     setBusy(true)
     setError('')
     try {
-      const snapshot = await acceptExistingWizard({ staging: staged, packages, actor, accept, reconcile })
-      if (snapshot) onAccepted(snapshot)
-      else setError('Reconciliation found no committed acceptance. The unchanged draft is ready for a separate explicit Accept.')
+      const snapshot = staged.placement
+        ? await acceptGeneratedWizard({ staging: staged, accept, reconcile })
+        : await acceptExistingWizard({ staging: staged, packages, actor, accept, reconcile })
+      if (snapshot) {
+        if (!await dismiss(staged.draft.acceptanceId)) {
+          setError('Acceptance committed, but its local recovery record could not be dismissed. Preserve this window and reload to reconcile the retained acceptance.')
+          return
+        }
+        onAccepted(snapshot)
+      } else setError('Reconciliation found no committed acceptance. The unchanged draft is ready for a separate explicit Accept.')
     } catch (cause) {
       setError((cause instanceof Error ? cause.message : 'Equipment Accept failed.') +
         ' The staged candidate remains open; no automatic retry was attempted.')
@@ -379,9 +420,36 @@ export function EquipmentWizard({
     }
   }
 
+  const generatedProposal = staged?.placement?.proposal
+  const generatedCoverage = appliance ? coverageFact(appliance.model) : null
+  const generatedFloor = generatedProposal
+    ? project.floors.find((floor) => floor.id === generatedProposal.floorId)
+    : undefined
+  const generatedScale = generatedFloor && selectedRoom
+    ? activeScale(generatedFloor, [...selectedRoom.route.points, selectedRoom.route.points[0]])
+    : null
+  const generatedPxPerFoot = generatedScale
+    ? Math.hypot(generatedScale.b.x - generatedScale.a.x, generatedScale.b.y - generatedScale.a.y) / generatedScale.feet
+    : 0
+  const generatedSideFt = generatedCoverage ? Math.sqrt(Number(generatedCoverage.value)) : 0
+  const ghosts: PlacementGhost[] = generatedProposal?.outputs.points.map((point) => ({
+    proposalPointId: point.proposalPointId,
+    plan: { x: Number(point.plan.x), y: Number(point.plan.y) },
+    kind: generatedProposal.family ?? 'HS',
+    ...(generatedCoverage && generatedSideFt > 0 && generatedPxPerFoot > 0 ? {
+      coverage: {
+        sqFt: generatedCoverage.value,
+        unit: generatedCoverage.unit,
+        x: Number(point.plan.x) - generatedSideFt * generatedPxPerFoot / 2,
+        y: Number(point.plan.y) - generatedSideFt * generatedPxPerFoot / 2,
+        width: generatedSideFt * generatedPxPerFoot,
+        height: generatedSideFt * generatedPxPerFoot,
+      },
+    } : {}),
+  })) ?? []
   const currentNumber = step === 'scope' ? 1 : step === 'equipment' ? 2 : step === 'configuration' ? 3 : 5
   return <>
-    {children({ targetSelection: scopeKind === 'existing' && step === 'scope', targetIds: selectedIds, toggleTarget })}
+    {children({ targetSelection: scopeKind === 'existing' && step === 'scope', targetIds: selectedIds, toggleTarget, ghosts })}
     <section className="placementPanel equipmentWizard" data-testid="equipment-wizard" role="dialog" aria-label="Guided equipment wizard">
     <header>
       <div><h2>Guided equipment</h2><small>One local staging draft · unverified design</small></div>
@@ -403,7 +471,7 @@ export function EquipmentWizard({
           <button className="box" aria-pressed={scopeKind === 'generated'} disabled={busy} onClick={() => chooseScope('generated')}>Generated Room</button>
         </div>
         {scopeKind === 'generated' ? <>
-          <p className="notice">Generated Room and same-floor NAC selection support local equipment inspection. Generated placement preview and combined Accept remain Task 12; no generated candidate or placement ghost is created here.</p>
+          <p className="notice">Generated placement requires a confirmed Room, one exact existing NAC, a complete sealed strobe configuration, and one matching reviewed rule package. Preview writes nothing; combined Accept creates one revision.</p>
           <label>Room<select aria-label="Generated Room scope" value={roomId} disabled={busy} onChange={(event) => {
             setRoomId(event.target.value)
             setRouteId('')
@@ -490,7 +558,7 @@ export function EquipmentWizard({
         {selectedConfiguration && advanced && <pre>{JSON.stringify(selectedConfiguration, null, 2)}</pre>}
         <div className="row">
           <button className="box" onClick={() => { clearDerived(); setStep('equipment') }}>Back to equipment</button>
-          <button className="primary" disabled={!selectedConfiguration || selectedConfiguration.completeness !== 'complete' || scopeKind !== 'existing' || busy} onClick={() => void review()}>{busy ? 'Staging…' : 'Review equipment'}</button>
+          <button className="primary" disabled={!selectedConfiguration || selectedConfiguration.completeness !== 'complete' || busy} onClick={() => void review()}>{busy ? 'Staging…' : 'Review equipment'}</button>
         </div>
       </section>}
 
@@ -499,12 +567,17 @@ export function EquipmentWizard({
         <ConfigurationEvidence entry={appliance} configuration={selectedConfiguration} resolved={staged.groupEvidence} />
         <p>Compatibility: <strong>{staged.groupEvidence.compatibility.state}</strong>. {staged.groupEvidence.compatibility.state === 'compatible' ? 'Exact panel/appliance assertion resolved.' : 'Accept is blocked until exact compatible evidence resolves.'}</p>
         <h4>Current and route arithmetic</h4>
-        {staged.draft.scope.kind === 'existing' && staged.draft.scope.deviceIds.map((id) => {
+        {staged.draft.scope.kind === 'existing' ? staged.draft.scope.deviceIds.map((id) => {
           const device = project.floors.flatMap((floor) => floor.devices).find((candidate) => candidate.id === id)
           return <p key={id}>{device?.label ?? id}: Published {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.value ?? 'Unavailable'} {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.unit ?? ''}.</p>
-        })}
+        }) : staged.placement && <>
+          <p>{Number(staged.placement.proposal.geometry.lengthU) * Number(staged.placement.proposal.geometry.lengthV)} sq ft ÷ {generatedCoverage?.value ?? 'Unavailable'} sq ft = {staged.placement.proposal.outputs.count} generated devices.</p>
+          {staged.placement.proposal.outputs.points.map((point, index) => <p key={point.proposalPointId}>
+            Generated {staged.placement!.proposal.family ?? 'HS'}-{String(index + 1).padStart(2, '0')} at plan {point.plan.x}, {point.plan.y}: Published {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.value ?? 'Unavailable'} {staged.groupEvidence.mappings.find((mapping) => mapping.path === 'nacMa')?.fact.unit ?? ''}.
+          </p>)}
+        </>}
         {panel && <PanelRatingEvidence entry={panel} ratingOnly />}
-        <p><strong>{staged.route.selectedDeviceContributionLabel}: {value(staged.route.selectedDeviceContributionMa)} mA.</strong> This partial subtotal covers only the explicit targets.</p>
+        <p><strong>{staged.placement ? 'Generated subtotal' : staged.route.selectedDeviceContributionLabel}: {value(staged.route.selectedDeviceContributionMa)} mA.</strong> {staged.placement ? 'This subtotal covers only the proposed generated devices.' : 'This partial subtotal covers only the explicit targets.'}</p>
         <p><strong>Full route: {value(staged.route.fullRoute?.load.used ?? null)} mA.</strong> Unselected existing route members remain included.</p>
         <p>Full-route loop {value(staged.route.fullRoute?.loop ?? null)} Ω; drop {value(staged.route.fullRoute?.drop ?? null)} V; end {value(staged.route.fullRoute?.end ?? null)} V; margin {value(staged.route.fullRoute?.margin ?? null)} V.</p>
         <p>Per-NAC: {staged.route.perNac.state}; used {value(staged.route.perNac.usedA)} A; rating {value(staged.route.perNac.ratingA)} A; reserve {value(staged.route.perNac.reserveA)} A; remaining {value(staged.route.perNac.remainingA)} A.</p>
@@ -522,16 +595,24 @@ export function EquipmentWizard({
           }, null, 2)}</pre>
           <p>Package digest <code>{appliance.package.digest}</code></p>
           <p>Resolved group digest <code>{staged.groupEvidence.digest}</code></p>
+          {staged.placement && <>
+            <p>Generated device IDs <code>{staged.placement.deviceIds.join(', ')}</code></p>
+            <p>Decision ID <code>{staged.placement.decisionId}</code></p>
+            <p>Sealed configuration digest <code>{staged.placement.proposal.resolvedConfiguration.digest}</code></p>
+          </>}
         </div>}
+        {staged.placement && <p>Placement proposal digest <code data-testid="wizard-placement-proposal-digest">{staged.placement.proposal.inputDigest}</code></p>}
         <p>Candidate digest <code data-testid="wizard-candidate-digest">{staged.candidateDigest}</code></p>
         <p>Acceptance {staged.draft.acceptanceId}; base revision {staged.draft.baseRevision}; candidate timestamp {staged.draft.candidateTimestamp}.</p>
         <h3>5. Accept</h3>
-        <p>Accept applies only resolved Equipment loads and sealed selections. It preserves design properties and routes and creates no placement decision or calculation run.</p>
+        <p>{staged.placement
+          ? 'Accept adds the reviewed generated devices, explicit NAC assignments, resolved Equipment loads and selections, and exactly one sealed v2 placement decision in one transaction. It preserves existing design properties, routes, and calculation runs.'
+          : 'Accept applies only resolved Equipment loads and sealed selections. It preserves design properties and routes and creates no placement decision or calculation run.'}</p>
         {staged.baseProject !== project && <p role="alert">The project changed after staging. Restage from the current saved revision.</p>}
         <div className="row">
           <button className="box" disabled={busy || phase !== 'idle'} onClick={() => { clearDerived(); setStep('equipment') }}>Back to equipment</button>
           {!readOnly && phase === 'outcome-unknown' && <button className="primary" disabled={busy} onClick={() => void acceptStaged(true)}>{busy ? 'Reconciling…' : 'Reconcile acceptance'}</button>}
-          {!readOnly && phase !== 'outcome-unknown' && <button className="primary" disabled={!staged.acceptable || saving || busy || phase !== 'idle' || staged.baseProject !== project} onClick={() => void acceptStaged()}>{busy ? 'Accepting…' : 'Accept equipment'}</button>}
+          {!readOnly && phase !== 'outcome-unknown' && <button className="primary" disabled={!staged.acceptable || saving || busy || phase !== 'idle' || staged.baseProject !== project} onClick={() => void acceptStaged()}>{busy ? 'Accepting…' : staged.placement ? 'Accept placement + equipment' : 'Accept equipment'}</button>}
         </div>
       </section>}
 

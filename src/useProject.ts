@@ -217,6 +217,15 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     if (action) void wizardAcceptance.flushRecovery(reportWizardError).catch(() => {})
     return action
   }
+  async function finishWizardRecoveryBeforeClose(action: boolean): Promise<boolean> {
+    if (!action) return false
+    try {
+      await wizardAcceptance.flushRecovery(reportWizardError)
+      return true
+    } catch {
+      return false
+    }
+  }
   async function acceptWizard(
     next: Project,
     intent: WizardIntent,
@@ -369,8 +378,9 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
   async function acceptPlacementEquipment(
     next: Project,
     intent: import('../shared/placementEquipment.ts').PlacementEquipmentIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
   ): Promise<boolean> {
-    return acceptWizard(next, intent)
+    return acceptWizard(next, intent, onAccepted)
   }
   async function acceptSurvey(
     next: Project,
@@ -436,6 +446,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     acceptSurvey,
     discardWizardAcceptance: (acceptanceId: string) => finishWizardRecovery(wizardAcceptance.discard(acceptanceId)),
     dismissWizardAcceptance: (acceptanceId: string) => finishWizardRecovery(wizardAcceptance.dismiss(acceptanceId)),
+    completeWizardAcceptance: (acceptanceId: string) => finishWizardRecoveryBeforeClose(wizardAcceptance.dismiss(acceptanceId)),
     wizardPhase,
     wizardRecoveryState,
     canDismissWizard: recoveryReady && wizardPhase === 'idle',

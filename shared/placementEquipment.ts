@@ -102,6 +102,17 @@ export async function buildPlacementEquipmentAcceptance(input: {
     identities: { decisionId, deviceIds },
     route: candidate.route,
   })
+  const generatedGroups = candidate.groups.filter((group) =>
+    group.modelId === proposal.resolvedConfiguration.content.modelId &&
+    group.configuration.id === proposal.configuration.id &&
+    group.configuration.revision === proposal.configuration.revision &&
+    group.configuration.digest === proposal.configuration.digest &&
+    same(group.package, proposal.resolvedConfiguration.content.package))
+  if (candidate.groups.length !== 1 || generatedGroups.length !== 1) {
+    throw new Error('Combined acceptance requires one exact generated Equipment configuration and package.')
+  }
+  const generatedGroup = generatedGroups[0]
+  const generatedLoadSource = `Equipment ${generatedGroup.configuration.id}@${generatedGroup.configuration.revision}; package ${generatedGroup.package.packageId} revision ${generatedGroup.package.revision} digest ${generatedGroup.package.digest}`
   const placedProject = projectSchema.parse({
     ...prepared.currentProject,
     floors: prepared.currentProject.floors.map((floor) => floor.id === proposal.floorId
@@ -117,6 +128,7 @@ export async function buildPlacementEquipmentAcceptance(input: {
               // full-route and aggregate-input checks evaluate every field.
               standby: 0, alarm: 0, aux: 0, other: 0, slcMa: 0, addresses: 0,
               ...entry.device.load,
+              source: generatedLoadSource,
             },
           })),
         ],

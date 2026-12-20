@@ -31,8 +31,14 @@ export type SurveyPathwayMark = {
 export type CoverageLayer = {
   family: 'S' | 'H' | 'V' | 'HS'
   gaps: Point[][]
-  rects: Array<{ deviceId: string; x: number; y: number; width: number; height: number }>
+  rects: Array<{ deviceId: string; x: number; y: number; width: number; height: number; coverageSqFt?: string; coverageUnit?: string }>
   unknown: Array<{ deviceId: string; at: Point }>
+}
+export type PlacementGhost = {
+  proposalPointId: string
+  plan: Point
+  kind?: Device['kind']
+  coverage?: { sqFt: string; unit: string; x: number; y: number; width: number; height: number }
 }
 const COVERAGE_META: Record<CoverageLayer['family'], { testid: string; fill: string; label: string }> = {
   S: { testid: 'coverage-smoke', fill: '#2a78df', label: 'Smoke coverage' },
@@ -52,7 +58,7 @@ type Props = {
   place: (p: Point) => void
   change: (f: Floor) => void
   background?: string
-  ghosts?: Array<{ proposalPointId: string; plan: Point }>
+  ghosts?: PlacementGhost[]
   selectedGhost?: string
   pickGhost?: (id: string) => void
   moveGhost?: (id: string, at: Point) => void
@@ -478,6 +484,10 @@ export function Sheet({
               ))}
               {layer.rects.map((rect) => (
                 <rect
+                  data-testid="coverage-rectangle"
+                  data-device-id={rect.deviceId}
+                  data-coverage-sq-ft={rect.coverageSqFt}
+                  data-coverage-unit={rect.coverageUnit}
                   key={rect.deviceId}
                   x={rect.x}
                   y={rect.y}
@@ -526,10 +536,28 @@ export function Sheet({
             className="placementGhost"
             data-testid="placement-ghost"
             data-ghost-id={ghost.proposalPointId}
+            data-kind={ghost.kind ?? 'S'}
+            data-plan-x={ghost.plan.x}
+            data-plan-y={ghost.plan.y}
             key={ghost.proposalPointId}
             transform={`translate(${ghost.plan.x} ${ghost.plan.y})`}
             opacity="0.62"
           >
+            {ghost.coverage && <rect
+              data-testid="wizard-placement-coverage"
+              data-coverage-sq-ft={ghost.coverage.sqFt}
+              data-coverage-unit={ghost.coverage.unit}
+              x={-ghost.coverage.width / 2}
+              y={-ghost.coverage.height / 2}
+              width={ghost.coverage.width}
+              height={ghost.coverage.height}
+              fill="#7c3aed"
+              opacity="0.16"
+              stroke="#7c3aed"
+              strokeWidth="1.5"
+              strokeDasharray="6 4"
+              pointerEvents="none"
+            />}
             <circle
               r="23"
               fill="#2a78df18"
@@ -537,7 +565,7 @@ export function Sheet({
               strokeWidth={selectedGhost === ghost.proposalPointId ? 3 : 2}
               strokeDasharray="5 4"
             />
-            <SymbolMark kind="S" />
+            <SymbolMark kind={ghost.kind ?? 'S'} />
           </g>
         ))}
         {drawing && tool !== 'Survey pathway' && <Line route={path} active />}

@@ -14,7 +14,9 @@ import {
   type PlacementGenerationInput,
   type PlacementPackageEvidence,
   type PlacementProposal,
+  type PlacementDecisionV2,
 } from '../shared/placement.ts'
+import type { PlacementReplayMode } from '../shared/placementDecisions.ts'
 import { GRID_PLACEMENT_OPERATIONS, type PlacementOperation } from '../shared/rules.ts'
 import {
   buildPlacementAcceptance,
@@ -543,10 +545,32 @@ export function Placement({
   )
 }
 
-export function PlacementRationale({ project, deviceId, replayed, close }: {
+function SealedConfigurationEvidence({ decision }: { decision: PlacementDecisionV2 }) {
+  const resolved = decision.resolvedConfiguration.content
+  const synthetic = JSON.stringify(resolved).includes('SYNTHETIC')
+  return <section data-testid="sealed-placement-evidence">
+    <h3>Sealed model, configuration, and facts</h3>
+    {synthetic && <p role="note"><strong>SYNTHETIC ONLY — not manufacturer evidence and not for production use.</strong></p>}
+    <p>Model {resolved.modelId} revision {resolved.modelRevision}; package {resolved.package.packageId} revision {resolved.package.revision}; package digest <code>{resolved.package.digest}</code>.</p>
+    <p>Configuration {resolved.configuration.id} revision {resolved.configuration.revision}; digest <code>{resolved.configuration.digest}</code>. Resolved-configuration digest <code>{decision.resolvedConfiguration.digest}</code>.</p>
+    <p>Settings and conditions <code>{JSON.stringify({ settings: resolved.configuration.settings, supplementalConditions: resolved.configuration.supplementalConditions })}</code></p>
+    {resolved.facts.map((fact) => {
+      const source = fact.source ? resolved.sources.find((candidate) =>
+        candidate.id === fact.source!.documentId && candidate.revision === fact.source!.revision) : undefined
+      return <article key={`${fact.id}@${fact.revision}`} data-testid={`placement-sealed-fact-${fact.id}`}>
+        <strong>{fact.id}@{fact.revision}</strong> · {fact.fieldPath}: {fact.value ?? 'Unavailable'} {fact.unit ?? ''}.
+        <br />Document {source?.documentNumber ?? 'Unavailable'} · revision/date {source?.revision ?? fact.source?.revision ?? 'Unavailable'} · {fact.locator ? locatorText(fact.locator) : 'No exact locator'}.
+      </article>
+    })}
+    {resolved.sources.map((source) => <p key={`${source.id}:${source.revision}`}>Sealed source {source.id} revision {source.revision}; original SHA-256 <code>{source.originalSha256 ?? 'Not retained; metadata and exact sealed facts remain available'}</code>.</p>)}
+  </section>
+}
+
+export function PlacementRationale({ project, deviceId, replayed, replayMode, close }: {
   project: Project
   deviceId: string
   replayed: boolean
+  replayMode: PlacementReplayMode | null
   close: () => void
 }) {
   const engineering = project.engineering as Engineering | undefined
@@ -573,6 +597,8 @@ export function PlacementRationale({ project, deviceId, replayed, close }: {
     <Modal title="Why is this here?" close={close}>
       <div className="placementRationale" data-testid="placement-rationale">
         <p>{replayed ? 'Saved placement reproduced from sealed evidence. ' : 'Saved placement replay has an integrity finding. '}This historical rationale is retained even after later edits.</p>
+        <p>Replay mode: {replayMode ?? 'Unavailable; integrity finding'}.</p>
+        {decision.algorithmVersion === 2 && <SealedConfigurationEvidence decision={decision} />}
         <h3>Coordinate derivation</h3>
         <p>Generated coordinate: local U {feet(generated.local.u)}, V {feet(generated.local.v)}; plan {pointText(generated.plan)}.</p>
         <p>Accepted coordinate: local U {feet(accepted.local.u)}, V {feet(accepted.local.v)}; plan {pointText(accepted.plan)}.</p>

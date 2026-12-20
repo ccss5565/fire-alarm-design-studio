@@ -5,6 +5,20 @@ import {
   type ConfigurationPin,
 } from '../shared/catalog.ts'
 import { uid, type Project, type Snapshot } from '../shared/design.ts'
+import type { Engineering } from '../shared/engineering.ts'
+import { contentDigest } from '../shared/canonical.ts'
+import {
+  generatePlacement,
+  type PlacementPackageEvidence,
+  type PlacementProposalV2,
+} from '../shared/placement.ts'
+import {
+  buildPlacementIntermediate,
+} from '../shared/placementDecisions.ts'
+import {
+  buildPlacementEquipmentAcceptance,
+  type PlacementEquipmentIntent,
+} from '../shared/placementEquipment.ts'
 import {
   allowedTargetPaths,
   applyEquipmentCandidate,
@@ -41,6 +55,13 @@ export type WizardDraft = {
   candidateTimestamp: string
 }
 
+export type GeneratedWizardPlacement = {
+  proposal: PlacementProposalV2
+  decisionId: string
+  deviceIds: string[]
+  acceptance?: Awaited<ReturnType<typeof buildPlacementEquipmentAcceptance>>
+}
+
 export type WizardStaging = {
   draft: WizardDraft
   baseProject: Project
@@ -53,6 +74,7 @@ export type WizardStaging = {
   previewProject: Project
   findings: ResolverFinding[]
   acceptable: boolean
+  placement?: GeneratedWizardPlacement
 }
 
 type Summary = { id: string; revision: number; kind: string }
@@ -161,8 +183,9 @@ export async function createExistingDraft(input: {
 function configuredCandidate(
   draft: WizardDraft,
   settings: ConfiguredEquipmentCandidate['groups'][number]['settings'],
+  generatedDeviceIds: string[] = [],
 ): ConfiguredEquipmentCandidate {
-  if (draft.scope.kind !== 'existing') throw new Error('Generated placement is reserved for Task 12.')
+  const deviceIds = draft.scope.kind === 'existing' ? draft.scope.deviceIds : generatedDeviceIds
   return {
     baseRevision: draft.baseRevision,
     panel: draft.panel,
@@ -177,16 +200,20 @@ function configuredCandidate(
       configuration: draft.configuration,
       modules: [],
       endOfLineConditions: [],
-      deviceIds: [...draft.scope.deviceIds],
+      deviceIds: [...deviceIds],
     }],
   }
 }
 
-function selectionIdentities(project: Project, draft: WizardDraft): SelectionIdentity[] {
-  if (draft.scope.kind !== 'existing') throw new Error('Generated placement is reserved for Task 12.')
+function selectionIdentities(
+  project: Project,
+  draft: WizardDraft,
+  generatedDeviceIds: string[] = [],
+): SelectionIdentity[] {
+  const deviceIds = draft.scope.kind === 'existing' ? draft.scope.deviceIds : generatedDeviceIds
   return [
     { target: { kind: 'worksheet', id: project.id }, selectionId: uid() },
-    ...draft.scope.deviceIds.map((id) => ({
+    ...deviceIds.map((id) => ({
       target: { kind: 'device' as const, id }, selectionId: uid(),
     })),
   ]
@@ -287,6 +314,188 @@ export async function stageExistingWizard(input: {
     findings,
     acceptable: evidencePass && !applyFailure.length && !route.acceptBlocked,
   }
+}
+
+export async function stageGeneratedWizard(input: {
+  project: Project
+  baseRevision: number
+  roomId: string
+  routeId: string
+  panel: PackageModelPin
+  appliance: PackageModelPin
+  configuration: ConfigurationPin
+  packages: CatalogPackage[]
+  evidence: PlacementPackageEvidence
+  actor: string
+}): Promise<WizardStaging> {
+  const { project, baseRevision, roomId, routeId, packages, evidence, actor } = input
+  const engineering = project.engineering as Engineering | undefined
+  const floor = project.floors.find((candidate) => candidate.routes.some((route) => route.id === roomId))
+  const room = floor?.routes.find((route) => route.id === roomId && route.kind === 'Room')
+  const nac = floor?.routes.find((route) => route.id === routeId && route.kind === 'NAC')
+  if (!floor || !room || !nac) throw new Error('Choose one confirmed Room and one exact same-floor NAC route.')
+  const pin = {
+    packageId: evidence.package.id,
+    revision: evidence.package.revision,
+    digest: evidence.package.digest,
+  }
+  const pinned = engineering?.rulePackages.filter((candidate) =>
+    candidate.packageId === pin.packageId && candidate.revision === pin.revision && candidate.digest === pin.digest) ?? []
+  if (pinned.length !== 1 || engineering?.rulePackages.filter((candidate) =>
+    candidate.packageId === pin.packageId).length !== 1) {
+    throw new Error('Generated placement requires exactly one exact reviewed rule package pinned in the project.')
+  }
+  const panelPkg = exactPackage(packages, input.panel.package)
+  const appliancePkg = exactPackage(packages, input.appliance.package)
+  const panel = exactModel(panelPkg, input.panel)
+  const model = exactModel(appliancePkg, input.appliance)
+  const configuration = model.configurations?.find((item) =>
+    item.id === input.configuration.id && item.revision === input.configuration.revision &&
+    item.digest === input.configuration.digest)
+  if (!configuration) throw new Error('The exact pinned configuration is unavailable.')
+  const configurationContent = {
+    package: input.appliance.package,
+    modelId: model.id,
+    modelRevision: model.revision,
+    configuration,
+    facts: structuredClone(model.facts),
+    sources: structuredClone(appliancePkg.sources),
+  }
+  const resolvedConfiguration = {
+    content: configurationContent,
+    digest: await contentDigest({ content: configurationContent }),
+  }
+  const draft: WizardDraft = {
+    acceptanceId: uid(),
+    baseRevision,
+    scope: {
+      kind: 'generated', roomId,
+      route: {
+        floorId: floor.id, routeId, kind: 'NAC',
+        membershipDigest: await routeMembershipDigest(project, floor.id, routeId),
+      },
+    },
+    panel: input.panel,
+    appliance: input.appliance,
+    configuration: input.configuration,
+    candidateTimestamp: new Date().toISOString(),
+  }
+  const mounting = configuration.supplementalConditions.mounting
+  const operation = mounting === 'wall' || mounting === 'synthetic-wall'
+    ? 'wall-strobe-coverage'
+    : mounting === 'ceiling' || mounting === 'synthetic-ceiling'
+      ? 'ceiling-strobe-coverage'
+      : null
+  if (!operation || evidence.package.placementDefinitions?.[0]?.operation !== operation) {
+    throw new Error('Generated v2 placement supports only an exact wall or ceiling strobe coverage configuration and matching reviewed rule package.')
+  }
+  const generated = await generatePlacement({
+    baseRevision, floor, room, evidence,
+    codeProfile: engineering?.codeProfile ?? null,
+    ceiling: 'flat-smooth-unobstructed',
+    family: configuration.settings.mode?.includes('horn') ? 'HS' : 'V',
+    catalogModel: { ...input.appliance, model },
+    algorithmVersion: 2,
+    configuration: input.configuration,
+    resolvedConfiguration,
+    proposalId: `wizard-placement-${uid()}`,
+    generatedAt: draft.candidateTimestamp,
+    generatedBy: actor,
+  })
+  if (generated.kind !== 'proposal') {
+    throw new Error(generated.findings.map((finding) => `${finding.code}: ${finding.message}`).join(' '))
+  }
+  const deviceIds = generated.outputs.points.map(() => uid())
+  const decisionId = uid()
+  const candidate = configuredCandidate(draft, compatibilitySettingsSchema.parse(configuration.settings), deviceIds)
+  const identities = selectionIdentities(project, draft, deviceIds)
+  const [panelEvidence, groupEvidence] = await Promise.all([
+    resolvePanelEvidence({ pkg: panelPkg, panel }),
+    resolveConfiguredGroup({ pkg: appliancePkg, panelPkg, panel, group: candidate.groups[0] }),
+  ])
+  const evidencePass = !panelEvidence.findings.some((item) => item.blocking) &&
+    !groupEvidence.findings.some((item) => item.blocking) &&
+    groupEvidence.compatibility.state === 'compatible' && groupEvidence.assertions.length > 0
+  const prepared = await buildPlacementIntermediate({
+    currentProject: project,
+    baseRevision,
+    proposal: generated,
+    actor,
+    acceptedAt: draft.candidateTimestamp,
+    identities: { decisionId, deviceIds },
+    route: candidate.route,
+  })
+  const generatedGroup = candidate.groups[0]
+  const generatedLoadSource = `Equipment ${generatedGroup.configuration.id}@${generatedGroup.configuration.revision}; package ${generatedGroup.package.packageId} revision ${generatedGroup.package.revision} digest ${generatedGroup.package.digest}`
+  const placedProject: Project = {
+    ...project,
+    floors: project.floors.map((candidateFloor) => candidateFloor.id === floor.id ? {
+      ...candidateFloor,
+      devices: [...candidateFloor.devices, ...prepared.devices.map((entry) => ({
+        ...entry.device,
+        load: {
+          standby: 0, alarm: 0, aux: 0, other: 0, slcMa: 0, addresses: 0,
+          ...entry.device.load,
+          source: generatedLoadSource,
+        },
+      }))],
+    } : candidateFloor),
+  }
+  let previewProject = unresolvedPreview(placedProject, candidate, groupEvidence)
+  let applyFailure: ResolverFinding[] = []
+  let acceptance: GeneratedWizardPlacement['acceptance']
+  if (evidencePass) {
+    try {
+      acceptance = await buildPlacementEquipmentAcceptance({
+        project, proposal: generated, candidate, packages, actor,
+        acceptanceId: draft.acceptanceId, decisionId, deviceIds,
+        selectionIdentities: identities, candidateTimestamp: draft.candidateTimestamp,
+      })
+      previewProject = acceptance.project
+    } catch (cause) {
+      applyFailure = [finding('preview-rejected', cause instanceof Error ? cause.message : 'Combined placement and Equipment preview could not be resolved.')]
+    }
+  }
+  const placedRoute = {
+    ...candidate.route,
+    membershipDigest: await routeMembershipDigest(previewProject, floor.id, routeId),
+  }
+  const route = evaluateWizardRoute(previewProject, placedRoute, deviceIds, panelEvidence)
+  const findings = [...panelEvidence.findings, ...groupEvidence.findings, ...applyFailure, ...route.findings]
+  return {
+    draft, baseProject: project, candidate,
+    candidateDigest: await candidateDigest(candidate),
+    selectionIdentities: identities, panelEvidence, groupEvidence, route, previewProject, findings,
+    acceptable: evidencePass && !applyFailure.length && !route.acceptBlocked && !!acceptance,
+    placement: { proposal: generated, decisionId, deviceIds, ...(acceptance ? { acceptance } : {}) },
+  }
+}
+
+export async function acceptGeneratedWizard(input: {
+  staging: WizardStaging
+  accept: (
+    project: Project,
+    intent: PlacementEquipmentIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
+  ) => Promise<boolean>
+  onAccepted?: (snapshot: Snapshot) => void
+  reconcile?: boolean
+}): Promise<Snapshot | null> {
+  const acceptance = input.staging.placement?.acceptance
+  if (!input.staging.acceptable || !acceptance || input.staging.baseProject === undefined) {
+    throw new Error('The staged combined candidate is blocked. Review and restage every finding before Accept.')
+  }
+  let acceptedSnapshot: Snapshot | undefined
+  const accepted = await input.accept(acceptance.project, acceptance.intent, (snapshot) => {
+    acceptedSnapshot = snapshot
+    input.onAccepted?.(snapshot)
+  })
+  if (!accepted) {
+    if (input.reconcile) return null
+    throw new Error('Combined Accept did not commit. The identical staged candidate remains available for reconciliation.')
+  }
+  if (!acceptedSnapshot) throw new Error('The accepted transaction did not provide its validated Snapshot.')
+  return acceptedSnapshot
 }
 
 export async function acceptExistingWizard(input: {

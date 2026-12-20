@@ -179,7 +179,7 @@ function unitAllowed(path: string, unit: string | null): boolean {
   if (unit === null) return false
   if (path === 'nacMa' || path === 'slcMa') return unit === 'mA' || unit === 'mA RMS'
   if (['standby', 'alarm', 'aux', 'other'].includes(path)) return unit === 'mA'
-  if (path === 'coverage.visibleAreaSqFt') return unit === 'ft2'
+  if (path === 'coverage.visibleAreaSqFt') return unit === 'ft2' || unit === 'sq ft'
   if (path === 'coverage.squareSideMax') return unit === 'ft'
   if (path === 'mounting.lensMin' || path === 'mounting.lensMax') return unit === 'in'
   return true

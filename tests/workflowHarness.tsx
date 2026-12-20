@@ -129,6 +129,7 @@ function Workspace({ snapshot, actor }: { snapshot: Snapshot; actor: string }) {
       project={project}
       deviceId={selectedDevice.id}
       replayed={true}
+      replayMode="legacy-accepted-output"
       close={() => showRationale(false)}
     />}
     {rename && <Modal title="Rename floor" close={() => setRename(false)}>

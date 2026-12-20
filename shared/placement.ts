@@ -897,7 +897,7 @@ const pullStationAssumptions = [
 
 const checkedFactVerification = ['source-checked', 'engineering-reviewed']
 
-export function coverageFact(model: EquipmentModel): { value: string; unit: 'sq ft' } | null {
+export function coverageFact(model: Pick<EquipmentModel, 'facts'>): { value: string; unit: 'sq ft' } | null {
   const fact = model.facts.find((candidate) =>
     candidate.fieldPath === 'coverage.visibleAreaSqFt' && candidate.unit === 'sq ft' &&
     candidate.value !== null && checkedFactVerification.includes(candidate.verification))
@@ -935,7 +935,7 @@ export type CoverageGeometry =
 export function coverageGeometry(
   device: Device,
   decision: AnyPlacementDecision,
-  model: EquipmentModel | null,
+  model: Pick<EquipmentModel, 'facts'> | null,
 ): CoverageGeometry {
   const family = decision.family ?? 'S'
   if (family === 'S' || family === 'H') {

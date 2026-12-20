@@ -9,8 +9,8 @@ import { calculate } from '../shared/electrical.ts'
 import { canonicalize } from '../shared/canonical.ts'
 import type { Engineering } from '../shared/engineering.ts'
 import { reproduceCalculationRun } from '../shared/savedCalculations.ts'
-import { reproducePlacementDecision, placementStaleness } from '../shared/placementDecisions.ts'
-import { coverageGeometry } from '../shared/placement.ts'
+import { reproducePlacementDecision, placementStaleness, type PlacementReplayMode } from '../shared/placementDecisions.ts'
+import { coverageFact, coverageGeometry } from '../shared/placement.ts'
 import { activeScale } from '../shared/scales.ts'
 import { calculationStaleness, currentRunBasis } from './engineeringActions.ts'
 import { clearChangedRoomConfirmations, loadStrobeCatalogModels } from './placementActions.ts'
@@ -181,17 +181,19 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
   }, [p])
   const replayFailed = Object.values(runStates).includes('integrity-finding')
   const placementDecisions = engineering?.placementDecisions ?? []
-  const [placementReplayStates, setPlacementReplayStates] = useState<Record<string, string>>({})
+  const [placementReplayStates, setPlacementReplayStates] = useState<Record<string, { status: 'reproduced' | 'integrity-finding'; mode: PlacementReplayMode | null }>>({})
   useEffect(() => {
     let active = true
     void (async () => {
-      const states: Record<string, string> = {}
+      const states: Record<string, { status: 'reproduced' | 'integrity-finding'; mode: PlacementReplayMode | null }> = {}
       for (const decision of placementDecisions) {
         try {
           const replay = await reproducePlacementDecision(decision)
-          states[decision.content.decisionId] = replay.outputs ? 'reproduced' : 'integrity-finding'
+          states[decision.content.decisionId] = {
+            status: replay.outputs ? 'reproduced' : 'integrity-finding', mode: replay.mode,
+          }
         } catch {
-          states[decision.content.decisionId] = 'integrity-finding'
+          states[decision.content.decisionId] = { status: 'integrity-finding', mode: null }
         }
       }
       if (active) setPlacementReplayStates(states)
@@ -209,7 +211,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
       const floorDecisions = placementDecisions.filter((decision) =>
         decision.content.floorId === f.id && (decision.content.family ?? 'S') !== 'F')
       const strobeNeeded = floorDecisions.some((decision) =>
-        ['V', 'HS'].includes(decision.content.family ?? 'S'))
+        decision.content.algorithmVersion === 1 && ['V', 'HS'].includes(decision.content.family ?? 'S'))
       const models = strobeNeeded ? await loadStrobeCatalogModels().catch(() => []) : []
       const layers: CoverageLayer[] = []
       for (const envelope of floorDecisions) {
@@ -229,25 +231,34 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
           if (!device) continue
           placed += 1
           const pin = decision.catalogModel
-          const model = pin
-            ? models.find((entry) =>
-                entry.package.id === pin.package.packageId &&
-                entry.package.revision === pin.package.revision &&
-                entry.package.digest === pin.package.digest &&
-                entry.model.id === pin.modelId &&
-                entry.model.revision === pin.modelRevision)?.model ?? null
-            : null
+          const replay = placementReplayStates[decision.decisionId]
+          if (decision.algorithmVersion === 2 && replay?.mode !== 'sealed-resolved-configuration') {
+            layer.unknown.push({ deviceId: device.id, at: device.at })
+            continue
+          }
+          const model = decision.algorithmVersion === 2
+            ? { facts: decision.resolvedConfiguration.content.facts }
+            : pin
+              ? models.find((entry) =>
+                  entry.package.id === pin.package.packageId &&
+                  entry.package.revision === pin.package.revision &&
+                  entry.package.digest === pin.package.digest &&
+                  entry.model.id === pin.modelId &&
+                  entry.model.revision === pin.modelRevision)?.model ?? null
+              : null
           const geometry = coverageGeometry(device, decision, model)
           if (geometry.kind === 'rect' && pxPerFoot > 0) {
             const width = Number(geometry.widthFt) * pxPerFoot
             const height = Number(geometry.heightFt) * pxPerFoot
             if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+              const rating = model && (family === 'V' || family === 'HS') ? coverageFact(model) : null
               layer.rects.push({
                 deviceId: device.id,
                 x: device.at.x - width / 2,
                 y: device.at.y - height / 2,
                 width,
                 height,
+                ...(rating ? { coverageSqFt: rating.value, coverageUnit: rating.unit } : {}),
               })
               continue
             }
@@ -261,7 +272,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
       }
     })()
     return () => { active = false }
-  }, [coverage, p, f.id])
+  }, [coverage, p, f.id, placementReplayStates])
   const outcomeCounts = ruleOutcomeCountsSchema.parse({
     Pass: 0, Fail: 0, 'Not Applicable': 0, 'Insufficient Information': 0,
     'Requires Professional Review': 0,
@@ -293,7 +304,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
       status: 'Requires Professional Review',
       detail: `Calculation run ${run.content.runId} failed digest verification.`,
     })),
-    ...placementDecisions.filter((decision) => placementReplayStates[decision.content.decisionId] === 'integrity-finding').map((decision) => ({
+    ...placementDecisions.filter((decision) => placementReplayStates[decision.content.decisionId]?.status === 'integrity-finding').map((decision) => ({
       code: 'integrity-placement',
       title: 'Placement integrity finding',
       status: 'Requires Professional Review',
@@ -589,7 +600,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
   }
   const length = item && isRoute(item) ? lengthFeet(f, pathOf(item)) : null
   const area = item && isRoute(item) ? areaFeet(f, item) : null
-  const itemPlacement = item && !isRoute(item) && item.kind === 'S'
+  const itemPlacement = item && !isRoute(item)
     ? placementDecisions.find((decision) => decision.content.devices.some((device) => device.deviceId === item.id))
     : undefined
   function exportSvg() {
@@ -1034,8 +1045,11 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
                 initialScope={wizardInitial}
                 saving={store.saving}
                 canDismiss={store.canDismissWizard}
-                accept={store.acceptEquipment}
+                accept={(next, intent, onAccepted) => intent.kind === 'placementEquipment'
+                  ? store.acceptPlacementEquipment(next, intent, onAccepted)
+                  : store.acceptEquipment(next, intent, onAccepted)}
                 onAccepted={() => show('')}
+                dismiss={store.completeWizardAcceptance}
                 onClose={() => {
                   if (store.canDismissWizard) show('')
                 }}
@@ -1058,6 +1072,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
                     surveyPathways={surveyPathwayMarks}
                     stagedSurveyPath={stagedSurveyPath}
                     coverageLayers={coverageLayers}
+                    ghosts={targetProps.ghosts}
                     wizardTargetSelection={targetProps.targetSelection}
                     wizardTargetIds={targetProps.targetIds}
                     onWizardTargetToggle={targetProps.toggleTarget}
@@ -1279,7 +1294,8 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, door,
         <PlacementRationale
           project={p}
           deviceId={item.id}
-          replayed={placementReplayStates[itemPlacement.content.decisionId] === 'reproduced'}
+          replayed={placementReplayStates[itemPlacement.content.decisionId]?.status === 'reproduced'}
+          replayMode={placementReplayStates[itemPlacement.content.decisionId]?.mode ?? null}
           close={() => show('')}
         />
       )}
