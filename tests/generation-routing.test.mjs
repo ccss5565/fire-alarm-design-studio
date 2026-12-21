@@ -185,3 +185,74 @@ test('P-Link is a design circuit but is not fed through legacy NAC/SLC calculati
   assert.equal(isCircuit({ kind: 'NAC' }), true)
   assert.equal(isCircuit({ kind: 'SLC' }), true)
 })
+
+test('every one-circuit NAC allocation requires positive exact safe-integer documented capacity', async t => {
+  for (const [name, nacCircuitCount] of [
+    ['absent', undefined], ['zero', 0], ['fractional', 1.5], ['unsafe integer', '9007199254740992'],
+  ]) {
+    await t.test(name, async () => {
+      const input = await syntheticGenerationRoutingInput({ nacCircuitCount })
+      const result = await routeGenerationCircuits(input)
+      assert.ok(codes(result).includes('generation-route-capacity-exhausted'))
+      assert.equal(result.routes.filter(route => route.kind === 'NAC').length, 0)
+      assert.ok(generatedIds(input, 'HS').every(id =>
+        result.project.floors[0].devices.find(device => device.id === id).load.nac === undefined))
+    })
+  }
+  await t.test('one documented circuit is a valid control', async () => {
+    const input = await syntheticGenerationRoutingInput({ nacCircuitCount: 1 })
+    const result = await routeGenerationCircuits(input)
+    assert.equal(result.routes.filter(route => route.kind === 'NAC').length, 1)
+    assert.ok(!codes(result).includes('generation-route-capacity-exhausted'))
+  })
+})
+
+test('SLC routes require sufficient positive exact panel address capacity before generation', async t => {
+  for (const [name, value] of [
+    ['absent', null], ['zero', '0'], ['fractional', '1.5'], ['unsafe integer', '9007199254740992'], ['exhausted', '1'],
+  ]) {
+    await t.test(name, async () => {
+      const input = await syntheticGenerationRoutingInput()
+      const facts = input.equipment.panel.model.facts
+      const capacity = facts.find(fact => fact.fieldPath === 'addressCapacity')
+      if (value === null) {
+        input.equipment.panel.model.facts = facts.filter(fact => fact.fieldPath !== 'addressCapacity')
+        input.equipment.panel.model.factIds = input.equipment.panel.model.facts.map(fact => fact.id)
+      } else {
+        capacity.value = value
+      }
+      const result = await routeGenerationCircuits(input)
+      assert.ok(codes(result).includes('generation-route-address-capacity-exhausted'))
+      assert.equal(result.routes.filter(route => route.kind === 'SLC').length, 0)
+      assert.ok(generatedIds(input, 'S').every(id =>
+        result.project.floors[0].devices.find(device => device.id === id).load.slc === undefined))
+    })
+  }
+  await t.test('exactly sufficient capacity is a valid control', async () => {
+    const input = await syntheticGenerationRoutingInput()
+    input.equipment.panel.model.facts.find(fact => fact.fieldPath === 'addressCapacity').value = '2'
+    const result = await routeGenerationCircuits(input)
+    assert.equal(result.routes.filter(route => route.kind === 'SLC').length, 1)
+    assert.ok(!codes(result).includes('generation-route-address-capacity-exhausted'))
+  })
+})
+
+test('a generated target already assigned to an existing locked NAC is never replanned away', async () => {
+  const lockedRoute = {
+    id: '50000000-0000-4000-8000-000000000030', label: 'Existing locked generated-member NAC',
+    kind: 'NAC', locked: true, points: [{ x: 900, y: 900 }, { x: 950, y: 900 }],
+    circuit: { source: 'SYNTHETIC locked source', wire: 'existing', ampacity: 1, limit: 1 },
+  }
+  const input = await syntheticGenerationRoutingInput({ existingRoutes: [lockedRoute] })
+  const lockedMemberId = generatedIds(input, 'HS')[0]
+  const before = input.project.floors[0].devices.find(device => device.id === lockedMemberId)
+  before.load.nac = lockedRoute.id
+  const beforeLoad = structuredClone(before.load)
+  const result = await routeGenerationCircuits(input)
+  const after = result.project.floors[0].devices.find(device => device.id === lockedMemberId)
+  assert.deepEqual(result.project.floors[0].routes.find(route => route.id === lockedRoute.id), lockedRoute)
+  assert.deepEqual(after.load, beforeLoad)
+  assert.equal(after.load.nac, lockedRoute.id)
+  assert.ok(!result.routes.some(route => route.targetDeviceIds.includes(lockedMemberId)))
+  assert.ok(codes(result).includes('generation-route-locked'))
+})

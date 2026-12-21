@@ -1,9 +1,16 @@
 import Decimal from 'decimal.js'
 import type { NacRouteBinding } from './acceptance.ts'
 import { canonicalize, contentDigest } from './canonical.ts'
+import { configurationConditions, type Fact } from './catalog.ts'
 import { projectSchema, type Floor, type Point, type Project } from './design.ts'
-import type { ResolvedPanelEvidence, ResolverFinding } from './equipmentResolution.ts'
+import type { ResolvedEquipmentGroup, ResolvedPanelEvidence, ResolverFinding } from './equipmentResolution.ts'
+import type { GeneratedPlacement } from './generationPlacement.ts'
 import type { GenerationRouteEvidence } from './generationRouting.ts'
+import type { resolveGenerationEquipment } from './generationRequirements.ts'
+import { deterministicUuid } from './planGeneration.ts'
+import type { PlacementFinding } from './placement.ts'
+import type { RoomDetectionResult } from './roomDetection.ts'
+import type { RoomReviewState } from './roomInference.ts'
 import {
   evaluateWizardRoutes,
   routeMembershipDigest,
@@ -20,6 +27,25 @@ export type GenerationElectricalResult = {
   resultDigest: string
 }
 
+type GenerationEquipment = Awaited<ReturnType<typeof resolveGenerationEquipment>>
+
+export type GenerationElectricalInput = {
+  project: Project
+  floorId: string
+  routeEvidence: GenerationRouteEvidence[]
+  panel: ResolvedPanelEvidence
+  routingFindings: PlacementFinding[]
+  detection: RoomDetectionResult
+  review: RoomReviewState
+  placements: GeneratedPlacement[]
+  equipment: GenerationEquipment
+}
+
+type PlacementDeviceEvidence = {
+  placement: GeneratedPlacement
+  group: ResolvedEquipmentGroup
+}
+
 function addFinding(
   findings: ResolverFinding[],
   code: string,
@@ -32,6 +58,106 @@ function addFinding(
 
 function sameValues(left: unknown, right: unknown): boolean {
   return canonicalize(left ?? null) === canonicalize(right ?? null)
+}
+
+function checkedFact(fact: Fact | null): fact is Fact {
+  return fact !== null && ['source-checked', 'engineering-reviewed'].includes(fact.verification) &&
+    fact.value !== null && fact.unresolvedQuestions.length === 0 && fact.source !== null && fact.locator !== null
+}
+
+function exactGroupFact(group: ResolvedEquipmentGroup, fieldPath: string): Fact | null {
+  const conditions = configurationConditions(group.configuration)
+  if (!conditions) return null
+  const matches = group.model.facts.filter(fact => fact.fieldPath === fieldPath && checkedFact(fact) &&
+    Object.entries(conditions).every(([key, value]) => fact.conditions?.[key] === value))
+  return matches.length === 1 ? matches[0] : null
+}
+
+function expectedNacEvidence(targets: PlacementDeviceEvidence[], panel: ResolvedPanelEvidence) {
+  if (!targets.length) return null
+  const facts = targets.map(target => ({
+    wire: exactGroupFact(target.group, 'circuit.wire'),
+    ohms: exactGroupFact(target.group, 'circuit.ohmsPer1000Ft'),
+    volts: exactGroupFact(target.group, 'circuit.sourceVolts'),
+    minimum: exactGroupFact(target.group, 'circuit.minimumVolts'),
+    ampacity: exactGroupFact(target.group, 'circuit.ampacity'),
+    radial: exactGroupFact(target.group, 'circuit.radial'),
+    eol: exactGroupFact(target.group, 'endOfLine.device'),
+  }))
+  const common = (key: keyof typeof facts[number], value: (fact: Fact) => string | null): string | null => {
+    const rows = facts.map(row => row[key])
+    if (rows.some(fact => !checkedFact(fact))) return null
+    const values = rows.map(fact => value(fact!))
+    return values.every(item => item === values[0]) ? values[0] : null
+  }
+  const wireFact = facts.map(row => row.wire).find(checkedFact) ?? null
+  const radial = facts.every(row => checkedFact(row.radial) && row.radial.unit === 'true')
+  return {
+    inputs: {
+      wire: common('wire', fact => fact.unit),
+      ohmsPerThousandFeet: common('ohms', fact => fact.value),
+      sourceVolts: common('volts', fact => fact.value),
+      minimumVolts: common('minimum', fact => fact.value),
+      ampacityA: common('ampacity', fact => fact.value),
+      limitA: panel.perNacRatingA,
+      extraOhms: radial ? '0' : null,
+    },
+    source: wireFact?.source ?
+      `${wireFact.source.documentId}@${wireFact.source.revision};digest=${wireFact.source.digest}` : null,
+    radial: radial ? true : null,
+    eol: common('eol', fact => fact.unit),
+  }
+}
+
+async function placementDeviceEvidence(input: GenerationElectricalInput): Promise<{
+  devices: Map<string, PlacementDeviceEvidence>
+  sources: string[]
+  valid: boolean
+}> {
+  const devices = new Map<string, PlacementDeviceEvidence>()
+  let valid = true
+  if (!input.equipment || !Array.isArray(input.placements)) return { devices, sources: [], valid: false }
+  if (await contentDigest({
+    panel: input.equipment.panel, groups: input.equipment.groups, findings: input.equipment.findings,
+  }) !== input.equipment.digest) valid = false
+  for (const group of input.equipment.groups) {
+    const unsigned = structuredClone(group) as Omit<ResolvedEquipmentGroup, 'digest'> & { digest?: string }
+    delete unsigned.digest
+    if (await contentDigest(unsigned) !== group.digest) valid = false
+  }
+  for (const placement of input.placements) {
+    const group = placement.proposal.generation.equipment[0]
+    if (!group || !input.equipment.groups.some(candidate => sameValues(candidate, group))) valid = false
+    for (const deviceId of placement.deviceIds) {
+      const bindings = placement.bindings.filter(binding => binding.deviceId === deviceId)
+      if (devices.has(deviceId) || bindings.length !== 1 || !sameValues(bindings[0], {
+        requirementId: placement.proposal.generation.requirements[0].requirementId,
+        deviceId,
+        package: group?.package,
+        modelId: group?.model.id,
+        modelRevision: group?.model.revision,
+        configuration: {
+          id: group?.configuration.id,
+          revision: group?.configuration.revision,
+          digest: group?.configuration.digest,
+        },
+        resolverDigest: group?.digest,
+        sourceReferences: placement.proposal.generation.requirements[0].finding.sourceReferences,
+      })) valid = false
+      if (group && !devices.has(deviceId)) devices.set(deviceId, { placement, group })
+      else valid = false
+    }
+  }
+  const sources = input.placements.filter(placement =>
+    placement.proposal.generation.requirements[0].definition.requirement.semantic === 'fire-alarm-control-panel')
+    .flatMap(placement => placement.deviceIds).sort()
+  for (const placement of input.placements.filter(placement =>
+    placement.proposal.generation.requirements[0].definition.requirement.semantic === 'fire-alarm-control-panel')) {
+    const group = placement.proposal.generation.equipment[0]
+    if (!sameValues(placement.proposal.generation.panel, input.panel) || !group ||
+        !sameValues(group.package, input.panel.package) || !sameValues(group.model, input.panel.model)) valid = false
+  }
+  return { devices, sources, valid }
 }
 
 function decimalNumber(value: string | null): number | undefined {
@@ -88,37 +214,40 @@ function digestContent(value: unknown): unknown {
   return value
 }
 
-function strictElectricalInput(
-  project: Project,
-  floorId: string,
-  routeEvidence: GenerationRouteEvidence[],
-  panel: ResolvedPanelEvidence,
-) {
-  const floor = project.floors.find(candidate => candidate.id === floorId)
+function strictElectricalInput(input: GenerationElectricalInput) {
+  const floor = input.project.floors.find(candidate => candidate.id === input.floorId)
+  const scale = floor?.scale ? {
+    a: { x: new ExactDecimal(floor.scale.a.x).toFixed(), y: new ExactDecimal(floor.scale.a.y).toFixed() },
+    b: { x: new ExactDecimal(floor.scale.b.x).toFixed(), y: new ExactDecimal(floor.scale.b.y).toFixed() },
+    feet: new ExactDecimal(floor.scale.feet).toFixed(),
+    confirmed: floor.scale.confirmed === true,
+    reference: floor.scale.reference ?? null,
+  } : null
   return {
-    floorId,
-    routeEvidence: [...routeEvidence].sort((left, right) => left.routeId.localeCompare(right.routeId)),
+    floorId: input.floorId,
+    routeEvidence: [...input.routeEvidence].sort((left, right) => left.routeId.localeCompare(right.routeId)),
+    routingFindings: input.routingFindings ?? null,
+    detection: input.detection ?? null,
+    review: input.review ?? null,
+    placements: input.placements ?? null,
+    equipment: input.equipment ?? null,
     panel: {
-      perNacRatingA: panel.perNacRatingA,
-      sharedSupplyRatingA: panel.sharedSupplyRatingA,
-      findings: panel.findings,
+      perNacRatingA: input.panel.perNacRatingA,
+      sharedSupplyRatingA: input.panel.sharedSupplyRatingA,
+      findings: input.panel.findings,
     },
-    worksheet: project.worksheet ?? null,
+    scale,
+    worksheet: input.project.worksheet ?? null,
     routes: (floor?.routes ?? []).map(route => ({
       id: route.id, kind: route.kind, points: route.points, circuit: route.circuit ?? null,
     })),
-    devices: project.floors.flatMap(candidate => candidate.devices.map(device => ({
+    devices: input.project.floors.flatMap(candidate => candidate.devices.map(device => ({
       id: device.id, floorId: candidate.id, kind: device.kind, load: device.load ?? null,
     }))),
   }
 }
 
-export async function evaluateGenerationElectrical(input: {
-  project: Project
-  floorId: string
-  routeEvidence: GenerationRouteEvidence[]
-  panel: ResolvedPanelEvidence
-}): Promise<GenerationElectricalResult> {
+export async function evaluateGenerationElectrical(input: GenerationElectricalInput): Promise<GenerationElectricalResult> {
   const project = projectSchema.parse(input.project)
   const floor = project.floors.find(candidate => candidate.id === input.floorId)
   const findings: ResolverFinding[] = []
@@ -131,6 +260,42 @@ export async function evaluateGenerationElectrical(input: {
   }
   if (!floor) throw new Error('The generation electrical floor is unavailable.')
 
+  const globalFindings: ResolverFinding[] = []
+  const globalFinding = (code: string, message: string) => {
+    addFinding(globalFindings, code, message)
+    addFinding(findings, code, message)
+  }
+  if (!input.routingFindings || !input.detection || !input.review || !input.placements || !input.equipment) {
+    globalFinding('generation-route-context-unavailable',
+      'Routing findings, detection, review, placements, and exact resolved equipment are required for generated electrical acceptance.')
+  }
+  for (const routingFinding of input.routingFindings ?? []) {
+    globalFinding(routingFinding.code, routingFinding.message)
+  }
+  if (input.detection && await contentDigest(input.detection) !== input.detection.digest) {
+    globalFinding('generation-route-detection-mismatch', 'Generated electrical detection evidence has a stale digest.')
+  }
+  if (input.review && await contentDigest(input.review) !== input.review.digest) {
+    globalFinding('generation-route-review-mismatch', 'Generated electrical room-review evidence has a stale digest.')
+  }
+  for (const detectionFinding of input.detection?.findings ?? []) {
+    globalFinding(detectionFinding.code, detectionFinding.message)
+  }
+  if (input.equipment) {
+    if (!sameValues(input.equipment.panel, input.panel)) {
+      globalFinding('generation-route-equipment-mismatch', 'The evaluated panel must exactly match the resolved generation equipment panel.')
+    }
+    for (const equipmentFinding of [
+      ...input.equipment.findings,
+      ...input.equipment.groups.flatMap(group => group.findings),
+    ]) globalFinding(equipmentFinding.code, equipmentFinding.message)
+  }
+  const resolvedDevices = await placementDeviceEvidence(input)
+  if (!resolvedDevices.valid) {
+    globalFinding('generation-route-equipment-mismatch',
+      'Generated placements, device bindings, and resolved equipment do not form exact sealed evidence.')
+  }
+
   const seen = new Set<string>()
   for (const evidence of input.routeEvidence) {
     if (seen.has(evidence.routeId)) {
@@ -141,6 +306,33 @@ export async function evaluateGenerationElectrical(input: {
     delete unsigned.digest
     if (await contentDigest(unsigned) !== evidence.digest) {
       routeFinding(evidence.routeId, 'generation-route-digest-mismatch', `Generated route evidence ${evidence.routeId} has a stale digest.`)
+    }
+    const targetContexts = evidence.targetDeviceIds.map(deviceId => resolvedDevices.devices.get(deviceId))
+    const seedDigests = new Set(targetContexts.map(target =>
+      target?.placement.proposal.generation.generationSeedDigest).filter((digest): digest is string => typeof digest === 'string'))
+    for (const crossing of evidence.crossedGeometry) {
+      const room = input.detection?.rooms.find(candidate => candidate.detectionId === crossing.detectionId)
+      const review = input.review?.rooms.find(candidate => candidate.detectionId === crossing.detectionId)
+      if (crossing.openingId === null) {
+        routeFinding(evidence.routeId, 'generation-route-opening-unresolved',
+          'A generated route crossing without a recorded opening can never produce a passing full-route result.')
+        continue
+      }
+      const opening = room?.openings.find(candidate => {
+        const sourcePathIds = [...candidate.sourcePathIds].sort()
+        const openingId = sourcePathIds.length === 1 ? sourcePathIds[0]
+          : seedDigests.size === 1 ? deterministicUuid([...seedDigests][0],
+            `opening:${room.detectionId}:${canonicalize({ sourcePathIds, at: candidate.at })}`) : null
+        return openingId === crossing.openingId && sameValues(candidate.at, crossing.crossing)
+      })
+      if (!room || !opening) {
+        routeFinding(evidence.routeId, 'generation-route-opening-unresolved',
+          'Generated route crossings must exactly match a recorded opening in the sealed detection evidence.')
+      }
+      if (!room || !review || review.state !== 'confirmed' || review.detectionDigest !== room.digest) {
+        routeFinding(evidence.routeId, 'generation-route-review-unresolved',
+          'Every crossed room must have confirmed review evidence bound to the exact detected room.')
+      }
     }
     if (evidence.kind !== 'NAC') continue
     const route = floor.routes.find(candidate => candidate.id === evidence.routeId)
@@ -169,6 +361,27 @@ export async function evaluateGenerationElectrical(input: {
     if (!conductorMatches) {
       routeFinding(evidence.routeId, 'generation-route-conductor-mismatch', 'Generated conductor evidence does not match the project route inputs.')
     }
+    const sourceDeviceIds = [...evidence.sourceDeviceIds].sort()
+    const sourceValid = resolvedDevices.sources.length === 1 &&
+      sameValues(sourceDeviceIds, resolvedDevices.sources) &&
+      floor.devices.some(device => device.id === resolvedDevices.sources[0] && device.kind === 'P')
+    const expected = targetContexts.every((target): target is PlacementDeviceEvidence => target !== undefined)
+      ? expectedNacEvidence(targetContexts, input.panel) : null
+    if (!expected || !sameValues(evidence.conductorInputs, expected.inputs)) {
+      routeFinding(evidence.routeId, 'generation-route-equipment-mismatch',
+        'Generated NAC conductor evidence must exactly match every target’s resolved model and the resolved panel.')
+    }
+    if (!sourceValid || !expected || !sameValues(circuit.source ?? null, expected.source) ||
+        !sameValues(circuit.radial ?? null, expected.radial)) {
+      routeFinding(evidence.routeId, 'generation-route-source-mismatch',
+        'Generated source devices and route conductor provenance must match the actual project and exact resolved equipment.')
+    }
+    const expectedEol = expected?.eol && seedDigests.size === 1
+      ? deterministicUuid([...seedDigests][0], `eol:${evidence.routeId}`) : null
+    if (!expected || evidence.eolDeviceId !== expectedEol || (expected.eol !== null && seedDigests.size !== 1)) {
+      routeFinding(evidence.routeId, 'generation-route-eol-mismatch',
+        'Generated EOL identity must follow the exact target equipment evidence and deterministic route identity; missing, false, and extra EOL markers block.')
+    }
     const members = floor.devices.filter(device => device.load?.nac === evidence.routeId).map(device => device.id).sort()
     if (canonicalize(members) !== canonicalize([...evidence.targetDeviceIds].sort())) {
       routeFinding(evidence.routeId, 'generation-route-membership-mismatch', 'Generated route evidence must retain the complete current NAC membership.')
@@ -194,7 +407,7 @@ export async function evaluateGenerationElectrical(input: {
   const evaluated = evaluateWizardRoutes(project, bindings, selectedDeviceIdsByRoute, input.panel)
   for (const finding of evaluated.findings) addFinding(findings, finding.code, finding.message)
   for (const [routeId, summary] of Object.entries(evaluated.routes)) {
-    for (const finding of evidenceFindings.get(routeId) ?? []) {
+    for (const finding of [...globalFindings, ...(evidenceFindings.get(routeId) ?? [])]) {
       addFinding(summary.findings, finding.code, finding.message)
     }
     summary.acceptBlocked = summary.acceptBlocked || summary.findings.some(finding => finding.blocking) ||
@@ -205,7 +418,7 @@ export async function evaluateGenerationElectrical(input: {
   }
 
   const inputDigest = await contentDigest(digestRecord(
-    strictElectricalInput(project, input.floorId, input.routeEvidence, input.panel),
+    strictElectricalInput({ ...input, project }),
   ))
   const unsignedResult = {
     calculation: evaluated.calculation,

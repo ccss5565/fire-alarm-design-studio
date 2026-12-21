@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 21, 2026 · Task 10 five-finding review fixes ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified clean local/fetched-remote `0cf5497197142d81cc586478e2fe713debda43bb` (tree `f2ccb9fbc460b5c4f14dface3101757459e9950d`, parent `50281f9cae3a366f969c1a19d66d546c9bdb4d30`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the Task 10 review findings were corrected; the approved specification/plan and later tasks were not changed.
+
+Changed `shared/generationRouting.ts`, `shared/generationElectrical.ts`, their two test suites and continuity/changelog records. Electrical evaluation requires routing findings, sealed detection/review, placements and exact resolved equipment; unresolved/null crossings and routing blockers prevent acceptance while preserving evidence and independent arithmetic. All NAC allocations require positive exact safe-integer circuit capacity, SLC generation requires sufficient positive exact address capacity, and generated members of existing locked routes retain their complete load/route bytes and are never silently replanned. Actual source devices, route source/radial fields, target model conductor facts and deterministic EOL identity are independently checked. Scale `a`, `b`, `feet`, `confirmed` and `reference` are normalized into strict input digests, with stale lengths blocked.
+
+Review RED: **80 tests / 55 pass / 25 intended fail / 0 skipped** at `artifacts/diagnostics/plan-automation-0.11.0-task-10-review-red.log`. Final focused GREEN: **80/80** (`...review-focused-green.log`); required seven-suite regression: **144/144** (`...review-regression.log`), both zero skipped. TypeScript passed (`...review-check.log`). The first GREEN attempt required only test-evidence alignment of the synthetic source-panel model and hand-authored wire label; no production gate was weakened. Final status/diff and exact local/remote/FETCH_HEAD comparison are in `.superpowers/sdd/task-10-report.md`.
+
+Next - main-agent re-review of the exact private review-fix checkpoint before Task 11. Tasks 11–15 remain pending. Draft PR #15 remains separate/open/unmerged. No post-change full Node/`npm run verify`, Chromium, real sample/E104/FA-5 output, Generate UI/atomic generation commit, migration, merge, release, installation, real-equipment enablement, external AI, independent review or engineering approval is claimed. The inherited startup Vite `EPERM ...\dist\assets` remains an unrepaired unrelated blocker.
+
 ## December 21, 2026 · Task 10 generated routing/electrical ready for integration review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 10 base is verified clean local/fetched-remote `50281f9cae3a366f969c1a19d66d546c9bdb4d30` (tree `08dcc4cd8221b60e0652f6a70de32ef680067fb8`, parent `9b1d10e43ca83a93568de7d2a3c79e88e5452120`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 10 was implemented; the approved specification/plan and later tasks were not changed.

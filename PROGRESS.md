@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 10 review fixes locally verified
+
+Addressed only the five Task 10 review findings on `dev/0.11.0-incomplete` above verified clean local/fetched-remote base `0cf5497197142d81cc586478e2fe713debda43bb` (tree `f2ccb9fbc460b5c4f14dface3101757459e9950d`, parent `50281f9cae3a366f969c1a19d66d546c9bdb4d30`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.
+
+Generated electrical evaluation now fails closed on routing findings, null/unrecorded/skipped crossings, missing or drifted placement/equipment evidence, source-device/route-provenance drift, and missing/false/extra EOL identity while retaining crossing rows and diagnostic arithmetic. NAC circuit-count evidence is mandatory and positive/exact/safe-integer for every allocation; SLC address capacity must be positive, exact and sufficient before route generation. Generated members of existing locked routes are preserved byte-for-byte and excluded from replanning/clearing with a blocking finding. Strict input/result identities include all confirmed scale fields as normalized fixed decimals, and stale scale length evidence blocks.
+
+Intended RED was **80 tests / 55 pass / 25 fail / 0 skipped**, with existing controls green. Final focused GREEN passed **80/80**, required seven-suite regression passed **144/144**, both zero skipped, and TypeScript passed with no diagnostics. The first electrical GREEN attempt exposed only test-evidence mismatches; the synthetic source-panel model and hand-authored wire label were aligned to exact resolved facts without weakening production checks. Logs and final exact checkpoint comparison are in `.superpowers/sdd/task-10-report.md`.
+
+Next - obtain main-agent re-review of the exact private review-fix checkpoint before Task 11. Tasks 11–15 remain pending. No post-change full Node/`npm run verify`, Chromium, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI, independent review or engineering approval is claimed. The inherited Vite `EPERM ...\dist\assets` startup blocker remains unrepaired and is not a final verification claim.
+
 ## December 21, 2026 · 0.11.0 Task 10 generated routing/electrical locally verified
 
 Executed only Task 10 on `dev/0.11.0-incomplete` above verified clean local/fetched-remote base `50281f9cae3a366f969c1a19d66d546c9bdb4d30` (tree `08dcc4cd8221b60e0652f6a70de32ef680067fb8`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.

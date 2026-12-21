@@ -375,6 +375,12 @@ function optionalNumber(fact: Fact | null): number | undefined {
   return Number.isFinite(value) && value >= 0 && value <= 1e8 ? value : undefined
 }
 
+function exactPositiveInteger(fact: Fact | null): number | null {
+  if (!fact || fact.value === null) return null
+  const value = Number(fact.value)
+  return Number.isSafeInteger(value) && value > 0 ? value : null
+}
+
 function conductorEvidence(targets: Target[], panel: ResolvedPanelEvidence) {
   const facts = targets.map(target => ({
     wire: exactModelFact(target.placement, 'circuit.wire'),
@@ -547,10 +553,22 @@ export async function routeGenerationCircuits(input: RoutingInput): Promise<{
   if (sharedCircuitUnresolved) {
     findings.push(finding('generation-route-shared-circuit-unresolved', 'The shared-circuit dependency is not resolved; generated assignments remain unresolved.'))
   }
+  const lockedRouteIds = new Set(floor.routes.filter(route => route.locked).map(route => route.id))
+  const preservedLockedMemberIds = new Set<string>()
   const allowedCandidates = candidates.filter(target => {
     const detectionId = target.placement.proposal.generation.requirements[0].detectionId
     return (detectionId === null || !unresolvedRooms.has(detectionId)) && !sharedCircuitUnresolved
   })
+  for (const target of [...allowedCandidates]) {
+    const lockedRouteId = [target.device.load?.nac, target.device.load?.slc, target.device.load?.pLink]
+      .find(routeId => routeId !== undefined && lockedRouteIds.has(routeId))
+    if (!lockedRouteId) continue
+    preservedLockedMemberIds.add(target.device.id)
+    allowedCandidates.splice(allowedCandidates.indexOf(target), 1)
+    findings.push(finding('generation-route-locked',
+      'A generated device already assigned to a locked route was preserved and excluded from replanning.',
+      { deviceId: target.device.id, routeId: lockedRouteId }))
+  }
 
   if (!panelPlacement || !panelDevice) {
     if (allowedCandidates.length) findings.push(finding('generation-route-panel-unresolved', 'A generated panel connection anchor is required as the circuit source.'))
@@ -573,11 +591,10 @@ export async function routeGenerationCircuits(input: RoutingInput): Promise<{
   }
 
   const generatedIds = new Set(placements.flatMap(placement => placement.deviceIds))
-  const lockedRouteIds = new Set(floor.routes.filter(route => route.locked).map(route => route.id))
   const project = structuredClone(base)
   const outputFloor = project.floors.find(candidate => candidate.id === input.floorId)!
   for (const device of outputFloor.devices) {
-    if (!generatedIds.has(device.id) || device.locked || !device.load) continue
+    if (!generatedIds.has(device.id) || device.locked || preservedLockedMemberIds.has(device.id) || !device.load) continue
     const load = device.load
     if (load.nac && !lockedRouteIds.has(load.nac)) delete load.nac
     if (load.slc && !lockedRouteIds.has(load.slc)) delete load.slc
@@ -600,13 +617,31 @@ export async function routeGenerationCircuits(input: RoutingInput): Promise<{
     if (kind === 'NAC') {
       const allocations = allocateNac(rows, resolvedPanel)
       const capacityFact = exactPanelFact(resolvedPanel, 'circuitCapacity.nac')
-      const documentedCircuits = capacityFact?.value === null || capacityFact?.value === undefined ? null : Number(capacityFact.value)
-      if (!allocations || allocations.length > 1 &&
-          (documentedCircuits === null || !Number.isSafeInteger(documentedCircuits) || allocations.length > documentedCircuits)) {
+      const documentedCircuits = exactPositiveInteger(capacityFact)
+      if (!allocations || documentedCircuits === null || allocations.length > documentedCircuits) {
         findings.push(finding('generation-route-capacity-exhausted', 'Documented NAC count/current/circuit capacity is exhausted; no partial generated NAC assignment was made.'))
         continue
       }
       allocations.forEach((targets, index) => planned.push({ kind, sequence: index + 1, targets }))
+    } else if (kind === 'SLC') {
+      const protocols = new Set(rows.map(target => exactModelFact(target.placement, 'addressing.protocol')?.unit))
+      const protocol = protocols.size === 1 ? [...protocols][0] : undefined
+      const capacity = protocol ? exactPositiveInteger(exactPanelFact(resolvedPanel, 'addressCapacity', protocol)) : null
+      let requiredAddresses = 0
+      for (const target of rows) {
+        const use = target.device.load?.addresses
+        if (use === undefined || !Number.isSafeInteger(use) || use <= 0) {
+          requiredAddresses = Number.POSITIVE_INFINITY
+          break
+        }
+        requiredAddresses += use
+      }
+      if (capacity === null || !Number.isSafeInteger(requiredAddresses) || requiredAddresses > capacity) {
+        findings.push(finding('generation-route-address-capacity-exhausted',
+          'Documented positive SLC address capacity is missing, invalid, or exhausted; no generated SLC assignment was made.'))
+        continue
+      }
+      planned.push({ kind, sequence: 1, targets: rows })
     } else {
       planned.push({ kind, sequence: 1, targets: rows })
     }
@@ -652,8 +687,8 @@ export async function routeGenerationCircuits(input: RoutingInput): Promise<{
     } else if (plan.kind === 'SLC') {
       const protocol = exactModelFact(plan.targets[0].placement, 'addressing.protocol')?.unit
       const capacity = protocol ? exactPanelFact(resolvedPanel, 'addressCapacity', protocol) : null
-      const addresses = optionalNumber(capacity)
-      circuit = addresses !== undefined ? { addresses } : {}
+      const addresses = exactPositiveInteger(capacity)
+      circuit = addresses !== null ? { addresses } : {}
       assumptions.push('SLC address capacity is panel evidence; unresolved conductor and current inputs remain absent.')
     } else {
       assumptions.push('P-Link geometry is retained separately; no NAC/SLC calculation identity is assigned.')
