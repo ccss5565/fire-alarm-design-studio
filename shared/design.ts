@@ -53,6 +53,7 @@ const device = z.strictObject({
       address: z.int().positive().max(1e8).optional(),
       nac: id.optional(),
       slc: id.optional(),
+      pLink: id.optional(),
     })
     .optional(),
   ...tag,

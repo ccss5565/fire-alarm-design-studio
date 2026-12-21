@@ -442,3 +442,60 @@ test('an unrelated incomplete SLC route does not block a valid bound NAC', async
   assert.deepEqual(summary.findings, [])
   assert.equal(summary.acceptBlocked, false)
 })
+
+
+test('multi-route wizard evaluation shares one authoritative calculation and preserves each partial selection', async () => {
+  const context = makeRouteProject()
+  const second = structuredClone(context.route)
+  second.id = uid()
+  second.label = 'N2'
+  context.floor.routes.push(second)
+  context.floor.devices[2].load.nac = second.id
+  context.floor.devices[3].load.nac = second.id
+  const bindings = []
+  for (const route of [context.route, second]) {
+    bindings.push({
+      floorId: context.floor.id, routeId: route.id, kind: 'NAC',
+      membershipDigest: await routeMembershipDigest(context.project, context.floor.id, route.id),
+    })
+  }
+  const selectedDeviceIdsByRoute = {
+    [context.route.id]: context.floor.devices.slice(0, 2).map(device => device.id),
+    [second.id]: context.floor.devices.slice(2, 4).map(device => device.id),
+  }
+  const { evaluateWizardRoutes } = await import('../shared/wizardElectrical.ts')
+  const result = evaluateWizardRoutes(context.project, bindings, selectedDeviceIdsByRoute, makePanel())
+  assert.deepEqual(Object.keys(result.routes).sort(), [context.route.id, second.id].sort())
+  for (const binding of bindings) {
+    const summary = result.routes[binding.routeId]
+    assert.equal(summary.selectedDeviceContributionMa, '70')
+    assert.equal(summary.fullRoute.load.used, 70)
+    assert.equal(summary.fullRoute, result.calculation.circuits.find(circuit => circuit.id === binding.routeId))
+    assert.equal(summary.sharedSupply.usedA, '0.19')
+    assert.equal(summary.acceptBlocked, false)
+  }
+  assert.deepEqual(result.findings, [])
+
+  const legacy = evaluateWizardRoute(
+    context.project, bindings[0], selectedDeviceIdsByRoute[bindings[0].routeId], makePanel(),
+  )
+  assert.deepEqual(legacy, result.routes[bindings[0].routeId])
+})
+
+test('multi-route adapter keeps panel findings global and preserves legacy membership digest bytes', async () => {
+  const context = await setup()
+  const panel = makePanel({
+    findings: [{ code: 'synthetic-panel-finding', message: 'SYNTHETIC blocking panel finding', blocking: true }],
+  })
+  const { evaluateWizardRoutes } = await import('../shared/wizardElectrical.ts')
+  const result = evaluateWizardRoutes(
+    context.project, [context.binding], { [context.route.id]: context.selectedDeviceIds }, panel,
+  )
+  assert.equal(result.findings.length, 1)
+  assert.equal(result.findings[0].code, 'synthetic-panel-finding')
+  assert.equal(result.routes[context.route.id].membershipDigest, context.binding.membershipDigest)
+  assert.deepEqual(
+    evaluateWizardRoute(context.project, context.binding, context.selectedDeviceIds, panel),
+    result.routes[context.route.id],
+  )
+})

@@ -75,13 +75,13 @@ function panelCapacity(usedMa: number | null, ratingA: string | null): WizardCap
   }
 }
 
-export function evaluateWizardRoute(
+function evaluateWizardBinding(
   project: Project,
   binding: NacRouteBinding,
   selectedDeviceIds: readonly string[],
   panel: ResolvedPanelEvidence,
+  calculation: ReturnType<typeof calculate>,
 ): WizardRouteSummary {
-  const calculation = calculate(project)
   const findings: ResolverFinding[] = panel.findings.map((finding) => ({ ...finding }))
   const floor = project.floors.find((candidate) => candidate.id === binding.floorId)
   const route = floor?.routes.find((candidate) => candidate.id === binding.routeId)
@@ -224,6 +224,38 @@ export function evaluateWizardRoute(
       perNac.state !== 'Pass' || sharedSupply.state !== 'Pass',
     findings,
   }
+}
+
+export function evaluateWizardRoutes(
+  project: Project,
+  bindings: readonly NacRouteBinding[],
+  selectedDeviceIdsByRoute: Readonly<Record<string, readonly string[]>>,
+  panel: ResolvedPanelEvidence,
+): {
+  routes: Record<string, WizardRouteSummary>
+  calculation: ReturnType<typeof calculate>
+  findings: ResolverFinding[]
+} {
+  const calculation = calculate(project)
+  const routes: Record<string, WizardRouteSummary> = {}
+  for (const binding of bindings) {
+    routes[binding.routeId] = evaluateWizardBinding(
+      project, binding, selectedDeviceIdsByRoute[binding.routeId] ?? [], panel, calculation,
+    )
+  }
+  const findings: ResolverFinding[] = []
+  for (const finding of panel.findings) addFinding(findings, finding.code, finding.message, finding.blocking)
+  return { routes, calculation, findings }
+}
+
+export function evaluateWizardRoute(
+  project: Project,
+  binding: NacRouteBinding,
+  selectedDeviceIds: readonly string[],
+  panel: ResolvedPanelEvidence,
+): WizardRouteSummary {
+  return evaluateWizardRoutes(project, [binding], { [binding.routeId]: selectedDeviceIds }, panel)
+    .routes[binding.routeId]
 }
 
 // evaluateWizardRoute is deliberately synchronous. This small SHA-256 adapter is the

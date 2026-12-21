@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 10 generated routing/electrical locally verified
+
+Executed only Task 10 on `dev/0.11.0-incomplete` above verified clean local/fetched-remote base `50281f9cae3a366f969c1a19d66d546c9bdb4d30` (tree `08dcc4cd8221b60e0652f6a70de32ef680067fb8`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.
+
+Added deterministic exact-Decimal orthogonal routing from materialized Task 8 projects, with per-kind source anchors, recorded opening identities, wall-safe path validation, stable route allocation, documented capacity handling, locked-work preservation and sealed replay evidence. Added P-Link design/load support without treating it as NAC/SLC. Added strict generated electrical evidence checks and a multi-route wizard adapter that shares one authoritative `calculate()` result while preserving legacy one-route behavior.
+
+Required RED was **32 tests / 28 pass / 4 intended fail / 0 skipped**. Final focused GREEN passed **52/52**, required seven-suite regressions passed **116/116**, both zero skipped, and TypeScript passed with no diagnostics. Independent synthetic arithmetic is 100 mA load, 1.6 Ω loop, 0.16 V drop, 23.84 V end and 7.84 V margin. Logs and exact private checkpoint comparison are in `.superpowers/sdd/task-10-report.md`.
+
+Routing remains unqualified for large-plan performance because bend and candidate-edge generation is dense; non-cardinal anchors and incomplete real configurations remain unresolved. Startup verification retained the inherited Vite `EPERM ...\dist\assets` blocker. Next - obtain main-agent integration review of the exact Task 10 private checkpoint before Task 11. Tasks 11–15 remain pending. No full Node/`npm run verify`, Chromium, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI, independent review or engineering approval is claimed.
+
 ## December 21, 2026 · 0.11.0 Task 9 second re-review fixes locally verified
 
 Addressed all three second re-review findings on `dev/0.11.0-incomplete` above verified local/fetched-remote base `9b1d10e43ca83a93568de7d2a3c79e88e5452120` (tree `ba81993e1f759cad76569cf1bb901d8f37831876`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.
