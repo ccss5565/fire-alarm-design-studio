@@ -1,5 +1,13 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 11 deterministic scene/vector sheet locally verified
+
+Executed only Task 11 on `dev/0.11.0-incomplete` above verified clean Task 10 base `bf6aa3574057a571d511c7015afb5c973e372c6e` (tree `8c11798fa1ee43b796982fb8ed041c64ea35bdd3`, parent `74a18c1945046784e7e75cbccec6af1f38432070`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and Tasks 12–15 are unchanged.
+
+Added the deterministic seven-layer 2160 × 3024 pt scene, normalized source/plan/sheet transforms, exact reviewed symbols/dashes/EOLs, generated observation cloning, collision/clipping findings, pinned `pdf-lib@1.17.1` vector/searchable PDF writing, explicit deterministic metadata and separate scene/raw/output digests. Accessible SVG preview and exact-byte sanitized PDF download consume the same scene/output without project APIs. Required RED was **37/36 pass/1 intended fail/0 skipped**; final focused Node passed **92/92**, real Chromium passed **1/1**, both zero skipped, and TypeScript plus production build/assets passed. Byte-identical synthetic PDFs are **4,942 bytes**; scene JSON is **28,600 bytes**, candidate JSON **37,712 bytes**, candidate base64 **50,284 bytes**, and recovery JSON **44,654 bytes**. Exact digests and all logs are in `.superpowers/sdd/task-11-report.md`.
+
+Next - obtain main-agent integration review of the exact private Task 11 checkpoint before Task 12. Standard Helvetica/WinAnsi unsupported Unicode fails explicitly; PDF.js font warnings remain non-blocking. Chromium's saved-project no-write control is browser-routed because inherited authentication/storage setup fails; no authenticated-backend persistence is claimed. Full `npm run verify` remains incomplete after the two existing account failures. No real owner/reference output, wizard/persistence/atomic generation, Tasks 12–15, migration, merge, release, installation, real-equipment enablement, independent review or engineering approval is claimed.
+
 ## December 21, 2026 · 0.11.0 Task 10 endpoint/seed/digest review fix locally verified
 
 Finished the existing uncommitted final-review state on `dev/0.11.0-incomplete` above verified clean local/fetched-remote base `74a18c1945046784e7e75cbccec6af1f38432070` (tree `ef1761d2193f0f98037a78bc931b2ae18172cb95`, parent `6455659713856587278b521cd31a249b932f39d7`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.

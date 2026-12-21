@@ -668,20 +668,25 @@ export async function syntheticGenerationPlacementInput(options = {}) {
   if (options.includePowerSupply) modelKeys.push('PS')
   const families = modelKeys.map(key => key === 'PS' ? 'P' : key)
   const shape = options.roomShape ?? 'rectangle'
-  const polygon = syntheticV3Polygon(shape)
+  const roomOffset = options.roomOffset ?? [0, 0]
+  const offsetPoint = (point) => ({
+    x: String(Number(point.x) + Number(roomOffset[0])),
+    y: String(Number(point.y) + Number(roomOffset[1])),
+  })
+  const polygon = syntheticV3Polygon(shape).map(offsetPoint)
   const detectionId = options.detectionId ?? 'room-v3-synthetic'
   const roomUnsigned = {
-    detectionId, algorithm: 'planar-wall-faces@1', sourceSha256: '41'.repeat(32), page: 1,
+    detectionId, algorithm: 'planar-wall-faces@1', sourceSha256: options.sourceSha256 ?? '41'.repeat(32), page: 1,
     sourcePathIds: ['syn-v3-room'], labelTextIds: ['syn-v3-label'],
     labelEvidence: [{ textId: 'syn-v3-label', label: options.sleepingArea ? 'Bedroom' : 'Office' }],
     polygon,
     openings: options.routingOpenings ? options.routingOpenings.map((opening, index) => ({
       kind: 'door', sourcePathIds: opening.sourcePathIds ?? [opening.sourcePathId ?? `syn-v3-door-${index + 1}`], sourceTextIds: [],
-      at: { x: String(opening.x), y: String(opening.y) },
+      at: offsetPoint({ x: opening.x, y: opening.y }),
       evidence: ['SYNTHETIC detected door opening point'],
     })) : families.includes('F') ? [{
       kind: 'door', sourcePathIds: ['syn-v3-door'], sourceTextIds: [],
-      at: shape === 'rectangle' || shape === 'closed' ? { x: '400', y: '100' } : { ...polygon[1] },
+      at: shape === 'rectangle' || shape === 'closed' ? offsetPoint({ x: '400', y: '100' }) : { ...polygon[1] },
       evidence: ['SYNTHETIC detected door opening point'],
     }] : [],
     features: [], confidence: 'SYNTHETIC confirmed closed room', alternatives: [], unresolved: [],
@@ -950,6 +955,10 @@ export async function syntheticIdentityTemplate(overrides = {}) {
 // materialized in-memory project. Reference symbol names select only reviewed
 // connection geometry; all currents and limits remain conspicuously synthetic.
 export async function syntheticGenerationRoutingInput(options = {}) {
+  const roomOffset = options.roomOffset ?? [0, 0]
+  const offsetAnchor = (x, y) => ({
+    x: String(x + Number(roomOffset[0])), y: String(y + Number(roomOffset[1])),
+  })
   const fixture = await syntheticGenerationPlacementInput({
     families: ['HS', 'S', 'P'],
     includePowerSupply: true,
@@ -960,7 +969,7 @@ export async function syntheticGenerationRoutingInput(options = {}) {
     routingOpenings: [{ x: 400, y: 100, sourcePathId: 'door-alpha' }],
     ...options,
     anchorByFamily: {
-      P: { x: '75', y: '125' }, PS: { x: '300', y: '125' },
+      P: offsetAnchor(75, 125), PS: offsetAnchor(300, 125),
       ...options.anchorByFamily,
     },
   })
@@ -981,8 +990,9 @@ export async function syntheticGenerationRoutingInput(options = {}) {
   // the two source devices so routing must cross the recorded room opening.
   for (const placement of generated.placements) {
     const semantic = placement.proposal.generation.requirements[0].definition.requirement.semantic
-    const at = semantic === 'fire-alarm-control-panel' ? { x: 500, y: 100 }
-      : semantic === 'remote-nac-power-supply' ? { x: 600, y: 100 } : null
+    const relocated = semantic === 'fire-alarm-control-panel' ? offsetAnchor(500, 100)
+      : semantic === 'remote-nac-power-supply' ? offsetAnchor(600, 100) : null
+    const at = relocated ? { x: Number(relocated.x), y: Number(relocated.y) } : null
     if (!at) continue
     for (const deviceId of placement.deviceIds) {
       const device = materialized.project.floors.flatMap(floor => floor.devices).find(candidate => candidate.id === deviceId)
@@ -1005,5 +1015,77 @@ export async function syntheticGenerationRoutingInput(options = {}) {
     generatedAt: fixture.generatedAt,
     baseProject: fixture.project,
     catalogPackages: fixture.catalogPackages,
+  }
+}
+
+// Task 11: independently drawn Task 2 source geometry joined to the actual
+// sealed Task 8–10 generation chain. No reference target or owner bytes enter
+// this fixture; the configurable FA-5 strings exercise the design's first-case
+// presentation without becoming production defaults.
+export async function syntheticCompletedSheetInput(options = {}) {
+  const { roomDrawingExtraction } = await import('./vectorDocuments.mjs')
+  const { routeGenerationCircuits } = await import('../../shared/generationRouting.ts')
+  const { evaluateGenerationElectrical } = await import('../../shared/generationElectrical.ts')
+  const { REFERENCE_SYMBOL_REGISTRY } = await import('../../shared/sheetSymbols.ts')
+  const extraction = await roomDrawingExtraction({
+    paths: [{ points: [[0, 0], [400, 0], [400, 200], [0, 200]], close: true }],
+    text: [{ x: 40, y: 40, value: 'SYNTHETIC SOURCE ARCHITECTURE' }],
+    widthPt: 720,
+    heightPt: 540,
+    transform: options.sourceTransform ?? { translate: options.roomOffset ?? [100, 100] },
+  })
+  const routing = await syntheticGenerationRoutingInput({
+    ceilingHornStrobe: false,
+    ...options,
+    roomOffset: options.roomOffset ?? [100, 100],
+    sourceSha256: extraction.source.sha256,
+  })
+  // Match the established Task 10 complete-evidence setup: the panel placement
+  // retains the panel's own protocol/capacity facts and every device/worksheet
+  // load is explicitly present, including known zero values.
+  const panelPlacement = routing.placements.find(placement =>
+    placement.proposal.generation.requirements[0].definition.requirement.semantic === 'fire-alarm-control-panel')
+  const sourceGroup = panelPlacement.proposal.generation.equipment[0]
+  const previousDigest = sourceGroup.digest
+  const existingFactIds = new Set(sourceGroup.model.facts.map(fact => fact.id))
+  sourceGroup.model.facts.push(...routing.equipment.panel.model.facts
+    .filter(fact => !existingFactIds.has(fact.id)).map(fact => structuredClone(fact)))
+  sourceGroup.model.factIds = sourceGroup.model.facts.map(fact => fact.id)
+  sourceGroup.digest = await contentDigest(sourceGroup)
+  Object.assign(routing.equipment.groups.find(group => group.digest === previousDigest), structuredClone(sourceGroup))
+  routing.equipment.panel = { ...routing.equipment.panel, model: structuredClone(sourceGroup.model) }
+  for (const placement of routing.placements) placement.proposal.generation.panel = structuredClone(routing.equipment.panel)
+  for (const binding of panelPlacement.bindings) binding.resolverDigest = sourceGroup.digest
+  routing.equipment.digest = await contentDigest(routing.equipment)
+  const routed = await routeGenerationCircuits(routing)
+  for (const device of routed.project.floors[0].devices) {
+    device.load = {
+      source: 'SYNTHETIC complete routed load', standby: 0, alarm: 0, aux: 0, other: 0,
+      nacMa: 0, slcMa: 0, addresses: 0, ...device.load,
+    }
+  }
+  routed.project.worksheet = {
+    source: 'SYNTHETIC complete routed worksheet', hours: 24, minutes: 10, factor: 1.2,
+    battery: 20, charger: 25, supplyLimit: 10, auxLimit: 1, standby: 0, alarm: 0, other: 0, aux: 0,
+  }
+  const electrical = await evaluateGenerationElectrical({
+    ...routing,
+    project: routed.project,
+    routeEvidence: routed.routes,
+    panel: routing.equipment.panel,
+    routingFindings: routed.findings,
+  })
+  return {
+    ...routing,
+    project: routed.project,
+    routes: routed.routes,
+    routingFindings: routed.findings,
+    electrical,
+    extraction,
+    symbols: REFERENCE_SYMBOL_REGISTRY,
+    sheet: options.sheet ?? {
+      identifier: 'FA-5',
+      title: '1st Floor Area-N Fire Alarm System Plan',
+    },
   }
 }

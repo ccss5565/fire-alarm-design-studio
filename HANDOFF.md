@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 21, 2026 · Task 11 deterministic scene/vector sheet ready for integration review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 11 base is verified clean `bf6aa3574057a571d511c7015afb5c973e372c6e` (tree `8c11798fa1ee43b796982fb8ed041c64ea35bdd3`, parent `74a18c1945046784e7e75cbccec6af1f38432070`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 11 was implemented; the approved specification/plan and Tasks 12–15 were not changed.
+
+Changed new `shared/sheetScene.ts`, `shared/vectorPdf.ts`, `src/GeneratedSheet.tsx`, `tests/vector-pdf.test.mjs`, `tests/generated-sheet.spec.ts`, the completed-sheet synthetic fixture and its declaration, pinned package manifests, and continuity/changelog records. One deterministic seven-layer scene drives accessible SVG and real vector/searchable PDF output; exact symbols, dashes, EOLs, observations, template branding, findings and separate digests are retained. Downloads use exact supplied bytes and sanitized filenames without project APIs.
+
+Required RED: **37 tests / 36 pass / 1 intended fail / 0 skipped** (`artifacts/diagnostics/plan-automation-0.11.0-task-11-red.log`). Final required Node: **92/92, zero skipped** (`...task-11-focused-green.log`). Final TypeScript and production build/assets passed (`...task-11-typecheck-final-2.log`, `...task-11-build-final.log`). Real Chromium: **1/1, zero skipped** (`...task-11-chromium-final.log`). Byte-determinism, measured sizes and digests are recorded in `.superpowers/sdd/task-11-report.md`; PDF is 4,942 bytes and scene JSON is 28,600 bytes. Intermediate fixture/assertion/API corrections are disclosed there.
+
+Next - main-agent integration review of the exact private Task 11 checkpoint before Task 12. Draft PR #15 remains separate/open/unmerged. Helvetica standard fonts are WinAnsi-limited; unsupported Unicode fails without fallback, and PDF.js font warnings remain non-blocking. The Chromium project before/after control is browser-routed, not an authenticated-backend persistence proof, because the inherited account setup/storage failures remain. Full `npm run verify` is not green. No real owner/reference output, wizard/persistence/atomic generation, Tasks 12–15, migration, merge, release, installation, real-equipment enablement, independent review or engineering approval is claimed.
+
 ## December 21, 2026 · Task 10 endpoint/seed/digest fix ready for final re-review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Final-review base is verified clean local/fetched-remote `74a18c1945046784e7e75cbccec6af1f38432070` (tree `ef1761d2193f0f98037a78bc931b2ae18172cb95`, parent `6455659713856587278b521cd31a249b932f39d7`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the existing Task 10 final-review corrections were finished; the approved specification/plan and later tasks were not changed.
