@@ -38,6 +38,11 @@ export type GeometryObservation = {
   evidence: string[]
 }
 
+export type DetectedRoomLabelEvidence = {
+  textId: string
+  label: string
+}
+
 export type DetectedRoom = {
   detectionId: string
   algorithm: 'planar-wall-faces@1'
@@ -45,6 +50,7 @@ export type DetectedRoom = {
   page: number
   sourcePathIds: string[]
   labelTextIds: string[]
+  labelEvidence: DetectedRoomLabelEvidence[]
   polygon: PlanPoint[]
   openings: GeometryObservation[]
   features: GeometryObservation[]
@@ -1189,6 +1195,8 @@ export async function detectRooms(
       page: extraction.source.page,
       sourcePathIds: roomPaths,
       labelTextIds: labelRecords.map(text => text.id).sort(),
+      labelEvidence: labelRecords.map(text => ({ textId: text.id, label: text.text }))
+        .sort((left, right) => left.textId.localeCompare(right.textId)),
       polygon,
       openings,
       features,

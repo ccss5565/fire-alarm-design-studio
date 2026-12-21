@@ -131,10 +131,7 @@ const LABEL_ALIASES: Readonly<Record<string, RoomType>> = Object.freeze({
 })
 
 function normalizedLabel(value: string): { type: RoomType | null; normalized: string } {
-  // Synthetic fixtures may expose stable semantic text IDs. Arbitrary UUIDs or
-  // custom drafting text deliberately have no catalogue mapping.
-  const withoutFixturePrefix = /^text-/i.test(value.trim()) ? value.trim().slice(5) : value
-  const normalized = withoutFixturePrefix
+  const normalized = value
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
@@ -233,11 +230,7 @@ export function inferRoomType(input: {
   adjacency: { detectionId: string; type: RoomType }[]
 }): RoomTypeSuggestion {
   const { room, projectUse, adjacency } = input
-  // Multiple-label alternatives retain actual text. A single detected room has
-  // only source text IDs, so unknown production IDs fail closed as custom text.
-  const labels = room.alternatives.length > 0
-    ? room.alternatives.map(alternative => alternative.label)
-    : [...room.labelTextIds]
+  const labels = room.labelEvidence.map(item => item.label)
   const normalized = labels.map(label => ({ label, ...normalizedLabel(label) }))
   const known = normalized.filter(item => item.type !== null)
   const custom = normalized.filter(item => item.type === null)
@@ -304,8 +297,8 @@ export function inferRoomType(input: {
 }
 
 function initialDisplayLabel(room: DetectedRoom): string {
-  if (room.alternatives.length > 0) return room.alternatives.map(alternative => alternative.label).join(' / ')
-  return room.labelTextIds[0] ?? 'Unlabelled room'
+  if (room.labelEvidence.length > 0) return room.labelEvidence.map(item => item.label).join(' / ')
+  return 'Unlabelled room'
 }
 
 function initialEvidence(room: DetectedRoom): string[] {

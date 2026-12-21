@@ -53,6 +53,20 @@ test('literal policy and two closed rooms retain labels, openings and independen
   assert.equal('status' in result.rooms[0], false)
 })
 
+test('single-label rooms retain raw text provenance linked to opaque IDs in either source order', async () => {
+  for (const reverseSource of [false, true]) {
+    const extraction = await twoRoomPlanExtraction({ reverseSource })
+    const text = extraction.text.find(item => item.text === 'BEDROOM 101')
+    assert.ok(text)
+    assert.match(text.id, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    const result = await detectRooms(extraction)
+    const room = roomByLabel(result, extraction, 'BEDROOM 101')
+    assert.ok(room)
+    assert.deepEqual(room.labelTextIds, [text.id])
+    assert.deepEqual(room.labelEvidence, [{ textId: text.id, label: 'BEDROOM 101' }])
+  }
+})
+
 test('rectangles and an independently drawn L face retain exact nonrectangular vertices', async () => {
   const lPoints = [[20, 20], [120, 20], [120, 60], [70, 60], [70, 100], [20, 100]]
   const extraction = await roomDrawingExtraction({

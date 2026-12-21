@@ -384,20 +384,6 @@ export async function twoRoomPlanExtraction({
   return roomDrawingExtraction({ paths, text, transform, reverseSource, widthPt, heightPt })
 }
 
-// Stable semantic text identities belong only to this independently authored
-// fixture. They let inference/review tests locate authored labels without
-// depending on PDF.js array positions or generated UUIDs.
-function stableRoomTextId(value) {
-  const known = {
-    'BEDROOM 101': 'text-bedroom',
-    'BATH 102': 'text-bath',
-    'CLOSET C1': 'text-closet',
-    'WINDOW W1': 'text-window',
-    'DOOR D1': 'text-door',
-  }
-  return known[value] ?? `text-${value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
-}
-
 export async function bedroomBathPlanExtraction({
   leftLabel = 'BEDROOM 101',
   rightLabel = 'BATH 102',
@@ -433,11 +419,7 @@ export async function bedroomBathPlanExtraction({
     paths.push({ points: [[65, 55], [85, 55], [85, 75], [65, 75]], close: true })
     text.push({ x: 75, y: 65, value: 'CLOSET C1' })
   }
-  const extraction = await roomDrawingExtraction({
+  return roomDrawingExtraction({
     paths, text, transform, reverseSource, widthPt, heightPt,
   })
-  return {
-    ...extraction,
-    text: extraction.text.map(item => ({ ...item, id: stableRoomTextId(item.text) })),
-  }
 }

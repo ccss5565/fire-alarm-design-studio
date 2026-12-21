@@ -26,31 +26,41 @@ const observation = kind => ({
   evidence: [`${kind} independently drawn fixture`],
 })
 const makeRoom = ({
-  labelTextIds = [],
+  labels = [],
   features = [],
   openings = [],
   roomPolygon = polygon,
   digest = 'a'.repeat(64),
   detectionId = 'room-independent',
   alternatives = [],
-} = {}) => ({
-  detectionId,
-  algorithm: 'planar-wall-faces@1',
-  sourceSha256: '0'.repeat(64),
-  page: 1,
-  sourcePathIds: ['path-room'],
-  labelTextIds,
-  polygon: roomPolygon,
-  openings,
-  features,
-  confidence: labelTextIds.length ? 'closed-geometry-with-label-evidence; review required' : 'closed-geometry; no label evidence',
-  alternatives,
-  unresolved: [],
-  digest,
-})
-const byTextId = (result, id) => {
-  const room = result.rooms.find(candidate => candidate.labelTextIds.includes(id))
-  assert.ok(room, `Expected a room containing ${id}`)
+} = {}) => {
+  const labelEvidence = labels.map((label, index) => ({
+    textId: `00000000-0000-5000-8000-${String(index + 1).padStart(12, '0')}`,
+    label,
+  }))
+  return {
+    detectionId,
+    algorithm: 'planar-wall-faces@1',
+    sourceSha256: '0'.repeat(64),
+    page: 1,
+    sourcePathIds: ['path-room'],
+    labelTextIds: labelEvidence.map(item => item.textId),
+    labelEvidence,
+    polygon: roomPolygon,
+    openings,
+    features,
+    confidence: labels.length ? 'closed-geometry-with-label-evidence; review required' : 'closed-geometry; no label evidence',
+    alternatives,
+    unresolved: [],
+    digest,
+  }
+}
+const byRawLabel = (result, extraction, value) => {
+  const text = extraction.text.find(item => item.text === value)
+  assert.ok(text, `Expected extracted text ${value}`)
+  assert.match(text.id, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  const room = result.rooms.find(candidate => candidate.labelTextIds.includes(text.id))
+  assert.ok(room, `Expected a room containing opaque text ID ${text.id}`)
   return room
 }
 const suggest = (room, projectUse = 'Residential', adjacency = []) =>
@@ -84,14 +94,14 @@ test('versioned catalogue exposes exact stable values and plain-language labels'
 
 test('every catalogue label and drafting punctuation normalize without mapping custom text', () => {
   for (const type of ROOM_TYPES) {
-    const suggestion = suggest(makeRoom({ labelTextIds: [ROOM_TYPE_CATALOGUE.labels[type]] }), 'Commercial')
+    const suggestion = suggest(makeRoom({ labels: [ROOM_TYPE_CATALOGUE.labels[type]] }), 'Commercial')
     assert.equal(suggestion.type, type)
     assert.equal(suggestion.label, ROOM_TYPE_CATALOGUE.labels[type])
     assert.equal(suggestion.confidence, type === 'other-unresolved' ? 'low' : 'high')
     assert.ok(suggestion.evidence.length > 0)
   }
   const aliases = [
-    ['text-bedroom', 'bedroom'],
+    ['BEDROOM', 'bedroom'],
     ['  Bed.Room - 101  ', 'bedroom'],
     ['BATH', 'bathroom'],
     ['Kitchen.', 'kitchen'],
@@ -102,19 +112,19 @@ test('every catalogue label and drafting punctuation normalize without mapping c
     ['ELEC. ROOM', 'electrical'],
   ]
   for (const [label, type] of aliases) {
-    assert.equal(suggest(makeRoom({ labelTextIds: [label] })).type, type, label)
+    assert.equal(suggest(makeRoom({ labels: [label] })).type, type, label)
   }
-  const custom = suggest(makeRoom({ labelTextIds: ['text-custom-loft'] }))
+  const custom = suggest(makeRoom({ labels: ['CUSTOM LOFT'] }))
   assert.equal(custom.type, 'other-unresolved')
   assert.equal(custom.label, 'Unresolved / other')
   assert.ok(custom.evidence.some(item => item.includes('custom unmapped label')))
 })
 
-test('brief bedroom/BATH sample uses stable fixture text IDs and exact feature observations', async () => {
+test('brief bedroom/BATH sample uses raw labels and exact feature observations', async () => {
   const extraction = await bedroomBathPlanExtraction()
   const detection = await detectRooms(extraction)
   assert.equal(detection.rooms.length, 2)
-  const bedroom = byTextId(detection, 'text-bedroom')
+  const bedroom = byRawLabel(detection, extraction, 'BEDROOM 101')
   const bedroomSuggestion = suggest(bedroom)
   assert.equal(bedroomSuggestion.type, 'bedroom')
   assert.equal(bedroomSuggestion.label, 'Bedroom')
@@ -122,20 +132,36 @@ test('brief bedroom/BATH sample uses stable fixture text IDs and exact feature o
   assert.ok(bedroomSuggestion.evidence.includes('closet observed'))
   assert.ok(bedroomSuggestion.alternatives.every(alternative => alternative.evidence.length > 0))
 
-  const bath = byTextId(detection, 'text-bath')
+  const bath = byRawLabel(detection, extraction, 'BATH 102')
   assert.equal(suggest(bath).type, 'bathroom')
   const conflictingFeatures = makeRoom({
-    labelTextIds: ['BATH'],
+    labels: ['BATH'],
     features: [observation('window'), observation('closet')],
   })
   assert.equal(suggest(conflictingFeatures).type, 'bathroom')
 
   const labelledBathExtraction = await bedroomBathPlanExtraction({ leftLabel: 'BATH' })
   const labelledBathDetection = await detectRooms(labelledBathExtraction)
-  const labelledBath = byTextId(labelledBathDetection, 'text-bath')
+  const labelledBath = byRawLabel(labelledBathDetection, labelledBathExtraction, 'BATH')
   assert.ok(labelledBath.features.some(feature => feature.kind === 'window'))
   assert.ok(labelledBath.features.some(feature => feature.kind === 'closet'))
   assert.equal(suggest(labelledBath).type, 'bathroom')
+})
+
+test('production opaque UUID text IDs infer raw BATH over residential window and closet features', async () => {
+  const extraction = await bedroomBathPlanExtraction({ leftLabel: 'BATH' })
+  const detection = await detectRooms(extraction)
+  const bath = byRawLabel(detection, extraction, 'BATH')
+  const text = extraction.text.find(item => item.text === 'BATH')
+  assert.ok(text)
+  assert.deepEqual(bath.labelTextIds, [text.id])
+  const suggestion = suggest(bath, 'Residential')
+  assert.equal(suggestion.type, 'bathroom')
+  assert.equal(suggestion.label, 'Bathroom')
+  assert.ok(suggestion.evidence.includes('normalized label "BATH" -> bathroom'))
+  assert.ok(suggestion.evidence.includes('window observed'))
+  assert.ok(suggestion.evidence.includes('closet observed'))
+  assert.deepEqual(bath.labelEvidence, [{ textId: text.id, label: 'BATH' }])
 })
 
 test('bathroom, kitchen, stair and corridor labels remain authoritative across uses', async () => {
@@ -144,7 +170,7 @@ test('bathroom, kitchen, stair and corridor labels remain authoritative across u
   ]) {
     const extraction = await bedroomBathPlanExtraction({ leftLabel: label })
     const detection = await detectRooms(extraction)
-    const room = byTextId(detection, `text-${label.toLowerCase()}`)
+    const room = byRawLabel(detection, extraction, label)
     for (const projectUse of ['Residential', 'Commercial', 'Mixed Use']) {
       assert.equal(suggest(room, projectUse).type, type, `${label} / ${projectUse}`)
     }
@@ -202,13 +228,13 @@ test('multiple plausible feature types and custom labels remain unresolved with 
   assert.ok(conflict.evidence.some(item => item.includes('conflicting')))
 
   const custom = suggest(makeRoom({
-    labelTextIds: ['text-custom-loft'],
+    labels: ['CUSTOM LOFT'],
     features: [observation('window'), observation('closet')],
   }))
   assert.equal(custom.type, 'other-unresolved')
   assert.deepEqual(custom.alternatives.map(alternative => alternative.type), ['bedroom'])
 
-  const knownAndCustom = suggest(makeRoom({ labelTextIds: ['KITCHEN', 'CUSTOM PANTRY'] }))
+  const knownAndCustom = suggest(makeRoom({ labels: ['KITCHEN', 'CUSTOM PANTRY'] }))
   assert.equal(knownAndCustom.type, 'other-unresolved')
   assert.ok(knownAndCustom.evidence.some(item => item.includes('conflicting')))
 })
@@ -216,7 +242,7 @@ test('multiple plausible feature types and custom labels remain unresolved with 
 test('review is one room at a time, editable and Skip remains unresolved', async () => {
   const extraction = await bedroomBathPlanExtraction()
   const detection = await detectRooms(extraction)
-  const bedroom = byTextId(detection, 'text-bedroom')
+  const bedroom = byRawLabel(detection, extraction, 'BEDROOM 101')
   const suggestion = suggest(bedroom)
   assert.equal(suggestion.type, 'bedroom')
 
@@ -344,7 +370,7 @@ test('review rejects uncatalogued or blank confirmations without mutating state'
 test('crop is exact polygon bounds plus 12 source points with stable intersecting evidence', async () => {
   const extraction = await bedroomBathPlanExtraction()
   const detection = await detectRooms(extraction)
-  const bedroom = byTextId(detection, 'text-bedroom')
+  const bedroom = byRawLabel(detection, extraction, 'BEDROOM 101')
   const extractionBefore = structuredClone(extraction)
   const detectionBefore = structuredClone(detection)
   const crop = buildRoomCrop(extraction, detection, bedroom.detectionId)
@@ -352,9 +378,9 @@ test('crop is exact polygon bounds plus 12 source points with stable intersectin
   assert.deepEqual(crop.viewBox, { x: '8', y: '8', width: '104', height: '84' })
   assert.deepEqual(crop.highlight, bedroom.polygon)
   assert.equal(crop.detectionId, bedroom.detectionId)
-  assert.ok(crop.labels.some(label => label.id === 'text-bedroom'))
-  assert.ok(crop.labels.some(label => label.id === 'text-closet'))
-  assert.ok(crop.labels.some(label => label.id === 'text-window'))
+  assert.ok(crop.labels.some(label => label.text === 'BEDROOM 101'))
+  assert.ok(crop.labels.some(label => label.text === 'CLOSET C1'))
+  assert.ok(crop.labels.some(label => label.text === 'WINDOW W1'))
   assert.deepEqual(crop.paths.map(path => path.id), [...crop.paths.map(path => path.id)].sort())
   assert.deepEqual(crop.labels.map(label => label.id), [...crop.labels.map(label => label.id)].sort())
   assert.deepEqual(Object.keys(crop), ['detectionId', 'viewBox', 'paths', 'labels', 'highlight'])

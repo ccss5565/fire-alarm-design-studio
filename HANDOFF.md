@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 20, 2026 · Task 5 raw-label integration correction ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified local/fetched-remote `7f7f32d7d6b9ee2a5b9e6a9d480f7ed3675b05a5`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the authorized Task 5 integration-contract correction was implemented; the approved specification and plan were not edited, and no later task was implemented.
+
+Changed `shared/roomDetection.ts`, `shared/roomInference.ts`, `tests/room-detection.test.mjs`, `tests/room-inference.test.mjs`, `tests/fixtures/vectorDocuments.mjs` and continuity/changelog records. Typed `DetectedRoom.labelEvidence` retains every `{ textId, label }` raw-label provenance record in text-ID order and is included in the existing canonical room digest. Inference and initial review labels consume raw labels rather than interpreting opaque UUIDs. Semantic fixture IDs and raw labels in `labelTextIds` are removed. Known-label precedence, BATH over Residential window+closet features, custom unresolved behavior, multi-label conflicts and reversed-source canonical behavior are covered without geometry, unrelated detection ID, manual-workflow or later-UI changes.
+
+Observed RED was **37 tests / 30 pass / 7 intended failures / 0 skipped**; the production-shaped BATH regression returned `other-unresolved` and raw provenance was absent. Inference+detection GREEN passed **37/37, zero skipped**; required focused Node passed **60/60, zero skipped**; TypeScript passed with no diagnostics. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-5-review-*`; details are in `.superpowers/sdd/task-5-report.md`. Expected PDF.js warnings remain non-blocking. No Chromium, full Node/`npm run verify` or real sample/E104 output was produced; do not claim full verification or engineering approval.
+
+Next - confirm the normal private review-fix commit/push/fetch/remote SHA in `.superpowers/sdd/task-5-report.md`, then obtain main-agent re-review before Task 6. Tasks 6–15 remain pending. Draft PR #15 remains separate/open/unmerged. No migration, merge, release, installation, real-equipment enablement or external AI is claimed.
+
 ## December 20, 2026 · Task 5 room inference/review ready for integration review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 5 base is verified local/fetched-remote `d86bc93925bce9e5ea11aef9aaa954d74d54b14f`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 5 was executed; the approved specification and plan were not edited, and no later task was implemented.

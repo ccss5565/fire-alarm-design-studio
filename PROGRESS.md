@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 5 raw-label integration correction locally verified
+
+Addressed the Important integration-review finding above verified local/fetched-remote base `7f7f32d7d6b9ee2a5b9e6a9d480f7ed3675b05a5`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.
+
+The reviewer correctly identified that single-label `DetectedRoom` records held only deterministic opaque UUIDs in `labelTextIds`, while raw text existed only in multi-label `alternatives`; semantic fixture IDs masked the resulting `other-unresolved` behavior. The authorized minimal Task 4 record-contract correction adds typed `labelEvidence: { textId, label }[]`, sorted by text ID and sealed through the existing unsigned room digest. Inference and initial review display labels now consume raw `labelEvidence.label` for every room. Geometry detection, unrelated detection identity inputs, manual workflows and later UI are unchanged.
+
+Real extraction regressions use production-shaped UUID text IDs with no semantic-ID substitution or raw labels in `labelTextIds`. They cover BEDROOM/BATH recognition, clear BATH precedence over Residential window+closet evidence, unresolved custom labels, known/custom conflicts and raw provenance under reversed source ordering. Intended RED was **37 tests / 30 pass / 7 intended failures / 0 skipped**, with the new BATH case returning `other-unresolved` and detection lacking `labelEvidence`. Inference+detection GREEN passed **37/37, zero skipped**; required focused Node passed **60/60, zero skipped**; TypeScript passed with no diagnostics. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-5-review-*`.
+
+Next - privately checkpoint/push/fetch/compare this correction and obtain main-agent re-review before Task 6. Actual commit/tree/parent and remote comparison belong in `.superpowers/sdd/task-5-report.md`. Tasks 6–15 remain pending. No Chromium, full Node/`npm run verify`, real sample/E104 output, plan/spec edit, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 5 room inference/review locally verified
 
 Executed only Task 5 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote base `d86bc93925bce9e5ea11aef9aaa954d74d54b14f`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no migration or historical-digest change occurred.
