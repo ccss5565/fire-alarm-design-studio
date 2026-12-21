@@ -160,12 +160,46 @@ export const placementDefinitionSchema = z.strictObject({
 })
 export type PlacementDefinition = z.infer<typeof placementDefinitionSchema>
 
+export const roomRequirementDefinitionSchema = z.strictObject({
+  id: requiredText(160),
+  packageId,
+  revision: z.int().positive(),
+  digest: sha256Schema,
+  title: requiredText(300),
+  kind: z.enum(['manufacturer-constraint', 'adopted-code', 'studio-policy']),
+  operation: z.literal('room-device-requirement'),
+  operationVersion: z.literal(1),
+  applicability: applicabilitySchema,
+  inputs: z.record(z.string(), ruleInputDefinitionSchema),
+  requirement: z.strictObject({
+    scope: z.enum(['room', 'system']),
+    family: z.enum(['S', 'H', 'F', 'HS', 'V', 'M', 'P']),
+    semantic: requiredText(240),
+    mounting: z.enum(['wall', 'ceiling', 'floor', 'not-applicable']),
+    quantity: z.enum(['coverage-derived', 'one-per-room', 'one-per-marked-exit', 'one-per-system']),
+    configurationConstraints: z.record(z.string(), requiredText(500)),
+  }),
+  exceptions: z.array(z.strictObject({ description: requiredText(500), resolved: z.boolean() })),
+  unresolvedConditions: z.array(requiredText(500)),
+  explanation: requiredText(4000),
+  sources: z.array(sourceDocumentSchema),
+  sourceLocators: z.array(sourceLocatorSchema),
+  professionalReview: z.enum(['none', 'required']),
+  verification: verificationStateSchema,
+  jurisdiction: nullableText(160),
+  adoptedEdition: nullableText(160),
+  amendments: z.array(requiredText(500)),
+  effectiveApplicability: nullableText(500),
+})
+export type RoomRequirementDefinition = z.infer<typeof roomRequirementDefinitionSchema>
+
 export const rulePackageSchema = z.strictObject({
   kind: z.literal('rules'),
   id: packageId,
   revision: z.int().positive(),
   definitions: z.array(ruleDefinitionSchema),
   placementDefinitions: z.array(placementDefinitionSchema).optional(),
+  requirementDefinitions: z.array(roomRequirementDefinitionSchema).optional(),
   codeProfile: codeProfileSchema.nullable(),
   createdAt: z.iso.datetime(),
   createdBy: requiredText(240),
@@ -177,6 +211,7 @@ export type RulePackage = z.infer<typeof rulePackageSchema>
 export const ruleDraftContentSchema = rulePackageSchema.pick({
   definitions: true,
   placementDefinitions: true,
+  requirementDefinitions: true,
   codeProfile: true,
 })
 export type RuleDraftContent = z.infer<typeof ruleDraftContentSchema>

@@ -1,5 +1,15 @@
 import { createHash } from 'node:crypto'
 import { deflateSync } from 'node:zlib'
+import { contentDigest } from '../../shared/canonical.ts'
+import { createRoomReview, reviewRoom } from '../../shared/roomInference.ts'
+import {
+  realCatalogContent,
+  realHsModel,
+  realIpaModel,
+  syntheticCatalogPackage,
+  syntheticHs15,
+  syntheticPanel,
+} from './m7-catalog.mjs'
 
 // Independently authored, conspicuously synthetic schema-1 projects.
 // Fixed identities and coordinates make structural comparisons repeatable.
@@ -233,5 +243,220 @@ export function syntheticCompanyTemplateInput() {
       circuitPrefixes: { NAC: 'TEST-NAC', SLC: 'TEST-SLC', 'P-Link': 'TEST-PLINK' },
     },
     layoutVersion: 'fa-floor-sheet@1',
+  }
+}
+
+
+const requirementCodeProfile = () => ({
+  jurisdiction: 'Synthetic jurisdiction',
+  projectDate: '2026-12-20',
+  adoptedEdition: 'Synthetic adopted edition 1',
+  amendments: ['Synthetic amendment A'],
+  effectiveDates: ['2026-01-01'],
+  evidence: ['Synthetic adoption evidence; not a real code requirement'],
+  verification: 'engineering-reviewed',
+})
+
+async function seal(value) {
+  const unsigned = structuredClone(value)
+  delete unsigned.digest
+  return { ...unsigned, digest: await contentDigest(unsigned) }
+}
+
+export async function syntheticRequirementDefinition(overrides = {}) {
+  const packageId = overrides.packageId ?? 'synthetic.generation.requirements'
+  const source = {
+    id: 'synthetic-bedroom-requirement-source',
+    packageId,
+    publisher: 'SYNTHETIC ONLY — not an AHJ or manufacturer',
+    title: 'Synthetic bedroom requirement evidence',
+    documentNumber: 'SYNTHETIC-BEDROOM-1',
+    revision: 'SYN-2026-1',
+    publishedAt: null,
+    effectiveAt: null,
+    ecn: null,
+    landingUrl: 'https://example.invalid/synthetic-bedroom-requirements',
+    downloadUrl: null,
+    region: 'SYNTHETIC TEST ONLY',
+    applicability: ['Synthetic confirmed bedrooms only; no real code requirement'],
+    originalSha256: null,
+    mediaType: null,
+    byteCount: null,
+    attachmentId: null,
+    retrievedAt: '2026-12-20T00:00:00.000Z',
+    retrievalMethod: 'synthetic-fixture',
+    lawfulCacheBasis: 'Synthetic original; no third-party source bytes',
+    currentnessCheckedAt: null,
+    currentness: 'unknown',
+    verification: 'source-checked',
+    reviewer: 'Synthetic Source Reviewer',
+    reviewReference: 'Synthetic G3 comparison only',
+  }
+  const sourceDigest = await contentDigest(source)
+  const locator = {
+    pageLabel: '7', pdfPageIndex: 7, section: 'Synthetic sleeping rooms',
+    table: 'Synthetic room inputs', figure: null, row: 'Confirmed bedroom',
+    column: 'Synthetic requirement', note: 'Synthetic pinpoint only',
+  }
+  const ceilingFact = {
+    id: 'synthetic-bedroom-ceiling-height', revision: 1,
+    subjectId: 'synthetic-bedroom', fieldPath: 'ceilingHeightFt',
+    value: '10', unit: 'ft', conditions: { roomType: 'bedroom' },
+    source: { documentId: source.id, revision: source.revision, digest: sourceDigest },
+    locator, excerpt: null,
+    applicability: ['Synthetic confirmed bedrooms only'],
+    exceptions: [], unresolvedQuestions: [], extraction: 'manual-transcription',
+    verification: 'source-checked', verifier: 'Synthetic Source Reviewer',
+    verifiedAt: '2026-12-20T00:00:00.000Z', reviewNote: 'Synthetic source comparison only',
+    supersedes: null, supersededBy: null,
+  }
+  const definition = {
+    id: 'synthetic.bedroom.low-frequency-hs', packageId, revision: 1,
+    title: 'Synthetic bedroom low-frequency audible and visible requirement',
+    kind: 'adopted-code', operation: 'room-device-requirement', operationVersion: 1,
+    applicability: { op: 'eq', path: 'room.type', value: 'bedroom' },
+    inputs: {
+      ceilingHeightFt: { type: 'decimal', unit: 'ft', sourceRequired: true },
+      obstructions: { type: 'boolean', unit: null, sourceRequired: true },
+      sharedCircuitResolved: { type: 'boolean', unit: null, sourceRequired: true },
+    },
+    requirement: {
+      scope: 'room', family: 'HS', semantic: 'synthetic-low-frequency-horn-strobe',
+      mounting: 'wall', quantity: 'one-per-room',
+      configurationConstraints: { tone: 'low-frequency-520hz', sharedCircuit: 'resolved-exactly' },
+    },
+    exceptions: [], unresolvedConditions: [],
+    explanation: 'Conspicuously synthetic room requirement for software verification only; never an adopted requirement.',
+    sources: [source], sourceLocators: [locator], professionalReview: 'none',
+    verification: 'source-checked', jurisdiction: 'Synthetic jurisdiction',
+    adoptedEdition: 'Synthetic adopted edition 1', amendments: ['Synthetic amendment A'],
+    effectiveApplicability: 'Synthetic project dated 2026-12-20 with confirmed bedroom review',
+    ...overrides,
+    sources: overrides.sources ?? [source],
+    sourceLocators: overrides.sourceLocators ?? [locator],
+  }
+  return { definition: await seal(definition), source, ceilingFact }
+}
+
+export async function syntheticBedroomRequirementFixture(options = {}) {
+  const packageId = options.packageId ?? 'synthetic.generation.requirements'
+  const built = await syntheticRequirementDefinition({
+    ...options.definitionOverrides,
+    packageId,
+  })
+  const definition = built.definition
+  const systemBuilt = await syntheticRequirementDefinition({
+    packageId,
+    id: 'synthetic.system.panel', kind: 'studio-policy',
+    title: 'Synthetic system panel requirement',
+    applicability: { op: 'always' },
+    inputs: { sharedCircuitResolved: { type: 'boolean', unit: null, sourceRequired: true } },
+    requirement: {
+      scope: 'system', family: 'P', semantic: 'synthetic-fire-alarm-control-panel',
+      mounting: 'wall', quantity: 'one-per-system', configurationConstraints: {},
+    },
+    jurisdiction: null, adoptedEdition: null, amendments: [], effectiveApplicability: null,
+    sources: [{ ...built.source, id: 'synthetic-system-source' }],
+    sourceLocators: [{ ...built.ceilingFact.locator, row: 'Synthetic system scope' }],
+  })
+  const codeProfile = requirementCodeProfile()
+  const pkg = await seal({
+    kind: 'rules', id: packageId, revision: 1, definitions: [],
+    requirementDefinitions: [definition, systemBuilt.definition], codeProfile,
+    createdAt: '2026-12-20T00:00:00.000Z', createdBy: 'Synthetic fixture',
+    reason: 'Synthetic generation requirements only', rollbackOf: null,
+    ...options.packageOverrides,
+  })
+  const roomUnsigned = {
+    detectionId: 'room-bedroom', algorithm: 'planar-wall-faces@1',
+    sourceSha256: '31'.repeat(32), page: 1, sourcePathIds: ['synthetic-wall'],
+    labelTextIds: ['synthetic-label'], labelEvidence: [{ textId: 'synthetic-label', label: 'Bedroom' }],
+    polygon: [{ x: '0', y: '0' }, { x: '120', y: '0' }, { x: '120', y: '120' }, { x: '0', y: '120' }],
+    openings: [], features: [], confidence: 'Synthetic closed room', alternatives: [], unresolved: [],
+  }
+  const room = { ...roomUnsigned, digest: await contentDigest(roomUnsigned) }
+  const detectionUnsigned = {
+    policy: {
+      algorithm: 'planar-wall-faces@1', maxEndpointGapPt: '0.75', maxCollinearOffsetPt: '0.5',
+      minSegmentLengthPt: '0.25', maxFaces: 1000, maxRoomVertices: 200,
+    },
+    rooms: [room], findings: [],
+  }
+  const detection = { ...detectionUnsigned, digest: await contentDigest(detectionUnsigned) }
+  const pending = await createRoomReview([room])
+  const reviewState = await reviewRoom(pending, { type: 'next', roomType: 'bedroom', displayLabel: 'Synthetic Bedroom' })
+  const attestation = (gate, decision, overrides = {}) => ({
+    id: `synthetic-requirement-${gate.toLowerCase()}-${decision}`, kind: 'rules',
+    packageId: pkg.id, revision: pkg.revision, digest: pkg.digest,
+    reviewer: gate === 'G3' ? 'Synthetic Source Reviewer' : 'Synthetic Professional Reviewer',
+    gate, subjectDigest: pkg.digest, decision, scope: 'room-device-requirement@1',
+    at: '2026-12-20T01:00:00.000Z',
+    note: 'Synthetic software review only; no engineering approval.', ...overrides,
+  })
+  const checked = (value, unit = null, factId) => ({
+    value, unit, verification: 'source-checked', ...(factId ? { factId } : {}),
+  })
+  const fixture = {
+    pkg,
+    seed: {
+      algorithm: 'studio-plan-generation@1', baseRevision: 1,
+      floorId: '30000000-0000-4000-8000-000000000002', sourceSha256: '31'.repeat(32),
+      extractionDigest: '32'.repeat(32), scaleDigest: '33'.repeat(32),
+      roomReviewDigest: reviewState.digest, equipmentDigest: '34'.repeat(32),
+      templateDigest: '35'.repeat(32), symbolRegistryDigest: '36'.repeat(32),
+    },
+    codeProfile,
+    review: { comparisons: [attestation('G3', 'reconciled')], reviews: [attestation('G4', 'reviewed')] },
+    detection, reviewState, projectFacts: { project: { sharedCircuitResolved: true } },
+    inputsByRoom: {
+      'room-bedroom': {
+        ceilingHeightFt: checked('10', 'ft', built.ceilingFact.id),
+        obstructions: checked(false), sharedCircuitResolved: checked(true),
+      },
+    },
+    systemInputs: { sharedCircuitResolved: checked(true) },
+    sourceFacts: [built.ceilingFact],
+  }
+  return { ...fixture, ...options.overrides }
+}
+
+const catalogPin = (pkg) => ({ packageId: pkg.id, revision: pkg.revision, digest: pkg.digest })
+
+export function syntheticGenerationEquipmentSelection(model = syntheticHs15, pkg = syntheticCatalogPackage, overrides = {}) {
+  const configuration = model.configurations[0]
+  return {
+    panel: { package: catalogPin(pkg), modelId: syntheticPanel.id, modelRevision: syntheticPanel.revision },
+    groups: [{
+      id: `synthetic-generation-${model.id}`, package: catalogPin(pkg),
+      modelId: model.id, modelRevision: model.revision, intendedUse: 'NAC',
+      settings: structuredClone(configuration.settings),
+      configuration: { id: configuration.id, revision: configuration.revision, digest: configuration.digest },
+      modules: [], endOfLineConditions: [],
+      deviceIds: ['30000000-0000-4000-8000-000000000010'],
+    }],
+    ...overrides,
+  }
+}
+
+export async function realInspectionEquipmentFixture() {
+  const unsigned = {
+    kind: 'catalog', id: 'm7.real.inspection', revision: 1, ...realCatalogContent(),
+    createdAt: '2026-12-20T00:00:00.000Z', createdBy: 'Synthetic orchestration around real inspection records',
+    reason: 'Real incomplete evidence remains inspectable and blocked', rollbackOf: null,
+  }
+  const pkg = await seal(unsigned)
+  const configuration = realHsModel.configurations[0]
+  return {
+    packages: [pkg],
+    selection: {
+      panel: { package: catalogPin(pkg), modelId: realIpaModel.id, modelRevision: realIpaModel.revision },
+      groups: [{
+        id: 'real-inspection-must-block', package: catalogPin(pkg), modelId: realHsModel.id,
+        modelRevision: realHsModel.revision, intendedUse: 'NAC',
+        settings: Object.fromEntries(Object.entries(configuration.settings).map(([key, value]) => [key, value ?? 'unverified-not-selectable'])),
+        configuration: { id: configuration.id, revision: configuration.revision, digest: configuration.digest },
+        modules: [], endOfLineConditions: [], deviceIds: ['30000000-0000-4000-8000-000000000011'],
+      }],
+    },
   }
 }

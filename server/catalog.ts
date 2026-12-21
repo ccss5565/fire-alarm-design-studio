@@ -401,21 +401,31 @@ function ruleContent(
   definitions: RulePackage['definitions'],
   codeProfile: RulePackage['codeProfile'],
   placementDefinitions?: RulePackage['placementDefinitions'],
+  requirementDefinitions?: RulePackage['requirementDefinitions'],
 ): RuleDraftContent {
   return {
     definitions,
     ...(placementDefinitions === undefined ? {} : { placementDefinitions }),
+    ...(requirementDefinitions === undefined ? {} : { requirementDefinitions }),
     codeProfile,
   }
 }
 
 async function prepareRulePublication(draft: PackageDraft): Promise<PreparedPublication> {
   const content = ruleDraftContentSchema.parse(draft.content)
-  for (const definition of [...content.definitions, ...content.placementDefinitions ?? []]) {
+  for (const definition of [...content.definitions, ...content.placementDefinitions ?? [], ...content.requirementDefinitions ?? []]) {
     if (definition.packageId !== draft.packageId) throw validation('Rule package identity does not match its definition')
     if (definition.digest !== await contentDigest(definition)) {
       throw new CatalogError('digest-conflict', 'Rule definition digest does not match its content')
     }
+  }
+  const requirementIdentities = (content.requirementDefinitions ?? []).map((definition) => canonicalize({
+    id: definition.id, packageId: definition.packageId, revision: definition.revision,
+  }))
+  const requirementDigests = (content.requirementDefinitions ?? []).map((definition) => definition.digest)
+  if (new Set(requirementIdentities).size !== requirementIdentities.length ||
+      new Set(requirementDigests).size !== requirementDigests.length) {
+    throw validation('Requirement definition identities and digests must be unique')
   }
   const profileResolved = content.codeProfile?.verification === 'engineering-reviewed' &&
     content.codeProfile.jurisdiction !== null && content.codeProfile.projectDate !== null &&
@@ -428,13 +438,20 @@ async function prepareRulePublication(draft: PackageDraft): Promise<PreparedPubl
     ['source-checked', 'engineering-reviewed'].includes(definition.verification) &&
     (definition.kind !== 'adopted-code' || profileResolved))
   const remainingPlacement = submittedPlacement?.filter((definition) => !placementDefinitions?.includes(definition))
-  if (!definitions.length && !placementDefinitions?.length && content.codeProfile === null) {
+  const submittedRequirements = content.requirementDefinitions
+  const requirementDefinitions = submittedRequirements?.filter((definition) =>
+    ['source-checked', 'engineering-reviewed'].includes(definition.verification) &&
+    definition.sources.length > 0 && definition.sources.every((source) =>
+      source.packageId === draft.packageId && ['source-checked', 'engineering-reviewed'].includes(source.verification)) &&
+    (definition.kind !== 'adopted-code' || profileResolved))
+  const remainingRequirements = submittedRequirements?.filter((definition) => !requirementDefinitions?.includes(definition))
+  if (!definitions.length && !placementDefinitions?.length && !requirementDefinitions?.length && content.codeProfile === null) {
     throw validation('No publishable rule content is present')
   }
   return {
-    content: ruleContent(definitions, content.codeProfile, placementDefinitions),
-    remainder: remaining.length || remainingPlacement?.length
-      ? ruleContent(remaining, content.codeProfile, remainingPlacement)
+    content: ruleContent(definitions, content.codeProfile, placementDefinitions, requirementDefinitions),
+    remainder: remaining.length || remainingPlacement?.length || remainingRequirements?.length
+      ? ruleContent(remaining, content.codeProfile, remainingPlacement, remainingRequirements)
       : null,
     facts: [],
   }
@@ -501,7 +518,7 @@ export class CatalogStore {
       const base = this.getPackage(input.kind, packageId, input.baseRevision)
       content = base.kind === 'catalog'
         ? { sources: base.sources, models: base.models, compatibility: base.compatibility }
-        : ruleContent(base.definitions, base.codeProfile, base.placementDefinitions)
+        : ruleContent(base.definitions, base.codeProfile, base.placementDefinitions, base.requirementDefinitions)
     }
     const now = new Date().toISOString()
     const draft: PackageDraft = {
@@ -645,7 +662,7 @@ export class CatalogStore {
     }
     const content: DraftContent = published.kind === 'catalog'
       ? { sources: published.sources, models: published.models, compatibility: published.compatibility }
-      : ruleContent(published.definitions, published.codeProfile, published.placementDefinitions)
+      : ruleContent(published.definitions, published.codeProfile, published.placementDefinitions, published.requirementDefinitions)
     const draft: PackageDraft = {
       id: randomUUID(), kind: published.kind, packageId: published.id, baseRevision: published.revision - 1,
       revision: 1, content, updatedAt: published.createdAt, updatedBy: published.createdBy, reason: published.reason,
@@ -681,7 +698,7 @@ export class CatalogStore {
     const latest = maximumRevision(this.db, input.kind, input.packageId)
     const content: DraftContent = target.kind === 'catalog'
       ? { sources: target.sources, models: target.models, compatibility: target.compatibility }
-      : ruleContent(target.definitions, target.codeProfile, target.placementDefinitions)
+      : ruleContent(target.definitions, target.codeProfile, target.placementDefinitions, target.requirementDefinitions)
     const draft: PackageDraft = {
       id: randomUUID(), kind: target.kind, packageId: target.id, baseRevision: latest,
       revision: 1, content, updatedAt: new Date().toISOString(), updatedBy: input.actor, reason: input.reason,
