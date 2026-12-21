@@ -163,8 +163,10 @@ class MemoryStorage implements Storage {
 }
 
 const emptyPlanDraft = (): PlanGenerationDraft => ({
-  basic: {}, extraction: null, detection: null, review: null, comparisonTarget: null, result: null,
+  basic: {}, extraction: null, scaleProposal: null, detection: null, review: null, comparisonTarget: null, result: null,
 })
+
+type ControlledPlanOperation = 'detectRooms' | 'proposePlanScale' | 'confirmPlanScale' | 'createRoomReview' | 'reviewRoom'
 
 function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; prepared: any }) {
   const [open, setOpen] = useState(true)
@@ -175,6 +177,11 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
   const generateRequests = useRef<ReadyPlanGenerationDraft[]>([])
   const skippedEvidence = useRef<any[]>([])
   const release = useRef<(() => void) | null>(null)
+  const oneShotHolds = useRef(new Set<ControlledPlanOperation>())
+  const operationReleases = useRef(new Map<ControlledPlanOperation, (() => void)[]>())
+  const operationCalls = useRef<Partial<Record<ControlledPlanOperation, number>>>({})
+  const pendingOperations = useRef<Partial<Record<ControlledPlanOperation, number>>>({})
+  const cropBuilds = useRef<Record<string, number>>({})
   const latestRef = useRef(latest)
   latestRef.current = latest
   const originalProject = useRef(JSON.stringify(snapshot.project))
@@ -188,11 +195,31 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
       }
     }
     window.Worker = CountedWorker
+    const control = {
+      hold: async (operation: ControlledPlanOperation) => {
+        operationCalls.current[operation] = (operationCalls.current[operation] ?? 0) + 1
+        if (!oneShotHolds.current.delete(operation)) return
+        pendingOperations.current[operation] = (pendingOperations.current[operation] ?? 0) + 1
+        await new Promise<void>(resolve => {
+          const releases = operationReleases.current.get(operation) ?? []
+          releases.push(resolve)
+          operationReleases.current.set(operation, releases)
+        })
+        pendingOperations.current[operation] = Math.max(0, (pendingOperations.current[operation] ?? 1) - 1)
+      },
+      cropBuilt: (detectionId: string) => {
+        cropBuilds.current[detectionId] = (cropBuilds.current[detectionId] ?? 0) + 1
+      },
+    }
+    ;(globalThis as any).__planGenerationTestControl = control
     const receive = (event: Event) => setLatest(structuredClone((event as CustomEvent<PlanGenerationDraft>).detail))
     window.addEventListener('studio-plan-generation-draft', receive)
     return () => {
       window.Worker = NativeWorker
       window.removeEventListener('studio-plan-generation-draft', receive)
+      for (const releases of operationReleases.current.values()) for (const release of releases) release()
+      operationReleases.current.clear()
+      if ((globalThis as any).__planGenerationTestControl === control) delete (globalThis as any).__planGenerationTestControl
     }
   }, [])
 
@@ -243,6 +270,9 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
       parseCount: parseCount.current, closeCount: closeCount.current,
       generateCallCount: generateCallCount.current,
       generateRequests: generateRequests.current,
+      operationCalls: { ...operationCalls.current },
+      pendingOperations: { ...pendingOperations.current },
+      cropBuilds: { ...cropBuilds.current },
       generationSeedProbe: generateRequests.current.at(-1) ? {
         sourceSha256: generateRequests.current.at(-1)!.basic.source.sha256,
         extractionDigest: generateRequests.current.at(-1)!.extraction.digest,
@@ -257,6 +287,12 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
 
   ;(globalThis as any).planGenerationTest = {
     snapshot: snapshotForTest,
+    holdOperation: (operation: ControlledPlanOperation) => { oneShotHolds.current.add(operation) },
+    releaseOperation: (operation: ControlledPlanOperation) => {
+      const releases = operationReleases.current.get(operation) ?? []
+      operationReleases.current.delete(operation)
+      for (const release of releases) release()
+    },
     releaseGenerate: () => { release.current?.(); release.current = null },
     cacheExercise: async () => {
       const extraction = latestRef.current.extraction!
@@ -316,6 +352,9 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
       evaluate('wrong-room-detection-digest', draft => { draft.review!.rooms[0].detectionDigest = '00'.repeat(32) })
       evaluate('missing-scale', draft => { delete draft.basic.scale })
       evaluate('malformed-proposal-digest', draft => { draft.basic.scale!.proposalDigest = 'forged' })
+      evaluate('missing-scale-proposal', draft => { delete (draft as any).scaleProposal })
+      evaluate('wrong-scale-proposal-digest', draft => { (draft as any).scaleProposal = { ...(draft as any).scaleProposal, digest: '00'.repeat(32) } })
+      evaluate('wrong-scale-selected-dimension', draft => { draft.basic.scale!.selectedDimensionId = 'not-in-current-proposal' })
       evaluate('malformed-scale-digest', draft => { draft.basic.scale!.digest = 'forged' })
       evaluate('wrong-review-algorithm', draft => { (draft.review as any).algorithm = 'other' })
       evaluate('pending-room', draft => { draft.review!.rooms[0].state = 'pending'; draft.review!.rooms[0].type = null })

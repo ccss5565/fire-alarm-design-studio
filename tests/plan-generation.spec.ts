@@ -92,8 +92,7 @@ async function uploadTwoRoom(page: Page, bytes = syntheticTwoRoomPdf(), name = '
   })
 }
 
-async function completeBasic(page: Page, options: { confirm?: boolean } = {}) {
-  await uploadTwoRoom(page)
+async function fillBasic(page: Page) {
   await page.getByLabel('Building use').selectOption('Residential')
   await page.getByLabel('Panel manufacturer').selectOption('Synthetic Panels')
   await page.getByLabel('Notification manufacturer').selectOption('Synthetic Notification')
@@ -101,6 +100,11 @@ async function completeBasic(page: Page, options: { confirm?: boolean } = {}) {
   await page.getByLabel('Notification configuration').selectOption('15 cd / low frequency')
   await page.getByLabel('Sheet identifier').fill('SYN-FA-12')
   await page.getByLabel('Sheet title').fill('Synthetic generated fire alarm plan')
+}
+
+async function completeBasic(page: Page, options: { confirm?: boolean } = {}) {
+  await uploadTwoRoom(page)
+  await fillBasic(page)
   if (options.confirm !== false) {
     await page.getByTestId('plan-scale-proposal').getByRole('button', { name: 'Confirm scale' }).click()
   }
@@ -118,6 +122,28 @@ async function readyDraft(page: Page, options: MountOptions = {}, skipLast = tru
   await resolveRooms(page, skipLast)
   await expect.poll(async () => (await mounted.snapshot()).canGenerate).toBe(true)
   return mounted
+}
+
+type ControlledOperation = 'detectRooms' | 'proposePlanScale' | 'confirmPlanScale' | 'createRoomReview' | 'reviewRoom'
+
+async function holdOperation(page: Page, operation: ControlledOperation) {
+  await page.evaluate(name => (globalThis as any).planGenerationTest.holdOperation(name), operation)
+}
+
+async function expectOperationPending(page: Page, operation: ControlledOperation, count = 1) {
+  await expect.poll(() => page.evaluate(name =>
+    (globalThis as any).planGenerationTest.snapshot().pendingOperations[name] ?? 0, operation)).toBe(count)
+}
+
+async function releaseOperation(page: Page, operation: ControlledOperation) {
+  await page.evaluate(name => (globalThis as any).planGenerationTest.releaseOperation(name), operation)
+  await expectOperationPending(page, operation, 0)
+}
+
+async function replaceSource(page: Page, bytes: Uint8Array, name: string) {
+  await page.getByTestId('plan-source-input').setInputFiles({
+    name, mimeType: 'application/pdf', buffer: Buffer.from(bytes),
+  })
 }
 
 test('basic scale, stable two-room Back/Next/Skip, cache reuse, and one Generate delegate call', async ({ page }) => {
@@ -143,6 +169,7 @@ test('basic scale, stable two-room Back/Next/Skip, cache reuse, and one Generate
   await expect(page.getByText('Synthetic jurisdiction — retained setup fact', { exact: true })).toBeVisible()
   await expect(page.getByText('engineering-reviewed', { exact: true })).toBeVisible()
   await page.getByTestId('plan-scale-proposal').getByRole('button', { name: 'Confirm scale' }).click()
+  await expect(page.getByTestId('plan-scale-proposal')).toContainText('Scale confirmed')
 
   const confirmed = await mounted.snapshot()
   expect(confirmed.draft.basic.scale.planFeetPerPdfPoint).toEqual({ numerator: '1', denominator: '10' })
@@ -289,7 +316,8 @@ test('guard rejects missing, stale, pending, and already-generated drafts withou
   for (const name of [
     'missing-source', 'wrong-source', 'wrong-page', 'wrong-extraction-source', 'wrong-extraction-page',
     'wrong-room-source', 'wrong-room-page', 'wrong-room-detection-digest', 'missing-scale',
-    'malformed-proposal-digest', 'malformed-scale-digest', 'wrong-review-algorithm', 'pending-room',
+    'malformed-proposal-digest', 'missing-scale-proposal', 'wrong-scale-proposal-digest',
+    'wrong-scale-selected-dimension', 'malformed-scale-digest', 'wrong-review-algorithm', 'pending-room',
     'existing-result', 'missing-equipment', 'missing-template', 'missing-sheet',
   ]) expect(cases[name], name).toBe(false)
   expect(cases.stages).toEqual({ empty: 'basic', partial: 'basic', ready: 'rooms', result: 'result' })
@@ -306,6 +334,7 @@ test('every changed input invalidates dependent candidates and comparison data n
   expect(invalidated.source.review).toBeNull()
   expect(invalidated.source.basic.source).toBeUndefined()
   expect(invalidated.source.basic.scale).toBeUndefined()
+  expect(invalidated.source.scaleProposal).toBeNull()
   expect(invalidated.scale.basic.scale).toBeUndefined()
   expect(invalidated.rooms.detection).toBeNull()
   expect(invalidated.rooms.review).toBeNull()
@@ -479,4 +508,175 @@ test('Task 11 result preview and exact-byte download perform no generated projec
   expect(Buffer.from(snapshot.resultOutputBase64, 'base64').equals(bytes)).toBe(true)
   await expect(page.getByTestId('saved-revision')).toHaveText('1')
   expect(mounted.writes).toEqual([])
+})
+
+test('delayed scale confirmation cannot survive PDF source replacement', async ({ page }) => {
+  const mounted = await mountPlanGenerationWizard(page)
+  await completeBasic(page, { confirm: false })
+  await holdOperation(page, 'confirmPlanScale')
+  await page.getByRole('button', { name: 'Confirm scale', exact: true }).click()
+  await expectOperationPending(page, 'confirmPlanScale')
+
+  const replacementBytes = syntheticTwoRoomMultipagePdf()
+  const replacementSha = createHash('sha256').update(replacementBytes).digest('hex')
+  await replaceSource(page, replacementBytes, 'replacement-two-pages.pdf')
+  await expect.poll(async () => (await mounted.snapshot()).draft.basic.source?.sha256).toBe(replacementSha)
+  await expect(page.getByTestId('plan-scale-proposal')).toBeVisible()
+  const replacement = await mounted.snapshot()
+  await releaseOperation(page, 'confirmPlanScale')
+
+  const after = await mounted.snapshot()
+  expect(after.draft.basic.source).toEqual(replacement.draft.basic.source)
+  expect(after.draft.extraction.digest).toBe(replacement.draft.extraction.digest)
+  expect(after.draft.basic.scale).toBeUndefined()
+  expect(after.canGenerate).toBe(false)
+  await page.getByRole('button', { name: 'Confirm scale', exact: true }).click()
+  await expect(page.getByTestId('plan-scale-proposal')).toContainText('Scale confirmed')
+  const confirmed = await mounted.snapshot()
+  expect(confirmed.draft.basic.scale.proposalDigest).toBe(confirmed.draft.scaleProposal.digest)
+  expect(confirmed.draft.basic.scale.selectedDimensionId).toBe(confirmed.draft.scaleProposal.selectedDimensionId)
+  expect(confirmed.draft.basic.source.sha256).toBe(replacementSha)
+})
+
+test('delayed scale confirmation cannot survive replacement of the current PDF page', async ({ page }) => {
+  const mounted = await mountPlanGenerationWizard(page)
+  await uploadTwoRoom(page, syntheticTwoRoomMultipagePdf(), 'synthetic-two-pages.pdf')
+  await fillBasic(page)
+  await holdOperation(page, 'confirmPlanScale')
+  await page.getByRole('button', { name: 'Confirm scale', exact: true }).click()
+  await expectOperationPending(page, 'confirmPlanScale')
+
+  await page.getByLabel('PDF page').fill('2')
+  await expect.poll(async () => (await mounted.snapshot()).draft.extraction?.source.page).toBe(2)
+  await expect(page.getByTestId('plan-scale-proposal')).toBeVisible()
+  const replacement = await mounted.snapshot()
+  await releaseOperation(page, 'confirmPlanScale')
+
+  const after = await mounted.snapshot()
+  expect(after.draft.basic.source.page).toBe(2)
+  expect(after.draft.extraction.digest).toBe(replacement.draft.extraction.digest)
+  expect(after.draft.basic.scale).toBeUndefined()
+  expect(after.canGenerate).toBe(false)
+  await page.getByRole('button', { name: 'Confirm scale', exact: true }).click()
+  await expect(page.getByTestId('plan-scale-proposal')).toContainText('Scale confirmed')
+  const confirmed = await mounted.snapshot()
+  expect(confirmed.draft.basic.scale.proposalDigest).toBe(confirmed.draft.scaleProposal.digest)
+  expect(confirmed.draft.basic.source.page).toBe(2)
+})
+
+for (const operation of ['detectRooms', 'proposePlanScale', 'createRoomReview'] as const) {
+  test(`late ${operation} completion cannot replace newer source evidence or parse cache identity`, async ({ page }) => {
+    const mounted = await mountPlanGenerationWizard(page)
+    await holdOperation(page, operation)
+    await replaceSource(page, syntheticTwoRoomPdf(), 'original-two-room.pdf')
+    await expectOperationPending(page, operation)
+
+    const replacementBytes = syntheticTwoRoomMultipagePdf()
+    const replacementSha = createHash('sha256').update(replacementBytes).digest('hex')
+    await replaceSource(page, replacementBytes, 'replacement-two-room.pdf')
+    await expect(page.getByTestId('plan-scale-proposal')).toBeVisible()
+    await expect.poll(async () => (await mounted.snapshot()).draft.basic.source?.sha256).toBe(replacementSha)
+    const replacement = await mounted.snapshot()
+    expect(replacement.parseCount).toBe(2)
+    await releaseOperation(page, operation)
+
+    const after = await mounted.snapshot()
+    expect(after.draft.basic.source).toEqual(replacement.draft.basic.source)
+    expect(after.draft.extraction.digest).toBe(replacement.draft.extraction.digest)
+    expect(after.draft.detection.digest).toBe(replacement.draft.detection.digest)
+    expect(after.draft.review.digest).toBe(replacement.draft.review.digest)
+    expect(after.draft.scaleProposal.digest).toBe(replacement.draft.scaleProposal.digest)
+
+    await uploadTwoRoom(page, replacementBytes, 'replacement-two-room.pdf')
+    const cached = await mounted.snapshot()
+    expect(cached.parseCount).toBe(2)
+    expect(cached.draft.basic.source.sha256).toBe(replacementSha)
+    expect(cached.draft.extraction.digest).toBe(replacement.draft.extraction.digest)
+  })
+}
+
+test('held Next synchronously rejects competing Skip and Back without changing the pre-release review', async ({ page }) => {
+  const mounted = await readyDraft(page, {}, false)
+  const before = await mounted.snapshot()
+  const callsBefore = before.operationCalls.reviewRoom ?? 0
+  await holdOperation(page, 'reviewRoom')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expectOperationPending(page, 'reviewRoom')
+
+  await page.getByRole('button', { name: 'Skip', exact: true }).evaluate((button: HTMLButtonElement) => button.click())
+  await page.getByRole('button', { name: 'Back', exact: true }).evaluate((button: HTMLButtonElement) => button.click())
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
+  const held = await mounted.snapshot()
+  expect(held.draft.review.digest).toBe(before.draft.review.digest)
+  expect(held.draft.review.cursor).toBe(before.draft.review.cursor)
+  await releaseOperation(page, 'reviewRoom')
+
+  const after = await mounted.snapshot()
+  expect(after.operationCalls.reviewRoom ?? 0).toBe(callsBefore + 1)
+  expect(after.draft.review.cursor).toBe(1)
+  expect(after.draft.review.rooms[0]).toEqual(before.draft.review.rooms[0])
+  expect(after.draft.review.rooms[1].state).toBe('confirmed')
+})
+
+test('Generate waits for held review and only an explicit later request can accept the current result', async ({ page }) => {
+  const mounted = await readyDraft(page, { delegate: 'pending' })
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByTestId('room-review-position')).toHaveText('1 of 2')
+  const before = await mounted.snapshot()
+  await holdOperation(page, 'reviewRoom')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expectOperationPending(page, 'reviewRoom')
+
+  try {
+    await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
+    await page.getByRole('button', { name: 'Generate', exact: true }).evaluate((button: HTMLButtonElement) => button.click())
+    expect((await mounted.snapshot()).generateCallCount).toBe(0)
+    expect((await mounted.snapshot()).draft.review.digest).toBe(before.draft.review.digest)
+  } catch (error) {
+    await releaseOperation(page, 'reviewRoom')
+    await page.evaluate(() => (globalThis as any).planGenerationTest.releaseGenerate())
+    throw error
+  }
+  await releaseOperation(page, 'reviewRoom')
+  expect((await mounted.snapshot()).generateCallCount).toBe(0)
+  expect((await mounted.snapshot()).draft.result).toBeNull()
+
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(page.getByTestId('generate-pending')).toBeVisible()
+  const pending = await mounted.snapshot()
+  expect(pending.generateCallCount).toBe(1)
+  expect(pending.generateRequests[0].review.digest).toBe(pending.draft.review.digest)
+  await page.getByRole('button', { name: 'Back', exact: true }).evaluate((button: HTMLButtonElement) => button.click())
+  await page.getByRole('button', { name: 'Next', exact: true }).evaluate((button: HTMLButtonElement) => button.click())
+  await page.evaluate(() => (globalThis as any).planGenerationTest.releaseGenerate())
+  await expect(page.getByTestId('draft-stage')).toHaveText('result')
+  await expect.poll(async () => (await mounted.snapshot()).draft.result !== null).toBe(true)
+  const generated = await mounted.snapshot()
+  expect(generated.generateCallCount).toBe(1)
+  expect(generated.draft.review.digest).toBe(pending.generateRequests[0].review.digest)
+  expect(generated.draft.result).not.toBeNull()
+})
+
+test('RoomCrop is built once per detection identity across repeated Back and Next transitions', async ({ page }) => {
+  const mounted = await mountPlanGenerationWizard(page)
+  await completeBasic(page)
+  await page.getByRole('button', { name: 'Review rooms' }).click()
+  const initial = await mounted.snapshot()
+  const [firstId, secondId] = initial.draft.detection.rooms.map((room: any) => room.detectionId)
+  expect(initial.cropBuilds).toEqual({ [firstId]: 1 })
+
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByTestId('room-review-position')).toHaveText('2 of 2')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByTestId('room-review-position')).toHaveText('1 of 2')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByTestId('room-review-position')).toHaveText('2 of 2')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByTestId('room-review-position')).toHaveText('1 of 2')
+
+  const after = await mounted.snapshot()
+  expect(after.cropBuilds).toEqual({ [firstId]: 1, [secondId]: 1 })
 })

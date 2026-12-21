@@ -4,7 +4,7 @@ import type { Project } from '../shared/design.ts'
 import type { GenerationEquipmentSelection } from '../shared/generationRequirements.ts'
 import type { PlacementFinding } from '../shared/placement.ts'
 import type { PlanSourceIdentity } from '../shared/planGeneration.ts'
-import type { ConfirmedPlanScale } from '../shared/planScale.ts'
+import type { ConfirmedPlanScale, ScaleProposal } from '../shared/planScale.ts'
 import type { compareReferenceTarget, ReferenceTargetIndex } from '../shared/referenceComparison.ts'
 import type { ResolverFinding } from '../shared/equipmentResolution.ts'
 import { ROOM_TYPES, type RoomReviewState } from '../shared/roomInference.ts'
@@ -27,6 +27,7 @@ export type PlanGenerationBasic = {
 export type PlanGenerationDraft = {
   basic: Partial<PlanGenerationBasic>
   extraction: VectorExtraction | null
+  scaleProposal: ScaleProposal | null
   detection: RoomDetectionResult | null
   review: RoomReviewState | null
   comparisonTarget: ReferenceTargetIndex | null
@@ -41,6 +42,7 @@ export type PlanGenerationCommitResult = {
 export type ReadyPlanGenerationDraft = PlanGenerationDraft & {
   basic: PlanGenerationBasic
   extraction: VectorExtraction
+  scaleProposal: ScaleProposal
   detection: RoomDetectionResult
   review: RoomReviewState
   result: null
@@ -78,15 +80,18 @@ export function planGenerationStage(draft: PlanGenerationDraft | null): 'basic' 
 // reads and scale/review transitions perform their own asynchronous verification.
 export function canGenerateDraft(draft: PlanGenerationDraft | null): draft is ReadyPlanGenerationDraft {
   if (!draft || draft.result !== null || !completeBasic(draft.basic) ||
-    !draft.extraction || !draft.detection || !draft.review) return false
+    !draft.extraction || !draft.scaleProposal || !draft.detection || !draft.review) return false
   const { source, scale, equipmentSelection } = draft.basic
-  const { extraction, detection, review } = draft
+  const { extraction, scaleProposal, detection, review } = draft
   if (!SHA256.test(source.sha256) || !Number.isInteger(source.page) || source.page < 1 ||
     canonicalize(source) !== canonicalize(extraction.source) || extraction.algorithm !== 'pdfjs-operator-text@1' ||
     !SHA256.test(extraction.digest) || detection.policy.algorithm !== 'planar-wall-faces@1' ||
     !SHA256.test(detection.digest) || detection.rooms.length === 0 || detection.rooms.length > 1000) return false
   if (!SHA256.test(scale.digest) || !SHA256.test(scale.proposalDigest) || !text(scale.selectedDimensionId) ||
-    !text(scale.confirmedBy) || !text(scale.confirmedAt) || !Array.isArray(scale.checks) || !Array.isArray(scale.findings)) return false
+    !text(scale.confirmedBy) || !text(scale.confirmedAt) || !Array.isArray(scale.checks) || !Array.isArray(scale.findings) ||
+    scaleProposal.algorithm !== 'exterior-dimension-scale@1' || !SHA256.test(scaleProposal.digest) ||
+    !Array.isArray(scaleProposal.dimensions) || scale.proposalDigest !== scaleProposal.digest ||
+    !scaleProposal.dimensions.some(dimension => dimension.id === scale.selectedDimensionId && dimension.exteriorEvidence.length > 0)) return false
   if (!equipmentSelection.panel || !Array.isArray(equipmentSelection.groups) ||
     review.algorithm !== 'room-review@1' || !SHA256.test(review.digest) ||
     review.rooms.length !== detection.rooms.length || review.rooms.length === 0 ||
@@ -111,6 +116,7 @@ export function invalidateGenerationDraft(
     delete next.basic.source
     delete next.basic.scale
     next.extraction = null
+    next.scaleProposal = null
     next.detection = null
     next.review = null
     next.comparisonTarget = null

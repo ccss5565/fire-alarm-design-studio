@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 12 review corrections locally verified
+
+Corrected all four Task 12 integration-review findings on `dev/0.11.0-incomplete` above verified clean local/remote base `6f241f920031d7e448122ee64160fa1a3f37ead3` (tree `2ea4feb510dc222cd320dfba0046fa4f831f47b1`, parent `0bbc71a76a12f26dd90e63d67886b87a464e27b6`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan is unchanged and no Task 13 wiring was added.
+
+`PlanGenerationWizard` now retains and clears scale proposals with source identity, uses monotonic versions and synchronous pending refs to reject stale analysis/scale/room completions, shares the room lock across Next/Skip/Back, and reverifies all current evidence before accepting Generate results or errors. Ready drafts require a non-null proposal whose digest and confirmed selected dimension match current exterior evidence. Explicit room crops are keyed by extraction digest, detection digest and detection ID and cleared when either evidence identity changes. Test-build-only wrappers gate real detection, scale, review and crop operations after computing their actual results; global controls and crop counters exist only in `PlanGenerationHarness`.
+
+Valid review RED was **20 tests / 9 passed / 11 failed / 0 skipped**. Final required Chromium passed **21/21**, required Node **135/135**, and shared-harness equipment/placement regressions **53/53**, all zero skipped; `npm run check` and `npm run build` passed. Two intermediate browser failures were test observation timing only and were corrected with explicit scale/result event waits; no production gate was weakened. Full `npm run verify` was not rerun and remains incomplete after the earlier inherited account-service failures/stall.
+
+Next - main-agent re-review of the corrected exact private checkpoint before Task 13. Production entry and strict server generation remain pending Task 13. The harness-only delay controls do not weaken production behavior or prove authenticated-backend persistence. No real sample output, migration, merge, release, installation, independent-review verdict or engineering approval is claimed. Detailed evidence and the exact checkpoint comparison are in `.superpowers/sdd/task-12-report.md`.
+
 ## December 21, 2026 · 0.11.0 Task 12 one-room generation wizard locally verified
 
 Executed only Task 12 on `dev/0.11.0-incomplete` above verified Task 11 base `0bbc71a76a12f26dd90e63d67886b87a464e27b6` (tree `baf336cf9f28a587bd21e321dabe321f23fb6cef`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan is unchanged.

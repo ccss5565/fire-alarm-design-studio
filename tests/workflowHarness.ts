@@ -19,6 +19,49 @@ const contentTypes: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
+// Test-build-only wrappers run the real algorithms before exposing their actual
+// results to one-shot harness gates. Production source and public props remain
+// unchanged; the hooks are installed only by PlanGenerationHarness.
+function controlledPlanOperations() {
+  const asynchronous = [
+    { file: 'roomDetection.ts', name: 'detectRooms' },
+    { file: 'planScale.ts', name: 'proposePlanScale' },
+    { file: 'planScale.ts', name: 'confirmPlanScale' },
+    { file: 'roomInference.ts', name: 'createRoomReview' },
+    { file: 'roomInference.ts', name: 'reviewRoom' },
+  ]
+  return {
+    name: 'workflow-plan-generation-controlled-promises',
+    enforce: 'pre' as const,
+    transform(code: string, id: string) {
+      const file = id.replaceAll('\\', '/').split('/').at(-1)
+      let transformed = code
+      for (const operation of asynchronous.filter(candidate => candidate.file === file)) {
+        const declaration = `export async function ${operation.name}(`
+        if (!transformed.includes(declaration)) throw new Error(`Cannot instrument ${operation.name}.`)
+        const original = `${operation.name}OriginalForWorkflowTest`
+        transformed = transformed.replace(declaration, `async function ${original}(`) + `\n
+export async function ${operation.name}(...args: Parameters<typeof ${original}>): ReturnType<typeof ${original}> {
+  const result = await ${original}(...args)
+  await (globalThis as any).__planGenerationTestControl?.hold(${JSON.stringify(operation.name)})
+  return result
+}\n`
+      }
+      if (file === 'roomInference.ts') {
+        const declaration = 'export function buildRoomCrop('
+        if (!transformed.includes(declaration)) throw new Error('Cannot instrument buildRoomCrop.')
+        transformed = transformed.replace(declaration, 'function buildRoomCropOriginalForWorkflowTest(') + `\n
+export function buildRoomCrop(...args: Parameters<typeof buildRoomCropOriginalForWorkflowTest>): ReturnType<typeof buildRoomCropOriginalForWorkflowTest> {
+  const result = buildRoomCropOriginalForWorkflowTest(...args)
+  ;(globalThis as any).__planGenerationTestControl?.cropBuilt(args[2])
+  return result
+}\n`
+      }
+      return transformed === code ? null : transformed
+    },
+  }
+}
+
 async function compileHarness() {
   const outDir = output()
   await build({
@@ -39,6 +82,7 @@ async function compileHarness() {
       __VERSION__: JSON.stringify('workflow-test'),
       __BUILD__: JSON.stringify('workflow-test'),
     },
+    plugins: [controlledPlanOperations()],
     build: {
       outDir,
       emptyOutDir: true,

@@ -45,7 +45,7 @@ type SourceFile = { bytes: Uint8Array; sourceId: string; filename: string; sha25
 type View = 'basic' | 'rooms' | 'result'
 
 const EMPTY_DRAFT: PlanGenerationDraft = {
-  basic: {}, extraction: null, detection: null, review: null, comparisonTarget: null, result: null,
+  basic: {}, extraction: null, scaleProposal: null, detection: null, review: null, comparisonTarget: null, result: null,
 }
 const ALGORITHM = { name: 'pdfjs-operator-text', version: 1 }
 
@@ -112,7 +112,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
   const [correctedDimension, setCorrectedDimension] = useState('')
   const [conflictNote, setConflictNote] = useState('')
   const [issues, setIssues] = useState<Issue[]>([])
-  const [pending, setPending] = useState<'analysis' | 'commit' | 'setup-save' | null>(null)
+  const [pending, setPending] = useState<'analysis' | 'scale' | 'room' | 'commit' | 'setup-save' | null>(null)
   const [progress, setProgress] = useState('')
   const [companyName, setCompanyName] = useState(engineeringOf(props.base)?.companyTemplate?.companyName ?? '')
   const [panelModel, setPanelModel] = useState('')
@@ -120,13 +120,27 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
   const [roomType, setRoomType] = useState<RoomType>('other-unresolved')
   const [roomLabel, setRoomLabel] = useState('')
   const cache = useRef(createPlanAnalysisCache(window.localStorage))
+  const cropCache = useRef<{ identity: string; rooms: Map<string, RoomCrop> }>({ identity: '', rooms: new Map() })
   const abort = useRef<AbortController | null>(null)
   const sourceRef = useRef<SourceFile | null>(null)
+  const draftRef = useRef(draft)
   const generating = useRef(false)
   const closed = useRef(false)
   const inputVersion = useRef(0)
+  const sourceSelectionVersion = useRef(0)
+  const analysisVersion = useRef(0)
+  const scaleVersion = useRef(0)
+  const scalePending = useRef(false)
+  const roomVersion = useRef(0)
+  const roomPending = useRef(false)
   const extras = props.onGenerate as typeof props.onGenerate & DelegateExtras
   const cleanTemplate = engineeringOf(cleanBase)?.companyTemplate
+
+  function updateDraft(update: (previous: PlanGenerationDraft) => PlanGenerationDraft) {
+    const next = update(draftRef.current)
+    draftRef.current = next
+    setDraft(next)
+  }
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('studio-plan-generation-draft', { detail: draft }))
@@ -153,9 +167,18 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
         .map(room => ({ detectionId: room.detectionId, type: room.type! })),
     })
   }, [currentRoom, draft.review, draft.basic.use])
-  const crop = useMemo(() => currentRoom && draft.extraction && draft.detection
-    ? buildRoomCrop(draft.extraction, draft.detection, currentRoom.detectionId) : null,
-  [currentRoom, draft.extraction, draft.detection])
+  const crop = useMemo(() => {
+    if (!currentRoom || !draft.extraction || !draft.detection) return null
+    const identity = `${draft.extraction.digest}:${draft.detection.digest}`
+    if (cropCache.current.identity !== identity) {
+      cropCache.current = { identity, rooms: new Map() }
+    }
+    const cached = cropCache.current.rooms.get(currentRoom.detectionId)
+    if (cached) return cached
+    const built = buildRoomCrop(draft.extraction, draft.detection, currentRoom.detectionId)
+    cropCache.current.rooms.set(currentRoom.detectionId, built)
+    return built
+  }, [currentRoom?.detectionId, draft.extraction, draft.detection])
 
   useEffect(() => {
     if (!currentDecision || !suggestion) return
@@ -166,6 +189,12 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
   function close() {
     if (closed.current) return
     closed.current = true
+    sourceSelectionVersion.current += 1
+    analysisVersion.current += 1
+    scaleVersion.current += 1
+    roomVersion.current += 1
+    scalePending.current = false
+    roomPending.current = false
     abort.current?.abort()
     generating.current = false
     props.onClose()
@@ -173,22 +202,29 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
 
   function changeDraft(change: Parameters<typeof invalidateGenerationDraft>[1]) {
     inputVersion.current += 1
-    setDraft(previous => invalidateGenerationDraft(previous, change))
+    updateDraft(previous => invalidateGenerationDraft(previous, change))
   }
 
   async function analyze(selectedPage: number) {
     const active = sourceRef.current
-    if (!active || props.readOnly) return
+    if (!active || props.readOnly || closed.current) return
+    const operation = ++analysisVersion.current
+    scaleVersion.current += 1
+    scalePending.current = false
+    roomVersion.current += 1
+    roomPending.current = false
     abort.current?.abort()
     const controller = new AbortController()
     abort.current = controller
+    const current = () => !closed.current && operation === analysisVersion.current &&
+      !controller.signal.aborted && sourceRef.current === active
     setPending('analysis')
     setSourceReady(false)
     setIssues([])
     setProposal(null)
     setProgress('Starting PDF analysis…')
     inputVersion.current += 1
-    setDraft(previous => ({
+    updateDraft(previous => ({
       ...invalidateGenerationDraft(previous, 'source'),
       basic: {
         ...previous.basic,
@@ -198,6 +234,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
     }))
     try {
       let extraction = await cache.current.get(active.sha256, selectedPage, ALGORITHM)
+      if (!current()) return
       if (extraction && (extraction.source.sourceId !== active.sourceId || extraction.source.filename !== active.filename)) {
         extraction = null
       }
@@ -205,24 +242,29 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
         extraction = await extractVectorPage({
           bytes: active.bytes, sourceId: active.sourceId, filename: active.filename, page: selectedPage,
           signal: controller.signal,
-          onProgress: (completed, total) => setProgress(`PDF analysis: ${completed} of ${total} operators`),
+          onProgress: (completed, total) => {
+            if (current()) setProgress(`PDF analysis: ${completed} of ${total} operators`)
+          },
         })
+        if (!current()) return
         if (extraction.source.sha256 !== active.sha256 || extraction.source.page !== selectedPage) {
           throw new Error('The worker returned a different source or page identity.')
         }
         await cache.current.put(active.sha256, selectedPage, ALGORITHM, extraction)
+        if (!current()) return
       }
-      if (controller.signal.aborted) return
       const [detection, scaleProposal] = await Promise.all([
         detectRooms(extraction), proposePlanScale({
           extraction, titleHints: extraction.text.map(item => item.text),
         }),
       ])
+      if (!current()) return
       const actualReview = await createRoomReview(detection.rooms)
-      setDraft(previous => ({
+      if (!current()) return
+      updateDraft(previous => ({
         ...previous,
         basic: { ...previous.basic, source: extraction.source, construction: 'New construction' },
-        extraction, detection, review: actualReview, result: null,
+        extraction, scaleProposal, detection, review: actualReview, result: null,
       }))
       setProposal(scaleProposal)
       setSelectedDimension(scaleProposal.selectedDimensionId ??
@@ -232,14 +274,14 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
         ? `${detection.rooms.length} room${detection.rooms.length === 1 ? '' : 's'} ready for review.`
         : 'No closed rooms were detected. Review the source geometry.')
     } catch (error) {
-      if (controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) return
+      if (!current() || (error instanceof DOMException && error.name === 'AbortError')) return
       setIssues([{
         code: 'plan-analysis-failed',
         message: `PDF analysis failed: ${error instanceof Error ? error.message : 'Unknown worker failure'} Choose a valid vector PDF and page, then retry.`,
       }])
-      setDraft(previous => ({ ...previous, extraction: null, detection: null, review: null, result: null }))
+      updateDraft(previous => ({ ...previous, extraction: null, scaleProposal: null, detection: null, review: null, result: null }))
     } finally {
-      if (abort.current === controller) {
+      if (operation === analysisVersion.current && abort.current === controller) {
         abort.current = null
         setPending(null)
       }
@@ -247,10 +289,13 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
   }
 
   async function selectFile(file: File | undefined) {
-    if (!file || props.readOnly) return
+    if (!file || props.readOnly || closed.current) return
+    const operation = ++sourceSelectionVersion.current
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
+      if (closed.current || operation !== sourceSelectionVersion.current) return
       const digest = await sha256(bytes)
+      if (closed.current || operation !== sourceSelectionVersion.current) return
       const active: SourceFile = {
         bytes, filename: file.name, sha256: digest,
         sourceId: deterministicUuid('studio-plan-source@1', digest),
@@ -260,45 +305,66 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
       setPage(1)
       await analyze(1)
     } catch (error) {
+      if (closed.current || operation !== sourceSelectionVersion.current) return
       setIssues([{ code: 'plan-source-read-failed', message: `PDF source could not be read: ${error instanceof Error ? error.message : 'Unknown error'}` }])
     }
   }
 
   async function confirmScale() {
-    if (!proposal || !selectedDimension || props.readOnly) return
+    const activeDraft = draftRef.current
+    if (!proposal || !selectedDimension || props.readOnly || closed.current || pending ||
+      scalePending.current || roomPending.current || generating.current || !activeDraft.extraction ||
+      activeDraft.scaleProposal?.digest !== proposal.digest) return
+    const operation = ++scaleVersion.current
+    const analysis = analysisVersion.current
+    const extractionDigest = activeDraft.extraction.digest
+    const activeProposal = proposal
+    scalePending.current = true
+    setPending('scale')
     const correction = correctedDimension.trim()
-    const findingCodes = [...new Set(proposal.findings.map(finding => finding.code))].sort()
-    const confirmed = await confirmPlanScale({
-      proposal, selectedDimensionId: selectedDimension,
-      ...(correction ? { correctedText: correction } : {}),
-      conflictResolution: proposal.findings.length ? {
-        findingCodes,
-        action: correction ? 'use-corrected-dimension' : 'use-selected-dimension',
-        note: conflictNote,
-      } : null,
-      confirmedBy: 'Studio reviewer', confirmedAt: new Date().toISOString(),
-    })
-    if ('findings' in confirmed && !('digest' in confirmed)) {
-      setIssues(confirmed.findings)
+    const findingCodes = [...new Set(activeProposal.findings.map(finding => finding.code))].sort()
+    const current = () => !closed.current && operation === scaleVersion.current &&
+      analysis === analysisVersion.current && draftRef.current.extraction?.digest === extractionDigest &&
+      draftRef.current.scaleProposal?.digest === activeProposal.digest
+    try {
+      const confirmed = await confirmPlanScale({
+        proposal: activeProposal, selectedDimensionId: selectedDimension,
+        ...(correction ? { correctedText: correction } : {}),
+        conflictResolution: activeProposal.findings.length ? {
+          findingCodes,
+          action: correction ? 'use-corrected-dimension' : 'use-selected-dimension',
+          note: conflictNote,
+        } : null,
+        confirmedBy: 'Studio reviewer', confirmedAt: new Date().toISOString(),
+      })
+      if (!current()) return
+      if ('findings' in confirmed && !('digest' in confirmed)) {
+        setIssues(confirmed.findings)
+        inputVersion.current += 1
+        updateDraft(previous => invalidateGenerationDraft(previous, 'scale'))
+        return
+      }
+      const scale = confirmed as import('../shared/planScale.ts').ConfirmedPlanScale
+      setIssues([])
       inputVersion.current += 1
-      setDraft(previous => invalidateGenerationDraft(previous, 'scale'))
-      return
+      updateDraft(previous => {
+        const invalidated = invalidateGenerationDraft(previous, 'scale')
+        invalidated.basic.scale = scale
+        return invalidated
+      })
+    } finally {
+      if (operation === scaleVersion.current) {
+        scalePending.current = false
+        if (!closed.current) setPending(null)
+      }
     }
-    const scale = confirmed as import('../shared/planScale.ts').ConfirmedPlanScale
-    setIssues([])
-    inputVersion.current += 1
-    setDraft(previous => {
-      const invalidated = invalidateGenerationDraft(previous, 'scale')
-      invalidated.basic.scale = scale
-      return invalidated
-    })
   }
 
   function updateEquipment(field: 'panelManufacturer' | 'notificationManufacturer' | 'panelModel' | 'notificationConfiguration', value: string) {
     if (field === 'panelModel') setPanelModel(value)
     if (field === 'notificationConfiguration') setNotificationConfiguration(value)
     inputVersion.current += 1
-    setDraft(previous => {
+    updateDraft(previous => {
       const next = invalidateGenerationDraft(previous, field === 'panelManufacturer' ? 'equipment' : 'configuration')
       const basic = { ...next.basic, ...(field === 'panelManufacturer' || field === 'notificationManufacturer' ? { [field]: value } : {}) }
       const selectedPanelModel = field === 'panelModel' ? value : panelModel
@@ -329,7 +395,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
       const saved = await save(project, revision)
       setCleanBase(saved.project)
       setRevision(saved.revision)
-      setDraft(previous => ({ ...previous, basic: { ...previous.basic, template } }))
+      updateDraft(previous => ({ ...previous, basic: { ...previous.basic, template } }))
     } catch (error) {
       setIssues([{ code: 'plan-setup-save-failed', message: error instanceof Error ? error.message : 'Source and company setup could not be saved.' }])
     } finally {
@@ -337,40 +403,78 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
     }
   }
 
+  async function runRoomReview(action: { type: 'next'; roomType: RoomType; displayLabel: string } | { type: 'skip' | 'back' }) {
+    const activeDraft = draftRef.current
+    if (!activeDraft.review || !activeDraft.detection || !activeDraft.extraction || props.readOnly ||
+      closed.current || pending || roomPending.current || scalePending.current || generating.current) return
+    const operation = ++roomVersion.current
+    const analysis = analysisVersion.current
+    const requestReview = activeDraft.review
+    const detectionDigest = activeDraft.detection.digest
+    const extractionDigest = activeDraft.extraction.digest
+    const version = ++inputVersion.current
+    roomPending.current = true
+    setPending('room')
+    const current = () => !closed.current && operation === roomVersion.current &&
+      analysis === analysisVersion.current && version === inputVersion.current &&
+      draftRef.current.review === requestReview && draftRef.current.review.cursor === requestReview.cursor &&
+      draftRef.current.detection?.digest === detectionDigest && draftRef.current.extraction?.digest === extractionDigest
+    try {
+      const review = await reviewRoom(requestReview, action)
+      if (!current()) return
+      updateDraft(previous => ({ ...previous, review, result: null }))
+    } catch (error) {
+      if (current()) setIssues([{
+        code: 'plan-room-review-failed',
+        message: error instanceof Error ? error.message : 'Room review could not be sealed. Retry the current room.',
+      }])
+    } finally {
+      if (operation === roomVersion.current) {
+        roomPending.current = false
+        if (!closed.current) setPending(null)
+      }
+    }
+  }
+
   async function transitionRoom(action: 'next' | 'skip') {
-    if (!draft.review || props.readOnly || pending) return
-    inputVersion.current += 1
-    const review = await reviewRoom(draft.review, action === 'next'
+    await runRoomReview(action === 'next'
       ? { type: 'next', roomType, displayLabel: roomLabel }
       : { type: 'skip' })
-    setDraft(previous => ({ ...previous, review, result: null }))
   }
 
   async function backRoom() {
-    if (!draft.review || pending) return
-    if (draft.review.cursor === 0) {
+    const activeDraft = draftRef.current
+    if (!activeDraft.review || closed.current || pending || roomPending.current || scalePending.current || generating.current) return
+    if (activeDraft.review.cursor === 0) {
       setView('basic')
       return
     }
-    inputVersion.current += 1
-    const review = await reviewRoom(draft.review, { type: 'back' })
-    setDraft(previous => ({ ...previous, review }))
+    await runRoomReview({ type: 'back' })
   }
 
   async function generate() {
-    if (generating.current || props.readOnly || pending || !canGenerateDraft(draft)) return
+    const activeDraft = draftRef.current
+    if (generating.current || roomPending.current || scalePending.current || props.readOnly || closed.current || pending ||
+      !canGenerateDraft(activeDraft)) return
     generating.current = true
     const version = inputVersion.current
-    const request: ReadyPlanGenerationDraft = structuredClone(draft)
+    const request: ReadyPlanGenerationDraft = structuredClone(activeDraft)
+    const current = () => {
+      const latest = draftRef.current
+      return !closed.current && version === inputVersion.current && canGenerateDraft(latest) &&
+        latest.review.digest === request.review.digest && latest.detection.digest === request.detection.digest &&
+        latest.extraction.digest === request.extraction.digest && latest.basic.scale.digest === request.basic.scale.digest &&
+        latest.scaleProposal.digest === request.scaleProposal.digest
+    }
     setPending('commit')
     setIssues([])
     try {
       const result = await props.onGenerate(request)
-      if (closed.current || version !== inputVersion.current) return
-      setDraft(previous => ({ ...previous, result }))
+      if (!current()) return
+      updateDraft(previous => ({ ...previous, result }))
       setView('result')
     } catch (error) {
-      if (!closed.current) setIssues([{
+      if (current()) setIssues([{
         code: 'plan-generation-rejected',
         message: error instanceof Error ? error.message : 'Generation was rejected. Resolve the identified evidence and retry.',
       }])
@@ -406,11 +510,11 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
 
     {view === 'basic' && <section aria-label="Basic plan inputs">
       <label>Vector PDF<input
-        data-testid="plan-source-input" type="file" accept="application/pdf" disabled={props.readOnly || pending === 'setup-save'}
+        data-testid="plan-source-input" type="file" accept="application/pdf" disabled={props.readOnly || pending === 'setup-save' || pending === 'commit' || pending === 'room'}
         onChange={event => { void selectFile(event.target.files?.[0]); event.target.value = '' }}
       /></label>
       <label>PDF page<input
-        type="number" min={1} max={25} value={page} disabled={props.readOnly || !source || !sourceReady || pending !== null}
+        type="number" min={1} max={25} value={page} disabled={props.readOnly || !source || !sourceReady || (pending !== null && pending !== 'scale')}
         onChange={event => {
           const value = Number(event.target.value)
           if (!Number.isInteger(value) || value < 1) return
@@ -423,7 +527,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
         value={draft.basic.use ?? ''} disabled={props.readOnly || pending !== null}
         onChange={event => {
           inputVersion.current += 1
-          setDraft(previous => ({ ...previous, result: null, basic: { ...previous.basic, use: event.target.value as 'Residential' | 'Commercial' | 'Mixed Use' } }))
+          updateDraft(previous => ({ ...previous, result: null, basic: { ...previous.basic, use: event.target.value as 'Residential' | 'Commercial' | 'Mixed Use' } }))
         }}
       ><option value="">Select use</option><option>Residential</option><option>Commercial</option><option>Mixed Use</option></select></label>
       <label>Panel manufacturer<select
@@ -444,7 +548,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
         value={draft.basic.template?.id ?? ''} disabled={props.readOnly || pending !== null}
         onChange={event => {
           inputVersion.current += 1
-          setDraft(previous => {
+          updateDraft(previous => {
             const next = invalidateGenerationDraft(previous, 'template')
             if (event.target.value === cleanTemplate?.id) next.basic.template = cleanTemplate
             return next
@@ -459,10 +563,10 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
         Save source and company setup
       </button>
       <label>Sheet identifier<input value={draft.basic.sheet?.identifier ?? ''} disabled={props.readOnly || pending !== null}
-        onChange={event => setDraft(previous => ({ ...previous, result: null, basic: { ...previous.basic,
+        onChange={event => updateDraft(previous => ({ ...previous, result: null, basic: { ...previous.basic,
           sheet: { identifier: event.target.value, title: previous.basic.sheet?.title ?? '' } } }))} /></label>
       <label>Sheet title<input value={draft.basic.sheet?.title ?? ''} disabled={props.readOnly || pending !== null}
-        onChange={event => setDraft(previous => ({ ...previous, result: null, basic: { ...previous.basic,
+        onChange={event => updateDraft(previous => ({ ...previous, result: null, basic: { ...previous.basic,
           sheet: { identifier: previous.basic.sheet?.identifier ?? '', title: event.target.value } } }))} /></label>
 
       {proposal && <section data-testid="plan-scale-proposal" aria-label="Automatic exterior dimension scale">
@@ -507,7 +611,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
 
     {view !== 'result' && <>
       <button type="button" disabled={!draft.extraction || props.readOnly || pending !== null} onClick={() => {
-        if (extras.comparisonTarget) setDraft(previous => ({ ...previous, comparisonTarget: structuredClone(extras.comparisonTarget!) }))
+        if (extras.comparisonTarget) updateDraft(previous => ({ ...previous, comparisonTarget: structuredClone(extras.comparisonTarget!) }))
       }}>Use comparison target only</button>
       <button type="button" disabled={!canGenerate || props.readOnly || pending !== null} onClick={() => void generate()}>Generate</button>
     </>}
@@ -521,7 +625,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
         pdf={draft.result.output} filename={draft.basic.sheet?.identifier ?? 'generated-plan'}
         comparison={draft.result.comparison ? <pre>{JSON.stringify(draft.result.comparison, null, 2)}</pre> : undefined}
       />
-      <button type="button" onClick={() => { setDraft(previous => ({ ...previous, result: null })); setView('basic') }}>Revise inputs</button>
+      <button type="button" onClick={() => { updateDraft(previous => ({ ...previous, result: null })); setView('basic') }}>Revise inputs</button>
     </section>}
   </section>
 }

@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 21, 2026 · Task 12 review corrections ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review base is verified clean local/remote `6f241f920031d7e448122ee64160fa1a3f37ead3` (tree `2ea4feb510dc222cd320dfba0046fa4f831f47b1`, parent `0bbc71a76a12f26dd90e63d67886b87a464e27b6`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; only Task 12 review corrections were made, with no specification/plan or Task 13 change.
+
+Changed `src/PlanGenerationWizard.tsx`, `src/planGenerationActions.ts`, `tests/plan-generation.spec.ts`, both workflow harness files, and continuity/changelog records. Stale analysis, scale, review and Generate completions now fail closed across currentness changes; Next/Skip/Back share a synchronous room lock; readiness requires current digest-linked scale-proposal confirmation; and explicit room crops are keyed to exact extraction/detection/room identities. Test-build-only Vite wrappers gate real operations after producing their real results. `PlanGenerationHarness` alone installs/removes those global controls and exposes pending/call/crop counts; existing skipped-room null evidence requirements remain instrumentation-only.
+
+Valid RED: **20 tests / 9 passed / 11 failed / 0 skipped** (`artifacts/diagnostics/plan-automation-0.11.0-task-12-review-red.log`). Final required Chromium: **21/21, zero skipped** (`...task-12-review-green-required-chromium.log`); required Node: **135/135, zero skipped** (`...task-12-review-green-node.log`); shared-harness regressions: **53/53, zero skipped** (`...task-12-review-green-harness-regressions.log`). TypeScript/build passed (`...task-12-review-green-check.log`, `...task-12-review-green-build.log`). Full `npm run verify` was not rerun and remains incomplete after two inherited account-service failures and a stall; no green aggregate is claimed.
+
+Next - main-agent re-review of the corrected exact private checkpoint before Task 13. Task 13 production entry and strict server delegate remain absent. The synchronous guards do not claim asynchronous content-seal recomputation or strict server reconstruction. Draft PR #15 remains separate/open/unmerged. No real sample output, migration, merge, release, installation, independent-review verdict or engineering approval is claimed. Exact final head/tree and local/FETCH_HEAD/origin comparison are recorded in `.superpowers/sdd/task-12-report.md`.
+
 ## December 21, 2026 · Task 12 wizard ready for integration review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 12 base is verified clean `0bbc71a76a12f26dd90e63d67886b87a464e27b6` (tree `baf336cf9f28a587bd21e321dabe321f23fb6cef`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; only Task 12 was implemented and the approved specification/plan is unchanged.
