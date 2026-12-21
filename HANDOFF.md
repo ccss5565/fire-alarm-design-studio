@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 20, 2026 · Task 8 evidence-integrity corrections ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified local/fetched-remote `717b76ed241ed045c33b376a24692ea5846c4ab5`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the two Important Task 8 integration-review corrections were implemented; the approved specification and plan were not edited, and no later task was implemented.
+
+Changed `shared/generationRequirements.ts`, `tests/generation-requirements.test.mjs`, the synthetic source-fact context in `tests/fixtures/plan-generation.mjs`, and continuity/changelog records. Exact source matching now requires retained source document ID/revision/digest, the required `fact.fieldPath`, exact room/system subject and canonical conditions, and one canonical definition source locator. Wrong field/context/locator cases return their stable mismatch codes with professional review and no placement eligibility. `knownFail` cannot bypass the complete binding, checked verification or unresolved fact questions. Conclusive `Fail` now follows all applicability/profile/G3/G4/unresolved/conflict/missing/exception/source-review/mandatory-review gates; exact clean contradictions still fail and drift stays under source-digest review.
+
+Intended RED was **18 tests / 16 pass / 2 fail / 0 skipped**, showing wrong-field `Pass` and drifted-differing-value `Fail`. A subsequent **114/113/1** focused attempt exposed shared nested test-fixture mutation; only test deep clones were added to isolate source facts and room inputs. Final focused Node passed **114/114**, publication tests passed **14/14**, both zero skipped, and TypeScript passed with no diagnostics. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-8-review-*`; details and final checkpoint identity are in `.superpowers/sdd/task-8-report.md`.
+
+Next - confirm the normal private review-fix commit/push/fetch/remote SHA in `.superpowers/sdd/task-8-report.md`, then obtain main-agent re-review before Task 9. Tasks 9–15 remain pending. Draft PR #15 remains separate/open/unmerged. No Chromium, full Node/`npm run verify`, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+
 ## December 20, 2026 · Task 8 cited requirements/equipment resolution ready for integration review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 8 base is verified local/fetched-remote, review-clean Task 7 checkpoint `7c9bca862e84975d10e257d3a20fa99c97a334ea`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 8 was executed; the approved specification and plan were not edited, and no placement/UI/routing/generation integration or later task was implemented.

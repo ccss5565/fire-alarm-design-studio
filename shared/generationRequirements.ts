@@ -163,16 +163,31 @@ function profileMatches(definition: RuntimeDefinition, pkg: RuntimePackage, prof
     definition.effectiveApplicability !== null
 }
 
-async function sourceMatchesDefinition(
+async function sourceBindingMatchesDefinition(
   definition: RuntimeDefinition,
   fact: Fact,
-): Promise<boolean> {
-  if (!fact.source || !fact.locator) return false
-  for (const source of definition.sources) {
-    if (source.id === fact.source.documentId && source.revision === fact.source.revision &&
-        await contentDigest(source) === fact.source.digest) return true
+  path: string,
+  contextRoom: { detectionId: string; type: RoomType } | null,
+): Promise<{ identity: boolean; field: boolean; context: boolean; locator: boolean; exact: boolean }> {
+  let identity = false
+  if (fact.source) {
+    for (const source of definition.sources) {
+      if (source.id === fact.source.documentId && source.revision === fact.source.revision &&
+          await contentDigest(source) === fact.source.digest) {
+        identity = true
+        break
+      }
+    }
   }
-  return false
+  const expectedConditions = contextRoom
+    ? { scope: 'room', detectionId: contextRoom.detectionId, roomType: contextRoom.type }
+    : { scope: 'system' }
+  const field = fact.fieldPath === path
+  const context = fact.subjectId === (contextRoom?.detectionId ?? 'system') &&
+    canonicalize(fact.conditions) === canonicalize(expectedConditions)
+  const locator = fact.locator !== null && definition.sourceLocators.some((expected) =>
+    canonicalize(expected) === canonicalize(fact.locator))
+  return { identity, field, context, locator, exact: identity && field && context && locator }
 }
 
 async function evaluateDefinition(input: {
@@ -204,10 +219,14 @@ async function evaluateDefinition(input: {
   const missing: string[] = []
   const conflicts: string[] = []
   let invalidInput = false
+  let inputConflict = false
   let sourceReviewRequired = !checked(definition.verification)
   let sourceFactConflict = false
   let sourceFactUnavailable = false
   let sourceDigestMismatch = false
+  let sourceFieldMismatch = false
+  let sourceContextMismatch = false
+  let sourceLocatorMismatch = false
   let knownFail = false
 
   for (const source of definition.sources) {
@@ -241,7 +260,10 @@ async function evaluateDefinition(input: {
       missing.push(`${path} must be text.`)
       invalidInput = true
     }
-    if (value.verification === 'conflicting') conflicts.push(`${path} has conflicting evidence.`)
+    if (value.verification === 'conflicting') {
+      conflicts.push(`${path} has conflicting evidence.`)
+      inputConflict = true
+    }
     if (inputDefinition.sourceRequired && !checked(value.verification)) sourceReviewRequired = true
     if (!value.factId) continue
 
@@ -254,10 +276,26 @@ async function evaluateDefinition(input: {
     }
     const fact = matches[0]
     finding.sourceReferences.push(`${fact.id}@${fact.revision};source=${fact.source?.documentId ?? 'none'};digest=${fact.source?.digest ?? 'none'}`)
-    if (!await sourceMatchesDefinition(definition, fact)) {
+    const binding = await sourceBindingMatchesDefinition(definition, fact, path, input.contextRoom)
+    if (!binding.identity) {
       conflicts.push(`${path} does not reference an exact retained source revision and digest.`)
       sourceFactConflict = true
       sourceDigestMismatch = true
+    }
+    if (!binding.field) {
+      conflicts.push(`${path} source fact fieldPath ${fact.fieldPath} does not match the required input.`)
+      sourceFactConflict = true
+      sourceFieldMismatch = true
+    }
+    if (!binding.context) {
+      conflicts.push(`${path} source fact subject or conditions do not match the exact ${input.contextRoom ? `room ${input.contextRoom.detectionId}` : 'system'} context.`)
+      sourceFactConflict = true
+      sourceContextMismatch = true
+    }
+    if (!binding.locator) {
+      conflicts.push(`${path} source fact locator does not exactly match a retained definition locator.`)
+      sourceFactConflict = true
+      sourceLocatorMismatch = true
     }
     if (fact.verification === 'conflicting') {
       conflicts.push(`${path} source fact ${fact.id}@${fact.revision} is conflicting.`)
@@ -267,10 +305,9 @@ async function evaluateDefinition(input: {
     }
     if (fact.value !== String(value.value) || fact.unit !== value.unit) {
       conflicts.push(`${path} does not match source fact ${fact.id} revision ${fact.revision}.`)
-      sourceFactConflict = true
-      // The definition supplies no mathematical failure predicate. A checked
-      // source fact can nevertheless conclusively contradict the submitted value.
-      if (checked(fact.verification) && fact.unresolvedQuestions.length === 0) knownFail = true
+      // Only an exact source/input/context/locator binding can conclusively
+      // contradict the submitted value. Drift and unrelated facts stay unresolved.
+      if (binding.exact && checked(fact.verification) && fact.unresolvedQuestions.length === 0) knownFail = true
     }
     if (fact.unresolvedQuestions.length) {
       reviewReferences.push(...fact.unresolvedQuestions)
@@ -287,9 +324,6 @@ async function evaluateDefinition(input: {
     outcome = 'Requires Professional Review'
     code = 'unsupported-operation-version'
     finding.reviewReferences.push(`Operation room-device-requirement version ${definition.operationVersion} is not supported.`)
-  } else if (knownFail) {
-    outcome = 'Fail'
-    code = 'source-fact-conflict'
   } else if (applicabilityBasis === 'unknown') {
     outcome = 'Requires Professional Review'
     code = 'unresolved-applicability'
@@ -305,11 +339,15 @@ async function evaluateDefinition(input: {
     outcome = 'Requires Professional Review'
     code = 'g4-review-required'
     finding.reviewReferences.push('An exact reviewed G4 attestation for room-device-requirement@1 is required.')
-  } else if (conflicts.length) {
+  } else if (sourceFactUnavailable || sourceDigestMismatch || sourceFieldMismatch ||
+      sourceContextMismatch || sourceLocatorMismatch || sourceFactConflict || inputConflict) {
     outcome = 'Requires Professional Review'
     code = sourceFactUnavailable ? 'source-fact-unavailable'
       : sourceDigestMismatch ? 'source-digest-mismatch'
-        : sourceFactConflict ? 'source-fact-conflict' : 'conflicting-source'
+        : sourceFieldMismatch ? 'source-field-mismatch'
+          : sourceContextMismatch ? 'source-context-mismatch'
+            : sourceLocatorMismatch ? 'source-locator-mismatch'
+              : sourceFactConflict ? 'source-fact-conflict' : 'conflicting-source'
   } else if (missing.length) {
     outcome = 'Insufficient Information'
     code = invalidInput ? 'invalid-input' : 'missing-input'
@@ -323,6 +361,9 @@ async function evaluateDefinition(input: {
     outcome = 'Requires Professional Review'
     code = 'professional-review-required'
     finding.reviewReferences.push('Professional review is required for this requirement.')
+  } else if (knownFail) {
+    outcome = 'Fail'
+    code = 'source-fact-conflict'
   } else {
     outcome = 'Pass'
   }

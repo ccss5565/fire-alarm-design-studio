@@ -274,6 +274,129 @@ test('source fact absence, conflict, unchecked evidence, and unsupported version
   assert.equal(bedroom(unsupportedResult)[0].finding.code, 'unsupported-operation-version')
 })
 
+test('source facts bind exact input field, room context, and definition locator without same-document substitution', async () => {
+  const fixture = await syntheticBedroomRequirementFixture()
+  const legitimate = bedroom(await evaluateGenerationRequirements(fixture))[0]
+  assert.equal(legitimate.outcome, 'Pass')
+  assert.equal(legitimate.placementEligible, true)
+
+  const originalSource = clone(fixture.sourceFacts[0].source)
+  const cases = [
+    ['wrong input field', { fieldPath: 'otherCeilingHeightFt' }, 'source-field-mismatch'],
+    ['wrong room subject', { subjectId: 'room-other' }, 'source-context-mismatch'],
+    ['wrong room condition', {
+      conditions: { scope: 'room', detectionId: 'room-other', roomType: 'bedroom' },
+    }, 'source-context-mismatch'],
+    ['wrong source locator', {
+      locator: { ...fixture.sourceFacts[0].locator, row: 'A different room and input' },
+    }, 'source-locator-mismatch'],
+  ]
+  for (const [label, patch, code] of cases) {
+    const input = clone(fixture)
+    input.sourceFacts[0] = { ...input.sourceFacts[0], ...patch }
+    assert.deepEqual(input.sourceFacts[0].source, originalSource, label)
+    const requirement = bedroom(await evaluateGenerationRequirements(input))[0]
+    assert.equal(requirement.outcome, 'Requires Professional Review', label)
+    assert.equal(requirement.finding.code, code, label)
+    assert.equal(requirement.placementEligible, false, label)
+    assert.ok(requirement.finding.conflicts.some((message) => message.includes('ceilingHeightFt')), label)
+  }
+})
+
+test('system-scope facts require the exact system subject and context', async () => {
+  const fixture = await syntheticBedroomRequirementFixture()
+  const input = await changeDefinition(fixture, {
+    inputs: { panelCapacity: { type: 'decimal', unit: 'A', sourceRequired: true } },
+  }, { index: 1 })
+  const definition = input.pkg.requirementDefinitions[1]
+  const source = definition.sources[0]
+  const fact = {
+    ...clone(fixture.sourceFacts[0]),
+    id: 'synthetic-system-panel-capacity', subjectId: 'system', fieldPath: 'panelCapacity',
+    value: '10', unit: 'A', conditions: { scope: 'system' },
+    source: { documentId: source.id, revision: source.revision, digest: await contentDigest(source) },
+    locator: clone(definition.sourceLocators[0]),
+  }
+  input.systemInputs = {
+    panelCapacity: { value: '10', unit: 'A', verification: 'source-checked', factId: fact.id },
+  }
+  input.sourceFacts = [fact]
+  const system = (result) => result.requirements.find((requirement) => requirement.definition.requirement.scope === 'system')
+  assert.equal(system(await evaluateGenerationRequirements(input)).outcome, 'Pass')
+
+  const wrongContext = clone(input)
+  wrongContext.sourceFacts[0] = {
+    ...fact, subjectId: 'room-bedroom',
+    conditions: { scope: 'room', detectionId: 'room-bedroom', roomType: 'bedroom' },
+  }
+  const requirement = system(await evaluateGenerationRequirements(wrongContext))
+  assert.equal(requirement.outcome, 'Requires Professional Review')
+  assert.equal(requirement.finding.code, 'source-context-mismatch')
+  assert.equal(requirement.placementEligible, false)
+})
+
+test('source drift with differing values stays unresolved and exact contradictions retain gate precedence', async () => {
+  const fixture = await syntheticBedroomRequirementFixture()
+  for (const [label, patch] of [
+    ['revision', { revision: 'DRIFTED-REVISION' }],
+    ['digest', { digest: 'ab'.repeat(32) }],
+  ]) {
+    const input = clone(fixture)
+    input.sourceFacts[0].source = { ...input.sourceFacts[0].source, ...patch }
+    input.inputsByRoom['room-bedroom'].ceilingHeightFt.value = '11'
+    const requirement = bedroom(await evaluateGenerationRequirements(input))[0]
+    assert.equal(requirement.outcome, 'Requires Professional Review', label)
+    assert.equal(requirement.finding.code, 'source-digest-mismatch', label)
+    assert.equal(requirement.placementEligible, false, label)
+    assert.ok(requirement.finding.conflicts.some((message) => message.includes('exact retained source')), label)
+    assert.ok(requirement.finding.conflicts.some((message) => message.includes('does not match source fact')), label)
+  }
+
+  const driftReview = await changeDefinition(fixture, { professionalReview: 'required' })
+  driftReview.sourceFacts = clone(fixture.sourceFacts)
+  driftReview.sourceFacts[0].source.revision = 'DRIFTED-REVISION'
+  driftReview.inputsByRoom = clone(fixture.inputsByRoom)
+  driftReview.inputsByRoom['room-bedroom'].ceilingHeightFt.value = '11'
+  const driftReviewed = bedroom(await evaluateGenerationRequirements(driftReview))[0]
+  assert.equal(driftReviewed.outcome, 'Requires Professional Review')
+  assert.equal(driftReviewed.finding.code, 'source-digest-mismatch')
+
+  const driftConflict = clone(fixture)
+  driftConflict.sourceFacts[0].source.digest = 'ef'.repeat(32)
+  driftConflict.inputsByRoom['room-bedroom'].ceilingHeightFt.value = '11'
+  driftConflict.inputsByRoom['room-bedroom'].obstructions.verification = 'conflicting'
+  const driftConflicted = bedroom(await evaluateGenerationRequirements(driftConflict))[0]
+  assert.equal(driftConflicted.outcome, 'Requires Professional Review')
+  assert.equal(driftConflicted.finding.code, 'source-digest-mismatch')
+  assert.ok(driftConflicted.finding.conflicts.includes('obstructions has conflicting evidence.'))
+
+  const missingG4 = clone(fixture)
+  missingG4.review.reviews = []
+  missingG4.sourceFacts[0].source.digest = 'cd'.repeat(32)
+  missingG4.inputsByRoom['room-bedroom'].ceilingHeightFt.value = '11'
+  assert.equal(bedroom(await evaluateGenerationRequirements(missingG4))[0].finding.code, 'g4-review-required')
+
+  const exactReview = await changeDefinition(fixture, { professionalReview: 'required' })
+  exactReview.inputsByRoom = clone(fixture.inputsByRoom)
+  exactReview.inputsByRoom['room-bedroom'].ceilingHeightFt.value = '11'
+  const reviewed = bedroom(await evaluateGenerationRequirements(exactReview))[0]
+  assert.equal(reviewed.outcome, 'Requires Professional Review')
+  assert.equal(reviewed.finding.code, 'professional-review-required')
+
+  const exactConflict = clone(fixture)
+  exactConflict.inputsByRoom['room-bedroom'].ceilingHeightFt.value = '11'
+  exactConflict.inputsByRoom['room-bedroom'].obstructions.verification = 'conflicting'
+  const conflicted = bedroom(await evaluateGenerationRequirements(exactConflict))[0]
+  assert.equal(conflicted.outcome, 'Requires Professional Review')
+  assert.equal(conflicted.finding.code, 'conflicting-source')
+
+  const exactFailure = clone(fixture)
+  exactFailure.inputsByRoom['room-bedroom'].ceilingHeightFt.value = '11'
+  const failed = bedroom(await evaluateGenerationRequirements(exactFailure))[0]
+  assert.equal(failed.outcome, 'Fail')
+  assert.equal(failed.finding.code, 'source-fact-conflict')
+})
+
 test('requirement IDs and ordered digests are deterministic and change with exact evidence', async () => {
   const fixture = await syntheticBedroomRequirementFixture()
   const first = await evaluateGenerationRequirements(fixture)

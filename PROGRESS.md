@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 8 evidence-integrity corrections locally verified
+
+Addressed both Important integration-review findings on `dev/0.11.0-incomplete` above verified local/fetched-remote checkpoint `717b76ed241ed045c33b376a24692ea5846c4ab5`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.
+
+`shared/generationRequirements.ts` now binds each referenced source fact to the exact required input field, room/system subject and canonical conditions, and one canonical locator in the sealed definition, in addition to retained source identity. Wrong field/context/locator evidence produces `source-field-mismatch`, `source-context-mismatch` or `source-locator-mismatch`, requires professional review and blocks placement. `knownFail` requires the complete exact binding, checked fact verification and no unresolved fact questions. Conclusive `Fail` is evaluated only after applicability, code-profile, G3/G4, unresolved evidence/conflict, missing-input, unresolved-exception, source-review and mandatory-professional-review gates. Clean exact contradictions remain `Fail` / `source-fact-conflict`; drift remains under `source-digest-mismatch` review.
+
+Negative regressions produced intended RED **18 tests / 16 pass / 2 fail / 0 skipped**: wrong input field incorrectly returned `Pass`, and drifted revision with a differing value incorrectly returned `Fail`. An intermediate final-suite attempt was **114 tests / 113 pass / 1 fail** because `changeDefinition()` shallowly retained nested fixture objects; the added drift case changed the shared fixture used by later exact-source cases. Test-only deep clones now isolate both mutated source facts and room inputs; production logic was not changed to accommodate that harness defect. Final focused Node passed **114/114**, publication tests passed **14/14**, both zero skipped, and TypeScript passed with no diagnostics. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-8-review-*`; details are in `.superpowers/sdd/task-8-report.md`.
+
+Next - privately checkpoint/push/fetch/compare this correction and obtain main-agent re-review before Task 9. Tasks 9–15 remain pending. No Chromium, full Node/`npm run verify`, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 8 cited requirements/equipment resolution locally verified
 
 Executed only Task 8 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote, review-clean Task 7 base `7c9bca862e84975d10e257d3a20fa99c97a334ea`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no placement/UI/routing/generation integration or later task was implemented.

@@ -300,8 +300,9 @@ export async function syntheticRequirementDefinition(overrides = {}) {
   }
   const ceilingFact = {
     id: 'synthetic-bedroom-ceiling-height', revision: 1,
-    subjectId: 'synthetic-bedroom', fieldPath: 'ceilingHeightFt',
-    value: '10', unit: 'ft', conditions: { roomType: 'bedroom' },
+    subjectId: 'room-bedroom', fieldPath: 'ceilingHeightFt',
+    value: '10', unit: 'ft',
+    conditions: { scope: 'room', detectionId: 'room-bedroom', roomType: 'bedroom' },
     source: { documentId: source.id, revision: source.revision, digest: sourceDigest },
     locator, excerpt: null,
     applicability: ['Synthetic confirmed bedrooms only'],
