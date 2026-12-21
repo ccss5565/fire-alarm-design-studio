@@ -531,6 +531,12 @@ async function syntheticV3Model(family, options) {
   const currentPath = family === 'V' || family === 'HS' ? 'nacCurrent' : 'slcCurrent'
   const current = fact('published-current', currentPath, family === 'V' || family === 'HS' ? '61' : '5',
     family === 'V' || family === 'HS' ? 'mA' : 'mA')
+  if (options.includePreparedLoads) {
+    fact('standby', 'standbyCurrent', '11', 'mA')
+    fact('alarm', 'alarmCurrent', '12', 'mA')
+    fact('aux', 'auxiliaryCurrent', '13', 'mA')
+    fact('other', 'otherCurrent', '14', 'mA')
+  }
   if (family === 'V' || family === 'HS') {
     fact('coverage', 'coverage.visibleAreaSqFt', options.coverage ?? '800', 'sq ft')
     fact('mounting', 'mounting', '1', 'synthetic-mounting')
@@ -721,8 +727,19 @@ export async function syntheticGenerationPlacementInput(options = {}) {
       'nacMa', 'slcMa', 'addresses', 'coverage.visibleAreaSqFt', 'coverage.squareSideMax',
       'mounting', 'mounting.lensMin', 'mounting.lensMax', 'tone',
     ].includes(fact.fieldPath)).map((fact) => ({
-      fact, path: ({ nacCurrent: 'nacMa', slcCurrent: 'slcMa' })[fact.fieldPath] ?? fact.fieldPath,
-    }))
+      fact, path: ({
+        nacCurrent: 'nacMa', slcCurrent: 'slcMa', standbyCurrent: 'standby',
+        alarmCurrent: 'alarm', auxiliaryCurrent: 'aux', otherCurrent: 'other',
+      })[fact.fieldPath] ?? fact.fieldPath,
+    })).sort((left, right) => [
+      'standby', 'alarm', 'aux', 'other', 'nacMa', 'slcMa', 'addresses',
+      'coverage.visibleAreaSqFt', 'coverage.squareSideMax', 'mounting',
+      'mounting.lensMin', 'mounting.lensMax', 'tone',
+    ].indexOf(left.path) - [
+      'standby', 'alarm', 'aux', 'other', 'nacMa', 'slcMa', 'addresses',
+      'coverage.visibleAreaSqFt', 'coverage.squareSideMax', 'mounting',
+      'mounting.lensMin', 'mounting.lensMax', 'tone',
+    ].indexOf(right.path))
     const unsigned = {
       package: packagePin, model: built.model, configuration: built.configuration, mappings,
       compatibility: { state: 'compatible', assertionIds: ['syn-v3-exact-compatibility'] }, assertions: [],

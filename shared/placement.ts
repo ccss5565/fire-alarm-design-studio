@@ -1434,6 +1434,64 @@ async function finalizeProposalV2(
   }
 }
 
+export function generationSleepingArea(evidence: PlacementGenerationEvidence): boolean {
+  const requirement = evidence.requirements.length === 1 ? evidence.requirements[0] : null
+  return evidence.review.state === 'confirmed' && evidence.review.type === 'bedroom' &&
+    evidence.review.detectionId === evidence.detection.detectionId &&
+    evidence.review.detectionDigest === evidence.detection.digest &&
+    requirement?.detectionId === evidence.detection.detectionId && requirement.roomType === 'bedroom' &&
+    requirement.definition.requirement.scope === 'room' && requirement.definition.requirement.family === 'HS'
+}
+
+export function generationRequirementSemanticsValid(proposal: PlacementProposalV3): boolean {
+  const { generation } = proposal
+  const requirement = generation.requirements[0]
+  const expected = requirement.definition.requirement
+  const group = generation.equipment[0]
+  const roomScope = expected.scope === 'room'
+  const sleepingFlagMatches = expected.family === 'HS'
+    ? proposal.sleepingArea === generationSleepingArea(generation)
+    : proposal.sleepingArea !== true
+  if (requirement.outcome !== 'Pass' || !requirement.placementEligible || requirement.applicabilityBasis !== true ||
+      requirement.finding.ruleId !== requirement.definition.id || requirement.finding.outcome !== requirement.outcome ||
+      requirement.finding.applicabilityBasis !== requirement.applicabilityBasis ||
+      (roomScope
+        ? requirement.detectionId !== generation.detection.detectionId || requirement.roomType !== generation.review.type
+        : requirement.detectionId !== null || requirement.roomType !== null) ||
+      evaluateApplicability(requirement.definition.applicability, {
+        ...(roomScope ? { room: { detectionId: generation.review.detectionId, type: generation.review.type } } : {}),
+        codeProfile: proposal.codeProfile,
+      }) !== true || proposal.family !== expected.family || !sleepingFlagMatches) {
+    return false
+  }
+  const operation = expected.family === 'S' ? 'rectangular-smoke-grid'
+    : expected.family === 'H' ? 'rectangular-heat-grid'
+      : expected.family === 'F' ? 'exit-adjacent-pull-station'
+        : expected.family === 'M' || expected.family === 'P' ? 'documented-device-anchor'
+          : expected.mounting === 'wall' ? 'wall-strobe-coverage' : 'ceiling-strobe-coverage'
+  if (proposal.operation !== operation || group.configuration.completeness !== 'complete' ||
+      group.findings.some((finding) => finding.blocking)) return false
+  const conditions = configurationConditions(group.configuration)
+  if (!conditions || conditions.mounting !== expected.mounting ||
+      !Object.entries(expected.configurationConstraints).every(([key, value]) => conditions[key] === value)) return false
+  if (generationSleepingArea(generation) &&
+      !['low-frequency-520hz', 'synthetic-low-frequency-520hz'].includes(expected.configurationConstraints.tone ?? '')) {
+    return false
+  }
+  const deviceClass = group.model.deviceClass
+  const familyMatches = expected.family === 'S' || expected.family === 'H' || expected.family === 'F'
+    ? deviceClass === 'initiating-device'
+    : expected.family === 'V' || expected.family === 'HS' ? deviceClass === 'notification-appliance'
+      : expected.family === 'M' ? deviceClass === 'module'
+        : deviceClass === 'panel' || deviceClass === 'power-supply'
+  return familyMatches && group.model.facts.some((fact) => fact.fieldPath === 'placement.requirement' &&
+    fact.unit === expected.semantic && fact.conditions?.family === expected.family &&
+    fact.conditions?.mounting === expected.mounting &&
+    ['source-checked', 'engineering-reviewed'].includes(fact.verification) &&
+    fact.source !== null && fact.locator !== null && fact.unresolvedQuestions.length === 0 &&
+    Object.entries(conditions).every(([key, value]) => fact.conditions?.[key] === value))
+}
+
 async function finalizeProposalV3(
   input: PlacementGenerationInputV3,
   base: PlacementProposal | PlacementProposalV2,
@@ -2357,6 +2415,14 @@ export async function generatePlacement(
         input.generation.roomRouteId !== input.room.id) {
       return failure('generation-evidence-invalid', 'Version-3 generation evidence does not match its strict schema and Room identity.')
     }
+    const sleepingArea = generationSleepingArea(input.generation)
+    const sleepingRequirement = input.generation.requirements[0].definition.requirement.family === 'HS'
+    if ((sleepingRequirement && input.sleepingArea !== sleepingArea) || (!sleepingRequirement && input.sleepingArea === true)) {
+      return failure(
+        'generation-sleeping-area-mismatch',
+        'The version-3 sleeping-area flag must equal the confirmed bedroom and applicable horn/strobe requirement context.',
+      )
+    }
     const numerator = decimal(input.generation.scale.planFeetPerPdfPoint.numerator)
     const denominator = decimal(input.generation.scale.planFeetPerPdfPoint.denominator)
     if (!numerator.isFinite() || !denominator.isFinite() || !numerator.gt(0) || !denominator.gt(0)) {
@@ -2389,7 +2455,7 @@ export async function generatePlacement(
       return failure('placement-operation-unsupported', 'The validated operation is not supported by version 3.')
     }
     if (base.kind === 'failure') return base
-    if (input.sleepingArea === true) {
+    if (sleepingArea) {
       if (input.family !== 'HS') return failure('placement-low-frequency-required', 'Sleeping-area generation requires a horn/strobe family.')
       const tone = selectV2Fact('tone', ['tone'], evidence.resolved.content.facts, evidence.conditions, v2GeometryRoomShape(base.geometry))
       if ('kind' in tone) return tone

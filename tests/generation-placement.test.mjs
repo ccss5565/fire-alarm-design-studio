@@ -68,7 +68,7 @@ const forgedSinglePlacement = async (fixture, generated, mutate) => {
   const identities = await allocateGenerationIdentities(await identityInput(fixture, [placement]))
   return { placement, identities }
 }
-const resealDecisionDrift = async (decision, mutate) => {
+const resealDecisionDrift = async (decision, mutate, fixture) => {
   const content = structuredClone(decision.content)
   await mutate(content, content.placementInputs)
   content.generation = content.placementInputs.generation
@@ -81,8 +81,50 @@ const resealDecisionDrift = async (decision, mutate) => {
   content.generationEquipment = generationBindings({
     proposal: content.placementInputs, deviceIds: content.devices.map((device) => device.deviceId),
   })
+  if (fixture) {
+    content.generationIdentity = await allocateGenerationIdentities(await identityInput(fixture, [{
+      proposal: content.placementInputs,
+      deviceIds: content.devices.map((device) => device.deviceId),
+      decisionId: content.decisionId,
+      bindings: content.generationEquipment,
+    }]))
+  }
   return sealSnapshot(content)
 }
+const mutateRequirement = async (proposal, mutate) => {
+  const requirement = structuredClone(proposal.generation.requirements[0])
+  await mutate(requirement)
+  requirement.definition = await reseal(requirement.definition)
+  proposal.generation.requirements[0] = await reseal(requirement)
+}
+const requirementForgeries = [
+  ['failed outcome and eligibility', ['S'], async (requirement) => {
+    requirement.outcome = 'Fail'
+    requirement.placementEligible = false
+    requirement.finding.outcome = 'Fail'
+  }],
+  ['detection identity', ['S'], async (requirement) => {
+    requirement.detectionId = 'forged-detection-identity'
+  }],
+  ['confirmed Room context', ['S'], async (requirement) => {
+    requirement.roomType = 'bedroom'
+  }],
+  ['applicability semantics', ['S'], async (requirement) => {
+    requirement.definition.applicability = { op: 'eq', path: 'room.type', value: 'bedroom' }
+  }],
+  ['family and placement strategy', ['S'], async (requirement) => {
+    requirement.definition.requirement.family = 'H'
+  }],
+  ['equipment semantic', ['S'], async (requirement) => {
+    requirement.definition.requirement.semantic = 'synthetic-forged-semantic'
+  }],
+  ['configuration constraint', ['V'], async (requirement) => {
+    requirement.definition.requirement.configurationConstraints.candela = '30'
+  }],
+  ['finding outcome', ['S'], async (requirement) => {
+    requirement.finding.outcome = 'Fail'
+  }],
+]
 const evidenceForgeries = [
   ['resolver model identity', ['S'], async (proposal) => {
     const group = proposal.generation.equipment[0]
@@ -327,6 +369,11 @@ test('sleeping-area low-frequency placement requires its own exact tone, mountin
   assert.equal(generated.placements[0].proposal.sleepingArea, true)
   assert.equal(generated.placements[0].proposal.generation.equipment[0].configuration.settings.tone,
     'synthetic-low-frequency-520hz')
+  const identities = await allocateGenerationIdentities(await identityInput(fixture, generated.placements))
+  const accepted = await materialize(fixture, generated, identities)
+  const replay = await reproducePlacementDecision(accepted.decisions[0])
+  assert.equal(replay.mode, 'sealed-generation-evidence')
+  assert.deepEqual(replay.outputs, accepted.decisions[0].content.acceptedOutputs)
 
   const missingTone = await syntheticGenerationPlacementInput({
     families: ['HS'], sleepingArea: true, toneEvidence: false,
@@ -334,6 +381,41 @@ test('sleeping-area low-frequency placement requires its own exact tone, mountin
   const blocked = await generateRequirementPlacements(missingTone.input)
   assert.deepEqual(blocked.placements, [])
   assert.ok(findingCodes(blocked).includes('placement-tone-fact-missing'))
+})
+
+test('v3 derives sleeping-area status from confirmed Room evidence', async (t) => {
+  await t.test('resealed false boolean cannot bypass the bedroom tone gate', async () => {
+    const fixture = await syntheticGenerationPlacementInput({ families: ['HS'], sleepingArea: true })
+    const generated = await generateRequirementPlacements(fixture.input)
+    const { placement, identities } = await forgedSinglePlacement(fixture, generated, async (candidate) => {
+      candidate.proposal.sleepingArea = false
+    })
+    await assert.rejects(
+      materialize(fixture, { placements: [placement] }, identities),
+      /sleeping|bedroom|low.frequency|generation|evidence/i,
+    )
+    const validIdentities = await allocateGenerationIdentities(await identityInput(fixture, generated.placements))
+    const accepted = await materialize(fixture, generated, validIdentities)
+    const forged = await resealDecisionDrift(accepted.decisions[0], async (content) => {
+      content.sleepingArea = false
+      content.placementInputs.sleepingArea = false
+    }, fixture)
+    const replay = await reproducePlacementDecision(forged)
+    assert.equal(replay.outputs, null)
+    assert.ok(replay.findings.length > 0)
+  })
+
+  await t.test('non-sleeping confirmed Room remains valid without a sleeping-area requirement', async () => {
+    const fixture = await syntheticGenerationPlacementInput({ families: ['HS'] })
+    const generated = await generateRequirementPlacements(fixture.input)
+    assert.deepEqual(generated.findings, [])
+    assert.equal(generated.placements[0].proposal.sleepingArea, false)
+    assert.equal(Object.hasOwn(generated.placements[0].proposal.generation.requirements[0].definition.requirement.configurationConstraints, 'tone'), false)
+    const identities = await allocateGenerationIdentities(await identityInput(fixture, generated.placements))
+    const accepted = await materialize(fixture, generated, identities)
+    const replay = await reproducePlacementDecision(accepted.decisions[0])
+    assert.equal(replay.mode, 'sealed-generation-evidence')
+  })
 })
 
 test('exact requirement constraints select equipment semantically and reject configuration drift', async () => {
@@ -449,6 +531,35 @@ test('finalization independently rejects forged coordinates and missing, extra o
   await assert.rejects(finalizeGenerationPlacement(await prepare(), drifted), /binding|resolver|digest/i)
 })
 
+test('finalization rejects tampering with every published prepared load field', async (t) => {
+  const fixture = await syntheticGenerationPlacementInput({ families: ['S'], includePreparedLoads: true })
+  const generated = await generateRequirementPlacements(fixture.input)
+  const placement = generated.placements[0]
+  const identities = await allocateGenerationIdentities(await identityInput(fixture, generated.placements))
+  const currentProject = structuredClone(fixture.project)
+  currentProject.floors[0].routes.push((await prepareGenerationRoomGeometry({
+    floorId: fixture.floorId, detection: fixture.detectedRoom, review: fixture.confirmedReview,
+    scale: fixture.scale, roomRouteId: placement.proposal.roomId,
+    generatedBy: fixture.generatedBy, generatedAt: fixture.generatedAt,
+  })).room)
+  const prepared = await buildPlacementIntermediate({
+    currentProject, baseRevision: fixture.seed.baseRevision, proposal: placement.proposal,
+    actor: fixture.generatedBy, acceptedAt: fixture.generatedAt, generation: true,
+    identities: { decisionId: placement.decisionId, deviceIds: placement.deviceIds }, identityAllocation: identities,
+  })
+  assert.deepEqual(
+    Object.fromEntries(['standby', 'alarm', 'aux', 'other'].map((field) => [field, prepared.devices[0].device.load[field]])),
+    { standby: 11, alarm: 12, aux: 13, other: 14 },
+  )
+  for (const field of ['standby', 'alarm', 'aux', 'other']) {
+    await t.test(field, async () => {
+      const forged = structuredClone(prepared)
+      forged.devices[0].device.load[field] += 1
+      await assert.rejects(finalizeGenerationPlacement(forged, placement.bindings), /differ|reconstruct|load/i)
+    })
+  }
+})
+
 test('sealed replay rejects resealed evidence drift and standalone v3 Accept remains forbidden', async () => {
   const fixture = await syntheticGenerationPlacementInput({ families: ['S'] })
   const generated = await generateRequirementPlacements(fixture.input)
@@ -557,6 +668,39 @@ test('generation acceptance rejects unverified identity handoffs and resealed al
     })
     await assert.rejects(materialize({ ...fixture, project }, generated, valid), /collision|exists|identity|device/i)
   })
+})
+
+test('finalization rejects consistently resealed invalid generation requirements', async (t) => {
+  for (const [name, families, mutate] of requirementForgeries) {
+    await t.test(name, async () => {
+      const fixture = await syntheticGenerationPlacementInput({ families })
+      const generated = await generateRequirementPlacements(fixture.input)
+      const { placement, identities } = await forgedSinglePlacement(
+        fixture, generated, async (candidate) => mutateRequirement(candidate.proposal, mutate),
+      )
+      await assert.rejects(
+        materialize(fixture, { placements: [placement] }, identities),
+        /requirement|generation|evidence|configuration|semantic|identity|eligib/i,
+      )
+    })
+  }
+})
+
+test('sealed replay rejects consistently resealed invalid generation requirements', async (t) => {
+  for (const [name, families, mutate] of requirementForgeries) {
+    await t.test(name, async () => {
+      const fixture = await syntheticGenerationPlacementInput({ families })
+      const generated = await generateRequirementPlacements(fixture.input)
+      const identities = await allocateGenerationIdentities(await identityInput(fixture, generated.placements))
+      const accepted = await materialize(fixture, generated, identities)
+      const forged = await resealDecisionDrift(
+        accepted.decisions[0], async (_content, proposal) => mutateRequirement(proposal, mutate), fixture,
+      )
+      const replay = await reproducePlacementDecision(forged)
+      assert.equal(replay.outputs, null)
+      assert.ok(replay.findings.some((finding) => finding.code === 'input-digest-mismatch'))
+    })
+  }
 })
 
 test('finalization rejects resealed equipment, mapping, detection and confirmed-scale forgery', async (t) => {

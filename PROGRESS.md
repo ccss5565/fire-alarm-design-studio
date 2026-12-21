@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 9 second re-review fixes locally verified
+
+Addressed all three second re-review findings on `dev/0.11.0-incomplete` above verified local/fetched-remote base `9b1d10e43ca83a93568de7d2a3c79e88e5452120` (tree `ba81993e1f759cad76569cf1bb901d8f37831876`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.
+
+V3 finalization/replay now validate requirement outcome/eligibility and finding consistency, exact definition seals, detection/Room/applicability context, family/operation strategy, equipment semantics and configuration constraints instead of trusting a consistent outer digest alone. Sleeping-area status is derived from the confirmed bedroom review and applicable HS requirement; a false proposal flag cannot bypass low-frequency tone evidence, while valid sleeping and non-sleeping materialization/replay controls pass. Prepared finalization compares `standby`, `alarm`, `aux` and `other` in addition to all previously compared load fields.
+
+Final intended RED was **83 tests / 58 pass / 25 fail / 0 skipped**. Fresh Node 24.19.0 generation GREEN passed **83/83**, required six-suite regressions passed **234/234**, directly affected requirements/rules suites passed **29/29**, all zero skipped, and TypeScript passed with no diagnostics. Exact logs and final private checkpoint comparison are in `.superpowers/sdd/task-9-report.md`.
+
+Next - obtain final main-agent re-review of the exact private correction checkpoint before Task 10. Tasks 10–15 remain pending. No full Node/`npm run verify`, Chromium, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI, independent review or engineering approval is claimed.
+
 ## December 21, 2026 · 0.11.0 Task 9 generated-placement review fixes locally verified
 
 Checkpointed the existing Task 9 integration-review corrections on `dev/0.11.0-incomplete` above verified local/fetched-remote base `7ae44116b16e3405d08db865348947b04bb8b0dc` (tree `4ca5f8f12523759821f79d5f1c7c5f21c55439e3`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.

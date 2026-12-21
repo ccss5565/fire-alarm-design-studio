@@ -25,6 +25,7 @@ import {
   anyPlacementProposalSchema,
   canonicalPoint,
   generatePlacement,
+  generationRequirementSemanticsValid,
   geometryConfirmationDigest,
   modifySmokeGrid,
   placementCanonicalInput,
@@ -471,8 +472,10 @@ async function generationEvidenceIntegrity(
     if (await contentDigest(generation.detection) !== generation.detection.digest ||
         await contentDigest(generation.scale) !== generation.scale.digest) return false
     for (const requirement of generation.requirements) {
-      if (await contentDigest(requirement) !== requirement.digest) return false
+      if (await contentDigest(requirement) !== requirement.digest ||
+          await contentDigest(requirement.definition) !== requirement.definition.digest) return false
     }
+    if (!generationRequirementSemanticsValid(proposal)) return false
     const group = generation.equipment[0]
     const resolved = proposal.resolvedConfiguration
     if (await contentDigest(group) !== group.digest ||
@@ -848,6 +851,10 @@ function assertPreparedDevicesMatch(
     const loadMatches = actualLoad === undefined || expectedLoad === undefined
       ? actualLoad === expectedLoad
       : sameKeys(actualLoad, expectedLoad) &&
+        Object.is(actualLoad.standby, expectedLoad.standby) &&
+        Object.is(actualLoad.alarm, expectedLoad.alarm) &&
+        Object.is(actualLoad.aux, expectedLoad.aux) &&
+        Object.is(actualLoad.other, expectedLoad.other) &&
         Object.is(actualLoad.nacMa, expectedLoad.nacMa) &&
         Object.is(actualLoad.slcMa, expectedLoad.slcMa) &&
         Object.is(actualLoad.addresses, expectedLoad.addresses) &&

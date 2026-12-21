@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 21, 2026 · Task 9 second re-review fixes ready for final re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Second re-review base is verified local/fetched-remote `9b1d10e43ca83a93568de7d2a3c79e88e5452120` (tree `ba81993e1f759cad76569cf1bb901d8f37831876`, parent `7ae44116b16e3405d08db865348947b04bb8b0dc`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the three Task 9 re-review findings were corrected; the approved specification/plan and later tasks were not changed.
+
+Changed `shared/placement.ts`, `shared/placementDecisions.ts`, `tests/fixtures/plan-generation.mjs`, `tests/generation-placement.test.mjs` and continuity/changelog records. Finalization/replay independently reject resealed requirement outcome/eligibility, finding, detection/Room/applicability, family/strategy, equipment-semantic and configuration drift. Sleeping status derives from sealed confirmed-bedroom/HS evidence and must match the proposal boolean; low-frequency tone, mounting and coverage remain mandatory. Prepared-device comparison includes every published load field. Replay forgeries rebuild matching identity allocations, so they reach semantic validation rather than failing on stale identity evidence.
+
+Final intended RED was **83 tests / 58 pass / 25 fail / 0 skipped**. Fresh generation GREEN passed **83/83**, required six-suite regressions passed **234/234**, requirements/rules passed **29/29**, all zero skipped, and TypeScript passed with no diagnostics. The earlier **157/125/32** review RED remains historical and its log remains absent. Final status/diff evidence and exact local/remote/FETCH_HEAD commit/tree comparison are in `.superpowers/sdd/task-9-report.md`.
+
+Next - obtain final main-agent re-review of the exact private checkpoint recorded in that report before Task 10. Tasks 10–15 remain pending. Draft PR #15 remains separate/open/unmerged. No full Node/`npm run verify`, Chromium, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI, independent review or engineering approval is claimed.
+
 ## December 21, 2026 · Task 9 generated-placement review fixes ready for re-review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified local/fetched-remote `7ae44116b16e3405d08db865348947b04bb8b0dc` (tree `4ca5f8f12523759821f79d5f1c7c5f21c55439e3`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the existing Task 9 corrections were finished and checkpointed; the approved specification/plan and later tasks were not changed.
