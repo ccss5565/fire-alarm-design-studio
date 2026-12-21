@@ -9,7 +9,7 @@ import {
 import { canonicalize, contentDigest } from './canonical.ts'
 import { projectSchema, type Floor, type Point, type Project, type Route } from './design.ts'
 import type { ResolvedEquipmentGroup } from './equipmentResolution.ts'
-import type { GenerationIdentityAllocation } from './generationIdentity.ts'
+import { verifyGenerationIdentityAllocation, type GenerationIdentityAllocation } from './generationIdentity.ts'
 import type { GenerationRequirement, resolveGenerationEquipment } from './generationRequirements.ts'
 import {
   buildPlacementIntermediate,
@@ -225,8 +225,10 @@ function cardinalWallSupported(requirement: GenerationRequirement, points: Point
   if (requirement.definition.requirement.mounting !== 'wall') return true
   const frame = rectangleFrame(points)
   if (frame.kind === 'failure') return false
-  return (frame.axisU.x === '1' || frame.axisU.x === '-1') && frame.axisU.y === '0' &&
-    frame.axisV.x === '0' && (frame.axisV.y === '1' || frame.axisV.y === '-1')
+  return (((frame.axisU.x === '1' || frame.axisU.x === '-1') && frame.axisU.y === '0') ||
+      (frame.axisU.x === '0' && (frame.axisU.y === '1' || frame.axisU.y === '-1'))) &&
+    ((frame.axisV.x === '0' && (frame.axisV.y === '1' || frame.axisV.y === '-1')) ||
+      ((frame.axisV.x === '1' || frame.axisV.x === '-1') && frame.axisV.y === '0'))
 }
 
 function doorRoutes(detection: DetectedRoom, seedDigest: string): Route[] {
@@ -359,6 +361,7 @@ export async function generateRequirementPlacements(input: GenerateInput): Promi
     const configuration = await resolvedConfiguration(group, input.catalogPackages)
     const generation: PlacementGenerationEvidence = placementGenerationEvidenceSchema.parse({
       generationSeedDigest: seedDigest,
+      templateDigest: seed.templateDigest, panel: input.equipment.panel,
       detection, review: confirmedReview, scale: input.scale,
       requirementIds: [requirement.requirementId], roomRouteId,
       requirements: [requirement], equipment: [group],
@@ -439,6 +442,9 @@ export async function materializeGenerationPlacements(input: {
   identities: GenerationIdentityAllocation
 }): Promise<{ project: Project; decisions: SnapshotEnvelope<PlacementDecisionV3>[] }> {
   let base = projectSchema.parse(input.project)
+  await verifyGenerationIdentityAllocation({
+    allocation: input.identities, placements: input.placements, project: base,
+  })
   for (const pkg of input.catalogPackages) {
     const parsed = catalogPackageSchema.parse(pkg)
     if (await contentDigest(parsed) !== parsed.digest) throw new Error('A generation catalog package digest is stale.')

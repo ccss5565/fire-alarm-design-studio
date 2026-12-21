@@ -7,6 +7,7 @@ import {
   anyPlacementDecisionSchema,
   anyPlacementProposalSchema,
   generatePlacement,
+  placementDecisionInputDigest,
   placementFamilySchema,
 } from '../shared/placement.ts'
 import {
@@ -43,6 +44,97 @@ const materialize = async (fixture, generated, identities) => materializeGenerat
   generatedBy: fixture.generatedBy, generatedAt: fixture.generatedAt,
   catalogPackages: fixture.catalogPackages, identities,
 })
+const generationBindings = (placement) => {
+  const requirement = placement.proposal.generation.requirements[0]
+  const group = placement.proposal.generation.equipment[0]
+  return placement.deviceIds.map((deviceId) => ({
+    requirementId: requirement.requirementId, deviceId, package: group.package,
+    modelId: group.model.id, modelRevision: group.model.revision,
+    configuration: {
+      id: group.configuration.id, revision: group.configuration.revision, digest: group.configuration.digest,
+    },
+    resolverDigest: group.digest, sourceReferences: requirement.finding.sourceReferences,
+  }))
+}
+const resealProposal = async (proposal) => {
+  proposal.inputDigest = await placementDecisionInputDigest(proposal)
+  return proposal
+}
+const forgedSinglePlacement = async (fixture, generated, mutate) => {
+  const placement = structuredClone(generated.placements[0])
+  await mutate(placement, fixture)
+  await resealProposal(placement.proposal)
+  placement.bindings = generationBindings(placement)
+  const identities = await allocateGenerationIdentities(await identityInput(fixture, [placement]))
+  return { placement, identities }
+}
+const resealDecisionDrift = async (decision, mutate) => {
+  const content = structuredClone(decision.content)
+  await mutate(content, content.placementInputs)
+  content.generation = content.placementInputs.generation
+  content.resolvedConfiguration = content.placementInputs.resolvedConfiguration
+  content.configuration = content.placementInputs.configuration
+  content.catalogModel = content.placementInputs.catalogModel
+  content.scale = content.placementInputs.scale
+  await resealProposal(content.placementInputs)
+  content.inputDigest = content.placementInputs.inputDigest
+  content.generationEquipment = generationBindings({
+    proposal: content.placementInputs, deviceIds: content.devices.map((device) => device.deviceId),
+  })
+  return sealSnapshot(content)
+}
+const evidenceForgeries = [
+  ['resolver model identity', ['S'], async (proposal) => {
+    const group = proposal.generation.equipment[0]
+    group.model.id = 'syn-v3-forged-model'
+    for (const fact of group.model.facts) fact.subjectId = group.model.id
+    proposal.generation.equipment[0] = await reseal(group)
+  }],
+  ['resolver package', ['S'], async (proposal) => {
+    const group = proposal.generation.equipment[0]
+    group.package = { ...group.package, packageId: 'synthetic.v3.forged-package' }
+    proposal.generation.equipment[0] = await reseal(group)
+  }],
+  ['resolver model revision', ['S'], async (proposal) => {
+    const group = proposal.generation.equipment[0]
+    group.model.revision += 1
+    proposal.generation.equipment[0] = await reseal(group)
+  }],
+  ['resolver configuration', ['S'], async (proposal) => {
+    const group = proposal.generation.equipment[0]
+    group.configuration = await reseal({ ...group.configuration, label: 'FORGED SYNTHETIC configuration' })
+    proposal.generation.equipment[0] = await reseal(group)
+  }],
+  ['resolved facts', ['S'], async (proposal) => {
+    const resolved = structuredClone(proposal.resolvedConfiguration.content)
+    resolved.facts[0].value = '999'
+    proposal.resolvedConfiguration = await sealSnapshot(resolved)
+  }],
+  ['published mapping fact', ['V'], async (proposal) => {
+    const group = proposal.generation.equipment[0]
+    group.mappings[0].fact.value = '999'
+    proposal.generation.equipment[0] = await reseal(group)
+  }],
+  ['published mapping path', ['V'], async (proposal) => {
+    const group = proposal.generation.equipment[0]
+    group.mappings[0].path = 'slcMa'
+    proposal.generation.equipment[0] = await reseal(group)
+  }],
+  ['detection polygon versus accepted Room', ['S'], async (proposal) => {
+    const generation = proposal.generation
+    generation.detection = await reseal({
+      ...generation.detection,
+      polygon: generation.detection.polygon.map((point) => ({ x: String(Number(point.x) + 10), y: point.y })),
+    })
+    generation.review.detectionDigest = generation.detection.digest
+  }],
+  ['confirmed scale evidence', ['S'], async (proposal) => {
+    proposal.generation.scale = await reseal({
+      ...proposal.generation.scale, correctedText: 'FORGED SYNTHETIC confirmed-scale drift',
+    })
+    proposal.scale.reference = `confirmed-scale:${proposal.generation.scale.digest}`
+  }],
+]
 
 test('v3 generates independently calculated family counts and plan coordinates', async () => {
   const fixture = await syntheticGenerationPlacementInput()
@@ -78,10 +170,6 @@ test('v3 generates independently calculated family counts and plan coordinates',
     assert.ok(placement.bindings.every((binding) => binding.resolverDigest && binding.configuration.digest))
     assert.equal(anyPlacementProposalSchema.safeParse(placement.proposal).success, true)
     assert.equal(anyPlacementProposalSchema.safeParse({ ...placement.proposal, unknown: true }).success, false)
-    assert.ok(placement.proposal.outputs.points.every((point) => {
-      const intermediateAngle = point.plan.x === '100' && point.plan.y === '5' ? 0 : 0
-      return Number.isInteger(intermediateAngle)
-    }))
   }
   assert.equal(placementFamilySchema.safeParse('M').success, true)
   assert.equal(placementFamilySchema.safeParse('P').success, true)
@@ -215,6 +303,20 @@ test('unsupported polygon and non-cardinal wall rotation produce findings and no
   assert.ok(findingCodes(rotation).includes('generation-rotation-unsupported'))
 })
 
+test('materialized wall devices use exact supported cardinal angles', async (t) => {
+  for (const [shape, angle] of [['rectangle', 0], ['cardinal-90', 90], ['cardinal-180', 180], ['cardinal-270', 270]]) {
+    await t.test(`${shape} -> ${angle}`, async () => {
+      const fixture = await syntheticGenerationPlacementInput({ families: ['V'], roomShape: shape })
+      const generated = await generateRequirementPlacements(fixture.input)
+      assert.deepEqual(generated.findings, [])
+      const identities = await allocateGenerationIdentities(await identityInput(fixture, generated.placements))
+      const accepted = await materialize(fixture, generated, identities)
+      assert.ok(accepted.project.floors[0].devices.length > 0)
+      assert.ok(accepted.project.floors[0].devices.every((device) => device.angle === angle))
+    })
+  }
+})
+
 test('sleeping-area low-frequency placement requires its own exact tone, mounting and coverage evidence', async () => {
   const fixture = await syntheticGenerationPlacementInput({ families: ['HS'], sleepingArea: true })
   const generated = await generateRequirementPlacements(fixture.input)
@@ -253,6 +355,14 @@ test('anchored modules and panels require sourced coordinates and association ev
   assert.deepEqual(blocked.placements, [])
   assert.equal(blocked.findings.filter((finding) => finding.code === 'generation-anchor-required').length, 2)
   assert.ok(blocked.findings.every((finding) => !JSON.stringify(finding).includes('200,100')))
+  for (const association of [false, null, 'missing']) {
+    const forged = await syntheticGenerationPlacementInput({
+      families: ['M', 'P'], anchorAssociation: association,
+    })
+    const result = await generateRequirementPlacements(forged.input)
+    assert.deepEqual(result.placements, [], `association ${association}`)
+    assert.equal(result.findings.filter((finding) => finding.code === 'generation-anchor-required').length, 2)
+  }
 })
 
 test('changed detection, review, scale, requirement and resolver seals invalidate generation', async () => {
@@ -368,6 +478,152 @@ test('sealed replay rejects resealed evidence drift and standalone v3 Accept rem
     proposal: generated.placements[0].proposal, actor: fixture.generatedBy, acceptedAt: fixture.generatedAt,
     identities: { decisionId: generated.placements[0].decisionId, deviceIds: generated.placements[0].deviceIds },
   }), /generation|standalone/i)
+})
+
+test('generation acceptance rejects unverified identity handoffs and resealed allocation drift', async (t) => {
+  const fixture = await syntheticGenerationPlacementInput({ families: ['S'] })
+  const generated = await generateRequirementPlacements(fixture.input)
+  const valid = await allocateGenerationIdentities(await identityInput(fixture, generated.placements))
+  const cases = [
+    ['arbitrary IDs, labels, addresses, basis and decision ID', async () => {
+      const forged = structuredClone(generated)
+      const placement = forged.placements[0]
+      placement.deviceIds = [
+        '30000000-0000-4000-8000-0000000000a1', '30000000-0000-4000-8000-0000000000a2',
+      ]
+      placement.decisionId = '30000000-0000-4000-8000-0000000000a3'
+      placement.bindings = generationBindings(placement)
+      const allocation = structuredClone(valid)
+      allocation.labels = Object.fromEntries(placement.deviceIds.map((id, index) => [id, `FORGED-${index + 1}`]))
+      allocation.addresses = allocation.addresses.map((row, index) => ({
+        ...row, deviceId: placement.deviceIds[index], address: 50 + index, basis: 'documented-addressable',
+      }))
+      return { generated: forged, allocation: await reseal(allocation) }
+    }],
+    ['forged label', async () => {
+      const allocation = structuredClone(valid)
+      allocation.labels[generated.placements[0].deviceIds[0]] = 'FORGED-LABEL'
+      return { generated, allocation: await reseal(allocation) }
+    }],
+    ['forged address basis', async () => {
+      const allocation = structuredClone(valid)
+      allocation.addresses[0] = { ...allocation.addresses[0], address: 50, basis: 'documented-non-addressable' }
+      return { generated, allocation: await reseal(allocation) }
+    }],
+    ['stale allocation digest', async () => ({
+      generated, allocation: { ...structuredClone(valid), digest: '0'.repeat(64) },
+    })],
+    ['protocol and capacity evidence drift', async () => {
+      const allocation = structuredClone(valid)
+      allocation.addresses[0].capacityEvidence = ['forged-protocol-and-capacity@1']
+      return { generated, allocation: await reseal(allocation) }
+    }],
+    ['extra address record', async () => {
+      const allocation = structuredClone(valid)
+      allocation.addresses.push({ ...allocation.addresses[0], deviceId: '30000000-0000-4000-8000-0000000000a4' })
+      return { generated, allocation: await reseal(allocation) }
+    }],
+    ['duplicate address record', async () => {
+      const allocation = structuredClone(valid)
+      allocation.addresses.push(structuredClone(allocation.addresses[0]))
+      return { generated, allocation: await reseal(allocation) }
+    }],
+    ['missing address record', async () => {
+      const allocation = structuredClone(valid)
+      allocation.addresses = allocation.addresses.slice(1)
+      return { generated, allocation: await reseal(allocation) }
+    }],
+  ]
+  for (const [name, forge] of cases) {
+    await t.test(name, async () => {
+      const { generated: candidate, allocation } = await forge()
+      await assert.rejects(materialize(fixture, candidate, allocation), /identity|allocation|evidence|device|address|digest/i)
+    })
+  }
+
+  await t.test('capacity findings cannot be sealed', async () => {
+    const exhaustedFixture = await syntheticGenerationPlacementInput({ families: ['S'], addressCapacity: 1 })
+    const exhaustedGenerated = await generateRequirementPlacements(exhaustedFixture.input)
+    const exhausted = await allocateGenerationIdentities(await identityInput(exhaustedFixture, exhaustedGenerated.placements))
+    assert.ok(findingCodes(exhausted).includes('generation-address-capacity-exhausted'))
+    await assert.rejects(materialize(exhaustedFixture, exhaustedGenerated, exhausted), /capacity|finding|identity|allocation/i)
+  })
+
+  await t.test('project device collision remains blocked', async () => {
+    const project = structuredClone(fixture.project)
+    project.floors[0].devices.push({
+      id: generated.placements[0].deviceIds[0], label: 'SYNTHETIC collision', kind: 'S',
+      at: { x: 9000, y: 9000 }, angle: 0, locked: false,
+    })
+    await assert.rejects(materialize({ ...fixture, project }, generated, valid), /collision|exists|identity|device/i)
+  })
+})
+
+test('finalization rejects resealed equipment, mapping, detection and confirmed-scale forgery', async (t) => {
+  for (const [name, families, mutate] of evidenceForgeries) {
+    await t.test(name, async () => {
+      const fixture = await syntheticGenerationPlacementInput({ families })
+      const generated = await generateRequirementPlacements(fixture.input)
+      const { placement, identities } = await forgedSinglePlacement(
+        fixture, generated, async (candidate) => mutate(candidate.proposal),
+      )
+      const currentProject = structuredClone(fixture.project)
+      const preparedRoom = await prepareGenerationRoomGeometry({
+        floorId: fixture.floorId, detection: fixture.detectedRoom, review: fixture.confirmedReview,
+        scale: fixture.scale, roomRouteId: placement.proposal.roomId,
+        generatedBy: fixture.generatedBy, generatedAt: fixture.generatedAt,
+      })
+      currentProject.floors[0].routes.push(preparedRoom.room)
+      await assert.rejects(async () => {
+        const prepared = await buildPlacementIntermediate({
+          currentProject, baseRevision: fixture.seed.baseRevision, proposal: placement.proposal,
+          actor: fixture.generatedBy, acceptedAt: fixture.generatedAt, generation: true,
+          identities: { decisionId: placement.decisionId, deviceIds: placement.deviceIds }, identityAllocation: identities,
+        })
+        await finalizeGenerationPlacement(prepared, placement.bindings)
+      }, /generation|evidence|equipment|resolver|configuration|mapping|Room|scale|identity/i)
+    })
+  }
+})
+
+test('v3 replay rejects resealed equipment, mapping, detection and confirmed-scale forgery', async (t) => {
+  for (const [name, families, mutate] of evidenceForgeries) {
+    await t.test(name, async () => {
+      const fixture = await syntheticGenerationPlacementInput({ families })
+      const generated = await generateRequirementPlacements(fixture.input)
+      const identities = await allocateGenerationIdentities(await identityInput(fixture, generated.placements))
+      const accepted = await materialize(fixture, generated, identities)
+      const forged = await resealDecisionDrift(accepted.decisions[0], async (_content, proposal) => mutate(proposal))
+      const replay = await reproducePlacementDecision(forged)
+      assert.equal(replay.outputs, null)
+      assert.ok(replay.findings.length > 0)
+    })
+  }
+})
+
+test('v3 decisions retain independently verified identity evidence and exact device snapshots', async (t) => {
+  const fixture = await syntheticGenerationPlacementInput({ families: ['V'] })
+  const generated = await generateRequirementPlacements(fixture.input)
+  const identities = await allocateGenerationIdentities(await identityInput(fixture, generated.placements))
+  const accepted = await materialize(fixture, generated, identities)
+  const decision = accepted.decisions[0]
+  assert.equal(decision.content.generationIdentity.digest, identities.digest)
+  assert.deepEqual(decision.content.generationDevices, accepted.project.floors[0].devices)
+
+  for (const [name, mutate] of [
+    ['label', (device) => { device.label = 'FORGED-LABEL' }],
+    ['angle', (device) => { device.angle = 270 }],
+    ['published load', (device) => { device.load.nacMa = 999 }],
+    ['address', (device) => { device.load.address = 50 }],
+  ]) {
+    await t.test(name, async () => {
+      const content = structuredClone(decision.content)
+      mutate(content.generationDevices[0])
+      const replay = await reproducePlacementDecision(await sealSnapshot(content))
+      assert.equal(replay.outputs, null)
+      assert.ok(replay.findings.length > 0)
+    })
+  }
 })
 
 test('raw v3 generatePlacement dispatches explicitly and v1/v2 raw contracts remain literal', async () => {

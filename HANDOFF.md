@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 21, 2026 · Task 9 generated-placement review fixes ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified local/fetched-remote `7ae44116b16e3405d08db865348947b04bb8b0dc` (tree `4ca5f8f12523759821f79d5f1c7c5f21c55439e3`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the existing Task 9 corrections were finished and checkpointed; the approved specification/plan and later tasks were not changed.
+
+Changed `shared/generationIdentity.ts`, `shared/generationPlacement.ts`, `shared/placement.ts`, `shared/placementDecisions.ts`, `tests/fixtures/plan-generation.mjs`, `tests/generation-placement.test.mjs`, `tests/placement-decisions.test.mjs` and continuity/changelog records. Identity allocation is independently reconstructed and sealed; materialization/finalization/replay verify exact placements, existing-device evidence, equipment/Room/scale bindings, generated-device snapshots, labels, addresses, published loads and angles. V1/v2 reject generation-only anchors, false/null/missing associations fail closed, and actual `0`/`90`/`180`/`270` materialized cardinal angles are asserted.
+
+Reported review-fix RED was **157 tests / 125 pass / 32 fail / 0 skipped**, with the forgery harness refined to reseal changed evidence and rebuild dependent records. Its RED log is absent, so this historical result was not rerun. Fresh Node 24.19.0 generation passed **57/57**, required six-suite regressions passed **208/208**, both zero skipped, and TypeScript passed with no diagnostics. Final status/diff evidence and exact local/remote/FETCH_HEAD commit/tree comparison are in `.superpowers/sdd/task-9-report.md`.
+
+Next - obtain main-agent re-review of the committed review-fix checkpoint before Task 10. Tasks 10–15 remain pending. Draft PR #15 remains separate/open/unmerged. No full Node/`npm run verify`, Chromium, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed. Checkpoint completion is not independent review.
+
 ## December 20, 2026 · Task 9 traceable generated placement ready for checkpoint/review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 9 base is verified local/fetched-remote `1752773d614c6617c42e9208e418080b981e6ee8`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 9 was implemented; the approved specification and plan were not edited, and no UI/routing/atomic generation commit or later task was added.

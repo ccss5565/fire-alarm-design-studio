@@ -23,7 +23,8 @@ import {
   type SourceDocument,
 } from './catalog.ts'
 import type { Device, Floor, Point, Project, Route } from './design.ts'
-import { sourcePointSchema } from './planGeneration.ts'
+import { companyTemplateSchema } from './companyTemplate.ts'
+import { generationSeedSchema, sourcePointSchema } from './planGeneration.ts'
 import { studioAllowanceSchema } from './studioAllowances.ts'
 import { activeScale } from './scales.ts'
 import {
@@ -491,6 +492,7 @@ export const placementModificationSchema = z.strictObject({
 function placementOperationRefinement(
   value: {
     operation: PlacementOperation
+    algorithmVersion: 1 | 2 | 3
     ceiling?: 'flat-smooth-unobstructed'
     family?: PlacementFamily
     catalogModel?: PlacementCatalogModelPin
@@ -516,6 +518,9 @@ function placementOperationRefinement(
       context.addIssue({ code: 'custom', message: 'Pull-station placement requires the pull-station family' })
     }
   } else if (value.operation === 'documented-device-anchor') {
+    if (value.algorithmVersion !== 3) {
+      context.addIssue({ code: 'custom', message: 'Documented device anchors require generation algorithm version 3' })
+    }
     if (value.family !== 'M' && value.family !== 'P') {
       context.addIssue({ code: 'custom', message: 'Documented anchors require the module or panel/power family' })
     }
@@ -639,8 +644,18 @@ export const resolvedGenerationEquipmentSchema = z.strictObject({
   findings: z.array(resolverFindingSchema),
   digest: sha256Schema,
 })
+export const resolvedGenerationPanelSchema = z.strictObject({
+  package: packagePinSchema,
+  model: equipmentModelSchema,
+  perNacRatingA: signedDecimalSchema.nullable(),
+  sharedSupplyRatingA: signedDecimalSchema.nullable(),
+  capabilityEvidence: generationText(4000),
+  findings: z.array(resolverFindingSchema),
+})
 export const placementGenerationEvidenceSchema = z.strictObject({
   generationSeedDigest: sha256Schema,
+  templateDigest: sha256Schema,
+  panel: resolvedGenerationPanelSchema,
   detection: generationDetectedRoomSchema,
   review: generationRoomReviewSchema,
   scale: generationConfirmedScaleSchema,
@@ -734,6 +749,52 @@ export type PlacementProposalV2 = z.infer<typeof placementProposalV2Schema>
 export type PlacementProposalV3 = z.infer<typeof placementProposalV3Schema>
 export type AnyPlacementProposal = PlacementProposal | PlacementProposalV2 | PlacementProposalV3
 
+const generationDeviceAmount = z.number().nonnegative().max(1e8).optional()
+export const generationDeviceSnapshotSchema = z.strictObject({
+  load: z.strictObject({
+    standby: generationDeviceAmount, alarm: generationDeviceAmount, aux: generationDeviceAmount,
+    other: generationDeviceAmount, source: z.string().max(240).optional(),
+    nacMa: generationDeviceAmount, slcMa: generationDeviceAmount,
+    addresses: z.int().min(0).max(1e8).optional(), address: z.int().positive().max(1e8).optional(),
+    nac: z.uuid().optional(), slc: z.uuid().optional(),
+  }).optional(),
+  id: z.uuid(), label: generationText(100), locked: z.boolean(),
+  at: z.strictObject({ x: z.number().min(0).max(10000), y: z.number().min(0).max(10000) }),
+  kind: placementFamilySchema,
+  angle: z.number().int().min(0).max(359),
+  affected: z.string().max(400).optional(),
+})
+export const generatedPlacementEvidenceSchema = z.strictObject({
+  proposal: placementProposalV3Schema,
+  deviceIds: z.array(z.uuid()).min(1).max(500),
+  decisionId: z.uuid(),
+  bindings: z.array(generationEquipmentBindingSchema).min(1).max(500),
+})
+export const generationAddressAssignmentSchema = z.strictObject({
+  deviceId: z.uuid(),
+  address: z.int().positive().nullable(),
+  basis: z.enum(['documented-addressable', 'documented-non-addressable', 'unresolved']),
+  capacityEvidence: z.array(generationText(300)),
+})
+export const generationIdentityEvidenceSchema = z.strictObject({
+  generationSeedDigest: sha256Schema,
+  seed: generationSeedSchema,
+  floorId: z.uuid(),
+  placements: z.array(generatedPlacementEvidenceSchema).min(1).max(500),
+  template: companyTemplateSchema,
+  panel: resolvedGenerationPanelSchema,
+  projectDevices: z.array(generationDeviceSnapshotSchema).max(200000),
+})
+export const generationIdentityAllocationSchema = z.strictObject({
+  evidence: generationIdentityEvidenceSchema,
+  labels: z.record(z.uuid(), generationText(240)),
+  addresses: z.array(generationAddressAssignmentSchema).max(250000),
+  findings: z.array(placementFindingSchema).max(250000),
+  digest: sha256Schema,
+})
+export type GenerationIdentityEvidence = z.infer<typeof generationIdentityEvidenceSchema>
+export type VerifiedGenerationIdentityAllocation = z.infer<typeof generationIdentityAllocationSchema>
+
 const placementRequiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
 export const placementDeviceLinkSchema = z.strictObject({
   deviceId: z.uuid(),
@@ -812,6 +873,8 @@ const placementDecisionV3Object = z.strictObject({
   }),
   generation: placementGenerationEvidenceSchema,
   generationEquipment: z.array(generationEquipmentBindingSchema).min(1).max(500),
+  generationIdentity: generationIdentityAllocationSchema,
+  generationDevices: z.array(generationDeviceSnapshotSchema).min(1).max(500),
 })
 function sameMirroredField(left: unknown, right: unknown): boolean {
   if (left === undefined || right === undefined) return left === right
@@ -856,6 +919,10 @@ const decisionRefinement = (decision: AnyPlacementDecision, context: z.Refinemen
     if (new Set(keys).size !== keys.length || decision.generationEquipment.length !== decision.devices.length ||
         decision.generationEquipment.some((binding, index) => binding.deviceId !== decision.devices[index].deviceId)) {
       context.addIssue({ code: 'custom', message: 'Generation equipment bindings must exactly match ordered devices' })
+    }
+    if (decision.generationDevices.length !== decision.devices.length ||
+        decision.generationDevices.some((device, index) => device.id !== decision.devices[index].deviceId)) {
+      context.addIssue({ code: 'custom', message: 'Generation device snapshots must exactly match ordered device links' })
     }
   }
 }
@@ -2242,7 +2309,7 @@ async function documentedAnchorStrategy(
   const checkedAnchor = (value: typeof x) => value && value.unit === 'pt' &&
     ['source-checked', 'engineering-reviewed'].includes(value.verification) && value.factId &&
     (typeof value.value === 'string' || typeof value.value === 'number')
-  if (!checkedAnchor(x) || !checkedAnchor(y) || !association || association.value === null ||
+  if (!checkedAnchor(x) || !checkedAnchor(y) || !association || association.value !== true ||
       !['source-checked', 'engineering-reviewed'].includes(association.verification) || !association.factId) {
     return failure('generation-anchor-required', 'A documented, associated source anchor is required; no Room center is inferred.')
   }

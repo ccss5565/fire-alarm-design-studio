@@ -1,6 +1,6 @@
 import { canonicalize, contentDigest } from './canonical.ts'
 import type { NacRouteBinding } from './acceptance.ts'
-import type { CatalogPackage, EquipmentModel } from './catalog.ts'
+import { configurationConditions, type CatalogPackage, type EquipmentModel, type Fact } from './catalog.ts'
 import {
   projectSchema,
   uid,
@@ -20,11 +20,12 @@ import {
 } from './engineering.ts'
 import { activeScale } from './scales.ts'
 import { routeMembershipDigest } from './wizardElectrical.ts'
-import type { ConfiguredEquipmentCandidate } from './equipment.ts'
+import { fieldAliases, type ConfiguredEquipmentCandidate } from './equipment.ts'
 import {
   anyPlacementProposalSchema,
   canonicalPoint,
   generatePlacement,
+  geometryConfirmationDigest,
   modifySmokeGrid,
   placementCanonicalInput,
   placementDecisionInputDigest,
@@ -51,7 +52,10 @@ import {
   type PlacementOutputs,
   type PlacementProposal,
 } from './placement.ts'
-import type { GenerationIdentityAllocation } from './generationIdentity.ts'
+import {
+  verifyGenerationIdentityAllocation,
+  type GenerationIdentityAllocation,
+} from './generationIdentity.ts'
 import {
   GRID_PLACEMENT_OPERATIONS,
   placementOperationSchema,
@@ -400,23 +404,107 @@ function expectedGenerationBindings(
   }))
 }
 
+const generationMappingPaths = [
+  'standby', 'alarm', 'aux', 'other', 'nacMa', 'slcMa', 'addresses',
+  'coverage.visibleAreaSqFt', 'coverage.squareSideMax', 'mounting',
+  'mounting.lensMin', 'mounting.lensMax', 'tone',
+] as const
+const generationDocumentaryQualifiers = new Set(['voltageRange', 'lights', 'roomShape', 'measurement'])
+
+function generationMappingUnitAllowed(path: string, unit: string | null): boolean {
+  if (unit === null) return false
+  if (path === 'nacMa' || path === 'slcMa') return unit === 'mA' || unit === 'mA RMS'
+  if (['standby', 'alarm', 'aux', 'other'].includes(path)) return unit === 'mA'
+  if (path === 'coverage.visibleAreaSqFt') return unit === 'ft2' || unit === 'sq ft'
+  if (path === 'coverage.squareSideMax') return unit === 'ft'
+  if (path === 'mounting.lensMin' || path === 'mounting.lensMax') return unit === 'in'
+  return true
+}
+
+function expectedGenerationMappings(
+  proposal: Extract<AnyPlacementProposal, { algorithmVersion: 3 }>,
+): { fact: Fact; path: string }[] | null {
+  const group = proposal.generation.equipment[0]
+  const conditions = configurationConditions(group.configuration)
+  if (!conditions || group.findings.some((finding) => finding.blocking)) return null
+  const requiredPath = proposal.family === 'V' || proposal.family === 'HS' ? 'nacMa' : 'slcMa'
+  const candidates = new Map<string, Fact[]>()
+  for (const fact of group.model.facts) {
+    const path = fieldAliases[fact.fieldPath] ?? fact.fieldPath
+    if (!(generationMappingPaths as readonly string[]).includes(path)) continue
+    const factConditions = fact.conditions ?? {}
+    const conditionsMatch = Object.entries(factConditions).every(([key, value]) =>
+      Object.hasOwn(conditions, key) ? conditions[key] === value : generationDocumentaryQualifiers.has(key))
+    const requiredMatches = path !== requiredPath || Object.entries(conditions)
+      .every(([key, value]) => factConditions[key] === value)
+    if (!conditionsMatch || !requiredMatches) continue
+    const rows = candidates.get(path) ?? []
+    rows.push(fact)
+    candidates.set(path, rows)
+  }
+  const mappings: { fact: Fact; path: string }[] = []
+  for (const path of generationMappingPaths) {
+    const applicable = candidates.get(path) ?? []
+    if (!applicable.length) {
+      if (path === requiredPath) return null
+      continue
+    }
+    if (applicable.length !== 1) return null
+    const fact = applicable[0]
+    if (!['source-checked', 'engineering-reviewed'].includes(fact.verification) || fact.value === null ||
+        fact.unresolvedQuestions.length || !fact.source || !fact.locator || !generationMappingUnitAllowed(path, fact.unit)) {
+      return null
+    }
+    mappings.push({ fact, path })
+  }
+  return mappings
+}
+
 async function generationEvidenceIntegrity(
   proposal: Extract<AnyPlacementProposal, { algorithmVersion: 3 }>,
 ): Promise<boolean> {
-  const generation = proposal.generation
-  if (generation.detection.detectionId !== generation.review.detectionId ||
-      generation.review.detectionDigest !== generation.detection.digest ||
-      generation.requirementIds.length !== 1 || generation.requirements.length !== 1 || generation.equipment.length !== 1) return false
-  if (await contentDigest(generation.detection) !== generation.detection.digest ||
-      await contentDigest(generation.scale) !== generation.scale.digest) return false
-  for (const requirement of generation.requirements) {
-    if (await contentDigest(requirement) !== requirement.digest) return false
-  }
-  for (const group of generation.equipment) {
+  try {
+    const generation = proposal.generation
+    if (generation.detection.detectionId !== generation.review.detectionId ||
+        generation.review.detectionDigest !== generation.detection.digest ||
+        generation.requirementIds.length !== 1 || generation.requirements.length !== 1 || generation.equipment.length !== 1) return false
+    if (await contentDigest(generation.detection) !== generation.detection.digest ||
+        await contentDigest(generation.scale) !== generation.scale.digest) return false
+    for (const requirement of generation.requirements) {
+      if (await contentDigest(requirement) !== requirement.digest) return false
+    }
+    const group = generation.equipment[0]
+    const resolved = proposal.resolvedConfiguration
     if (await contentDigest(group) !== group.digest ||
-        await contentDigest(group.configuration) !== group.configuration.digest) return false
+        await contentDigest(group.configuration) !== group.configuration.digest ||
+        await contentDigest({ content: resolved.content }) !== resolved.digest ||
+        !proposal.catalogModel || !same(group.package, proposal.catalogModel.package) ||
+        group.model.id !== proposal.catalogModel.modelId || group.model.revision !== proposal.catalogModel.modelRevision ||
+        !same(group.package, resolved.content.package) || group.model.id !== resolved.content.modelId ||
+        group.model.revision !== resolved.content.modelRevision ||
+        !same(group.configuration, resolved.content.configuration) ||
+        proposal.configuration.id !== group.configuration.id || proposal.configuration.revision !== group.configuration.revision ||
+        proposal.configuration.digest !== group.configuration.digest ||
+        !same(group.model.facts, resolved.content.facts) || !same(group.mappings, expectedGenerationMappings(proposal))) {
+      return false
+    }
+
+    const polygon = generation.detection.polygon.map((point) => canonicalPoint({ x: Number(point.x), y: Number(point.y) }))
+    if (polygon.length > 1 && same(polygon[0], polygon[polygon.length - 1])) polygon.pop()
+    if (!same(polygon, proposal.geometry.polygon) ||
+        await geometryConfirmationDigest(polygon.map((point) => ({ x: Number(point.x), y: Number(point.y) }))) !==
+          proposal.geometry.polygonDigest) return false
+    const numerator = Number(generation.scale.planFeetPerPdfPoint.numerator)
+    const denominator = Number(generation.scale.planFeetPerPdfPoint.denominator)
+    if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || numerator <= 0 || denominator <= 0) return false
+    const expectedScale = {
+      a: { x: '0', y: '0' }, b: canonicalPoint({ x: denominator / numerator, y: 0 }),
+      feet: '1', confirmed: true, reference: `confirmed-scale:${generation.scale.digest}`,
+    }
+    return same(expectedScale, proposal.scale)
+  } catch {
+    return false
   }
-  return true
 }
 
 async function reproducePlacementDecisionV3(
@@ -434,6 +522,20 @@ async function reproducePlacementDecisionV3(
   if (inputDigest !== saved.content.inputDigest || saved.content.placementInputs.inputDigest !== inputDigest ||
       !await generationEvidenceIntegrity(saved.content.placementInputs)) {
     return blocked(inputDigest, 'input-digest-mismatch', 'Saved version-3 generation inputs differ from their retained evidence or digest.')
+  }
+  try {
+    const allocation = await verifyGenerationIdentityAllocation({
+      allocation: saved.content.generationIdentity, proposal: saved.content.placementInputs,
+    })
+    const expectedDevices = reconstructGenerationDevices(saved.content.placementInputs, allocation)
+    if (!same(saved.content.generationDevices, expectedDevices.map((entry) => entry.device)) ||
+        !same(saved.content.devices, expectedDevices.map(({ deviceId, proposalPointId, acceptedPlan }) => ({
+          deviceId, proposalPointId, acceptedPlan,
+        })))) {
+      return blocked(inputDigest, 'replay-mismatch', 'Version-3 retained devices differ from independently reconstructed identities, angles, addresses, or loads.')
+    }
+  } catch {
+    return blocked(inputDigest, 'replay-mismatch', 'Version-3 retained identity evidence cannot be independently verified.')
   }
   const expectedBindings = expectedGenerationBindings(
     saved.content.placementInputs, saved.content.devices.map((device) => device.deviceId),
@@ -508,6 +610,56 @@ export type PlacementIntermediateDevice = {
   device: Device
 }
 
+function reconstructGenerationDevices(
+  proposal: Extract<AnyPlacementProposal, { algorithmVersion: 3 }>,
+  allocation: GenerationIdentityAllocation,
+): PlacementIntermediateDevice[] {
+  return proposal.outputs.points.map((point, index) => {
+    const deviceId = allocation.evidence.placements.find((placement) =>
+      placement.proposal.proposalId === proposal.proposalId)!.deviceIds[index]
+    const label = allocation.labels[deviceId]
+    if (!label) throw new Error('The verified generation identity allocation lacks a device label.')
+    let angle = 0
+    const requirement = proposal.generation.requirements[0]
+    if (requirement.definition.requirement.mounting === 'wall') {
+      const axis = proposal.geometry.axisU
+      if (axis.x === '1' && axis.y === '0') angle = 0
+      else if (axis.x === '-1' && axis.y === '0') angle = 180
+      else if (axis.x === '0' && axis.y === '1') angle = 90
+      else if (axis.x === '0' && axis.y === '-1') angle = 270
+      else throw new Error('Generation symbol rotation is not an exact cardinal angle.')
+    }
+    const generatedLoad: NonNullable<Device['load']> = {}
+    for (const mapping of proposal.generation.equipment[0].mappings) {
+      const value = mapping.fact.value
+      if (value === null) throw new Error('A verified generation mapping cannot have a null value.')
+      if (['standby', 'alarm', 'aux', 'other', 'nacMa', 'slcMa'].includes(mapping.path)) {
+        const numeric = Number(value)
+        if (!Number.isFinite(numeric) || numeric < 0) throw new Error('A published generation load is not numeric.')
+        generatedLoad[mapping.path as 'standby' | 'alarm' | 'aux' | 'other' | 'nacMa' | 'slcMa'] = numeric
+      } else if (mapping.path === 'addresses') {
+        const numeric = Number(value)
+        if (!Number.isSafeInteger(numeric) || numeric < 0) throw new Error('Published address consumption is not an integer.')
+        generatedLoad.addresses = numeric
+      }
+    }
+    const assignments = allocation.addresses.filter((entry) => entry.deviceId === deviceId)
+    if (assignments.length !== 1) throw new Error('The verified generation identity allocation requires one address record per device.')
+    const assignment = assignments[0]
+    if (assignment.basis === 'documented-addressable') {
+      if (assignment.address === null) throw new Error('A documented addressable assignment requires an address.')
+      generatedLoad.address = assignment.address
+    } else if (assignment.basis !== 'documented-non-addressable' || assignment.address !== null) {
+      throw new Error('Unresolved or internally inconsistent generation addresses cannot be materialized.')
+    }
+    const device: Device = {
+      id: deviceId, label, kind: proposal.family!, at: numericPoint(point.plan), angle, locked: false,
+      ...(Object.keys(generatedLoad).length ? { load: generatedLoad } : {}),
+    }
+    return { deviceId, proposalPointId: point.proposalPointId, acceptedPlan: point.plan, device }
+  })
+}
+
 export type PlacementIntermediate = {
   currentProject: Project
   baseRevision: number
@@ -543,6 +695,18 @@ export async function buildPlacementIntermediate(input: {
   }
   if (proposal.algorithmVersion !== 3 && input.generation === true) {
     throw new Error('The generation builder accepts only version-3 proposals.')
+  }
+  let generationIdentity: GenerationIdentityAllocation | undefined
+  if (proposal.algorithmVersion === 3) {
+    generationIdentity = await verifyGenerationIdentityAllocation({
+      allocation: input.identityAllocation!, project, proposal,
+    })
+    const retained = generationIdentity.evidence.placements.find((placement) =>
+      placement.proposal.proposalId === proposal.proposalId)!
+    if (!same(identities, { decisionId: retained.decisionId, deviceIds: retained.deviceIds }) ||
+        !await generationEvidenceIntegrity(proposal)) {
+      throw new Error('Generation identities or retained equipment, mapping, Room, and scale evidence are invalid.')
+    }
   }
   if (proposal.baseRevision !== baseRevision) throw new Error('The proposal base revision does not match Accept.')
   if (!proposal.acceptable) throw new Error('A proposal with blocking findings is not acceptable.')
@@ -636,63 +800,32 @@ export async function buildPlacementIntermediate(input: {
       throw new Error('The NAC route membership binding is stale.')
     }
   }
-  const prefix = familyLabelPrefix(family)
-  const usedLabels = new Set(floor.devices.map((device) => device.label))
-  let sequence = 1
-  const devices = proposal.outputs.points.map((point, index) => {
-    const deviceId = identities.deviceIds[index]
-    let label: string
-    let angle = 0
-    let load: Device['load']
-    if (proposal.algorithmVersion === 3) {
-      label = input.identityAllocation!.labels[deviceId]
-      if (!label) throw new Error('The explicit generation identity allocation lacks a device label.')
-      const requirement = proposal.generation.requirements[0]
-      if (requirement.definition.requirement.mounting === 'wall') {
-        const axis = proposal.geometry.axisU
-        if (axis.x === '1' && axis.y === '0') angle = 0
-        else if (axis.x === '-1' && axis.y === '0') angle = 180
-        else if (axis.x === '0' && axis.y === '1') angle = 90
-        else if (axis.x === '0' && axis.y === '-1') angle = 270
-        else throw new Error('Generation symbol rotation is not an exact cardinal angle.')
-      }
-      const generatedLoad: NonNullable<Device['load']> = {}
-      for (const mapping of proposal.generation.equipment[0].mappings) {
-        const value = mapping.fact.value
-        if (value === null) continue
-        if (['standby', 'alarm', 'aux', 'other', 'nacMa', 'slcMa'].includes(mapping.path)) {
-          const numeric = Number(value)
-          if (!Number.isFinite(numeric) || numeric < 0) throw new Error('A published generation load is not numeric.')
-          generatedLoad[mapping.path as 'standby' | 'alarm' | 'aux' | 'other' | 'nacMa' | 'slcMa'] = numeric
-        } else if (mapping.path === 'addresses') {
-          const numeric = Number(value)
-          if (!Number.isSafeInteger(numeric) || numeric < 0) throw new Error('Published address consumption is not an integer.')
-          generatedLoad.addresses = numeric
-        } else if (mapping.path === 'source') generatedLoad.source = value
-      }
-      const assignment = input.identityAllocation!.addresses.find((entry) => entry.deviceId === deviceId)
-      if (!assignment) throw new Error('The explicit generation identity allocation lacks an address record.')
-      if (assignment.basis === 'documented-addressable' && assignment.address !== null) generatedLoad.address = assignment.address
-      if (Object.keys(generatedLoad).length) load = generatedLoad
-    } else {
+  let devices: PlacementIntermediateDevice[]
+  if (proposal.algorithmVersion === 3) {
+    devices = reconstructGenerationDevices(proposal, generationIdentity!)
+  } else {
+    const prefix = familyLabelPrefix(family)
+    const usedLabels = new Set(floor.devices.map((device) => device.label))
+    let sequence = 1
+    devices = proposal.outputs.points.map((point, index) => {
+      const deviceId = identities.deviceIds[index]
       while (usedLabels.has(`${prefix}-${String(sequence).padStart(2, '0')}`)) sequence++
-      label = `${prefix}-${String(sequence).padStart(2, '0')}`
+      const label = `${prefix}-${String(sequence).padStart(2, '0')}`
       usedLabels.add(label)
-      if (route) load = { nac: route.routeId }
-    }
-    return {
-      deviceId,
-      proposalPointId: point.proposalPointId,
-      acceptedPlan: point.plan,
-      device: {
-        id: deviceId, label, kind: family, at: numericPoint(point.plan), angle, locked: false,
-        ...(load ? { load } : {}),
-      } satisfies Device,
-    }
-  })
+      return {
+        deviceId,
+        proposalPointId: point.proposalPointId,
+        acceptedPlan: point.plan,
+        device: {
+          id: deviceId, label, kind: family, at: numericPoint(point.plan), angle: 0, locked: false,
+          ...(route ? { load: { nac: route.routeId } } : {}),
+        } satisfies Device,
+      }
+    })
+  }
   return {
     currentProject: project, baseRevision, proposal, actor, acceptedAt, identities,
-    ...(input.identityAllocation ? { identityAllocation: input.identityAllocation } : {}),
+    ...(generationIdentity ? { identityAllocation: generationIdentity } : {}),
     ...(input.generation !== undefined ? { generation: input.generation } : {}),
     ...(context ? { context } : {}), ...(route ? { route } : {}), devices,
   }
@@ -848,6 +981,8 @@ export async function finalizePlacementAcceptance(
       },
       generation: proposal.generation,
       generationEquipment: boundGeneration,
+      generationIdentity: expected.identityAllocation!,
+      generationDevices: devices.map((entry) => entry.device),
     })
     : proposal.algorithmVersion === 2
       ? await sealPlacementDecisionV2({

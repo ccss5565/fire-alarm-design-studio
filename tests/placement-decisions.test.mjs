@@ -407,6 +407,28 @@ test('raw algorithm versions dispatch before parsing and malformed v2 never fall
   assert.ok(unsupported.findings.some((finding) => finding.code === 'unsupported-operation-version'))
 })
 
+test('v1 and v2 proposal and decision schemas reject generation-only anchors', async () => {
+  const v1 = await acceptedPlacementFixture()
+  const v2 = await acceptedV2Fixture()
+  const v1Proposal = { ...structuredClone(v1.proposal), operation: 'documented-device-anchor', family: 'M' }
+  const v2Proposal = { ...structuredClone(v2.proposal), operation: 'documented-device-anchor', family: 'M' }
+  assert.equal(versionedPlacement.placementProposalSchema.safeParse(v1Proposal).success, false)
+  assert.equal(versionedPlacement.placementProposalV2Schema.safeParse(v2Proposal).success, false)
+  assert.equal(versionedPlacement.anyPlacementProposalSchema.safeParse(v1Proposal).success, false)
+  assert.equal(versionedPlacement.anyPlacementProposalSchema.safeParse(v2Proposal).success, false)
+
+  const v1Decision = { ...structuredClone(v1.decision.content), operation: 'documented-device-anchor', family: 'M' }
+  const v2Decision = structuredClone(v2.decision.content)
+  v2Decision.operation = 'documented-device-anchor'
+  v2Decision.family = 'M'
+  v2Decision.placementInputs.operation = 'documented-device-anchor'
+  v2Decision.placementInputs.family = 'M'
+  assert.equal(versionedPlacement.placementDecisionSchema.safeParse(v1Decision).success, false)
+  assert.equal(versionedPlacement.placementDecisionV2Schema.safeParse(v2Decision).success, false)
+  assert.equal(versionedPlacement.anyPlacementDecisionSchema.safeParse(v1Decision).success, false)
+  assert.equal(versionedPlacement.anyPlacementDecisionSchema.safeParse(v2Decision).success, false)
+})
+
 test('standalone server Accept validates but refuses the future combined-only v2 path', async () => {
   const fixture = await acceptedV2Fixture()
   const catalog = {

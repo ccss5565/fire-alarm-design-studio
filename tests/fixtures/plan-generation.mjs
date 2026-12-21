@@ -607,6 +607,15 @@ async function syntheticV3Panel(options) {
 }
 
 function syntheticV3Polygon(shape) {
+  if (shape === 'cardinal-90') {
+    return [{ x: '200', y: '0' }, { x: '200', y: '400' }, { x: '0', y: '400' }, { x: '0', y: '0' }]
+  }
+  if (shape === 'cardinal-180') {
+    return [{ x: '400', y: '200' }, { x: '0', y: '200' }, { x: '0', y: '0' }, { x: '400', y: '0' }]
+  }
+  if (shape === 'cardinal-270') {
+    return [{ x: '0', y: '400' }, { x: '0', y: '0' }, { x: '200', y: '0' }, { x: '200', y: '400' }]
+  }
   if (shape === 'l-shaped') {
     return [{ x: '0', y: '0' }, { x: '400', y: '0' }, { x: '400', y: '100' },
       { x: '200', y: '100' }, { x: '200', y: '200' }, { x: '0', y: '200' }]
@@ -654,10 +663,11 @@ export async function syntheticGenerationPlacementInput(options = {}) {
     paperInchesPerPlanFoot: { numerator: '1', denominator: '8' },
     ratioDenominator: { numerator: '96', denominator: '1' },
   })
+  const identityTemplate = await syntheticIdentityTemplate()
   const seed = {
     algorithm: 'studio-plan-generation@1', baseRevision: options.baseRevision ?? 7, floorId: v3FloorId,
     sourceSha256: detectedRoom.sourceSha256, extractionDigest: '43'.repeat(32), scaleDigest: scale.digest,
-    roomReviewDigest: review.digest, equipmentDigest: '44'.repeat(32), templateDigest: '45'.repeat(32),
+    roomReviewDigest: review.digest, equipmentDigest: '44'.repeat(32), templateDigest: identityTemplate.digest,
     symbolRegistryDigest: '46'.repeat(32),
   }
   const codeProfile = syntheticPlacementCodeProfile()
@@ -753,7 +763,12 @@ export async function syntheticGenerationPlacementInput(options = {}) {
     const anchorInputs = anchored && options.anchors !== 'missing' ? {
       generationAnchorX: { value: anchorX, unit: 'pt', verification: 'source-checked', factId: `syn-v3-${family}-anchor-x` },
       generationAnchorY: { value: anchorY, unit: 'pt', verification: 'source-checked', factId: `syn-v3-${family}-anchor-y` },
-      generationAnchorAssociation: { value: true, unit: null, verification: 'source-checked', factId: `syn-v3-${family}-association` },
+      ...(options.anchorAssociation === 'missing' ? {} : {
+        generationAnchorAssociation: {
+          value: Object.hasOwn(options, 'anchorAssociation') ? options.anchorAssociation : true,
+          unit: null, verification: 'source-checked', factId: `syn-v3-${family}-association`,
+        },
+      }),
     } : {}
     const builtDefinition = await syntheticRequirementDefinition({
       packageId: 'synthetic.v3.requirements',

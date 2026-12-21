@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 9 generated-placement review fixes locally verified
+
+Checkpointed the existing Task 9 integration-review corrections on `dev/0.11.0-incomplete` above verified local/fetched-remote base `7ae44116b16e3405d08db865348947b04bb8b0dc` (tree `4ca5f8f12523759821f79d5f1c7c5f21c55439e3`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.
+
+Identity allocation is now independently reconstructed from retained seed/placement/template/panel/existing-device evidence, with exact IDs, bindings, labels, addresses, findings and digest verified before materialization. V3 finalization/replay cross-bind resolved equipment and confirmed detection/Room/scale evidence, retain exact generated-device snapshots and reject resealed drift. Generation-only documented anchors are rejected in v1/v2 proposals and decisions; false/null/missing associations fail closed. Materialized wall devices have real `0`/`90`/`180`/`270` cardinal-angle assertions rather than a tautological integer check.
+
+Reported review-fix RED was **157 tests / 125 pass / 32 fail / 0 skipped**. The forgery harness was refined to reseal changed evidence and rebuild dependent bindings/allocations so final probes exercise the intended integrity checks. No review-RED log survives in the worktree, so that historical result was not independently rerun. Fresh Node 24.19.0 checks on the exact corrected tree passed **57/57 generation tests** and **208/208 required six-suite regressions**, both zero skipped, and TypeScript passed with no diagnostics. Logs and exact final checkpoint fields are in `.superpowers/sdd/task-9-report.md`.
+
+Next - obtain main-agent re-review of the committed correction before Task 10. Tasks 10–15 remain pending. No full Node/`npm run verify`, Chromium, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed. This checkpoint finish is not independent review.
+
 ## December 20, 2026 · 0.11.0 Task 9 traceable generated placement locally verified
 
 Executed only Task 9 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote checkpoint `1752773d614c6617c42e9208e418080b981e6ee8`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no UI/routing/atomic generation commit or later task was implemented.
