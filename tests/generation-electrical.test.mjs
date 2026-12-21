@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { evaluateGenerationElectrical } from '../shared/generationElectrical.ts'
-import { contentDigest } from '../shared/canonical.ts'
+import { canonicalize, contentDigest } from '../shared/canonical.ts'
 import { projectSchema } from '../shared/design.ts'
 import { deterministicUuid } from '../shared/planGeneration.ts'
 import { routeGenerationCircuits } from '../shared/generationRouting.ts'
@@ -13,9 +13,9 @@ import { syntheticGenerationRoutingInput } from './fixtures/plan-generation.mjs'
 const source = JSON.parse(await readFile(new URL('./fixtures/generation-electrical.json', import.meta.url), 'utf8'))
 let contextPromise
 
-async function validResolvedContext() {
-  contextPromise ??= (async () => {
-    const context = await syntheticGenerationRoutingInput()
+async function validResolvedContext(options) {
+  const build = async () => {
+    const context = await syntheticGenerationRoutingInput(options)
     const panelPlacement = context.placements.find(placement =>
       placement.proposal.generation.requirements[0].definition.requirement.semantic === 'fire-alarm-control-panel')
     const sourceGroup = panelPlacement.proposal.generation.equipment[0]
@@ -38,7 +38,9 @@ async function validResolvedContext() {
     delete unsignedEquipment.digest
     context.equipment.digest = await contentDigest(unsignedEquipment)
     return context
-  })()
+  }
+  if (options) return build()
+  contextPromise ??= build()
   return contextPromise
 }
 
@@ -86,8 +88,9 @@ async function independentFourApplianceFixture() {
   return fixture
 }
 
-async function routedElectricalFixture() {
-  const input = structuredClone(await validResolvedContext())
+async function routedElectricalFixture(options = {}) {
+  const input = structuredClone(await validResolvedContext(options.routing))
+  if (options.prepareInput) options.prepareInput(input)
   const routed = await routeGenerationCircuits(input)
   for (const device of routed.project.floors[0].devices) {
     device.load = {
@@ -104,6 +107,20 @@ async function routedElectricalFixture() {
     panel: input.equipment.panel, routingFindings: routed.findings, detection: input.detection,
     review: input.review, placements: input.placements, equipment: input.equipment,
   }
+}
+
+async function wallTargetElectricalFixture() {
+  return routedElectricalFixture({
+    routing: {
+      ceilingHornStrobe: false,
+      routingOpenings: [{ x: 400, y: 50, sourcePathId: 'door-alpha' }],
+    },
+    prepareInput(input) {
+      const targetId = input.placements.filter(placement => placement.proposal.family === 'HS')
+        .flatMap(placement => placement.deviceIds).sort().at(-1)
+      input.project.floors[0].devices.find(device => device.id === targetId).at = { x: 410, y: 100 }
+    },
+  })
 }
 
 const hasFinding = (summary, code) => summary.findings.some(finding => finding.code === code && finding.blocking)
@@ -292,6 +309,61 @@ test('route-to-electrical valid recorded-opening control passes complete arithme
   assert.deepEqual(result.findings, [])
 })
 
+test('valid wall-mounted source and target anchors terminate routes without generation/electrical disagreement', async t => {
+  await t.test('original wall-mounted source endpoint', async () => {
+    const fixture = await routedElectricalFixture({
+      routing: { routingOpenings: [{ x: 400, y: 50, sourcePathId: 'door-alpha' }] },
+      prepareInput(input) {
+        const panel = input.placements.find(placement =>
+          placement.proposal.generation.requirements[0].definition.requirement.semantic === 'fire-alarm-control-panel')
+        input.project.floors[0].devices.find(device => device.id === panel.deviceIds[0]).at = { x: 381.31, y: 100 }
+      },
+    })
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    assert.deepEqual(nac.orderedVertices[0], { x: '400', y: '100' })
+    const result = await evaluateGenerationElectrical(fixture)
+    assert.deepEqual(result.findings, [])
+    assert.equal(result.routes[nac.routeId].acceptBlocked, false)
+  })
+
+  await t.test('original wall-mounted final target endpoint', async () => {
+    const fixture = await wallTargetElectricalFixture()
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    assert.deepEqual(nac.orderedVertices.at(-1), { x: '400', y: '100' })
+    const result = await evaluateGenerationElectrical(fixture)
+    assert.deepEqual(result.findings, [])
+    assert.equal(result.routes[nac.routeId].acceptBlocked, false)
+  })
+})
+
+test('wall termination exemptions reject arbitrary endpoints and segments continuing through the wall', async t => {
+  await t.test('arbitrary wall endpoint is not a device anchor', async () => {
+    const fixture = await wallTargetElectricalFixture()
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    nac.orderedVertices[nac.orderedVertices.length - 1] = { x: '400', y: '101' }
+    fixture.project.floors[0].routes.find(route => route.id === nac.routeId).points =
+      nac.orderedVertices.map(point => ({ x: Number(point.x), y: Number(point.y) }))
+    fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
+    const result = await evaluateGenerationElectrical(fixture)
+    assert.equal(result.routes[nac.routeId].acceptBlocked, true)
+    assert.ok(hasFinding(result.routes[nac.routeId], 'generation-route-wall-crossing'))
+    assert.ok(hasFinding(result.routes[nac.routeId], 'generation-route-crossing-completeness'))
+  })
+
+  await t.test('device wall anchor cannot continue as an intermediate vertex', async () => {
+    const fixture = await wallTargetElectricalFixture()
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    nac.orderedVertices.push({ x: '390', y: '100' })
+    fixture.project.floors[0].routes.find(route => route.id === nac.routeId).points =
+      nac.orderedVertices.map(point => ({ x: Number(point.x), y: Number(point.y) }))
+    fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
+    const result = await evaluateGenerationElectrical(fixture)
+    assert.equal(result.routes[nac.routeId].acceptBlocked, true)
+    assert.ok(hasFinding(result.routes[nac.routeId], 'generation-route-wall-crossing'))
+    assert.ok(hasFinding(result.routes[nac.routeId], 'generation-route-crossing-completeness'))
+  })
+})
+
 test('a skipped-room null-opening crossing remains retained but cannot pass electrical evaluation', async () => {
   const fixture = await routedElectricalFixture()
   fixture.review = await reviewRoom(fixture.review, { type: 'skip' })
@@ -463,6 +535,81 @@ test('an extra EOL marker is rejected after exact equipment evidence removes the
   const route = result.routes[nac.routeId]
   assert.equal(route.acceptBlocked, true)
   assert.ok(hasFinding(route, 'generation-route-eol-mismatch'))
+})
+
+test('crossing and EOL identities use the retained verified generation seed rather than caller seed drift', async t => {
+  const compositeRouting = {
+    routingOpenings: [{ x: 400, y: 100, sourcePathIds: ['door-alpha', 'door-beta'] }],
+  }
+
+  await t.test('valid composite-opening retained-seed control', async () => {
+    const fixture = await routedElectricalFixture({ routing: compositeRouting })
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    assert.ok(nac.crossedGeometry.length > 0)
+    const result = await evaluateGenerationElectrical(fixture)
+    assert.deepEqual(result.findings, [])
+    assert.equal(result.routes[nac.routeId].acceptBlocked, false)
+  })
+
+  await t.test('consistent caller seed, crossing, EOL, and route resealing remains blocking', async () => {
+    const fixture = await routedElectricalFixture({ routing: compositeRouting })
+    const driftedSeed = 'ab'.repeat(32)
+    assert.ok(fixture.placements.every(placement =>
+      placement.proposal.generation.generationSeedDigest !== driftedSeed))
+    for (const placement of fixture.placements) {
+      placement.proposal.generation.generationSeedDigest = driftedSeed
+    }
+    const room = fixture.detection.rooms[0]
+    const opening = room.openings[0]
+    const driftedOpeningId = deterministicUuid(driftedSeed, `opening:${room.detectionId}:${canonicalize({
+      sourcePathIds: [...opening.sourcePathIds].sort(), at: opening.at,
+    })}`)
+    for (const evidence of fixture.routeEvidence) {
+      for (const crossing of evidence.crossedGeometry) crossing.openingId = driftedOpeningId
+      if (evidence.kind === 'NAC') evidence.eolDeviceId = deterministicUuid(driftedSeed, `eol:${evidence.routeId}`)
+    }
+    fixture.routeEvidence = await Promise.all(fixture.routeEvidence.map(sealEvidence))
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    const result = await evaluateGenerationElectrical(fixture)
+    assert.equal(result.routes[nac.routeId].acceptBlocked, true)
+    assert.ok(hasFinding(result.routes[nac.routeId], 'generation-route-retained-evidence-invalid'))
+    assert.ok(hasFinding(result.routes[nac.routeId], 'generation-route-crossing-completeness'))
+    assert.ok(hasFinding(result.routes[nac.routeId], 'generation-route-eol-mismatch'))
+  })
+})
+
+test('strict input digest binds complete retained decisions with deterministic ordering', async t => {
+  await t.test('retained decision removal changes input and result digests', async () => {
+    const fixture = await routedElectricalFixture()
+    const baseline = await evaluateGenerationElectrical(fixture)
+    delete fixture.project.engineering.placementDecisions
+    const result = await evaluateGenerationElectrical(fixture)
+    assert.notEqual(result.inputDigest, baseline.inputDigest)
+    assert.notEqual(result.resultDigest, baseline.resultDigest)
+    assert.ok(result.findings.some(finding => finding.code === 'generation-route-retained-evidence-invalid'))
+  })
+
+  await t.test('resealed retained seed mutation changes input and result digests', async () => {
+    const fixture = await routedElectricalFixture()
+    const baseline = await evaluateGenerationElectrical(fixture)
+    const decision = fixture.project.engineering.placementDecisions.find(row => row.content.algorithmVersion === 3)
+    decision.content.generationIdentity.evidence.seed.extractionDigest = '45'.repeat(32)
+    decision.digest = await contentDigest({ content: decision.content })
+    const result = await evaluateGenerationElectrical(fixture)
+    assert.notEqual(result.inputDigest, baseline.inputDigest)
+    assert.notEqual(result.resultDigest, baseline.resultDigest)
+    assert.ok(result.findings.some(finding => finding.code === 'generation-route-retained-evidence-invalid'))
+  })
+
+  await t.test('retained decision order does not change either digest', async () => {
+    const fixture = await routedElectricalFixture()
+    const baseline = await evaluateGenerationElectrical(fixture)
+    fixture.project.engineering.placementDecisions.reverse()
+    const result = await evaluateGenerationElectrical(fixture)
+    assert.equal(result.inputDigest, baseline.inputDigest)
+    assert.equal(result.resultDigest, baseline.resultDigest)
+    assert.deepEqual(result.findings, [])
+  })
 })
 
 test('every confirmed floor scale field is normalized into the strict input digest', async t => {

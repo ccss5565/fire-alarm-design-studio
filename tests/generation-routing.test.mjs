@@ -179,6 +179,32 @@ test('skipped rooms and unresolved shared-circuit dependencies remain blocked an
   assert.ok(!shared.routes.some(route => route.targetDeviceIds.some(id => generatedIds(sharedInput, 'HS').includes(id))))
 })
 
+test('wall termination is limited to wall-mounted original source and final target anchors', async t => {
+  await t.test('non-wall device anchor on a wall is not exempt', async () => {
+    const input = await syntheticGenerationRoutingInput({
+      routingOpenings: [{ x: 400, y: 50, sourcePathId: 'door-alpha' }],
+    })
+    const targetId = generatedIds(input, 'HS').at(-1)
+    input.project.floors[0].devices.find(device => device.id === targetId).at = { x: 412, y: 100 }
+    const result = await routeGenerationCircuits(input)
+    assert.ok(codes(result).includes('generation-route-wall-crossing'))
+    assert.equal(result.routes.filter(route => route.kind === 'NAC').length, 0)
+  })
+
+  await t.test('wall-mounted target cannot continue through the wall as an intermediate vertex', async () => {
+    const input = await syntheticGenerationRoutingInput({
+      ceilingHornStrobe: false,
+      coverage: '100',
+      routingOpenings: [{ x: 400, y: 50, sourcePathId: 'door-alpha' }],
+    })
+    const targetId = generatedIds(input, 'HS')[0]
+    input.project.floors[0].devices.find(device => device.id === targetId).at = { x: 410, y: 100 }
+    const result = await routeGenerationCircuits(input)
+    assert.ok(codes(result).includes('generation-route-wall-crossing'))
+    assert.equal(result.routes.filter(route => route.kind === 'NAC').length, 0)
+  })
+})
+
 test('P-Link is a design circuit but is not fed through legacy NAC/SLC calculation routing', () => {
   assert.ok(circuits.includes('P-Link'))
   assert.equal(isCircuit({ kind: 'P-Link' }), false)

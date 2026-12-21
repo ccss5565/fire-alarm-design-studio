@@ -80,6 +80,11 @@ type Wall = {
 }
 type GraphEdge = { to: string; cost: Decimal; crossings: CrossReference[] }
 type GraphNode = { id: string; at: PlanPoint; edges: GraphEdge[] }
+export type GenerationRouteTermination = { deviceId: string; anchor: PlanPoint }
+type RouteTerminations = {
+  source: GenerationRouteTermination | null
+  target: GenerationRouteTermination | null
+}
 
 const decimal = (value: string | number) => new ExactDecimal(value)
 const pointKey = (point: PlanPoint) => `${point.x},${point.y}`
@@ -150,6 +155,39 @@ function deviceAnchor(device: Device, placement: GeneratedPlacement, circuitKind
   })
 }
 
+export function wallMountedDeviceAnchor(
+  device: Device,
+  placement: GeneratedPlacement,
+  circuitKind: CircuitKind,
+): PlanPoint | null {
+  const requirement = placement.proposal.generation.requirements[0]
+  if (requirement.definition.requirement.mounting !== 'wall') return null
+  const group = placement.proposal.generation.equipment[0]
+  const symbol = resolveSheetSymbol({
+    registry: REFERENCE_SYMBOL_REGISTRY,
+    semantic: requirement.definition.requirement.semantic,
+    mounting: requirement.definition.requirement.mounting,
+    manufacturer: group.model.manufacturer,
+    model: group.model.model,
+  })
+  if ('finding' in symbol || symbol.mounting !== 'wall') return null
+  return deviceAnchor(device, placement, circuitKind)
+}
+
+export function isGenerationRouteDeviceTermination(
+  crossing: PlanPoint,
+  segmentIndex: number,
+  vertices: PlanPoint[],
+  terminations: RouteTerminations,
+): boolean {
+  const source = terminations.source
+  if (source && segmentIndex === 0 && samePoint(vertices[0], source.anchor) &&
+      samePoint(crossing, source.anchor)) return true
+  const target = terminations.target
+  return target !== null && segmentIndex === vertices.length - 2 &&
+    samePoint(vertices[vertices.length - 1], target.anchor) && samePoint(crossing, target.anchor)
+}
+
 function onSegment(point: PlanPoint, a: PlanPoint, b: PlanPoint): boolean {
   const px = decimal(point.x), py = decimal(point.y)
   const ax = decimal(a.x), ay = decimal(a.y), bx = decimal(b.x), by = decimal(b.y)
@@ -181,6 +219,7 @@ function buildGraph(
   rooms: DetectedRoom[],
   review: RoomReviewState,
   seedDigest: string,
+  terminations: RouteTerminations,
 ): Map<string, GraphNode> {
   const walls: Wall[] = []
   const openingPoints: PlanPoint[] = []
@@ -229,7 +268,9 @@ function buildGraph(
     if (!nodes.has(id)) nodes.set(id, { id, at, edges: [] })
   }
   const ordered = [...nodes.values()].sort((left, right) => left.id.localeCompare(right.id))
-  const devicePoints = new Set(anchors.map(nodeId))
+  const terminationAnchors = [terminations.source, terminations.target]
+    .filter((termination): termination is GenerationRouteTermination => termination !== null)
+    .map(termination => termination.anchor)
 
   for (let leftIndex = 0; leftIndex < ordered.length; leftIndex += 1) {
     for (let rightIndex = leftIndex + 1; rightIndex < ordered.length; rightIndex += 1) {
@@ -259,8 +300,8 @@ function buildGraph(
         const crossings = new Map<string, CrossReference>()
         for (const wall of walls) {
           for (const crossing of segmentIntersections(a, b, wall)) {
-            const isDeviceEndpoint = (samePoint(crossing, left.at) && devicePoints.has(left.id)) ||
-              (samePoint(crossing, right.at) && devicePoints.has(right.id))
+            const isDeviceEndpoint = terminationAnchors.some(anchor => samePoint(crossing, anchor) &&
+              (samePoint(crossing, a) || samePoint(crossing, b)))
             if (isDeviceEndpoint) continue
             const opening = wall.openings.find(candidate => samePoint(candidate.at, crossing))
             const reviewState = review.rooms.find(room => room.detectionId === wall.detectionId)?.state
@@ -341,6 +382,7 @@ function routeGeometry(
   graph: Map<string, GraphNode>,
   source: PlanPoint,
   targets: Target[],
+  terminations: RouteTerminations,
 ): { vertices: PlanPoint[]; crossings: GenerationRouteEvidence['crossedGeometry'] } | null {
   const vertices: PlanPoint[] = [source]
   const crossings: GenerationRouteEvidence['crossedGeometry'] = []
@@ -356,6 +398,10 @@ function routeGeometry(
     if (!path.edges.length && !samePoint(vertices[vertices.length - 1], target.anchor)) vertices.push(target.anchor)
     current = target.anchor
   }
+  if (terminations.source && (!samePoint(vertices[0], terminations.source.anchor) ||
+      vertices.slice(1).some(vertex => samePoint(vertex, terminations.source!.anchor)))) return null
+  if (terminations.target && (!samePoint(vertices[vertices.length - 1], terminations.target.anchor) ||
+      vertices.slice(0, -1).some(vertex => samePoint(vertex, terminations.target!.anchor)))) return null
   return { vertices, crossings }
 }
 
@@ -648,7 +694,6 @@ export async function routeGenerationCircuits(input: RoutingInput): Promise<{
   }
 
   const graphAnchors = [...Object.values(panelAnchors), ...allowedCandidates.map(target => target.anchor)]
-  const graph = buildGraph(graphAnchors, input.detection.rooms, input.review, seedDigest)
   for (const plan of planned) {
     const routeId = deterministicUuid(seedDigest, `circuit-route:${plan.kind}:${plan.sequence}`)
     const existingIndex = outputFloor.routes.findIndex(route => route.id === routeId)
@@ -657,7 +702,15 @@ export async function routeGenerationCircuits(input: RoutingInput): Promise<{
       findings.push(finding('generation-route-locked', 'A locked generated route and its membership were preserved without modification.', { routeId }))
       continue
     }
-    const geometry = routeGeometry(graph, panelAnchors[plan.kind]!, plan.targets)
+    const finalTarget = [...plan.targets].sort((left, right) => left.device.id.localeCompare(right.device.id)).at(-1)!
+    const sourceAnchor = wallMountedDeviceAnchor(panelDevice!, panelPlacement!, plan.kind)
+    const targetAnchor = wallMountedDeviceAnchor(finalTarget.device, finalTarget.placement, plan.kind)
+    const terminations: RouteTerminations = {
+      source: sourceAnchor ? { deviceId: panelDevice!.id, anchor: sourceAnchor } : null,
+      target: targetAnchor ? { deviceId: finalTarget.device.id, anchor: targetAnchor } : null,
+    }
+    const graph = buildGraph(graphAnchors, input.detection.rooms, input.review, seedDigest, terminations)
+    const geometry = routeGeometry(graph, panelAnchors[plan.kind]!, plan.targets, terminations)
     if (!geometry) {
       findings.push(finding('generation-route-wall-crossing', 'No orthogonal path reaches every generated target through recorded openings without crossing a wall.', { routeId }))
       if (existingIndex >= 0) outputFloor.routes.splice(existingIndex, 1)

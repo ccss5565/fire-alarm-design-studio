@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 10 endpoint/seed/digest review fix locally verified
+
+Finished the existing uncommitted final-review state on `dev/0.11.0-incomplete` above verified clean local/fetched-remote base `74a18c1945046784e7e75cbccec6af1f38432070` (tree `ef1761d2193f0f98037a78bc931b2ae18172cb95`, parent `6455659713856587278b521cd31a249b932f39d7`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.
+
+Generated routing/electrical replay now exempt wall contact only at exact requirement/symbol-verified wall-mounted original source and deterministic final target connection anchors. Non-wall device anchors, arbitrary wall endpoints, and intermediate/continuing wall contact remain blocked. Composite-opening and EOL identities use the single replay-verified retained generation seed after cross-binding retained placement, decision, proposal and floor identity. Complete retained v3 decision envelopes for the floor are canonically ordered and included in `inputDigest`; removal or resealed mutation changes input/result digests, while decision order alone does not.
+
+Intended RED was **104 tests / 93 pass / 11 fail / 0 skipped**. Final focused GREEN passed **104/104**, required seven-suite regression passed **168/168**, both zero skipped, and TypeScript passed. The intermediate multi-target fixture correction was test-only: it selects and relocates the actual lexicographically final HS target so the asserted wall anchor is the route's true final endpoint. The negative non-wall/arbitrary/intermediate controls remain enforced. Final before/after logs and source/test timestamps match the surviving tree; no redundant focused rerun was needed. Logs and the final exact checkpoint comparison are in `.superpowers/sdd/task-10-report.md`.
+
+Next - obtain final main-agent re-review of the exact private checkpoint before Task 11. Tasks 11–15 remain pending. No full Node/`npm run verify`, production build, Chromium, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, independent review or engineering approval is claimed.
+
 ## December 21, 2026 · 0.11.0 Task 10 crossing-completeness re-review fix locally verified
 
 Addressed the remaining Critical Task 10 finding on `dev/0.11.0-incomplete` above verified clean local/remote base `6455659713856587278b521cd31a249b932f39d7` (tree `dcd0469e78c9a3562a4144bc14f2a30b03642014`, parent `0cf5497197142d81cc586478e2fe713debda43bb`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.

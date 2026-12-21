@@ -6,7 +6,12 @@ import { projectSchema, type Floor, type Point, type Project } from './design.ts
 import type { Engineering } from './engineering.ts'
 import type { ResolvedEquipmentGroup, ResolvedPanelEvidence, ResolverFinding } from './equipmentResolution.ts'
 import type { GeneratedPlacement } from './generationPlacement.ts'
-import type { GenerationRouteEvidence } from './generationRouting.ts'
+import {
+  isGenerationRouteDeviceTermination,
+  wallMountedDeviceAnchor,
+  type GenerationRouteEvidence,
+  type GenerationRouteTermination,
+} from './generationRouting.ts'
 import type { resolveGenerationEquipment } from './generationRequirements.ts'
 import { deterministicUuid, normalizeDecimalText, type PlanPoint } from './planGeneration.ts'
 import { reproducePlacementDecision } from './placementDecisions.ts'
@@ -182,6 +187,8 @@ function routeGeometryMatches(evidence: GenerationRouteEvidence, points: Point[]
 type RetainedRoomEvidence = {
   valid: boolean
   rooms: DetectedRoom[]
+  seedDigest: string | null
+  placements: Map<string, GeneratedPlacement>
 }
 
 async function retainedRoomEvidence(
@@ -193,19 +200,55 @@ async function retainedRoomEvidence(
   const rooms = new Map<string, DetectedRoom>()
   const confirmedReviews = new Map<string, RoomReviewDecision & { state: 'confirmed' }>()
   const matchedDecisions = new Set<string>()
+  const retainedPlacements = new Map<string, GeneratedPlacement>()
+  const seedDigests = new Set<string>()
+  let replayValid = envelopes.length > 0
   let valid = envelopes.length > 0 && Array.isArray(input.detection?.rooms) && Array.isArray(input.review?.rooms)
   for (const envelope of envelopes) {
     if (envelope.content.algorithmVersion !== 3) continue
     const decision = envelope.content
     const replay = await reproducePlacementDecision(envelope)
-    if (replay.outputs === null || replay.mode !== 'sealed-generation-evidence') valid = false
+    if (replay.outputs === null || replay.mode !== 'sealed-generation-evidence') {
+      valid = false
+      replayValid = false
+    }
     const generation = decision.generation
+    const identity = decision.generationIdentity.evidence
+    const retainedMatches = identity.placements.filter(placement =>
+      placement.proposal.proposalId === decision.proposalId)
+    const retainedPlacement = retainedMatches[0]
+    const proposalSeed = decision.placementInputs.generation.generationSeedDigest
+    if (identity.floorId !== input.floorId || identity.seed.floorId !== input.floorId ||
+        proposalSeed !== identity.generationSeedDigest || generation.generationSeedDigest !== identity.generationSeedDigest ||
+        retainedMatches.length !== 1 || retainedPlacement.decisionId !== decision.decisionId ||
+        !sameValues(retainedPlacement.proposal, decision.placementInputs)) {
+      valid = false
+      replayValid = false
+    }
+    seedDigests.add(identity.generationSeedDigest)
+    if (retainedPlacement) {
+      for (const deviceId of retainedPlacement.deviceIds) {
+        const prior = retainedPlacements.get(deviceId)
+        if (prior && !sameValues(prior, retainedPlacement)) {
+          valid = false
+          replayValid = false
+        }
+        retainedPlacements.set(deviceId, retainedPlacement)
+      }
+    }
     const priorRoom = rooms.get(generation.detection.detectionId)
     const priorReview = confirmedReviews.get(generation.review.detectionId)
     if ((priorRoom && !sameValues(priorRoom, generation.detection)) ||
-        (priorReview && !sameValues(priorReview, generation.review))) valid = false
+        (priorReview && !sameValues(priorReview, generation.review))) {
+      valid = false
+      replayValid = false
+    }
     rooms.set(generation.detection.detectionId, generation.detection)
     confirmedReviews.set(generation.review.detectionId, generation.review)
+  }
+  if (seedDigests.size !== 1) {
+    valid = false
+    replayValid = false
   }
   const expectedRooms = [...rooms.values()].sort((left, right) => left.detectionId.localeCompare(right.detectionId))
   const suppliedRooms = [...(input.detection?.rooms ?? [])]
@@ -226,6 +269,8 @@ async function retainedRoomEvidence(
     const decision = matches[0]?.content
     if (matches.length !== 1 || !decision || decision.algorithmVersion !== 3 ||
         decision.proposalId !== placement.proposal.proposalId ||
+        placement.proposal.generation.generationSeedDigest !== decision.placementInputs.generation.generationSeedDigest ||
+        placement.proposal.generation.generationSeedDigest !== decision.generationIdentity.evidence.generationSeedDigest ||
         !sameValues(decision.devices.map(device => device.deviceId), placement.deviceIds)) {
       valid = false
       continue
@@ -233,7 +278,12 @@ async function retainedRoomEvidence(
     matchedDecisions.add(decision.decisionId)
   }
   if (matchedDecisions.size !== envelopes.length) valid = false
-  return { valid, rooms: expectedRooms }
+  return {
+    valid,
+    rooms: expectedRooms,
+    seedDigest: replayValid && seedDigests.size === 1 ? [...seedDigests][0] : null,
+    placements: retainedPlacements,
+  }
 }
 
 function normalizedPlanPoint(point: { x: string | number; y: string | number }): PlanPoint {
@@ -276,6 +326,7 @@ function reconstructRouteCrossings(
   rooms: DetectedRoom[],
   review: RoomReviewState,
   seedDigest: string,
+  terminations: { source: GenerationRouteTermination | null; target: GenerationRouteTermination | null },
 ): {
   rows: GenerationRouteEvidence['crossedGeometry']
   unauthorizedWall: boolean
@@ -299,14 +350,16 @@ function reconstructRouteCrossings(
         openings: wall.openings.filter(opening => onPlanSegment(opening.at, wall.a, wall.b)),
       }))
   })
+  const normalizedVertices = vertices.map(normalizedPlanPoint)
   const rows: GenerationRouteEvidence['crossedGeometry'] = []
   let unauthorizedWall = false
   let unresolvedReview = false
-  for (let segmentIndex = 0; segmentIndex < vertices.length - 1; segmentIndex += 1) {
-    const a = normalizedPlanPoint(vertices[segmentIndex])
-    const b = normalizedPlanPoint(vertices[segmentIndex + 1])
+  for (let segmentIndex = 0; segmentIndex < normalizedVertices.length - 1; segmentIndex += 1) {
+    const a = normalizedVertices[segmentIndex]
+    const b = normalizedVertices[segmentIndex + 1]
     for (const wall of walls) {
       for (const crossing of wallIntersections(a, b, wall.a, wall.b)) {
+        if (isGenerationRouteDeviceTermination(crossing, segmentIndex, normalizedVertices, terminations)) continue
         const opening = wall.openings.find(candidate => samePlanPoint(candidate.at, crossing))
         const roomReview = review.rooms.find(candidate => candidate.detectionId === wall.room.detectionId)
         const confirmed = roomReview?.state === 'confirmed' && roomReview.detectionDigest === wall.room.digest
@@ -370,6 +423,9 @@ function strictElectricalInput(input: GenerationElectricalInput) {
     confirmed: floor.scale.confirmed === true,
     reference: floor.scale.reference ?? null,
   } : null
+  const placementDecisions = ((input.project.engineering as Engineering | undefined)?.placementDecisions ?? [])
+    .filter(decision => decision.content.algorithmVersion === 3 && decision.content.floorId === input.floorId)
+    .sort((left, right) => canonicalize(left).localeCompare(canonicalize(right)))
   return {
     floorId: input.floorId,
     routeEvidence: [...input.routeEvidence].sort((left, right) => left.routeId.localeCompare(right.routeId)),
@@ -377,6 +433,7 @@ function strictElectricalInput(input: GenerationElectricalInput) {
     detection: input.detection ?? null,
     review: input.review ?? null,
     placements: input.placements ?? null,
+    placementDecisions,
     equipment: input.equipment ?? null,
     panel: {
       perNacRatingA: input.panel.perNacRatingA,
@@ -460,37 +517,40 @@ export async function evaluateGenerationElectrical(input: GenerationElectricalIn
       routeFinding(evidence.routeId, 'generation-route-digest-mismatch', `Generated route evidence ${evidence.routeId} has a stale digest.`)
     }
     const targetContexts = evidence.targetDeviceIds.map(deviceId => resolvedDevices.devices.get(deviceId))
-    const seedDigests = new Set([...targetContexts, ...evidence.sourceDeviceIds.map(deviceId => resolvedDevices.devices.get(deviceId))]
-      .map(target => target?.placement.proposal.generation.generationSeedDigest)
-      .filter((digest): digest is string => typeof digest === 'string'))
+    const terminationFor = (deviceId: string | undefined): GenerationRouteTermination | null => {
+      if (!deviceId) return null
+      const device = floor.devices.find(candidate => candidate.id === deviceId)
+      const placement = retained.placements.get(deviceId)
+      const anchor = device && placement ? wallMountedDeviceAnchor(device, placement, evidence.kind) : null
+      return anchor ? { deviceId, anchor } : null
+    }
+    const terminations = {
+      source: terminationFor(evidence.sourceDeviceIds.length === 1 ? evidence.sourceDeviceIds[0] : undefined),
+      target: terminationFor([...evidence.targetDeviceIds].sort().at(-1)),
+    }
     const suppliedCrossings = Array.isArray(evidence.crossedGeometry) ? evidence.crossedGeometry : []
-    if (retained.valid) {
-      if (seedDigests.size !== 1) {
-        routeFinding(evidence.routeId, 'generation-route-crossing-completeness',
-          'A complete canonical crossing set cannot be reconstructed without one exact generation seed digest.')
-      } else {
-        try {
-          const expectedCrossings = reconstructRouteCrossings(
-            evidence.orderedVertices, retained.rooms, input.review, [...seedDigests][0],
-          )
-          const canonicalRows = (rows: GenerationRouteEvidence['crossedGeometry']) => [...rows]
-            .sort((left, right) => canonicalize(left).localeCompare(canonicalize(right)))
-          if (!sameValues(canonicalRows(expectedCrossings.rows), canonicalRows(suppliedCrossings))) {
-            routeFinding(evidence.routeId, 'generation-route-crossing-completeness',
-              'Generated crossed geometry must exactly equal every independently reconstructed room-wall and opening intersection for every ordered segment.')
-          }
-          if (expectedCrossings.unauthorizedWall) {
-            routeFinding(evidence.routeId, 'generation-route-wall-crossing',
-              'A generated ordered route segment crosses a confirmed room wall without a recorded opening.')
-          }
-          if (expectedCrossings.unresolvedReview) {
-            routeFinding(evidence.routeId, 'generation-route-review-unresolved',
-              'A generated ordered route segment crosses room geometry whose current review is not confirmed against retained detection.')
-          }
-        } catch {
+    if (retained.seedDigest) {
+      try {
+        const expectedCrossings = reconstructRouteCrossings(
+          evidence.orderedVertices, retained.rooms, input.review, retained.seedDigest, terminations,
+        )
+        const canonicalRows = (rows: GenerationRouteEvidence['crossedGeometry']) => [...rows]
+          .sort((left, right) => canonicalize(left).localeCompare(canonicalize(right)))
+        if (!sameValues(canonicalRows(expectedCrossings.rows), canonicalRows(suppliedCrossings))) {
           routeFinding(evidence.routeId, 'generation-route-crossing-completeness',
-            'Generated ordered vertices cannot be canonically reconstructed against retained room geometry.')
+            'Generated crossed geometry must exactly equal every independently reconstructed room-wall and opening intersection for every ordered segment.')
         }
+        if (expectedCrossings.unauthorizedWall) {
+          routeFinding(evidence.routeId, 'generation-route-wall-crossing',
+            'A generated ordered route segment crosses a confirmed room wall without a recorded opening.')
+        }
+        if (expectedCrossings.unresolvedReview) {
+          routeFinding(evidence.routeId, 'generation-route-review-unresolved',
+            'A generated ordered route segment crosses room geometry whose current review is not confirmed against retained detection.')
+        }
+      } catch {
+        routeFinding(evidence.routeId, 'generation-route-crossing-completeness',
+          'Generated ordered vertices cannot be canonically reconstructed against retained room geometry.')
       }
     }
     for (const crossing of suppliedCrossings) {
@@ -504,7 +564,7 @@ export async function evaluateGenerationElectrical(input: GenerationElectricalIn
       const opening = room?.openings.find(candidate => {
         const sourcePathIds = [...candidate.sourcePathIds].sort()
         const openingId = sourcePathIds.length === 1 ? sourcePathIds[0]
-          : seedDigests.size === 1 ? deterministicUuid([...seedDigests][0],
+          : retained.seedDigest ? deterministicUuid(retained.seedDigest,
             `opening:${room.detectionId}:${canonicalize({ sourcePathIds, at: candidate.at })}`) : null
         return openingId === crossing.openingId && sameValues(candidate.at, crossing.crossing)
       })
@@ -559,9 +619,9 @@ export async function evaluateGenerationElectrical(input: GenerationElectricalIn
       routeFinding(evidence.routeId, 'generation-route-source-mismatch',
         'Generated source devices and route conductor provenance must match the actual project and exact resolved equipment.')
     }
-    const expectedEol = expected?.eol && seedDigests.size === 1
-      ? deterministicUuid([...seedDigests][0], `eol:${evidence.routeId}`) : null
-    if (!expected || evidence.eolDeviceId !== expectedEol || (expected.eol !== null && seedDigests.size !== 1)) {
+    const expectedEol = expected?.eol && retained.seedDigest
+      ? deterministicUuid(retained.seedDigest, `eol:${evidence.routeId}`) : null
+    if (!expected || evidence.eolDeviceId !== expectedEol || (expected.eol !== null && !retained.seedDigest)) {
       routeFinding(evidence.routeId, 'generation-route-eol-mismatch',
         'Generated EOL identity must follow the exact target equipment evidence and deterministic route identity; missing, false, and extra EOL markers block.')
     }

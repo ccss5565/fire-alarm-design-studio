@@ -531,7 +531,8 @@ async function syntheticV3Model(family, options) {
     S: ['smoke-detector', 'ceiling', 'PAD300-PD'],
     H: ['heat-detector', 'ceiling', 'PAD300-HD'],
     F: ['pull-station', 'wall', 'PAD100-PSDA'],
-    HS: ['ceiling-horn-strobe', 'ceiling', 'PE-HSW'],
+    HS: [options.ceilingHornStrobe === false ? 'wall-horn-strobe' : 'ceiling-horn-strobe',
+      options.ceilingHornStrobe === false ? 'wall' : 'ceiling', 'PE-HSW'],
     V: ['wall-strobe', 'wall', 'PE-STW'],
     M: ['relay-module', 'wall', 'PAD100-RM'],
     P: [options.powerSupply ? 'remote-nac-power-supply' : 'fire-alarm-control-panel', 'wall',
@@ -675,7 +676,7 @@ export async function syntheticGenerationPlacementInput(options = {}) {
     labelEvidence: [{ textId: 'syn-v3-label', label: options.sleepingArea ? 'Bedroom' : 'Office' }],
     polygon,
     openings: options.routingOpenings ? options.routingOpenings.map((opening, index) => ({
-      kind: 'door', sourcePathIds: [opening.sourcePathId ?? `syn-v3-door-${index + 1}`], sourceTextIds: [],
+      kind: 'door', sourcePathIds: opening.sourcePathIds ?? [opening.sourcePathId ?? `syn-v3-door-${index + 1}`], sourceTextIds: [],
       at: { x: String(opening.x), y: String(opening.y) },
       evidence: ['SYNTHETIC detected door opening point'],
     })) : families.includes('F') ? [{
