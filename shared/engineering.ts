@@ -29,6 +29,7 @@ import {
   anyPlacementDecisionSnapshotSchema,
   placementDecisionInputDigest,
 } from './placement.ts'
+import { companyTemplateSchema, verifyCompanyTemplate } from './companyTemplate.ts'
 
 const requiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
 const revisionReferenceSchema = z.strictObject({
@@ -191,6 +192,7 @@ export const engineeringSchema = z.strictObject({
   codeProfile: codeProfileSchema.optional(),
   historicalWorksheetIds: z.array(requiredText(160)).optional(),
   placementDecisions: z.array(anyPlacementDecisionSnapshotSchema).max(500).optional(),
+  companyTemplate: companyTemplateSchema.optional(),
 }).superRefine((engineering, context) => {
   const unique = (values: string[]) => new Set(values).size === values.length
   if (!unique(engineering.selections.map((selection) => selection.content.selectionId))) {
@@ -268,6 +270,11 @@ export async function verifyEngineeringIntegrity(value: unknown): Promise<Integr
     return [integrityFinding('engineering-schema-invalid', 'Saved engineering evidence does not match the strict schema.')]
   }
   const findings: IntegrityFinding[] = []
+  if (parsed.data.companyTemplate) {
+    for (const code of await verifyCompanyTemplate(parsed.data.companyTemplate)) {
+      findings.push(integrityFinding(code, 'Saved active company template failed content or logo integrity verification.'))
+    }
+  }
   for (const envelope of [...parsed.data.selections, ...parsed.data.calculationRuns]) {
     const integrity = await verifySnapshot<unknown>(envelope)
     if (integrity.finding) findings.push(integrity.finding)

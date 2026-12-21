@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 6 reference symbols/company templates locally verified
+
+Executed only Task 6 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote base `fc3c051b9fc37754fdb8bae457f940cd8237aa53`. Task 5 and its raw-label integration correction are complete at that base. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.
+
+Created `shared/sheetSymbols.ts`, `shared/companyTemplate.ts`, `tests/sheet-symbols.test.mjs` and `tests/company-template.test.mjs`; additively extended `shared/engineering.ts` and `tests/fixtures/plan-generation.mjs` / `.d.mts`. The sealed 14-entry registry covers the requested exact Potter model/mounting selections plus non-model-specific EOL treatment, with independent SHA-256 seals, strict local geometry and fail-closed exact resolution. Company templates retain validated original PNG bytes/dimensions/digest, configurable identity/contact/layout fields and a fixed 2160 × 3024 pt sheet without production branding defaults or editor side effects. Optional active-template engineering verification leaves historical omitted-template records unchanged.
+
+Expected missing-module RED was **2 tests / 0 pass / 2 fail / 0 skipped**. New-suite GREEN passed **16/16, zero skipped**; required focused Node passed **52/52, zero skipped**; TypeScript passed with no diagnostics. Registry digest is `cca9f4fa3e8faa369eab16f0c7840943bd5424926d7dfcc3e85593a65d78c3d7`; historical Alpha/Beta structural digests remain `0bc5281dbfe9efefe24d7fa06eeb858154857af7498ee4122bbcc8377e0dff18` and `ff6b7b5e542c1f0ea74339f82779291a61a669f8ff5e5bc6de5be1f36d158ae6`. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-6-*`; details are in `.superpowers/sdd/task-6-report.md`.
+
+Next - privately checkpoint/push/fetch/compare Task 6 and obtain main-agent review before Task 7. Tasks 7–15 remain pending. Notification/EOL entries, including ceiling PE-HSW/PE-STW reconstructions, are explicitly manually reconstructed and await Task 15 visual comparison; detector/module/panel/power outlines are vector-extracted. No exact owner OnGuard template, scene generation, UI, Chromium, full Node/`npm run verify`, real sample/E104 output, plan/spec edit, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed. Owner PDFs/images/extracted text remain ignored and uncommitted; diagnostic-only extraction adaptation did not change production code or limits.
+
 ## December 20, 2026 · 0.11.0 Task 5 raw-label integration correction locally verified
 
 Addressed the Important integration-review finding above verified local/fetched-remote base `7f7f32d7d6b9ee2a5b9e6a9d480f7ed3675b05a5`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.
