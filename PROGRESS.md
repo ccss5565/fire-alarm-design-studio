@@ -1,5 +1,15 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 5 room inference/review locally verified
+
+Executed only Task 5 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote base `d86bc93925bce9e5ea11aef9aaa954d74d54b14f`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no migration or historical-digest change occurred.
+
+Created `shared/roomInference.ts`, `tests/room-inference.test.mjs` and independent bedroom/bathroom fixture additions in `tests/fixtures/vectorDocuments.mjs` / `.d.mts`. The exact ordered catalogue and normalized known labels drive editable, evidence-bearing suggestions. Residential window+closet evidence suggests a bedroom; Mixed Use lowers confidence and Commercial does not infer bedroom from those features alone. Custom/unmapped/conflicting evidence remains unresolved, and supporting-only area/shape/adjacency never creates occupancy. Ordered immutable review state supports pending/confirmed/skipped decisions, bounded Back/Next/Skip and fail-closed reset on a stale sealed state/detection digest. Exact polygon crops add 12 source points, clip to page, include intersecting source bounds/text deterministically and clone the exact highlight/source evidence without rasterization or project writes.
+
+Expected missing-module RED was **23 tests / 22 pass / 1 intended failure / 0 skipped**. Room-only GREEN passed **13/13, zero skipped**; required focused Node passed **58/58, zero skipped**; TypeScript passed with no diagnostics. The crossing-line crop fixture was independently corrected to `[[-5, 50], [5, 50]]` after its first geometry accidentally joined a room wall; expected crop values were not captured from production output. The final TypeScript-only correction preserved `unique<T extends string>()`. Known contract limitation: `DetectedRoom` has no single-label raw text field, only `labelTextIds`; fixture semantic IDs/raw labels are mapped, while arbitrary production UUID text IDs fail closed as unmapped. Task 4 was not modified to resolve this.
+
+Next - privately checkpoint/push/fetch/compare Task 5 and obtain main-agent integration review before Task 6. Actual final SHA/tree/parent and remote comparison belong in `.superpowers/sdd/task-5-report.md`. Tasks 6–15 remain pending. No Chromium, full Node/`npm run verify`, real sample/E104 output, later task, plan/spec edit, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 4 cross-annotation window correction locally verified
 
 Addressed the remaining Important re-review finding above verified local/fetched-remote base `1bc60f1aad138806b6694cb3d1a58c5726f50432`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.

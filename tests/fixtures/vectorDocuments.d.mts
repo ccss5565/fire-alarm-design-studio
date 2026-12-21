@@ -81,3 +81,13 @@ export declare function twoRoomPlanExtraction(options?: {
   widthPt?: number
   heightPt?: number
 }): Promise<import('../../shared/vectorPlan.ts').VectorExtraction>
+export declare function bedroomBathPlanExtraction(options?: {
+  leftLabel?: string | null
+  rightLabel?: string | null
+  leftWindow?: boolean
+  closet?: boolean
+  transform?: RoomFixtureTransform
+  reverseSource?: boolean
+  widthPt?: number
+  heightPt?: number
+}): Promise<import('../../shared/vectorPlan.ts').VectorExtraction>

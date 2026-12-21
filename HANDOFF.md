@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 20, 2026 · Task 5 room inference/review ready for integration review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 5 base is verified local/fetched-remote `d86bc93925bce9e5ea11aef9aaa954d74d54b14f`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 5 was executed; the approved specification and plan were not edited, and no later task was implemented.
+
+Changed `shared/roomInference.ts`, new `tests/room-inference.test.mjs`, synthetic additions to `tests/fixtures/vectorDocuments.mjs` / `.d.mts`, and continuity/changelog records. Added the exact versioned catalogue, normalized known-label precedence, evidence-bearing project-use/feature suggestions, unresolved custom/conflict handling, immutable ordered review decisions with bounded Back/Next/Skip and strict separate review digest, plus deterministic exact source-vector crops and cloned highlight polygons. Changed detection/sealed review state invalidates decisions fail-closed. No React, storage, `ui.save()`, raster or project-edit behavior was added.
+
+Expected missing-module RED was **23 tests / 22 pass / 1 intended failure / 0 skipped**. Room-only GREEN passed **13/13, zero skipped**; required focused Node passed **58/58, zero skipped**; TypeScript passed with no diagnostics. The crop fixture's crossing line was independently corrected after accidental wall connection, and the last TypeScript-only correction retained the generic literal type. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-5-*`; details are in `.superpowers/sdd/task-5-report.md`. Contract limitation: single-label `DetectedRoom` values retain text IDs rather than raw text, so fixture semantic IDs/raw labels map but arbitrary production UUID text IDs fail closed as unmapped; do not expand Task 4 in this checkpoint. No Chromium, full Node/`npm run verify` or real sample/E104 output was produced; do not claim full verification or engineering approval.
+
+Next - confirm the normal private Task 5 commit/push/fetch/remote SHA in `.superpowers/sdd/task-5-report.md`, then obtain main-agent integration review before Task 6. Tasks 6–15 remain pending. Draft PR #15 remains separate/open/unmerged. No migration, merge, release, installation, real-equipment enablement or external AI is claimed.
+
 ## December 20, 2026 · Task 4 cross-annotation window correction ready for final re-review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified local/fetched-remote `1bc60f1aad138806b6694cb3d1a58c5726f50432`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the remaining Task 4 window-annotation finding was corrected; the approved specification and plan were not edited, and no later task was implemented.
