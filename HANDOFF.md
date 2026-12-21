@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 20, 2026 · Task 7 exhaustive reference comparison ready for integration review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 7 base is verified local/fetched-remote `c4379fc03ce0a16b01f4ea07d1b87718a06a68bb`; Task 6 is review-clean there. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 7 was executed; the approved specification and plan were not edited, and no generation/catalog/rule/PDF/raster/later-UI task was implemented.
+
+Created `shared/referenceComparison.ts`, `tests/reference-comparison.test.mjs`, `tests/fixtures/synthetic-reference-index.mjs` / `.d.mts`, plus continuity/changelog records. Strict independently sealed synthetic observations use stable-ID noncollinear landmark alignment, explicit affine transforms and exact Decimal-backed rational arithmetic. Exhaustive differences cover devices/models/settings/IDs/addresses/circuits/symbols/positions/rotations, routes/membership/ordered vertices/EOL/continuations, sheet/keyplan/scale/title/border/notes/all text and missing/extra objects. No threshold/cap/similarity suppression exists; branding classification never suppresses a mismatch. Unresolved alignment/source evidence makes no aligned-coordinate or supported-requirement claim.
+
+Expected missing-module RED was **1 test / 0 pass / 1 fail / 0 skipped**. New-suite GREEN passed **19/19**, required focused Node passed **27/27**, both zero skipped, and TypeScript passed with no diagnostics. The 85-change case retained **85/85** differences. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-7-*`; details are in `.superpowers/sdd/task-7-report.md`.
+
+Next - confirm the normal private Task 7 commit/push/fetch/remote SHA in the report, then obtain main-agent integration review before Task 8. Tasks 8–15 remain pending. The ignored FA-5 target index was not created or verified; no owner PDF/index was committed or used. No Chromium, full Node/`npm run verify`, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+
 ## December 20, 2026 · Task 6 reference symbols/company templates ready for integration review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 6 base is verified local/fetched-remote `fc3c051b9fc37754fdb8bae457f940cd8237aa53`; Task 5 and its raw-label correction are complete at that checkpoint. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 6 was executed; the approved specification and plan were not edited, and no later task was implemented.
