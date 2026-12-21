@@ -394,6 +394,21 @@ test('intentional branding fields reclassify only their own listed differences',
   assert.equal(result.differences.length, 2)
 })
 
+test('engineering sheet titles remain mismatches when listed as intentional template fields', async () => {
+  const target = syntheticReferenceTarget()
+  const generated = syntheticReferenceMatch()
+  generated.sheet.title = 'ENGINEERING TITLE CHANGE'
+  const result = await compareReferenceTarget({
+    target,
+    generated,
+    intentionalTemplateFields: ['sheet.title'],
+  })
+  assert.equal(difference(result, 'sheet.title').classification, 'implementation-mismatch')
+  assert.equal(difference(result, 'sheet.title').reference, target.sheet.title)
+  assert.equal(difference(result, 'sheet.title').generated, 'ENGINEERING TITLE CHANGE')
+  assert.equal(result.differences.length, 1)
+})
+
 test('comparison module has no PDF, raster, catalog, rule or legacy comparison imports', async () => {
   const source = await readFile(new URL('../shared/referenceComparison.ts', import.meta.url), 'utf8')
   const imports = [...source.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1])

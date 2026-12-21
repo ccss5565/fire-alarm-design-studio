@@ -449,7 +449,8 @@ export async function compareReferenceTarget(input: {
   function intentional(field: string, category: Category, targetText?: ReferenceTextObservation, generatedText?: ReferenceTextObservation): boolean {
     if (!intentionalFields.has(field)) return false
     if (category !== 'title-branding') return false
-    if (field === 'sheet.identifier' || field === 'sheet.title') return true
+    if (field === 'sheet.identifier') return true
+    // Engineering sheet titles always remain differences, even when listed.
     return field.startsWith('text.') && field.endsWith('.value') &&
       brandingRegion(targetText) && brandingRegion(generatedText)
   }
