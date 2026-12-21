@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 import { canonicalize, contentDigest } from './canonical.ts'
 import { verifyCompanyTemplate, type CompanyTemplate } from './companyTemplate.ts'
+import type { PlacementFinding } from './placement.ts'
 import {
   sceneToReferenceObservations,
   sheetSceneSchema,
@@ -48,6 +49,60 @@ function bytesFromBase64(value: string): Uint8Array {
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes.slice())
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+export async function verifyVectorPdfIntegrity(scene: SheetScene, pdf: GeneratedVectorPdf): Promise<PlacementFinding[]> {
+  const findings: PlacementFinding[] = []
+  const add = (code: string, message: string) => findings.push({ code, message })
+  const parsed = sheetSceneSchema.safeParse(scene)
+  if (!parsed.success) {
+    add('sheet-scene-invalid', 'The supplied sheet scene failed strict validation; regenerate the sheet before download.')
+    return findings
+  }
+  const checkedScene = parsed.data
+  let sceneDigest: string
+  try {
+    sceneDigest = await contentDigest(checkedScene)
+  } catch {
+    add('sheet-scene-digest-mismatch', 'The supplied sheet scene seal could not be recomputed; regenerate the sheet before download.')
+    return findings
+  }
+  if (sceneDigest !== checkedScene.digest) {
+    add('sheet-scene-digest-mismatch', 'The sheet scene changed without a matching scene seal; regenerate the PDF before download.')
+  }
+  if (pdf?.sceneDigest !== checkedScene.digest) {
+    add('sheet-pdf-scene-mismatch', 'The PDF was not written from this exact scene; download is blocked.')
+  }
+  let actualSha256: string | null = null
+  try {
+    if (!(pdf?.bytes instanceof Uint8Array)) throw new Error('PDF bytes are unavailable')
+    actualSha256 = await sha256(pdf.bytes)
+  } catch {
+    add('sheet-pdf-integrity-unresolved', 'The actual PDF bytes could not be hashed; regenerate the PDF before download.')
+  }
+  if (actualSha256 !== null && pdf.sha256 !== actualSha256) {
+    add('sheet-pdf-sha256-mismatch', 'The actual PDF byte hash differs from its declared SHA-256; regenerate the PDF before download.')
+  }
+  if (pdf?.generatorVersion !== GENERATOR) {
+    add('sheet-pdf-generator-version-mismatch', `The PDF generator version must be exactly ${GENERATOR}; download is blocked.`)
+  }
+  if (pdf?.pdfLibVersion !== PDF_LIB_VERSION) {
+    add('sheet-pdf-lib-version-mismatch', `The PDF library version must be exactly ${PDF_LIB_VERSION}; download is blocked.`)
+  }
+  if (actualSha256 !== null) {
+    try {
+      const outputDigest = await contentDigest({
+        algorithm: 'studio-vector-pdf-output@1', sceneDigest: checkedScene.digest, sha256: actualSha256,
+        generatorVersion: GENERATOR, pdfLibVersion: PDF_LIB_VERSION,
+      })
+      if (pdf.outputDigest !== outputDigest) {
+        add('sheet-pdf-output-digest-mismatch', 'The PDF output seal does not match its actual bytes, scene and exact generator versions; regenerate it before download.')
+      }
+    } catch {
+      add('sheet-pdf-integrity-unresolved', 'The PDF output seal could not be recomputed; regenerate the PDF before download.')
+    }
+  }
+  return findings
 }
 
 export async function writeVectorPdf(

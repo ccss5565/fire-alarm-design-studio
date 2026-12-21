@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { PlacementFinding } from '../shared/placement.ts'
 import type { SheetElement, SheetScene } from '../shared/sheetScene.ts'
-import type { GeneratedVectorPdf } from '../shared/vectorPdf.ts'
+import { verifyVectorPdfIntegrity, type GeneratedVectorPdf } from '../shared/vectorPdf.ts'
 
 export type GeneratedSheetProps = {
   result: { scene: SheetScene; findings: PlacementFinding[] }
@@ -43,12 +43,25 @@ export function GeneratedSheet({ result, pdf, comparison, filename }: GeneratedS
   const { scene, findings } = result
   const title = scene.observations.sheet.title
   const identifier = scene.observations.sheet.identifier
-  const digestMismatch = pdf.sceneDigest !== scene.digest
-  const issues: PlacementFinding[] = digestMismatch ? [{
-    code: 'sheet-pdf-scene-mismatch',
-    message: 'The PDF was not written from this exact scene; download is blocked.',
-  }, ...findings] : findings
-  const downloadBlocked = issues.length > 0
+  const [verification, setVerification] = useState<{
+    scene: SheetScene; pdf: GeneratedVectorPdf; findings: PlacementFinding[]
+  } | null>(null)
+  useEffect(() => {
+    let active = true
+    setVerification(null)
+    void verifyVectorPdfIntegrity(scene, pdf).then(integrityFindings => {
+      if (active) setVerification({ scene, pdf, findings: integrityFindings })
+    }).catch(() => {
+      if (active) setVerification({ scene, pdf, findings: [{
+        code: 'sheet-pdf-integrity-unresolved',
+        message: 'PDF integrity verification did not complete; regenerate the PDF before download.',
+      }] })
+    })
+    return () => { active = false }
+  }, [scene, pdf])
+  const integrityFindings = verification?.scene === scene && verification.pdf === pdf ? verification.findings : null
+  const issues: PlacementFinding[] = [...findings, ...(integrityFindings ?? [])]
+  const downloadBlocked = integrityFindings === null || issues.length > 0
   return (
     <section aria-label="Generated sheet" data-generator-version={pdf.generatorVersion}>
       <header>
@@ -106,11 +119,11 @@ export function GeneratedSheet({ result, pdf, comparison, filename }: GeneratedS
       </svg>
       <section aria-label="Sheet issues">
         <h3>Sheet issues</h3>
-        {issues.length === 0 ? <p>No sheet generation issues.</p> : (
-          <ul>{issues.map((finding, index) => <li key={`${finding.code}-${index}`}>
-            <strong>{finding.code}</strong>: {finding.message}
-          </li>)}</ul>
-        )}
+        {integrityFindings === null ? <p>Verifying PDF integrity…</p> : null}
+        {integrityFindings !== null && issues.length === 0 ? <p>No sheet generation issues.</p> : null}
+        {issues.length > 0 ? <ul>{issues.map((finding, index) => <li key={`${finding.code}-${index}`}>
+          <strong>{finding.code}</strong>: {finding.message}
+        </li>)}</ul> : null}
       </section>
       {comparison ? <section aria-label="Reference comparison"><h3>Reference comparison</h3>{comparison}</section> : null}
       <p>

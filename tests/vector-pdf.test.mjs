@@ -353,6 +353,44 @@ test('metadata time, output identity, stale scenes, resource ceilings and unrela
   await assert.rejects(buildGenerationSheet(oversizedExtraction), /extraction.*2 MiB/i)
 })
 
+test('vector PDF integrity independently rejects stale scenes, altered bytes and metadata drift', async t => {
+  const { input: fixture, scene } = await built()
+  const pdf = await writeVectorPdf(scene, fixture.template, fixture.generatedAt)
+  const { verifyVectorPdfIntegrity } = await import('../shared/vectorPdf.ts')
+  assert.equal(typeof verifyVectorPdfIntegrity, 'function', 'shared asynchronous PDF integrity verification is missing')
+  const cases = [
+    ['mutated scene retaining its old digest', () => {
+      const changed = structuredClone(scene)
+      changed.observations.sheet.title = 'Unsealed adversarial title'
+      return [changed, pdf]
+    }, 'sheet-scene-digest-mismatch'],
+    ['altered PDF bytes retaining metadata', () => {
+      const bytes = pdf.bytes.slice()
+      bytes[Math.floor(bytes.length / 2)] ^= 1
+      return [scene, { ...pdf, bytes }]
+    }, 'sheet-pdf-sha256-mismatch'],
+    ['truncated PDF bytes retaining metadata', () => [scene, { ...pdf, bytes: pdf.bytes.slice(0, -1) }], 'sheet-pdf-sha256-mismatch'],
+    ['wrong raw SHA-256', () => [scene, { ...pdf, sha256: '0'.repeat(64) }], 'sheet-pdf-sha256-mismatch'],
+    ['wrong output digest', () => [scene, { ...pdf, outputDigest: '0'.repeat(64) }], 'sheet-pdf-output-digest-mismatch'],
+    ['generator version drift', () => [scene, { ...pdf, generatorVersion: 'studio-vector-pdf@forged' }], 'sheet-pdf-generator-version-mismatch'],
+    ['pdf-lib version drift', () => [scene, { ...pdf, pdfLibVersion: '0.0.0-forged' }], 'sheet-pdf-lib-version-mismatch'],
+  ]
+  for (const [name, mutate, code] of cases) {
+    await t.test(name, async () => {
+      const [changedScene, changedPdf] = mutate()
+      const findings = await verifyVectorPdfIntegrity(changedScene, changedPdf)
+      assert.ok(findings.some(finding => finding.code === code), `missing ${code}: ${JSON.stringify(findings)}`)
+    })
+  }
+  await t.test('valid exact output control', async () => {
+    assert.deepEqual(await verifyVectorPdfIntegrity(scene, pdf), [])
+  })
+  await t.test('ordinary malformed drift returns a finding instead of throwing', async () => {
+    const findings = await verifyVectorPdfIntegrity({ ...scene, layers: null }, pdf)
+    assert.ok(findings.some(finding => finding.code === 'sheet-scene-invalid'))
+  })
+})
+
 const validSheetOptions = {
   families: ['P'], includePowerSupply: false,
   sheetScale: '0.75', sheetWidthPt: 1800, sheetHeightPt: 900,
@@ -550,6 +588,175 @@ test('label, EOL, circuit, room-text and logo collisions are actionable across l
       expectElementFinding(findings, code, elementId, layerId)
     })
   }
+})
+
+const testPoint = (x, y) => ({ x: String(x), y: String(y) })
+const testMove = (x, y) => ({ op: 'move', to: testPoint(x, y) })
+const testLine = (x, y) => ({ op: 'line', to: testPoint(x, y) })
+const testCurve = (c1x, c1y, c2x, c2y, x, y) => ({
+  op: 'curve', c1: testPoint(c1x, c1y), c2: testPoint(c2x, c2y), to: testPoint(x, y),
+})
+function testPath(id, commands, fill = null) {
+  return { id, kind: 'path', commands, stroke: '#111111', widthPt: '1', dashPt: [], fill, sourceId: null }
+}
+function testRectangle(id, x, y, width, height) {
+  return testPath(id, [testMove(x, y), testLine(x + width, y), testLine(x + width, y + height),
+    testLine(x, y + height), { op: 'close' }])
+}
+async function isolatedGeometryScene(elements = {}) {
+  const { scene } = await validGeometryScene()
+  for (const layer of scene.layers) layer.elements = structuredClone(elements[layer.id] ?? [])
+  scene.viewport = { x: '0', y: '0', width: '2160', height: '3024', scaleDigest: scene.viewport.scaleDigest }
+  scene.observations.devices = []
+  scene.observations.routes = []
+  return scene
+}
+function pairFinding(findings, code, first, second) {
+  return findings.find(finding => finding.code === code &&
+    [finding.details?.firstElementId, finding.details?.secondElementId].includes(first) &&
+    [finding.details?.firstElementId, finding.details?.secondElementId].includes(second))
+}
+
+test('actual path intersection replaces bounding-box collision guesses', async t => {
+  await t.test('disjoint parallel paths are clean', async () => {
+    const scene = await isolatedGeometryScene({ architecture: [
+      testPath('parallel-a', [testMove(100, 100), testLine(500, 100)]),
+      testPath('parallel-b', [testMove(100, 300), testLine(500, 300)]),
+    ] })
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
+  await t.test('nested nonintersecting closed paths are clean', async () => {
+    const scene = await isolatedGeometryScene({ architecture: [
+      testRectangle('outer', 100, 100, 500, 400), testRectangle('inner', 200, 200, 100, 100),
+    ] })
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
+  for (const [name, second] of [
+    ['crossing', [testMove(300, 50), testLine(300, 350)]],
+    ['touching', [testMove(300, 200), testLine(600, 200)]],
+  ]) {
+    await t.test(`${name} paths collide`, async () => {
+      const scene = await isolatedGeometryScene({ architecture: [
+        testPath('path-a', [testMove(100, 200), testLine(500, 200)]), testPath('path-b', second),
+      ] })
+      const findings = await geometryFindings(scene)
+      assert.ok(pairFinding(findings, 'sheet-symbol-collision', 'path-a', 'path-b'), JSON.stringify(findings))
+    })
+  }
+  await t.test('only a shared architectural endpoint is an intentional join', async () => {
+    const scene = await isolatedGeometryScene({ architecture: [
+      testPath('join-a', [testMove(100, 100), testLine(300, 300)]),
+      testPath('join-b', [testMove(300, 300), testLine(500, 100)]),
+    ] })
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
+  await t.test('same-path stroke and fill do not create a self collision', async () => {
+    const scene = await isolatedGeometryScene({ architecture: [testPath('filled', [
+      testMove(100, 100), testCurve(100, 300, 500, 300, 500, 100), { op: 'close' },
+    ], '#dddddd')] })
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
+})
+
+test('curve geometry distinguishes nested control boxes, actual intersections and unresolved work', async t => {
+  await t.test('nested overlapping control boxes with disjoint curves are clean', async () => {
+    const scene = await isolatedGeometryScene({ architecture: [
+      testPath('outer-arch', [testMove(100, 400), testCurve(100, 100, 500, 100, 500, 400)]),
+      testPath('inner-arch', [testMove(200, 350), testCurve(200, 250, 400, 250, 400, 350)]),
+    ] })
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
+  await t.test('actual curve intersections collide', async () => {
+    const scene = await isolatedGeometryScene({ architecture: [
+      testPath('curve-a', [testMove(100, 100), testCurve(100, 400, 500, 400, 500, 100)]),
+      testPath('curve-b', [testMove(100, 400), testCurve(100, 100, 500, 100, 500, 400)]),
+    ] })
+    const findings = await geometryFindings(scene)
+    assert.ok(pairFinding(findings, 'sheet-symbol-collision', 'curve-a', 'curve-b'), JSON.stringify(findings))
+  })
+  await t.test('curve work exceeding the documented resolution ceiling is actionable', async () => {
+    const huge = '100000000000000000000'
+    const scene = await isolatedGeometryScene({ architecture: [
+      testPath('unresolved-a', [testMove(0, 0), testCurve(huge, huge, huge, 0, 0, 0)]),
+      testPath('unresolved-b', [testMove(0, 1), testCurve(huge, huge, huge, 1, 0, 1)]),
+    ] })
+    const findings = await geometryFindings(scene)
+    assert.ok(pairFinding(findings, 'sheet-geometry-unresolved', 'unresolved-a', 'unresolved-b'), JSON.stringify(findings))
+  })
+})
+
+test('route membership alone never exempts device body crossings', async t => {
+  async function routeDeviceScene(routeCommands) {
+    const symbolCommands = [
+      testMove(-10, 10), testLine(10, 10), testLine(10, -10), testLine(-10, -10), testLine(-10, 10), { op: 'close' },
+      testMove(-10, -10), testLine(10, 10), testMove(-10, 10), testLine(0, 16), testLine(10, 10),
+    ].map(command => {
+      if (command.op === 'close') return command
+      for (const point of command.op === 'curve' ? [command.c1, command.c2, command.to] : [command.to]) {
+        point.x = String(Number(point.x) + 200)
+        point.y = String(Number(point.y) + 220)
+      }
+      return command
+    })
+    const device = testPath('device-path:D1', symbolCommands)
+    device.sourceId = 'potter-pe-hsw-wall'
+    const scene = await isolatedGeometryScene({
+      circuits: [testPath('route-path:NAC-1', routeCommands)],
+      devices: [device],
+    })
+    scene.observations.devices.push({ observationId: 'device:D1', semantic: 'wall-horn-strobe', manufacturer: 'Potter',
+      model: 'PE-HSW', mounting: 'wall', settings: {}, planAt: testPoint(200, 220), rotationDegrees: '0',
+      idLabel: null, address: null, circuitId: 'NAC-1', symbolId: 'potter-pe-hsw-wall', sourceRegion: 'synthetic' })
+    scene.observations.routes.push({ observationId: 'route:NAC-1', circuitId: 'NAC-1', kind: 'NAC',
+      sourceDeviceObservationIds: ['device:D1'], vertices: routeCommands.filter(command => command.to).map(command => command.to),
+      eolObservationId: null, continuationLabels: [], sourceRegion: 'synthetic' })
+    return scene
+  }
+  await t.test('route through the middle of a member device collides', async () => {
+    const scene = await routeDeviceScene([testMove(100, 220), testLine(300, 220)])
+    const findings = await geometryFindings(scene)
+    assert.ok(pairFinding(findings, 'sheet-symbol-collision', 'route-path:NAC-1', 'device-path:D1'), JSON.stringify(findings))
+  })
+  await t.test('first route termination at the exact device connection is clean', async () => {
+    const scene = await routeDeviceScene([testMove(190, 220), testLine(100, 220)])
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
+  await t.test('last route termination at the exact device connection is clean', async () => {
+    const scene = await routeDeviceScene([testMove(100, 220), testLine(190, 220)])
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
+  await t.test('an intermediate device anchor or body crossing still collides', async () => {
+    const scene = await routeDeviceScene([testMove(100, 220), testLine(190, 220), testLine(300, 220)])
+    const findings = await geometryFindings(scene)
+    assert.ok(pairFinding(findings, 'sheet-symbol-collision', 'route-path:NAC-1', 'device-path:D1'), JSON.stringify(findings))
+  })
+})
+
+test('title and revision blocks require substantial overlap while documented containment stays clean', async t => {
+  await t.test('overlapping title and revision blocks are actionable', async () => {
+    const scene = await isolatedGeometryScene({ 'title-branding': [
+      testRectangle('sheet:title-block', 100, 100, 400, 200),
+      testRectangle('sheet:revision-block', 100, 250, 400, 200),
+    ] })
+    const findings = await geometryFindings(scene)
+    assert.ok(pairFinding(findings, 'sheet-symbol-collision', 'sheet:title-block', 'sheet:revision-block'), JSON.stringify(findings))
+  })
+  await t.test('adjacent title and revision blocks remain clean', async () => {
+    const scene = await isolatedGeometryScene({ 'title-branding': [
+      testRectangle('sheet:title-block', 100, 100, 400, 200),
+      testRectangle('sheet:revision-block', 100, 300, 400, 200),
+    ] })
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
+  await t.test('border and title/revision containment remain intentional', async () => {
+    const scene = await isolatedGeometryScene({ 'title-branding': [
+      testRectangle('sheet:border', 20, 20, 2000, 2900),
+      testRectangle('sheet:title-block', 100, 100, 400, 200),
+      testRectangle('sheet:revision-block', 100, 300, 400, 200),
+      { id: 'sheet:title', kind: 'text', text: 'Contained title', at: testPoint(120, 150), sizePt: '18', rotationDegrees: '0', sourceId: null },
+    ] })
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
 })
 
 async function adversarialSheetInput() {

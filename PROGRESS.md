@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 11 actual-geometry/PDF-integrity re-review fixes locally verified
+
+Corrected the two remaining Important findings on `dev/0.11.0-incomplete` above verified head `2f32a6733d08d0c3488aef246e49095cb088562a`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and Tasks 12–15 are unchanged.
+
+Replaced path/path bounding-box collision guesses with line/cubic Bézier contact, bounded recursive subdivision and actionable unresolved findings. Narrowed shared-endpoint architecture joins, exact route/device connection terminations, title/revision substantial overlap and documented containment. Added shared asynchronous verification of strict scene seals, actual PDF SHA-256, output seals and exact generator/library versions; `GeneratedSheet` now gates pending/stale/failed verification as well as bound findings.
+
+Clean RED was **65 tests / 53 pass / 12 intended fail / 0 skipped**; Chromium RED was **0/1**. Final required Node GREEN passed **158/158**, final real Chromium **1/1**, both zero skipped; TypeScript and production build/assets passed. A post-implementation browser failure was only a racing pending-state locator assumption; the harness now captures the real pending state synchronously with `flushSync`, without mocking integrity verification. Curve limits and exact unchanged sizes/digests are in `.superpowers/sdd/task-11-report.md`.
+
+Next - main-agent re-review of the new exact private checkpoint before Task 12. Full `npm run verify` remains incomplete after the inherited two account failures/stall. Chromium remains browser-routed rather than authenticated-backend persistence proof. No real owner output, migration, merge, release, installation, independent-review verdict or engineering approval is claimed.
+
 ## December 21, 2026 · 0.11.0 Task 11 geometry/evidence/download review fixes locally verified
 
 Corrected both Important findings and the Minor component-binding finding on `dev/0.11.0-incomplete` above verified head `aacc56ace864b349ae5eaff0b69ebb696b997cda`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and Tasks 12–15 are unchanged.

@@ -79,6 +79,7 @@ test('real Chromium renders the shared scene and downloads exact PDF bytes witho
     await writeFile(join(harness, 'main.tsx'), `
       import React from 'react'
       import { createRoot } from 'react-dom/client'
+      import { flushSync } from 'react-dom'
       import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
       import { buildGenerationSheet } from '${importPath('shared/sheetScene.ts')}'
       import { writeVectorPdf } from '${importPath('shared/vectorPdf.ts')}'
@@ -125,6 +126,38 @@ test('real Chromium renders the shared scene and downloads exact PDF bytes witho
       globalThis.showMismatchedSheet = () => {
         renderSheet({ scene, findings }, { ...pdf, sceneDigest: '0'.repeat(64) })
         globalThis.mismatchedSheetReady = true
+      }
+      globalThis.showIntegrityCase = (name) => {
+        let changedScene = scene
+        let changedPdf = pdf
+        if (name === 'mutated-scene') {
+          changedScene = structuredClone(scene)
+          changedScene.observations.sheet.title = 'Unsealed browser title'
+        } else if (name === 'altered-bytes') {
+          const bytes = pdf.bytes.slice()
+          bytes[Math.floor(bytes.length / 2)] ^= 1
+          changedPdf = { ...pdf, bytes }
+        } else if (name === 'truncated-bytes') {
+          changedPdf = { ...pdf, bytes: pdf.bytes.slice(0, -1) }
+        } else if (name === 'wrong-sha256') {
+          changedPdf = { ...pdf, sha256: '0'.repeat(64) }
+        } else if (name === 'wrong-output-digest') {
+          changedPdf = { ...pdf, outputDigest: '0'.repeat(64) }
+        } else if (name === 'generator-drift') {
+          changedPdf = { ...pdf, generatorVersion: 'studio-vector-pdf@forged' }
+        } else if (name === 'pdf-lib-drift') {
+          changedPdf = { ...pdf, pdfLibVersion: '0.0.0-forged' }
+        }
+        renderSheet({ scene: changedScene, findings }, changedPdf)
+        globalThis.integrityCaseReady = name
+      }
+      globalThis.showValidSheetWithPendingEvidence = () => {
+        flushSync(() => renderSheet({ scene, findings }, pdf))
+        const button = globalThis.document.querySelector('button')
+        globalThis.validPendingEvidence = {
+          disabled: button?.disabled,
+          pendingText: globalThis.document.body.textContent?.includes('Verifying PDF integrity…'),
+        }
       }
       globalThis.generatedSheetEvidence = {
         scene, findings, readback,
@@ -205,6 +238,31 @@ test('real Chromium renders the shared scene and downloads exact PDF bytes witho
     await expect(page.getByText('No sheet generation issues.')).toHaveCount(0)
     await mismatchedDownload.evaluate(button => (button as HTMLButtonElement).click())
     expect(downloadCount).toBe(1)
+
+    for (const [name, code] of [
+      ['mutated-scene', 'sheet-scene-digest-mismatch'],
+      ['altered-bytes', 'sheet-pdf-sha256-mismatch'],
+      ['truncated-bytes', 'sheet-pdf-sha256-mismatch'],
+      ['wrong-sha256', 'sheet-pdf-sha256-mismatch'],
+      ['wrong-output-digest', 'sheet-pdf-output-digest-mismatch'],
+      ['generator-drift', 'sheet-pdf-generator-version-mismatch'],
+      ['pdf-lib-drift', 'sheet-pdf-lib-version-mismatch'],
+    ]) {
+      await page.evaluate(caseName => (globalThis as any).showIntegrityCase(caseName), name)
+      await page.waitForFunction(caseName => (globalThis as any).integrityCaseReady === caseName, name)
+      const guardedDownload = page.getByRole('button', { name: 'Download PDF', exact: true })
+      await expect(guardedDownload).toBeDisabled()
+      await expect(page.getByText(code, { exact: true })).toBeVisible()
+      await expect(page.getByText('No sheet generation issues.')).toHaveCount(0)
+      await guardedDownload.evaluate(button => (button as HTMLButtonElement).click())
+      expect(downloadCount).toBe(1)
+    }
+
+    await page.evaluate(() => (globalThis as any).showValidSheetWithPendingEvidence())
+    expect(await page.evaluate(() => (globalThis as any).validPendingEvidence)).toEqual({ disabled: true, pendingText: true })
+    const validAgain = page.getByRole('button', { name: 'Download PDF', exact: true })
+    await expect(validAgain).toBeEnabled()
+    await expect(page.getByText('No sheet generation issues.')).toBeVisible()
 
     await page.goto(process.env.STUDIO_TEST_URL!)
     const after = await page.evaluate(async ({ base, id }) => {

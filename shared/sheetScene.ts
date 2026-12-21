@@ -18,6 +18,7 @@ import type { ReferenceObservationSet } from './referenceComparison.ts'
 import type { RoomDetectionResult } from './roomDetection.ts'
 import type { RoomReviewState } from './roomInference.ts'
 import {
+  REFERENCE_SYMBOL_REGISTRY,
   resolveSheetSymbol,
   verifySymbolRegistry,
   type SheetSymbolRegistry,
@@ -224,53 +225,258 @@ function deviceKey(id: string): string | null {
   const match = /^device-(?:path|id|address|settings|symbol-label):([^:]+)/.exec(id)
   return match?.[1] ?? null
 }
-function segmentsIntersect(a: PlanPoint, b: PlanPoint, c: PlanPoint, d: PlanPoint): boolean {
-  const cross = (p: PlanPoint, q: PlanPoint, r: PlanPoint) =>
-    (Number(q.x) - Number(p.x)) * (Number(r.y) - Number(p.y)) -
-    (Number(q.y) - Number(p.y)) * (Number(r.x) - Number(p.x))
-  const abC = cross(a, b, c), abD = cross(a, b, d), cdA = cross(c, d, a), cdB = cross(c, d, b)
-  const epsilon = 1e-7
-  const onSegment = (p: PlanPoint, q: PlanPoint, r: PlanPoint) =>
-    Math.abs(cross(p, q, r)) <= epsilon && Number(r.x) >= Math.min(Number(p.x), Number(q.x)) - epsilon &&
-    Number(r.x) <= Math.max(Number(p.x), Number(q.x)) + epsilon &&
-    Number(r.y) >= Math.min(Number(p.y), Number(q.y)) - epsilon &&
-    Number(r.y) <= Math.max(Number(p.y), Number(q.y)) + epsilon
-  return ((abC > epsilon && abD < -epsilon) || (abC < -epsilon && abD > epsilon)) &&
-      ((cdA > epsilon && cdB < -epsilon) || (cdA < -epsilon && cdB > epsilon)) ||
-    onSegment(a, b, c) || onSegment(a, b, d) || onSegment(c, d, a) || onSegment(c, d, b)
+type GeometrySegment =
+  | { kind: 'line'; from: PlanPoint; to: PlanPoint }
+  | { kind: 'curve'; from: PlanPoint; c1: PlanPoint; c2: PlanPoint; to: PlanPoint }
+type SegmentContact = { intersects: boolean; points: PlanPoint[]; overlap: boolean }
+type PathContact = { status: 'intersecting' | 'disjoint' | 'unresolved'; points: PlanPoint[]; overlap: boolean }
+const CURVE_FLATNESS_PT = ExactDecimal('0.0001')
+const CURVE_MAX_DEPTH = 24
+const CURVE_WORK_CEILING = 2000
+
+function sameGeometryPoint(left: PlanPoint, right: PlanPoint, tolerance = 0.00002): boolean {
+  return Math.abs(Number(left.x) - Number(right.x)) <= tolerance &&
+    Math.abs(Number(left.y) - Number(right.y)) <= tolerance
+}
+function geometryPointKey(point: PlanPoint): string {
+  return `${decimal(point.x).toFixed()}\u0000${decimal(point.y).toFixed()}`
+}
+function pathSegments(element: Extract<SheetElement, { kind: 'path' }>): GeometrySegment[] {
+  const segments: GeometrySegment[] = []
+  let current: PlanPoint | null = null
+  let start: PlanPoint | null = null
+  for (const command of element.commands) {
+    if (command.op === 'move') { current = command.to; start = command.to; continue }
+    if (!current) continue
+    if (command.op === 'close') {
+      if (start && geometryPointKey(current) !== geometryPointKey(start)) {
+        segments.push({ kind: 'line', from: current, to: start })
+      }
+      current = start
+      continue
+    }
+    if (command.op === 'curve') segments.push({ kind: 'curve', from: current, c1: command.c1, c2: command.c2, to: command.to })
+    else segments.push({ kind: 'line', from: current, to: command.to })
+    current = command.to
+  }
+  return segments
+}
+function segmentBounds(segment: GeometrySegment): SceneBounds {
+  const points = segment.kind === 'line' ? [segment.from, segment.to] : [segment.from, segment.c1, segment.c2, segment.to]
+  return {
+    minX: Decimal.min(...points.map(point => decimal(point.x))), maxX: Decimal.max(...points.map(point => decimal(point.x))),
+    minY: Decimal.min(...points.map(point => decimal(point.y))), maxY: Decimal.max(...points.map(point => decimal(point.y))),
+  }
+}
+function boundsTouch(left: SceneBounds, right: SceneBounds): boolean {
+  return left.minX.lte(right.maxX) && left.maxX.gte(right.minX) && left.minY.lte(right.maxY) && left.maxY.gte(right.minY)
+}
+function lineContact(a: PlanPoint, b: PlanPoint, c: PlanPoint, d: PlanPoint): SegmentContact {
+  const ax = decimal(a.x), ay = decimal(a.y), bx = decimal(b.x), by = decimal(b.y)
+  const cx = decimal(c.x), cy = decimal(c.y), dx = decimal(d.x), dy = decimal(d.y)
+  const rx = bx.minus(ax), ry = by.minus(ay), sx = dx.minus(cx), sy = dy.minus(cy)
+  const cross = (x1: Decimal, y1: Decimal, x2: Decimal, y2: Decimal) => x1.times(y2).minus(y1.times(x2))
+  const denominator = cross(rx, ry, sx, sy)
+  const qx = cx.minus(ax), qy = cy.minus(ay)
+  const between = (value: Decimal) => value.gte(0) && value.lte(1)
+  if (!denominator.isZero()) {
+    const t = cross(qx, qy, sx, sy).div(denominator)
+    const u = cross(qx, qy, rx, ry).div(denominator)
+    if (!between(t) || !between(u)) return { intersects: false, points: [], overlap: false }
+    return { intersects: true, points: [{ x: ax.plus(rx.times(t)).toFixed(), y: ay.plus(ry.times(t)).toFixed() }], overlap: false }
+  }
+  if (!cross(qx, qy, rx, ry).isZero()) return { intersects: false, points: [], overlap: false }
+  const onSegment = (point: PlanPoint, from: PlanPoint, to: PlanPoint) => {
+    const x = decimal(point.x), y = decimal(point.y)
+    return x.gte(Decimal.min(decimal(from.x), decimal(to.x))) && x.lte(Decimal.max(decimal(from.x), decimal(to.x))) &&
+      y.gte(Decimal.min(decimal(from.y), decimal(to.y))) && y.lte(Decimal.max(decimal(from.y), decimal(to.y)))
+  }
+  const candidates = [a, b, c, d].filter(point => onSegment(point, a, b) && onSegment(point, c, d))
+  const points = [...new Map(candidates.map(point => [geometryPointKey(point), point])).values()]
+  const overlap = points.length > 1 && !points.every(point => geometryPointKey(point) === geometryPointKey(points[0]))
+  return { intersects: points.length > 0, points, overlap }
+}
+function curveIsFlat(segment: Extract<GeometrySegment, { kind: 'curve' }>): boolean {
+  const x = decimal(segment.to.x).minus(segment.from.x), y = decimal(segment.to.y).minus(segment.from.y)
+  const length = x.times(x).plus(y.times(y)).sqrt()
+  const distance = (point: PlanPoint) => {
+    const px = decimal(point.x).minus(segment.from.x), py = decimal(point.y).minus(segment.from.y)
+    if (length.isZero()) return px.times(px).plus(py.times(py)).sqrt()
+    return x.times(py).minus(y.times(px)).abs().div(length)
+  }
+  return Decimal.max(distance(segment.c1), distance(segment.c2)).lte(CURVE_FLATNESS_PT)
+}
+function splitCurve(segment: Extract<GeometrySegment, { kind: 'curve' }>): [Extract<GeometrySegment, { kind: 'curve' }>, Extract<GeometrySegment, { kind: 'curve' }>] {
+  const midpoint = (left: PlanPoint, right: PlanPoint): PlanPoint => ({
+    x: decimal(left.x).plus(right.x).div(2).toFixed(), y: decimal(left.y).plus(right.y).div(2).toFixed(),
+  })
+  const p01 = midpoint(segment.from, segment.c1), p12 = midpoint(segment.c1, segment.c2)
+  const p23 = midpoint(segment.c2, segment.to), p012 = midpoint(p01, p12)
+  const p123 = midpoint(p12, p23), middle = midpoint(p012, p123)
+  return [
+    { kind: 'curve', from: segment.from, c1: p01, c2: p012, to: middle },
+    { kind: 'curve', from: middle, c1: p123, c2: p23, to: segment.to },
+  ]
+}
+function mergeContact(target: PathContact, contact: SegmentContact): void {
+  if (!contact.intersects) return
+  target.status = 'intersecting'
+  target.overlap ||= contact.overlap
+  for (const point of contact.points) {
+    if (!target.points.some(candidate => sameGeometryPoint(candidate, point))) target.points.push(point)
+  }
+}
+function intersectSegments(left: GeometrySegment, right: GeometrySegment, depth: number, state: { work: number; unresolved: boolean }): SegmentContact {
+  if (!boundsTouch(segmentBounds(left), segmentBounds(right))) return { intersects: false, points: [], overlap: false }
+  if (state.work <= 0) { state.unresolved = true; return { intersects: false, points: [], overlap: false } }
+  state.work -= 1
+  const leftFlat = left.kind === 'line' || curveIsFlat(left)
+  const rightFlat = right.kind === 'line' || curveIsFlat(right)
+  if ((left.kind === 'curve' && !leftFlat || right.kind === 'curve' && !rightFlat) && depth >= CURVE_MAX_DEPTH) {
+    state.unresolved = true
+    return { intersects: false, points: [], overlap: false }
+  }
+  if (leftFlat && rightFlat) {
+    return lineContact(left.from, left.to, right.from, right.to)
+  }
+  const leftParts = left.kind === 'curve' && !leftFlat ? splitCurve(left) : [left]
+  const rightParts = right.kind === 'curve' && !rightFlat ? splitCurve(right) : [right]
+  const result: PathContact = { status: 'disjoint', points: [], overlap: false }
+  for (const a of leftParts) for (const b of rightParts) mergeContact(result, intersectSegments(a, b, depth + 1, state))
+  return { intersects: result.status === 'intersecting', points: result.points, overlap: result.overlap }
+}
+function pathContact(left: Extract<SheetElement, { kind: 'path' }>, right: Extract<SheetElement, { kind: 'path' }>): PathContact {
+  const result: PathContact = { status: 'disjoint', points: [], overlap: false }
+  const state = { work: CURVE_WORK_CEILING, unresolved: false }
+  for (const a of pathSegments(left)) for (const b of pathSegments(right)) {
+    mergeContact(result, intersectSegments(a, b, 0, state))
+  }
+  if (result.status === 'disjoint' && state.unresolved) result.status = 'unresolved'
+  return result
+}
+function pathEndpoints(element: Extract<SheetElement, { kind: 'path' }>): PlanPoint[] {
+  const endpoints: PlanPoint[] = []
+  let current: PlanPoint | null = null, start: PlanPoint | null = null
+  const finish = () => {
+    if (current && start) endpoints.push(start, current)
+    current = null; start = null
+  }
+  for (const command of element.commands) {
+    if (command.op === 'move') { finish(); current = command.to; start = command.to; continue }
+    if (!current) continue
+    if (command.op === 'close') { current = start; finish(); continue }
+    current = command.to
+  }
+  finish()
+  return [...new Map(endpoints.map(point => [geometryPointKey(point), point])).values()]
+}
+function sharedArchitectureEndpointOnly(left: LocatedSheetElement, right: LocatedSheetElement, contact: PathContact): boolean {
+  if (left.layerId !== 'architecture' || right.layerId !== 'architecture' || contact.overlap || !contact.points.length) return false
+  const leftEndpoints = pathEndpoints(left.element as Extract<SheetElement, { kind: 'path' }>)
+  const rightEndpoints = pathEndpoints(right.element as Extract<SheetElement, { kind: 'path' }>)
+  const shared = leftEndpoints.filter(a => rightEndpoints.some(b => sameGeometryPoint(a, b)))
+  return shared.length > 0 && contact.points.every(point => shared.some(endpoint => sameGeometryPoint(point, endpoint)))
+}
+function reviewedDeviceConnections(scene: SheetScene, device: LocatedSheetElement): { at: PlanPoint; circuit: string }[] {
+  if (device.element.kind !== 'path') return []
+  const deviceId = device.element.id.slice('device-path:'.length)
+  const observation = scene.observations.devices.find(row => row.observationId === `device:${deviceId}`)
+  const symbol = REFERENCE_SYMBOL_REGISTRY.symbols.find(candidate => candidate.id === observation?.symbolId &&
+    candidate.id === (device.element as Extract<SheetElement, { kind: 'path' }>).sourceId)
+  if (!observation || !symbol) return []
+  const angle = Number(observation.rotationDegrees)
+  const rotate = (point: PlanPoint) => {
+    const x = Number(point.x), y = Number(point.y)
+    return angle === 90 ? { x: -y, y: x } : angle === 180 ? { x: -x, y: -y }
+      : angle === 270 ? { x: y, y: -x } : { x, y }
+  }
+  const localPoints: { x: number; y: number }[] = []
+  const actualPoints: PlanPoint[] = []
+  for (const [index, command] of symbol.commands.entries()) {
+    const actual = device.element.commands[index]
+    if (!actual || actual.op !== command.op) return []
+    if (command.op === 'close') continue
+    const locals = command.op === 'curve' ? [command.c1, command.c2, command.to] : [command.to]
+    const actuals = actual.op === 'curve' ? [actual.c1, actual.c2, actual.to] : actual.op === 'close' ? [] : [actual.to]
+    for (let pointIndex = 0; pointIndex < locals.length; pointIndex += 1) {
+      localPoints.push(rotate(locals[pointIndex])); actualPoints.push(actuals[pointIndex])
+    }
+  }
+  let scale: number | null = null
+  let origin = { x: 0, y: 0 }
+  for (let first = 0; first < localPoints.length && scale === null; first += 1) for (let second = first + 1; second < localPoints.length; second += 1) {
+    for (const axis of ['x', 'y'] as const) {
+      const denominator = localPoints[second][axis] - localPoints[first][axis]
+      if (Math.abs(denominator) <= 1e-12) continue
+      scale = (Number(actualPoints[second][axis]) - Number(actualPoints[first][axis])) / denominator
+      if (!Number.isFinite(scale) || scale <= 0) return []
+      origin = {
+        x: Number(actualPoints[first].x) - localPoints[first].x * scale,
+        y: Number(actualPoints[first].y) - localPoints[first].y * scale,
+      }
+      break
+    }
+  }
+  if (scale === null) return []
+  const transformed = (point: { x: number; y: number }): PlanPoint => ({ x: String(origin.x + point.x * scale!), y: String(origin.y + point.y * scale!) })
+  if (localPoints.some((point, index) => !sameGeometryPoint(transformed(point), actualPoints[index]))) return []
+  return symbol.connections.map(connection => ({ at: transformed(rotate(connection.at)), circuit: connection.circuit }))
+}
+function routeDeviceTerminationOnly(scene: SheetScene, circuit: LocatedSheetElement, device: LocatedSheetElement, contact: PathContact): boolean {
+  if (circuit.element.kind !== 'path' || device.element.kind !== 'path' || contact.overlap || !contact.points.length) return false
+  const route = scene.observations.routes.find(row => `route-path:${row.circuitId}` === circuit.element.id)
+  const deviceId = device.element.id.slice('device-path:'.length)
+  const observationId = `device:${deviceId}`
+  if (!route || ![...route.sourceDeviceObservationIds, ...(route.eolObservationId ? [route.eolObservationId] : [])].includes(observationId)) return false
+  const routeCommands = circuit.element.commands.filter(command => command.op !== 'close')
+  const first = routeCommands[0]?.op === 'move' ? routeCommands[0].to : null
+  const lastCommand = routeCommands.at(-1)
+  const last = lastCommand ? lastCommand.to : null
+  if (!first || !last) return false
+  const anchors = reviewedDeviceConnections(scene, device).filter(connection => connection.circuit === route.kind)
+  const terminations = anchors.filter(anchor => sameGeometryPoint(first, anchor.at) || sameGeometryPoint(last, anchor.at))
+  return terminations.length > 0 && contact.points.every(point => terminations.some(anchor => sameGeometryPoint(point, anchor.at)))
+}
+function substantialBlockOverlap(left: LocatedSheetElement, right: LocatedSheetElement): boolean {
+  const ids = [left.element.id, right.element.id]
+  if (!ids.includes('sheet:title-block') || !ids.includes('sheet:revision-block')) return false
+  const outlineBounds = (located: LocatedSheetElement) => {
+    const points = (located.element as Extract<SheetElement, { kind: 'path' }>).commands.flatMap(command =>
+      command.op === 'close' ? [] : command.op === 'curve' ? [command.c1, command.c2, command.to] : [command.to])
+    return {
+      minX: Decimal.min(...points.map(point => decimal(point.x))), maxX: Decimal.max(...points.map(point => decimal(point.x))),
+      minY: Decimal.min(...points.map(point => decimal(point.y))), maxY: Decimal.max(...points.map(point => decimal(point.y))),
+    }
+  }
+  const a = outlineBounds(left), b = outlineBounds(right)
+  return Decimal.min(a.maxX, b.maxX).gt(Decimal.max(a.minX, b.minX)) &&
+    Decimal.min(a.maxY, b.maxY).gt(Decimal.max(a.minY, b.minY))
 }
 function pathIntersectsBounds(path: LocatedSheetElement, bounds: SceneBounds): boolean {
   if (path.element.kind !== 'path') return false
   const padding = decimal(path.element.widthPt).abs().div(2)
   const box = { minX: bounds.minX.minus(padding), maxX: bounds.maxX.plus(padding),
     minY: bounds.minY.minus(padding), maxY: bounds.maxY.plus(padding) }
-  const inside = (point: PlanPoint) => decimal(point.x).gte(box.minX) && decimal(point.x).lte(box.maxX) &&
-    decimal(point.y).gte(box.minY) && decimal(point.y).lte(box.maxY)
   const corners = [
     { x: box.minX.toFixed(), y: box.minY.toFixed() }, { x: box.maxX.toFixed(), y: box.minY.toFixed() },
     { x: box.maxX.toFixed(), y: box.maxY.toFixed() }, { x: box.minX.toFixed(), y: box.maxY.toFixed() },
   ]
-  const edges = corners.map((point, index) => [point, corners[(index + 1) % corners.length]] as const)
-  let current: PlanPoint | null = null, start: PlanPoint | null = null
-  const intersects = (from: PlanPoint, to: PlanPoint) => inside(from) || inside(to) ||
-    edges.some(([a, b]) => segmentsIntersect(from, to, a, b))
-  for (const command of path.element.commands) {
-    if (command.op === 'move') { current = command.to; start = command.to; continue }
-    if (!current) continue
-    if (command.op === 'close') {
-      if (start && intersects(current, start)) return true
-      current = start
-      continue
-    }
-    const points = command.op === 'curve' ? [command.c1, command.c2, command.to] : [command.to]
-    for (const point of points) {
-      if (intersects(current, point)) return true
-      current = point
+  const edges: GeometrySegment[] = corners.map((point, index) => ({
+    kind: 'line', from: point, to: corners[(index + 1) % corners.length],
+  }))
+  const inside = (point: PlanPoint) => decimal(point.x).gte(box.minX) && decimal(point.x).lte(box.maxX) &&
+    decimal(point.y).gte(box.minY) && decimal(point.y).lte(box.maxY)
+  const state = { work: CURVE_WORK_CEILING, unresolved: false }
+  for (const segment of pathSegments(path.element)) {
+    if (inside(segment.from) || inside(segment.to)) return true
+    for (const edge of edges) {
+      const contact = intersectSegments(segment, edge, 0, state)
+      if (contact.intersects) return true
     }
   }
-  return false
+  return state.unresolved
 }
-function intentionalOverlap(scene: SheetScene, left: LocatedSheetElement, right: LocatedSheetElement): boolean {
+function intentionalOverlap(left: LocatedSheetElement, right: LocatedSheetElement): boolean {
   const a = left.element, b = right.element
   const path = a.kind === 'path' ? left : b.kind === 'path' ? right : null
   const other = path === left ? right : left
@@ -281,22 +487,6 @@ function intentionalOverlap(scene: SheetScene, left: LocatedSheetElement, right:
         other.layerId === 'title-branding') return true
     if (other.element.kind !== 'path' && path.layerId === 'architecture' &&
         ['architecture', 'rooms-labels'].includes(other.layerId)) return true
-  }
-  if (a.kind === 'path' && b.kind === 'path') {
-    if ((a.id === 'sheet:border' && contains(left.bounds, right.bounds)) ||
-        (b.id === 'sheet:border' && contains(right.bounds, left.bounds))) return true
-    if ([a.id, b.id].includes('sheet:title-block') && [a.id, b.id].includes('sheet:revision-block')) return true
-    if ((left.layerId === 'architecture' && ['circuits', 'devices'].includes(right.layerId)) ||
-        (right.layerId === 'architecture' && ['circuits', 'devices'].includes(left.layerId))) return true
-    const circuit = left.layerId === 'circuits' ? left : right.layerId === 'circuits' ? right : null
-    const device = left.layerId === 'devices' && a.kind === 'path' ? left
-      : right.layerId === 'devices' && b.kind === 'path' ? right : null
-    if (circuit && device && circuit.element.kind === 'path' && device.element.kind === 'path') {
-      const route = scene.observations.routes.find(row => `route-path:${row.circuitId}` === circuit.element.id)
-      const deviceId = device.element.id.slice('device-path:'.length)
-      if (route && [...route.sourceDeviceObservationIds, ...(route.eolObservationId ? [route.eolObservationId] : [])]
-        .includes(`device:${deviceId}`)) return true
-    }
   }
   if (path && other.element.kind === 'text') {
     if (path.element.id.startsWith('route-path:') && other.element.id === path.element.id.replace('route-path:', 'route-label:')) return true
@@ -335,14 +525,38 @@ export function validateSheetSceneGeometry(scene: SheetScene): PlacementFinding[
   }
   for (let first = 0; first < located.length; first += 1) for (let second = first + 1; second < located.length; second += 1) {
     const left = located[first], right = located[second]
-    if (!overlaps(left.bounds, right.bounds) || intentionalOverlap(scene, left, right)) continue
+    if (!overlaps(left.bounds, right.bounds)) continue
     const textPair = left.element.kind === 'text' && right.element.kind === 'text'
     const pathPair = left.element.kind === 'path' && right.element.kind === 'path'
-    const code = textPair ? 'sheet-label-collision' : pathPair ? 'sheet-symbol-collision' : 'sheet-element-collision'
-    findings.push(finding(code, 'Generated sheet elements overlap; neither element was silently moved.', {
+    const details = {
       firstElementId: left.element.id, firstLayerId: left.layerId,
       secondElementId: right.element.id, secondLayerId: right.layerId,
-    }))
+    }
+    if (pathPair) {
+      if (substantialBlockOverlap(left, right)) {
+        findings.push(finding('sheet-symbol-collision', 'Generated title and revision blocks have substantial overlap; neither block was silently moved.', details))
+        continue
+      }
+      if ([left.element.id, right.element.id].includes('sheet:title-block') &&
+          [left.element.id, right.element.id].includes('sheet:revision-block')) continue
+      if ((left.element.id === 'sheet:border' && contains(left.bounds, right.bounds)) ||
+          (right.element.id === 'sheet:border' && contains(right.bounds, left.bounds))) continue
+      const contact = pathContact(left.element as Extract<SheetElement, { kind: 'path' }>, right.element as Extract<SheetElement, { kind: 'path' }>)
+      if (contact.status === 'unresolved') {
+        findings.push(finding('sheet-geometry-unresolved',
+          `Curve intersection exceeded the ${CURVE_MAX_DEPTH}-level or ${CURVE_WORK_CEILING}-subdivision resolution ceiling; review these exact paths before export.`, details))
+        continue
+      }
+      if (contact.status === 'disjoint' || sharedArchitectureEndpointOnly(left, right, contact)) continue
+      const circuit = left.layerId === 'circuits' ? left : right.layerId === 'circuits' ? right : null
+      const device = left.layerId === 'devices' ? left : right.layerId === 'devices' ? right : null
+      if (circuit && device && routeDeviceTerminationOnly(scene, circuit, device, contact)) continue
+      findings.push(finding('sheet-symbol-collision', 'Generated sheet paths actually intersect or touch; neither element was silently moved.', details))
+      continue
+    }
+    if (intentionalOverlap(left, right)) continue
+    const code = textPair ? 'sheet-label-collision' : 'sheet-element-collision'
+    findings.push(finding(code, 'Generated sheet elements overlap; neither element was silently moved.', details))
   }
   return [...new Map(findings.map(row => [canonicalize(row), row])).values()]
     .sort((left, right) => compare(canonicalize(left), canonicalize(right)))

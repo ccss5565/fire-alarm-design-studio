@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 21, 2026 · Task 11 second re-review fixes ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Re-review base is verified clean `2f32a6733d08d0c3488aef246e49095cb088562a`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; only the two remaining Important Task 11 findings were corrected, with no approved spec/plan or Tasks 12–15 change.
+
+Changed `shared/sheetScene.ts`, `shared/vectorPdf.ts`, `src/GeneratedSheet.tsx`, `tests/vector-pdf.test.mjs`, `tests/generated-sheet.spec.ts`, and continuity/changelog records. Geometry now checks actual line/cubic contact with bounded deterministic subdivision, sole-shared-endpoint architectural joins, exact reviewed device connection terminations, substantial title/revision overlap and explicit containment. Shared asynchronous output verification independently checks scene/raw/output seals and versions; the component disables pending, stale or failed integrity states and guards every download click.
+
+Clean RED: **65 tests / 53 pass / 12 intended fail / 0 skipped**; browser RED **0/1**. Final required Node: **158/158, zero skipped**. TypeScript/build passed. Final real Chromium: **1/1, zero skipped**, covering exact valid bytes/no project writes, synchronous pending-state capture, and all seven adversarial scene/byte/hash/output/version mutations with no additional downloads. The temporary Vite server and harness close/remove in `finally`; no server is left running. Curve ceilings, unchanged measurements and the disclosed test-only timing correction are in `.superpowers/sdd/task-11-report.md`.
+
+Next - main-agent re-review of the new exact private checkpoint before Task 12. Draft PR #15 remains separate/open/unmerged. Full `npm run verify` remains non-green/incomplete after two inherited account failures and a stall. Chromium is an isolated browser-routed saved-project control, not authenticated-backend persistence proof. No real owner output, migration, merge, release, installation, independent-review verdict or engineering approval is claimed.
+
 ## December 21, 2026 · Task 11 review fixes ready for re-review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified clean `aacc56ace864b349ae5eaff0b69ebb696b997cda`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; only the two Important and one Minor Task 11 findings were corrected, with no approved spec/plan or Tasks 12–15 change.
