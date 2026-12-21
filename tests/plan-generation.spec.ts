@@ -1,0 +1,482 @@
+import { createHash } from 'node:crypto'
+import { test, expect, type Page } from '@playwright/test'
+import { installWorkflowHarness } from './workflowHarness.ts'
+import {
+  syntheticTwoRoomConflictPdf,
+  syntheticTwoRoomMultipagePdf,
+  syntheticTwoRoomPdf,
+} from './fixtures/vectorDocuments.mjs'
+import {
+  syntheticCompletedSheetInput,
+  syntheticGenerationEquipmentSelection,
+  syntheticPlanWizardProject,
+} from './fixtures/plan-generation.mjs'
+import { buildGenerationSheet } from '../shared/sheetScene.ts'
+import { writeVectorPdf } from '../shared/vectorPdf.ts'
+
+type MountOptions = { readOnly?: boolean; delegate?: 'fulfil' | 'reject' | 'pending' }
+type Stored = { project: any; revision: number; updated: string }
+let preparedResult: Promise<any> | undefined
+
+async function delegateResult() {
+  preparedResult ??= (async () => {
+    const input = await syntheticCompletedSheetInput({
+      families: ['P'], includePowerSupply: false,
+      sheetScale: '0.75', sheetWidthPt: 1800, sheetHeightPt: 900,
+      sheet: { identifier: 'SYN-FA-12', title: 'SYNTHETIC TASK 12 — NOT FOR CONSTRUCTION' },
+    })
+    const generated = await buildGenerationSheet(input as any)
+    const output = await writeVectorPdf(generated.scene, input.template, input.generatedAt)
+    return {
+      scene: generated.scene,
+      findings: generated.findings,
+      output: { ...output, bytes: undefined, base64: Buffer.from(output.bytes).toString('base64') },
+      equipmentSelection: syntheticGenerationEquipmentSelection(),
+    }
+  })()
+  return preparedResult
+}
+
+async function mountPlanGenerationWizard(page: Page, options: MountOptions = {}) {
+  page.on('pageerror', error => console.error('TASK12_BROWSER_ERROR', error.stack ?? error.message))
+  page.on('console', message => { if (message.type() === 'error') console.error('TASK12_CONSOLE_ERROR', message.text()) })
+  page.on('requestfailed', request => console.error('TASK12_REQUEST_FAILED', request.url(), request.failure()?.errorText))
+  page.on('response', response => { if (response.status() >= 400) console.error('TASK12_HTTP_ERROR', response.status(), response.url()) })
+  const project = await syntheticPlanWizardProject()
+  let stored: Stored = { project, revision: 1, updated: '2026-12-21T00:00:00.000Z' }
+  const writes: { method: string; body: string }[] = []
+  await page.route('**/api/v1/session', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ user: { id: 'synthetic-task-12-reviewer', role: 'Admin' } }),
+  }))
+  await page.route(`**/api/v1/projects/${project.id}`, async route => {
+    const request = route.request()
+    if (request.method() === 'GET') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(stored) })
+      return
+    }
+    if (request.method() === 'PUT') {
+      const body = request.postData() ?? ''
+      writes.push({ method: 'PUT', body })
+      const command = JSON.parse(body)
+      stored = { project: command.project, revision: stored.revision + 1, updated: '2026-12-21T00:01:00.000Z' }
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(stored) })
+      return
+    }
+    await route.fulfill({ status: 405, body: 'Unexpected project command' })
+  })
+  await installWorkflowHarness(page)
+  await page.route('**/__workflow-test/delegate-result', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(await delegateResult()) })
+  })
+  const query = new URLSearchParams({
+    mode: 'plan-generation', id: project.id,
+    readOnly: String(options.readOnly ?? false), delegate: options.delegate ?? 'fulfil',
+  })
+  await page.goto(`${process.env.STUDIO_TEST_URL}/__workflow-test?${query}`)
+  await expect(page.getByTestId('plan-generation-wizard')).toBeVisible({ timeout: 5000 })
+  return {
+    writes,
+    stored: () => stored,
+    snapshot: () => page.evaluate(() => (globalThis as any).planGenerationTest.snapshot()),
+  }
+}
+
+async function uploadTwoRoom(page: Page, bytes = syntheticTwoRoomPdf(), name = 'synthetic-two-room.pdf') {
+  await page.getByTestId('plan-source-input').setInputFiles({
+    name, mimeType: 'application/pdf', buffer: Buffer.from(bytes),
+  })
+  await expect(page.getByTestId('plan-scale-proposal')).toBeVisible().catch(async error => {
+    console.error('TASK12_UPLOAD_STATE', await page.locator('body').innerText())
+    throw error
+  })
+}
+
+async function completeBasic(page: Page, options: { confirm?: boolean } = {}) {
+  await uploadTwoRoom(page)
+  await page.getByLabel('Building use').selectOption('Residential')
+  await page.getByLabel('Panel manufacturer').selectOption('Synthetic Panels')
+  await page.getByLabel('Notification manufacturer').selectOption('Synthetic Notification')
+  await page.getByLabel('Panel model').selectOption('SYN-PANEL-EXACT')
+  await page.getByLabel('Notification configuration').selectOption('15 cd / low frequency')
+  await page.getByLabel('Sheet identifier').fill('SYN-FA-12')
+  await page.getByLabel('Sheet title').fill('Synthetic generated fire alarm plan')
+  if (options.confirm !== false) {
+    await page.getByTestId('plan-scale-proposal').getByRole('button', { name: 'Confirm scale' }).click()
+  }
+}
+
+async function resolveRooms(page: Page, skipLast = true) {
+  await page.getByRole('button', { name: 'Review rooms' }).click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: skipLast ? 'Skip' : 'Next', exact: true }).click()
+}
+
+async function readyDraft(page: Page, options: MountOptions = {}, skipLast = true) {
+  const mounted = await mountPlanGenerationWizard(page, options)
+  await completeBasic(page)
+  await resolveRooms(page, skipLast)
+  await expect.poll(async () => (await mounted.snapshot()).canGenerate).toBe(true)
+  return mounted
+}
+
+test('basic scale, stable two-room Back/Next/Skip, cache reuse, and one Generate delegate call', async ({ page }) => {
+  const mounted = await mountPlanGenerationWizard(page)
+  const originalProject = projectJson(mounted.stored().project)
+  const initial = await mounted.snapshot()
+  expect(initial.draft.basic).toEqual({})
+  expect(initial.stage).toBe('basic')
+  expect(initial.canGenerate).toBe(false)
+  await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
+
+  await uploadTwoRoom(page)
+  await expect(page.getByTestId('plan-scale-proposal')).toContainText(/12[’']-0"/)
+  await expect(page.getByTestId('plan-scale-proposal')).toContainText('Exterior dimension')
+  await page.getByLabel('Building use').selectOption('Residential')
+  await page.getByLabel('Panel manufacturer').selectOption('Synthetic Panels')
+  await page.getByLabel('Notification manufacturer').selectOption('Synthetic Notification')
+  await page.getByLabel('Panel model').selectOption('SYN-PANEL-EXACT')
+  await page.getByLabel('Notification configuration').selectOption('15 cd / low frequency')
+  await page.getByLabel('Sheet identifier').fill('SYN-FA-12')
+  await page.getByLabel('Sheet title').fill('Synthetic generated fire alarm plan')
+  await expect(page.getByText('Synthetic address — not a real premises', { exact: true })).toBeVisible()
+  await expect(page.getByText('Synthetic jurisdiction — retained setup fact', { exact: true })).toBeVisible()
+  await expect(page.getByText('engineering-reviewed', { exact: true })).toBeVisible()
+  await page.getByTestId('plan-scale-proposal').getByRole('button', { name: 'Confirm scale' }).click()
+
+  const confirmed = await mounted.snapshot()
+  expect(confirmed.draft.basic.scale.planFeetPerPdfPoint).toEqual({ numerator: '1', denominator: '10' })
+  expect(confirmed.draft.basic.scale.paperInchesPerPlanFoot).toEqual({ numerator: '5', denominator: '36' })
+  expect(confirmed.draft.basic.scale.ratioDenominator).toEqual({ numerator: '432', denominator: '5' })
+  expect(confirmed.draft.basic.construction).toBe('New construction')
+  expect(confirmed.draft.basic.template.id).toBe(mounted.stored().project.engineering.companyTemplate.id)
+  expect(confirmed.parseCount).toBe(1)
+  await page.getByRole('button', { name: 'Review rooms' }).click()
+
+  await expect(page.getByTestId('room-crop')).toHaveCount(1)
+  await expect(page.getByTestId('room-highlight')).toHaveCount(1)
+  await expect(page.getByTestId('room-review-position')).toHaveText('1 of 2')
+  await expect(page.getByTestId('room-raw-labels')).toContainText('BEDROOM 101')
+  await expect(page.getByTestId('room-evidence')).toContainText('source-text:')
+  await expect(page.getByLabel('Room type')).toHaveValue('bedroom')
+  const first = await mounted.snapshot()
+  const firstId = first.draft.detection.rooms[0].detectionId
+  const secondId = first.draft.detection.rooms[1].detectionId
+  await expect(page.getByTestId('room-crop')).toHaveAttribute('data-detection-id', firstId)
+  await expect(page.getByTestId('room-highlight')).toHaveAttribute('data-detection-id', firstId)
+  expect(first.draft.detection.rooms.map((room: any) => room.labelEvidence[0].label)).toEqual(['BEDROOM 101', 'BATH 102'])
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByTestId('room-review-position')).toHaveText('2 of 2')
+  await expect(page.getByLabel('Room type')).toHaveValue('bathroom')
+  await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByLabel('Room type')).toHaveValue('bedroom')
+  await expect(page.getByTestId('room-crop')).toHaveAttribute('data-detection-id', firstId)
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByTestId('plan-scale-proposal')).toContainText('Scale confirmed')
+  await page.getByRole('button', { name: 'Review rooms' }).click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(page.getByTestId('room-resolution-summary')).toContainText('1 unresolved')
+  await expect.poll(async () => (await mounted.snapshot()).canGenerate).toBe(true)
+  const ready = await mounted.snapshot()
+  expect(ready.stage).toBe('rooms')
+  expect(ready.canGenerate).toBe(true)
+  expect(ready.parseCount).toBe(1)
+  expect(ready.draft.review.rooms.find((room: any) => room.detectionId === secondId).state).toBe('skipped')
+
+  await page.getByRole('button', { name: 'Use comparison target only', exact: true }).click()
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(page.getByTestId('generate-call-count')).toHaveText('1')
+  await expect(page.getByTestId('saved-revision')).toHaveText('1')
+  await expect(page.getByTestId('draft-stage')).toHaveText('result')
+  await expect(page.getByTestId('generation-incomplete')).toContainText('INCOMPLETE')
+  await expect(page.getByTestId('generation-incomplete')).toContainText(secondId)
+  await expect(page.getByTestId('generation-incomplete')).toContainText('no requirement, device, address, or load')
+  const generated = await mounted.snapshot()
+  expect(generated.generateCallCount).toBe(1)
+  expect(generated.generateRequests[0].basic.sheet).toEqual({ identifier: 'SYN-FA-12', title: 'Synthetic generated fire alarm plan' })
+  expect(generated.generateRequests[0].comparisonTarget).not.toBeNull()
+  expect(generated.generationSeedProbe.comparisonTarget).toBeUndefined()
+  expect(generated.skippedEvidence).toEqual([{
+    detectionId: secondId, requirement: null, device: null, address: null, load: null,
+  }])
+  expect(JSON.stringify(generated.draft.result.scene)).not.toContain(secondId)
+  await expect(page.getByRole('button', { name: /Accept|Trace|Calibrate/i })).toHaveCount(0)
+  await expect(page.getByLabel(/Ceiling height|Roof slope/i)).toHaveCount(0)
+  expect(mounted.writes).toEqual([])
+  expect(mounted.stored().project).toEqual(originalProject)
+})
+
+function projectJson(project: any) {
+  return JSON.parse(JSON.stringify(project))
+}
+
+test('scale conflicts require explicit selection, valid correction, and complete conflict rationale', async ({ page }) => {
+  const mounted = await mountPlanGenerationWizard(page)
+  await uploadTwoRoom(page, syntheticTwoRoomConflictPdf(), 'synthetic-scale-conflict.pdf')
+  await expect(page.getByText('scale-title-conflict', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Review rooms' })).toBeDisabled()
+  await page.getByTestId('plan-scale-proposal').getByRole('combobox', { name: 'Exterior dimension', exact: true }).selectOption({ index: 1 })
+  await page.getByLabel('Corrected dimension').fill('not a measurement')
+  await page.getByLabel('Conflict rationale').fill('Use the independently selected exterior dimension for this synthetic conflict.')
+  await page.getByTestId('plan-scale-proposal').getByRole('button', { name: 'Confirm scale' }).click()
+  await expect(page.getByText('scale-correction-invalid', { exact: true })).toBeVisible()
+  let snapshot = await mounted.snapshot()
+  expect(snapshot.draft.basic.scale).toBeUndefined()
+
+  await page.getByLabel('Corrected dimension').fill("12'-0\"")
+  await page.getByLabel('Conflict rationale').fill('')
+  await page.getByTestId('plan-scale-proposal').getByRole('button', { name: 'Confirm scale' }).click()
+  await expect(page.getByText('scale-conflict-resolution-invalid', { exact: true })).toBeVisible()
+  await page.getByLabel('Conflict rationale').fill('Use the corrected exterior dimension; the title note is inconsistent synthetic evidence.')
+  await page.getByTestId('plan-scale-proposal').getByRole('button', { name: 'Confirm scale' }).click()
+  await expect(page.getByTestId('plan-scale-proposal')).toContainText('Scale confirmed')
+  snapshot = await mounted.snapshot()
+  expect(snapshot.draft.basic.scale.correctedText).toBe("12'-0\"")
+  expect(snapshot.draft.basic.scale.conflictResolution.findingCodes).toEqual(['scale-title-conflict'])
+  expect(snapshot.draft.basic.scale.conflictResolution.action).toBe('use-corrected-dimension')
+  expect(snapshot.canGenerate).toBe(false)
+  expect(mounted.writes).toEqual([])
+})
+
+test('room suggestions remain editable and stable while only reviewRoom changes review state', async ({ page }) => {
+  const mounted = await readyDraft(page, {}, false)
+  const before = await mounted.snapshot()
+  const originalDigest = before.draft.detection.digest
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByLabel('Room type').selectOption('office')
+  await page.getByLabel('Room display label').fill('Synthetic review office')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByLabel('Room type')).toHaveValue('office')
+  await expect(page.getByLabel('Room display label')).toHaveValue('Synthetic review office')
+  const after = await mounted.snapshot()
+  expect(after.draft.detection.digest).toBe(originalDigest)
+  expect(after.draft.detection.rooms.map((room: any) => room.detectionId)).toEqual(
+    before.draft.detection.rooms.map((room: any) => room.detectionId),
+  )
+  expect(after.parseCount).toBe(1)
+  expect(after.draft.review.rooms[0].type).toBe('office')
+  expect(mounted.writes).toEqual([])
+})
+
+test('Storage cache enforces exact versioned keys, byte limit, JSON, digest, and source/page/algorithm identity', async ({ page }) => {
+  await mountPlanGenerationWizard(page)
+  await uploadTwoRoom(page)
+  const evidence = await page.evaluate(() => (globalThis as any).planGenerationTest.cacheExercise())
+  expect(evidence.key).toMatch(/^studio-plan-analysis@1:/)
+  expect(evidence.key).toContain(evidence.sourceSha256)
+  expect(evidence.key).toContain(':1:pdfjs-operator-text:1')
+  expect(evidence.defaultMaximumBytes).toBe(2 * 1024 * 1024)
+  expect(evidence.roundTripDigest).toBe(evidence.extractionDigest)
+  expect(evidence.wrongSource).toBeNull()
+  expect(evidence.wrongPage).toBeNull()
+  expect(evidence.wrongAlgorithm).toBeNull()
+  expect(evidence.wrongVersion).toBeNull()
+  expect(evidence.corruptJson).toBeNull()
+  expect(evidence.corruptDigest).toBeNull()
+  expect(evidence.wrongIdentity).toBeNull()
+  expect(evidence.oversizedStored).toBe(false)
+  expect(evidence.oversizedRead).toBeNull()
+  expect(evidence.validAfterMissesDigest).toBe(evidence.extractionDigest)
+})
+
+test('guard rejects missing, stale, pending, and already-generated drafts without asynchronous digest claims', async ({ page }) => {
+  await readyDraft(page)
+  const cases = await page.evaluate(() => (globalThis as any).planGenerationTest.guardCases())
+  expect(cases.ready).toBe(true)
+  for (const name of [
+    'missing-source', 'wrong-source', 'wrong-page', 'wrong-extraction-source', 'wrong-extraction-page',
+    'wrong-room-source', 'wrong-room-page', 'wrong-room-detection-digest', 'missing-scale',
+    'malformed-proposal-digest', 'malformed-scale-digest', 'wrong-review-algorithm', 'pending-room',
+    'existing-result', 'missing-equipment', 'missing-template', 'missing-sheet',
+  ]) expect(cases[name], name).toBe(false)
+  expect(cases.stages).toEqual({ empty: 'basic', partial: 'basic', ready: 'rooms', result: 'result' })
+})
+
+test('every changed input invalidates dependent candidates and comparison data never enters generation seed', async ({ page }) => {
+  await readyDraft(page)
+  const invalidated = await page.evaluate(() => (globalThis as any).planGenerationTest.invalidationCases())
+  for (const change of ['source', 'scale', 'rooms', 'equipment', 'configuration', 'template']) {
+    expect(invalidated[change].result, change).toBeNull()
+  }
+  expect(invalidated.source.extraction).toBeNull()
+  expect(invalidated.source.detection).toBeNull()
+  expect(invalidated.source.review).toBeNull()
+  expect(invalidated.source.basic.source).toBeUndefined()
+  expect(invalidated.source.basic.scale).toBeUndefined()
+  expect(invalidated.scale.basic.scale).toBeUndefined()
+  expect(invalidated.rooms.detection).toBeNull()
+  expect(invalidated.rooms.review).toBeNull()
+  expect(invalidated.equipment.basic.equipmentSelection).toBeUndefined()
+  expect(invalidated.configuration.basic.equipmentSelection).toBeUndefined()
+  expect(invalidated.template.basic.template).toBeUndefined()
+  expect(invalidated.equipment.extraction.digest).toBe(invalidated.originalExtractionDigest)
+  expect(invalidated.template.review.digest).toBe(invalidated.originalReviewDigest)
+
+  await page.getByRole('button', { name: 'Use comparison target only', exact: true }).click()
+  await expect.poll(async () =>
+    (await page.evaluate(() => (globalThis as any).planGenerationTest.snapshot()))
+      .draft.comparisonTarget !== null
+  ).toBe(true)
+  const compared = await page.evaluate(() => (globalThis as any).planGenerationTest.snapshot())
+  expect(compared.draft.comparisonTarget.sourceSha256).toBe(compared.draft.basic.source.sha256)
+  expect(compared.draft.comparisonTarget.sheet.identifier).toBe('SYNTHETIC-COMPARISON-ONLY')
+  expect(compared.draft.basic).not.toHaveProperty('comparisonTarget')
+  expect(compared.draft.extraction).not.toHaveProperty('comparisonTarget')
+  expect(compared.draft.review).not.toHaveProperty('comparisonTarget')
+})
+
+test('read-only, Cancel, and Escape abort local interaction without any project write', async ({ page }) => {
+  const readOnly = await mountPlanGenerationWizard(page, { readOnly: true })
+  await expect(page.getByTestId('plan-source-input')).toBeDisabled()
+  await expect(page.getByLabel('Building use')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save source and company setup' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByTestId('plan-generation-wizard')).toHaveCount(0)
+  expect((await readOnly.snapshot()).closeCount).toBe(1)
+  expect(readOnly.writes).toEqual([])
+
+  const editable = await mountPlanGenerationWizard(page)
+  await uploadTwoRoom(page)
+  const before = await editable.snapshot()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('plan-generation-wizard')).toHaveCount(0)
+  expect((await editable.snapshot()).closeCount).toBe(1)
+  expect((await editable.snapshot()).projectJson).toBe(before.projectJson)
+  expect(editable.writes).toEqual([])
+})
+
+test('pending Generate suppresses double click and Enter; known rejection preserves byte-identical state', async ({ page }) => {
+  const pending = await readyDraft(page, { delegate: 'pending' })
+  const before = await pending.snapshot()
+  await page.getByRole('button', { name: 'Generate', exact: true }).evaluate(button => {
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    ;(button as HTMLButtonElement).focus()
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  })
+  await expect(page.getByTestId('generate-pending')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
+  expect((await pending.snapshot()).generateCallCount).toBe(1)
+  await page.evaluate(() => (globalThis as any).planGenerationTest.releaseGenerate())
+  await expect(page.getByTestId('draft-stage')).toHaveText('result')
+  expect((await pending.snapshot()).generateCallCount).toBe(1)
+  expect(pending.writes).toEqual([])
+
+  await mountPlanGenerationWizard(page, { delegate: 'reject' })
+  await completeBasic(page)
+  await resolveRooms(page)
+  await expect.poll(async () =>
+    (await page.evaluate(() => (globalThis as any).planGenerationTest.snapshot())).canGenerate
+  ).toBe(true)
+  const rejected = await page.evaluate(() => (globalThis as any).planGenerationTest.snapshot())
+  const beforeProject = rejected.projectJson
+  const beforeDraft = JSON.stringify(rejected.draft)
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Synthetic pre-commit rejection: resolve room evidence')
+  const after = await page.evaluate(() => (globalThis as any).planGenerationTest.snapshot())
+  expect(after.generateCallCount).toBe(1)
+  expect(after.projectJson).toBe(beforeProject)
+  expect(JSON.stringify(after.draft)).toBe(beforeDraft)
+  expect(after.draft.result).toBeNull()
+  expect(pending.writes).toEqual([])
+  expect(before.draft.result).toBeNull()
+})
+
+test('worker cancellation closes only local work and retains byte-identical stored project', async ({ page }) => {
+  let releaseWorker!: () => void
+  const hold = new Promise<void>(resolve => { releaseWorker = resolve })
+  await page.route('**/*vectorPlan.worker*', async route => {
+    await hold
+    await route.continue()
+  })
+  const mounted = await mountPlanGenerationWizard(page)
+  const originalProject = projectJson(mounted.stored().project)
+  const before = await mounted.snapshot()
+  await page.getByTestId('plan-source-input').setInputFiles({
+    name: 'synthetic-cancel.pdf', mimeType: 'application/pdf', buffer: Buffer.from(syntheticTwoRoomPdf()),
+  })
+  await expect(page.getByTestId('analysis-pending')).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  releaseWorker()
+  await expect(page.getByTestId('plan-generation-wizard')).toHaveCount(0)
+  const after = await mounted.snapshot()
+  expect(after.closeCount).toBe(1)
+  expect(after.projectJson).toBe(before.projectJson)
+  expect(after.draft.extraction).toBeNull()
+  expect(mounted.stored().project).toEqual(originalProject)
+  expect(mounted.writes).toEqual([])
+})
+
+test('explicit page identity is retained and malformed source failure is actionable without writes', async ({ page }) => {
+  const mounted = await mountPlanGenerationWizard(page)
+  await page.getByTestId('plan-source-input').setInputFiles({
+    name: 'synthetic-two-pages.pdf', mimeType: 'application/pdf', buffer: Buffer.from(syntheticTwoRoomMultipagePdf()),
+  })
+  await page.getByLabel('PDF page').fill('2')
+  await expect(page.getByTestId('plan-scale-proposal')).toBeVisible()
+  let snapshot = await mounted.snapshot()
+  expect(snapshot.draft.extraction.source.page).toBe(2)
+  expect(snapshot.parseCount).toBe(2)
+  expect(snapshot.draft.detection.rooms[0].page).toBe(2)
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+  await mountPlanGenerationWizard(page)
+  await page.getByTestId('plan-source-input').setInputFiles({
+    name: 'not-a-real-pdf.pdf', mimeType: 'application/pdf', buffer: Buffer.from('synthetic invalid PDF'),
+  })
+  await expect(page.getByRole('alert')).toContainText('PDF')
+  snapshot = await page.evaluate(() => (globalThis as any).planGenerationTest.snapshot())
+  expect(snapshot.draft.extraction).toBeNull()
+  expect(snapshot.canGenerate).toBe(false)
+  expect(mounted.writes).toEqual([])
+})
+
+test('explicit Save source and company setup is the only setup write and preserves all project facts', async ({ page }) => {
+  const mounted = await mountPlanGenerationWizard(page)
+  const original = projectJson(mounted.stored().project)
+  await uploadTwoRoom(page)
+  await page.getByLabel('Company name').fill('SYNTHETIC UPDATED COMPANY — NOT A REAL BUSINESS')
+  await page.getByRole('button', { name: 'Save source and company setup', exact: true }).click()
+  await expect(page.getByTestId('saved-revision')).toHaveText('2')
+  expect(mounted.writes).toHaveLength(1)
+  const saved = mounted.stored()
+  expect(saved.project.name).toBe(original.name)
+  expect(saved.project.address).toBe(original.address)
+  expect(saved.project.jurisdiction).toBe(original.jurisdiction)
+  expect(saved.project.engineering.codeProfile).toEqual(original.engineering.codeProfile)
+  expect(saved.project.floors).toEqual(original.floors)
+  expect(saved.project.sources).toHaveLength(1)
+  expect(saved.project.sources[0].type).toBe('pdf')
+  const sourceBytes = Buffer.from(saved.project.sources[0].base64, 'base64')
+  expect(sourceBytes.equals(Buffer.from(syntheticTwoRoomPdf()))).toBe(true)
+  expect(createHash('sha256').update(sourceBytes).digest('hex')).toBe(saved.project.sources[0].id ? (await mounted.snapshot()).draft.basic.source.sha256 : '')
+  expect(saved.project.engineering.companyTemplate.companyName).toBe('SYNTHETIC UPDATED COMPANY — NOT A REAL BUSINESS')
+  expect(saved.project.engineering.companyTemplate.layoutVersion).toBe('fa-floor-sheet@1')
+  expect(saved.project.engineering.companyTemplate.logo).toEqual(original.engineering.companyTemplate.logo)
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  expect(mounted.writes).toHaveLength(1)
+})
+
+test('Task 11 result preview and exact-byte download perform no generated project save', async ({ page }) => {
+  const mounted = await readyDraft(page, {}, false)
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(page.getByTestId('draft-stage')).toHaveText('result')
+  await expect(page.getByRole('img', { name: /SYN-FA-12.*SYNTHETIC TASK 12/ })).toBeVisible()
+  await expect(page.getByText('No sheet generation issues.')).toBeVisible()
+  const downloadEvent = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
+  const download = await downloadEvent
+  const stream = await download.createReadStream()
+  const chunks: Buffer[] = []
+  if (stream) for await (const chunk of stream) chunks.push(Buffer.from(chunk))
+  const bytes = Buffer.concat(chunks)
+  const snapshot = await mounted.snapshot()
+  expect(createHash('sha256').update(bytes).digest('hex')).toBe(snapshot.draft.result.output.sha256)
+  expect(Buffer.from(snapshot.resultOutputBase64, 'base64').equals(bytes)).toBe(true)
+  await expect(page.getByTestId('saved-revision')).toHaveText('1')
+  expect(mounted.writes).toEqual([])
+})

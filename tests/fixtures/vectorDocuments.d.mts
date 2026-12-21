@@ -16,6 +16,13 @@ export type VectorPageFixture = {
 
 export declare function onePageVectorPdf(page: VectorPageFixture): Uint8Array
 export declare function multiPageVectorPdf(pages: VectorPageFixture[]): Uint8Array
+export declare function syntheticTwoRoomPdf(options?: {
+  dimensionText?: string
+  titleHint?: string | null
+  pageLabel?: string
+}): Uint8Array
+export declare function syntheticTwoRoomConflictPdf(): Uint8Array
+export declare function syntheticTwoRoomMultipagePdf(): Uint8Array
 export declare function encryptedVectorPdf(): Uint8Array
 export declare function rectangleOperators(x: number, y: number, width: number, height: number): string
 export declare function dimensionOperators(

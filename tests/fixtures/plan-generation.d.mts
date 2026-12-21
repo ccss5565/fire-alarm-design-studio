@@ -60,5 +60,6 @@ export function realInspectionEquipmentFixture(): Promise<{
 
 export function syntheticGenerationPlacementInput(options?: Record<string, unknown>): Promise<Record<string, any>>
 export function syntheticIdentityTemplate(overrides?: Record<string, unknown>): Promise<CompanyTemplate>
+export function syntheticPlanWizardProject(): Promise<Project>
 export function syntheticGenerationRoutingInput(options?: Record<string, unknown>): Promise<Record<string, any>>
 export function syntheticCompletedSheetInput(options?: Record<string, unknown>): Promise<Record<string, any>>

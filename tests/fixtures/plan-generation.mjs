@@ -950,6 +950,28 @@ export async function syntheticIdentityTemplate(overrides = {}) {
   })
 }
 
+export async function syntheticPlanWizardProject() {
+  const template = await syntheticIdentityTemplate()
+  return {
+    schema: 1,
+    id: '50000000-0000-4000-8000-000000000001',
+    name: 'SYNTHETIC Task 12 setup facts',
+    address: 'Synthetic address — not a real premises',
+    jurisdiction: 'Synthetic jurisdiction — retained setup fact',
+    occupancy: 'Commercial',
+    work: 'New construction',
+    sources: [],
+    floors: [{
+      id: '50000000-0000-4000-8000-000000000002', name: 'Synthetic untouched floor', base: 'blank',
+      width: 1000, height: 800, scale: null, devices: [], routes: [],
+    }],
+    engineering: {
+      catalogPackages: [], rulePackages: [], selections: [], calculationRuns: [],
+      codeProfile: syntheticPlacementCodeProfile(), companyTemplate: template,
+    },
+  }
+}
+
 
 // Task 10 routing starts from the exact Task 8 placements, identities, and
 // materialized in-memory project. Reference symbol names select only reviewed

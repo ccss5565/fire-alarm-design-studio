@@ -140,6 +140,41 @@ export function multiPageVectorPdf(pages) {
   return writePdf(pages.map(page => ({ text: [], ...page })))
 }
 
+// Task 12 source art is drawn independently in PDF coordinates. Two labelled
+// closed rooms share a wall; the exterior dimension terminates on the left
+// room's lower architectural edge and never reuses production scale geometry.
+function syntheticTwoRoomPage({ dimensionText = "12'-0\"", titleHint = null, pageLabel = '' } = {}) {
+  const operators = [
+    rectangleOperators(40, 360, 120, 120),
+    '40 360 m 40 240 l 160 240 l 160 360 l S',
+    '40 240 m 160 240 l S',
+    '40 240 m 40 360 l S',
+    '160 240 m 160 360 l S',
+  ].join('\n')
+  const text = [
+    { x: 100, y: 230, size: 8, value: dimensionText },
+    { x: 100, y: 420, size: 8, value: `BEDROOM 101${pageLabel}` },
+    { x: 100, y: 300, size: 8, value: `BATH 102${pageLabel}` },
+  ]
+  if (titleHint) text.push({ x: 40, y: 500, size: 8, value: titleHint })
+  return { widthPt: 720, heightPt: 540, operators, text }
+}
+
+export function syntheticTwoRoomPdf(options = {}) {
+  return onePageVectorPdf(syntheticTwoRoomPage(options))
+}
+
+export function syntheticTwoRoomConflictPdf() {
+  return syntheticTwoRoomPdf({ titleHint: '1/4" = 1\'-0"' })
+}
+
+export function syntheticTwoRoomMultipagePdf() {
+  return multiPageVectorPdf([
+    syntheticTwoRoomPage({ pageLabel: ' — PAGE ONE' }),
+    syntheticTwoRoomPage({ pageLabel: ' — PAGE TWO' }),
+  ])
+}
+
 // The document has a real Standard-security dictionary and identity. Extraction
 // without a password must stop before any encrypted page content is consumed.
 export function encryptedVectorPdf() {

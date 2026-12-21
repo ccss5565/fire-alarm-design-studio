@@ -12,6 +12,7 @@ const installed = new WeakSet<Page>()
 const contentTypes: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.woff': 'font/woff',
@@ -23,7 +24,17 @@ async function compileHarness() {
   await build({
     configFile: false,
     root,
+    base: '/__workflow-test/',
     logLevel: 'silent',
+    worker: {
+      plugins: () => [{
+        name: 'workflow-pdf-worker-configuration',
+        transform(code, id) {
+          if (!id.includes('vectorPlan.worker')) return null
+          return `import { GlobalWorkerOptions as WorkflowPdfOptions } from 'pdfjs-dist';\nimport WorkflowPdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';\nWorkflowPdfOptions.workerSrc = WorkflowPdfWorker;\n${code}`
+        },
+      }],
+    },
     define: {
       __VERSION__: JSON.stringify('workflow-test'),
       __BUILD__: JSON.stringify('workflow-test'),

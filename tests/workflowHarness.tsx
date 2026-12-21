@@ -1,15 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Equipment } from '../src/Equipment.tsx'
 import { Placement, PlacementRationale } from '../src/Placement.tsx'
 import { Sheet, type Tool } from '../src/Sheet.tsx'
 import { Modal } from '../src/ui.tsx'
+import { PlanGenerationWizard } from '../src/PlanGenerationWizard.tsx'
+import {
+  canGenerateDraft,
+  invalidateGenerationDraft,
+  planGenerationStage,
+  type PlanGenerationDraft,
+  type ReadyPlanGenerationDraft,
+} from '../src/planGenerationActions.ts'
+import { createPlanAnalysisCache, generationCacheKey } from '../src/planGenerationCache.ts'
+import { contentDigest } from '../shared/canonical.ts'
 import { useProject } from '../src/useProject.ts'
 import { uid, type Device, type Point, type Snapshot } from '../shared/design.ts'
 import '../src/style.css'
 
 const parameters = new URLSearchParams(location.search)
-const mode = parameters.get('mode') === 'equipment' ? 'equipment' : 'placement'
+const requestedMode = parameters.get('mode')
+const mode = requestedMode === 'equipment' || requestedMode === 'plan-generation' ? requestedMode : 'placement'
 const projectId = parameters.get('id')!
 
 function Workspace({ snapshot, actor }: { snapshot: Snapshot; actor: string }) {
@@ -141,18 +152,227 @@ function Workspace({ snapshot, actor }: { snapshot: Snapshot; actor: string }) {
   </main>
 }
 
+class MemoryStorage implements Storage {
+  private values = new Map<string, string>()
+  get length() { return this.values.size }
+  clear() { this.values.clear() }
+  getItem(key: string) { return this.values.get(key) ?? null }
+  key(index: number) { return [...this.values.keys()][index] ?? null }
+  removeItem(key: string) { this.values.delete(key) }
+  setItem(key: string, value: string) { this.values.set(key, String(value)) }
+}
+
+const emptyPlanDraft = (): PlanGenerationDraft => ({
+  basic: {}, extraction: null, detection: null, review: null, comparisonTarget: null, result: null,
+})
+
+function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; prepared: any }) {
+  const [open, setOpen] = useState(true)
+  const [latest, setLatest] = useState<PlanGenerationDraft>(emptyPlanDraft)
+  const parseCount = useRef(0)
+  const closeCount = useRef(0)
+  const generateCallCount = useRef(0)
+  const generateRequests = useRef<ReadyPlanGenerationDraft[]>([])
+  const skippedEvidence = useRef<any[]>([])
+  const release = useRef<(() => void) | null>(null)
+  const latestRef = useRef(latest)
+  latestRef.current = latest
+  const originalProject = useRef(JSON.stringify(snapshot.project))
+
+  useEffect(() => {
+    const NativeWorker = window.Worker
+    class CountedWorker extends NativeWorker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options)
+        parseCount.current += 1
+      }
+    }
+    window.Worker = CountedWorker
+    const receive = (event: Event) => setLatest(structuredClone((event as CustomEvent<PlanGenerationDraft>).detail))
+    window.addEventListener('studio-plan-generation-draft', receive)
+    return () => {
+      window.Worker = NativeWorker
+      window.removeEventListener('studio-plan-generation-draft', receive)
+    }
+  }, [])
+
+  const delegate = async (request: ReadyPlanGenerationDraft) => {
+    generateCallCount.current += 1
+    generateRequests.current.push(structuredClone(request))
+    const skipped = request.review.rooms.filter(room => room.state === 'skipped')
+    skippedEvidence.current = skipped.map(room => ({
+      detectionId: room.detectionId, requirement: null, device: null, address: null, load: null,
+    }))
+    if (parameters.get('delegate') === 'reject') throw new Error('Synthetic pre-commit rejection: resolve room evidence')
+    if (parameters.get('delegate') === 'pending') {
+      await new Promise<void>(resolve => { release.current = resolve })
+    }
+    const bytes = Uint8Array.from(atob(prepared.output.base64), character => character.charCodeAt(0))
+    return {
+      scene: structuredClone(prepared.scene), comparison: null,
+      output: { ...prepared.output, base64: undefined, bytes },
+      findings: [...prepared.findings, ...skipped.map(room => ({
+        code: 'generation-incomplete-skipped-room',
+        message: `INCOMPLETE ${room.detectionId}: no requirement, device, address, or load was created.`,
+      }))],
+    }
+  }
+  ;(delegate as any).equipmentSelection = structuredClone(prepared.equipmentSelection)
+  const source = latest.basic.source
+  ;(delegate as any).comparisonTarget = source ? {
+    algorithm: 'independent-reference-index@1', sourceSha256: source.sha256, page: source.page,
+    sheet: {
+      widthPt: source.widthPt, heightPt: source.heightPt, identifier: 'SYNTHETIC-COMPARISON-ONLY',
+      title: 'Comparison-only synthetic target', keyplan: null, graphicScale: null,
+    },
+    landmarks: [], devices: [], routes: [], text: [], digest: 'ab'.repeat(32),
+  } : undefined
+
+  const snapshotForTest = () => {
+    const current = structuredClone(latestRef.current)
+    let resultOutputBase64 = null
+    if (current.result) {
+      const output = current.result.output
+      let binary = ''
+      for (const byte of output.bytes) binary += String.fromCharCode(byte)
+      resultOutputBase64 = btoa(binary)
+      output.bytes = new Uint8Array()
+    }
+    return {
+      draft: current, stage: planGenerationStage(current), canGenerate: canGenerateDraft(current),
+      parseCount: parseCount.current, closeCount: closeCount.current,
+      generateCallCount: generateCallCount.current,
+      generateRequests: generateRequests.current,
+      generationSeedProbe: generateRequests.current.at(-1) ? {
+        sourceSha256: generateRequests.current.at(-1)!.basic.source.sha256,
+        extractionDigest: generateRequests.current.at(-1)!.extraction.digest,
+        scaleDigest: generateRequests.current.at(-1)!.basic.scale.digest,
+        roomReviewDigest: generateRequests.current.at(-1)!.review.digest,
+      } : null,
+      skippedEvidence: skippedEvidence.current,
+      projectJson: originalProject.current,
+      resultOutputBase64,
+    }
+  }
+
+  ;(globalThis as any).planGenerationTest = {
+    snapshot: snapshotForTest,
+    releaseGenerate: () => { release.current?.(); release.current = null },
+    cacheExercise: async () => {
+      const extraction = latestRef.current.extraction!
+      const storage = new MemoryStorage()
+      const cache = createPlanAnalysisCache(storage)
+      const sourceSha256 = extraction.source.sha256
+      const algorithm = { name: 'pdfjs-operator-text', version: 1 }
+      const key = generationCacheKey(sourceSha256, 1, algorithm)
+      await cache.put(sourceSha256, 1, algorithm, extraction)
+      const roundTrip = await cache.get(sourceSha256, 1, algorithm)
+      const wrongSource = await cache.get('00'.repeat(32), 1, algorithm)
+      const wrongPage = await cache.get(sourceSha256, 2, algorithm)
+      const wrongAlgorithm = await cache.get(sourceSha256, 1, { ...algorithm, name: 'other' })
+      const wrongVersion = await cache.get(sourceSha256, 1, { ...algorithm, version: 2 })
+      storage.setItem(key, '{not-json')
+      const corruptJson = await cache.get(sourceSha256, 1, algorithm)
+      const corruptValue = structuredClone(extraction)
+      corruptValue.digest = '00'.repeat(32)
+      storage.setItem(key, JSON.stringify({ kind: 'studio-plan-analysis-entry@1', sourceSha256, page: 1, algorithm, value: corruptValue }))
+      const corruptDigest = await cache.get(sourceSha256, 1, algorithm)
+      const wrongIdentityValue = structuredClone(extraction)
+      wrongIdentityValue.source = { ...wrongIdentityValue.source, sha256: '00'.repeat(32) }
+      wrongIdentityValue.digest = await contentDigest(wrongIdentityValue)
+      storage.setItem(key, JSON.stringify({ kind: 'studio-plan-analysis-entry@1', sourceSha256, page: 1, algorithm, value: wrongIdentityValue }))
+      const wrongIdentity = await cache.get(sourceSha256, 1, algorithm)
+      const oversizedValue = structuredClone(extraction)
+      oversizedValue.findings = [{ code: 'synthetic-oversize', message: 'x'.repeat(2 * 1024 * 1024) }]
+      oversizedValue.serializedBytes = JSON.stringify(oversizedValue).length
+      oversizedValue.digest = await contentDigest(oversizedValue)
+      await cache.put(sourceSha256, 1, algorithm, oversizedValue)
+      const oversizedStored = storage.getItem(key) !== null
+      const oversizedRead = await cache.get(sourceSha256, 1, algorithm)
+      await cache.put(sourceSha256, 1, algorithm, extraction)
+      const validAfterMisses = await cache.get(sourceSha256, 1, algorithm)
+      return {
+        key, sourceSha256, defaultMaximumBytes: 2 * 1024 * 1024,
+        extractionDigest: extraction.digest, roundTripDigest: roundTrip?.digest,
+        wrongSource, wrongPage, wrongAlgorithm, wrongVersion, corruptJson, corruptDigest,
+        wrongIdentity, oversizedStored, oversizedRead, validAfterMissesDigest: validAfterMisses?.digest,
+      }
+    },
+    guardCases: () => {
+      const ready = structuredClone(latestRef.current)
+      const cases: Record<string, boolean> = { ready: canGenerateDraft(ready) }
+      const evaluate = (name: string, mutate: (draft: PlanGenerationDraft) => void) => {
+        const changed = structuredClone(ready)
+        mutate(changed)
+        cases[name] = canGenerateDraft(changed)
+      }
+      evaluate('missing-source', draft => { delete draft.basic.source })
+      evaluate('wrong-source', draft => { draft.basic.source!.sha256 = '00'.repeat(32) })
+      evaluate('wrong-page', draft => { draft.basic.source!.page += 1 })
+      evaluate('wrong-extraction-source', draft => { draft.extraction!.source.sha256 = '00'.repeat(32) })
+      evaluate('wrong-extraction-page', draft => { draft.extraction!.source.page += 1 })
+      evaluate('wrong-room-source', draft => { draft.detection!.rooms[0].sourceSha256 = '00'.repeat(32) })
+      evaluate('wrong-room-page', draft => { draft.detection!.rooms[0].page += 1 })
+      evaluate('wrong-room-detection-digest', draft => { draft.review!.rooms[0].detectionDigest = '00'.repeat(32) })
+      evaluate('missing-scale', draft => { delete draft.basic.scale })
+      evaluate('malformed-proposal-digest', draft => { draft.basic.scale!.proposalDigest = 'forged' })
+      evaluate('malformed-scale-digest', draft => { draft.basic.scale!.digest = 'forged' })
+      evaluate('wrong-review-algorithm', draft => { (draft.review as any).algorithm = 'other' })
+      evaluate('pending-room', draft => { draft.review!.rooms[0].state = 'pending'; draft.review!.rooms[0].type = null })
+      evaluate('existing-result', draft => { draft.result = {} as any })
+      evaluate('missing-equipment', draft => { delete draft.basic.equipmentSelection })
+      evaluate('missing-template', draft => { delete draft.basic.template })
+      evaluate('missing-sheet', draft => { delete draft.basic.sheet })
+      const empty = emptyPlanDraft()
+      const partial = structuredClone(ready)
+      delete partial.review
+      const result = structuredClone(ready)
+      result.result = {} as any
+      cases.stages = {
+        empty: planGenerationStage(empty), partial: planGenerationStage(partial),
+        ready: planGenerationStage(ready), result: planGenerationStage(result),
+      } as any
+      return cases
+    },
+    invalidationCases: () => {
+      const ready = structuredClone(latestRef.current)
+      return {
+        originalExtractionDigest: ready.extraction!.digest, originalReviewDigest: ready.review!.digest,
+        ...Object.fromEntries((['source', 'scale', 'rooms', 'equipment', 'configuration', 'template'] as const)
+          .map(change => [change, invalidateGenerationDraft(ready, change)])),
+      }
+    },
+  }
+
+  return <main>
+    <span data-testid="generate-call-count">{generateCallCount.current}</span>
+    {open ? <PlanGenerationWizard
+      base={snapshot.project} baseRevision={snapshot.revision}
+      readOnly={parameters.get('readOnly') === 'true'} onClose={() => { closeCount.current += 1; setOpen(false) }}
+      onGenerate={delegate}
+    /> : <button type="button" onClick={() => setOpen(true)}>Reopen wizard</button>}
+  </main>
+}
+
 function Harness() {
-  const [state, setState] = useState<{ snapshot: Snapshot; actor: string } | null>(null)
+  const [state, setState] = useState<{ snapshot: Snapshot; actor: string; prepared?: any } | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
     void Promise.all([
       fetch(`/api/v1/projects/${projectId}`).then((response) => response.json()),
       fetch('/api/v1/session').then((response) => response.json()),
-    ]).then(([snapshot, session]) => setState({ snapshot, actor: session.user.id }))
+      mode === 'plan-generation'
+        ? fetch('/__workflow-test/delegate-result').then((response) => response.json())
+        : Promise.resolve(undefined),
+    ]).then(([snapshot, session, prepared]) => setState({ snapshot, actor: session.user.id, prepared }))
       .catch((cause) => setError(cause instanceof Error ? cause.message : 'Harness loading failed'))
   }, [])
   if (error) return <p role="alert">{error}</p>
-  return state ? <Workspace key={`${state.snapshot.id}:${state.snapshot.revision}`} {...state} /> : <p>Loading…</p>
+  if (!state) return <p>Loading…</p>
+  if (mode === 'plan-generation') return <PlanGenerationHarness
+    key={`${state.snapshot.id}:${state.snapshot.revision}`} snapshot={state.snapshot} prepared={state.prepared}
+  />
+  return <Workspace key={`${state.snapshot.id}:${state.snapshot.revision}`} snapshot={state.snapshot} actor={state.actor} />
 }
 
 createRoot(document.getElementById('root')!).render(<Harness />)

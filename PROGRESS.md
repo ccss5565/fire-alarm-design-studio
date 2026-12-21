@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 12 one-room generation wizard locally verified
+
+Executed only Task 12 on `dev/0.11.0-incomplete` above verified Task 11 base `0bbc71a76a12f26dd90e63d67886b87a464e27b6` (tree `baf336cf9f28a587bd21e321dabe321f23fb6cef`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan is unchanged.
+
+Added `PlanGenerationWizard`, draft stage/readiness and invalidation actions, and the bounded versioned analysis cache. The isolated real-Chromium workflow covers source/page selection, exact exterior scale and conflicts, editable one-room Back/Next/Skip review, cache reuse, all changed-input invalidation, one guarded Generate delegate call, pending/rejection/cancellation byte stability, read-only/Cancel/Escape, explicit setup-only save, skipped-room incomplete output, and Task 11 exact-byte preview/download without generated project persistence.
+
+Behavioral RED was **12 failed / 0 passed / 0 skipped** because the wizard was absent. Final required Chromium passed **13/13**, required Node **135/135**, and existing equipment/placement regressions **53/53**, all zero skipped; TypeScript and production build/assets passed. Test-only corrections synchronized harness event assertions, disambiguated the scale combobox, and reused the established valid Task 11 sheet geometry after diagnosing fixture clipping/collision findings; `GeneratedSheet`, Task 2 extraction/worker and other prior production code were not changed.
+
+Next - main-agent integration review of the exact private Task 12 checkpoint before Task 13. Production entry and strict server generation remain pending Task 13. The synchronous guard does not claim asynchronous content-seal or strict server reconstruction; the report records that boundary, the harness-only PDF worker configuration, and the inherited baseline `dist/assets` EPERM workaround. Full `npm run verify` passed TypeScript/build, reproduced the two inherited account-service failures, then stalled before Chromium and was stopped; it remains incomplete. No real sample output, migration, merge, release, installation, independent-review verdict or engineering approval is claimed.
+
 ## December 21, 2026 · 0.11.0 Task 11 actual-geometry/PDF-integrity re-review fixes locally verified
 
 Corrected the two remaining Important findings on `dev/0.11.0-incomplete` above verified head `2f32a6733d08d0c3488aef246e49095cb088562a`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and Tasks 12–15 are unchanged.
