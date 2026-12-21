@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 21, 2026 · Task 10 crossing-completeness fix ready for final re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Re-review base is verified clean local/remote `6455659713856587278b521cd31a249b932f39d7` (tree `dcd0469e78c9a3562a4144bc14f2a30b03642014`, parent `0cf5497197142d81cc586478e2fe713debda43bb`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the remaining Critical crossing-completeness finding was corrected; the approved specification/plan and later tasks were not changed.
+
+Changed `shared/generationElectrical.ts`, `tests/generation-electrical.test.mjs`, and continuity/changelog records. The public electrical-evaluation signature is unchanged. Generated v3 routes now require intact replayable retained decisions; caller room records must match those snapshots, and confirmed current reviews must match retained sealed reviews. Every ordered route segment is independently intersected with retained room walls/openings using exact Decimal arithmetic. Complete canonical `detectionId`/`openingId`/`segmentIndex`/crossing-point rows are compared with per-segment multiplicity, and omissions, extras, substitutions, unauthorized walls, and skipped/unresolved rooms block both final evaluation and replay through it. Diagnostic arithmetic remains available. The non-v3 four-appliance fixture uses the authoritative arithmetic evaluator directly and claims no room-routing proof.
+
+Intended RED: **88 tests / 80 pass / 8 fail / 0 skipped** at `artifacts/diagnostics/plan-automation-0.11.0-task-10-rereview-red.log`. Final focused GREEN: **88/88** (`...rereview-focused-green.log`); required seven-suite regression: **152/152** (`...rereview-regression.log`), both zero skipped. TypeScript passed (`...rereview-check.log`). The intermediate 87/88 run was a disclosed test-only stale-array reference, corrected without changing production behavior. Final status/diff and exact local/remote/FETCH_HEAD comparison are in `.superpowers/sdd/task-10-report.md`.
+
+Next - final main-agent re-review of the exact private checkpoint before Task 11. Tasks 11–15 remain pending. Draft PR #15 remains separate/open/unmerged. No full Node/`npm run verify`, production build, Chromium, real sample/E104/FA-5 output, Generate UI/atomic generation commit, migration, merge, release, installation, real-equipment enablement, independent review or engineering approval is claimed. The inherited startup Vite `EPERM ...\dist\assets` remains an unrepaired unrelated blocker.
+
 ## December 21, 2026 · Task 10 five-finding review fixes ready for re-review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified clean local/fetched-remote `0cf5497197142d81cc586478e2fe713debda43bb` (tree `f2ccb9fbc460b5c4f14dface3101757459e9950d`, parent `50281f9cae3a366f969c1a19d66d546c9bdb4d30`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only the Task 10 review findings were corrected; the approved specification/plan and later tasks were not changed.

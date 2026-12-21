@@ -6,6 +6,7 @@ import { contentDigest } from '../shared/canonical.ts'
 import { projectSchema } from '../shared/design.ts'
 import { deterministicUuid } from '../shared/planGeneration.ts'
 import { routeGenerationCircuits } from '../shared/generationRouting.ts'
+import { evaluateWizardRoutes, routeMembershipDigest } from '../shared/wizardElectrical.ts'
 import { reviewRoom } from '../shared/roomInference.ts'
 import { syntheticGenerationRoutingInput } from './fixtures/plan-generation.mjs'
 
@@ -107,9 +108,23 @@ async function routedElectricalFixture() {
 
 const hasFinding = (summary, code) => summary.findings.some(finding => finding.code === code && finding.blocking)
 
-test('independent four-appliance arithmetic matches the one authoritative calculation', async () => {
+// This non-v3 fixture proves arithmetic only. Generated room-routing acceptance
+// uses evaluateGenerationElectrical and retained replayable v3 decisions below.
+async function evaluateIndependentArithmetic(fixture) {
+  const routeId = fixture.routeEvidence[0].routeId
+  const binding = {
+    floorId: fixture.floorId, routeId, kind: 'NAC',
+    membershipDigest: await routeMembershipDigest(fixture.project, fixture.floorId, routeId),
+  }
+  return evaluateWizardRoutes(fixture.project, [binding], {
+    [routeId]: fixture.project.floors[0].devices
+      .filter(device => device.load?.nac === routeId).map(device => device.id).sort(),
+  }, fixture.panel)
+}
+
+test('independent four-appliance arithmetic matches the authoritative calculation without room-routing proof', async () => {
   const fixture = await independentFourApplianceFixture()
-  const result = await evaluateGenerationElectrical(fixture)
+  const result = await evaluateIndependentArithmetic(fixture)
   const route = result.routes[fixture.routeEvidence[0].routeId]
   const expected = fixture.expected
   assert.equal(route.selectedDeviceContributionMa, expected.selectedDeviceContributionMa)
@@ -128,15 +143,13 @@ test('independent four-appliance arithmetic matches the one authoritative calcul
   assert.equal(route.fullRoute, result.calculation.circuits.find(circuit => circuit.id === fixture.routeEvidence[0].routeId))
   assert.equal(route.acceptBlocked, false)
   assert.deepEqual(result.findings, [])
-  assert.match(result.inputDigest, /^[a-f0-9]{64}$/)
-  assert.match(result.resultDigest, /^[a-f0-9]{64}$/)
-  assert.deepEqual(await evaluateGenerationElectrical(fixture), result)
+  assert.deepEqual(await evaluateIndependentArithmetic(fixture), result)
 })
 
 test('an unresolved unselected member never disappears from generation load, drop, supply, or acceptance', async () => {
   const fixture = await independentFourApplianceFixture()
   delete fixture.project.floors[0].devices[4].load.nacMa
-  const result = await evaluateGenerationElectrical(fixture)
+  const result = await evaluateIndependentArithmetic(fixture)
   const route = result.routes[fixture.routeEvidence[0].routeId]
   assert.equal(route.fullRoute.members.length, 4)
   assert.equal(route.selectedDeviceContributionMa, null)
@@ -155,7 +168,7 @@ test('missing length, conductor, and ratings remain unavailable rather than zero
   await t.test('length', async () => {
     const fixture = await independentFourApplianceFixture()
     fixture.project.floors[0].scale.confirmed = false
-    const result = await evaluateGenerationElectrical(fixture)
+    const result = await evaluateIndependentArithmetic(fixture)
     const route = result.routes[fixture.routeEvidence[0].routeId]
     assert.equal(route.fullRoute.plan, null)
     assert.equal(route.fullRoute.drop, null)
@@ -164,7 +177,7 @@ test('missing length, conductor, and ratings remain unavailable rather than zero
   await t.test('conductor', async () => {
     const fixture = await independentFourApplianceFixture()
     delete fixture.project.floors[0].routes[0].circuit.ohms
-    const result = await evaluateGenerationElectrical(fixture)
+    const result = await evaluateIndependentArithmetic(fixture)
     const route = result.routes[fixture.routeEvidence[0].routeId]
     assert.equal(route.fullRoute.load.used, 100)
     assert.equal(route.fullRoute.loop, null)
@@ -175,7 +188,7 @@ test('missing length, conductor, and ratings remain unavailable rather than zero
     const fixture = await independentFourApplianceFixture()
     fixture.panel.perNacRatingA = null
     fixture.panel.sharedSupplyRatingA = null
-    const result = await evaluateGenerationElectrical(fixture)
+    const result = await evaluateIndependentArithmetic(fixture)
     const route = result.routes[fixture.routeEvidence[0].routeId]
     assert.equal(route.perNac.state, 'Unavailable')
     assert.equal(route.sharedSupply.state, 'Unavailable')
@@ -188,7 +201,7 @@ test('overload remains distinct from unknown current and shared supply aggregate
     const fixture = await independentFourApplianceFixture()
     fixture.project.floors[0].routes[0].circuit.limit = 50
     fixture.panel.perNacRatingA = '0.05'
-    const result = await evaluateGenerationElectrical(fixture)
+    const result = await evaluateIndependentArithmetic(fixture)
     const route = result.routes[fixture.routeEvidence[0].routeId]
     assert.equal(route.fullRoute.load.used, 100)
     assert.equal(route.fullRoute.load.remaining, -55)
@@ -198,7 +211,7 @@ test('overload remains distinct from unknown current and shared supply aggregate
   await t.test('unknown', async () => {
     const fixture = await independentFourApplianceFixture()
     delete fixture.project.floors[0].devices[1].load.other
-    const result = await evaluateGenerationElectrical(fixture)
+    const result = await evaluateIndependentArithmetic(fixture)
     const route = result.routes[fixture.routeEvidence[0].routeId]
     assert.equal(route.fullRoute.load.used, 100)
     assert.equal(route.perNac.state, 'Pass')
@@ -231,7 +244,7 @@ test('overload remains distinct from unknown current and shared supply aggregate
         load: { source: 'SYNTHETIC P-Link aggregate load', standby: 0, alarm: 0, aux: 0, other: 5, nacMa: 0, slcMa: 0, addresses: 0 },
       },
     )
-    const result = await evaluateGenerationElectrical(fixture)
+    const result = await evaluateIndependentArithmetic(fixture)
     const route = result.routes[fixture.routeEvidence[0].routeId]
     assert.equal(route.sharedSupply.usedA, '0.125')
     assert.equal(route.sharedSupply.state, 'Pass')
@@ -241,29 +254,30 @@ test('overload remains distinct from unknown current and shared supply aggregate
 })
 
 test('route evidence drift blocks generation acceptance and changes strict input/result digests', async () => {
-  const fixture = await independentFourApplianceFixture()
+  const fixture = await routedElectricalFixture()
+  const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
   const baseline = await evaluateGenerationElectrical(fixture)
-  fixture.routeEvidence[0].exactLengthFeet = '99'
-  const unsigned = structuredClone(fixture.routeEvidence[0])
-  delete unsigned.digest
-  fixture.routeEvidence[0].digest = await contentDigest(unsigned)
+  assert.match(baseline.inputDigest, /^[a-f0-9]{64}$/)
+  assert.match(baseline.resultDigest, /^[a-f0-9]{64}$/)
+  nac.exactLengthFeet = '99'
+  fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
   const drifted = await evaluateGenerationElectrical(fixture)
   assert.notEqual(drifted.inputDigest, baseline.inputDigest)
   assert.notEqual(drifted.resultDigest, baseline.resultDigest)
   assert.ok(drifted.findings.some(finding => finding.code === 'generation-route-length-mismatch' && finding.blocking))
-  assert.equal(drifted.routes[fixture.routeEvidence[0].routeId].acceptBlocked, true)
+  assert.equal(drifted.routes[nac.routeId].acceptBlocked, true)
 })
 
 test('ordered-vertex drift blocks acceptance even when route length is unchanged', async () => {
-  const fixture = await independentFourApplianceFixture()
-  fixture.routeEvidence[0].orderedVertices = [{ x: '0', y: '0' }, { x: '50', y: '0' }, { x: '50', y: '50' }]
-  const unsigned = structuredClone(fixture.routeEvidence[0])
-  delete unsigned.digest
-  fixture.routeEvidence[0].digest = await contentDigest(unsigned)
+  const fixture = await routedElectricalFixture()
+  const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+  const baseline = await evaluateGenerationElectrical(fixture)
+  nac.orderedVertices = [...nac.orderedVertices, structuredClone(nac.orderedVertices.at(-1))]
+  fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
   const result = await evaluateGenerationElectrical(fixture)
-  assert.equal(result.routes[fixture.routeEvidence[0].routeId].fullRoute.plan, 100)
+  assert.equal(result.routes[nac.routeId].fullRoute.plan, baseline.routes[nac.routeId].fullRoute.plan)
   assert.ok(result.findings.some(finding => finding.code === 'generation-route-geometry-mismatch' && finding.blocking))
-  assert.equal(result.routes[fixture.routeEvidence[0].routeId].acceptBlocked, true)
+  assert.equal(result.routes[nac.routeId].acceptBlocked, true)
 })
 
 test('route-to-electrical valid recorded-opening control passes complete arithmetic and evidence', async () => {
@@ -298,32 +312,123 @@ test('a skipped-room null-opening crossing remains retained but cannot pass elec
   assert.ok(hasFinding(route, 'generation-route-unresolved-room'))
 })
 
+test('a direct confirmed-wall crossing cannot omit every crossing row with valid length, arithmetic, and seals', async () => {
+  const fixture = await routedElectricalFixture()
+  const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+  nac.orderedVertices = [{ x: '518.69', y: '50' }, { x: '88', y: '50' }]
+  nac.crossedGeometry = []
+  nac.exactLengthFeet = '43.069'
+  fixture.project.floors[0].routes.find(route => route.id === nac.routeId).points =
+    nac.orderedVertices.map(point => ({ x: Number(point.x), y: Number(point.y) }))
+  fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
+  const result = await evaluateGenerationElectrical(fixture)
+  const route = result.routes[nac.routeId]
+  assert.equal(route.perNac.state, 'Pass', 'independent arithmetic remains available for diagnosis')
+  assert.equal(route.acceptBlocked, true)
+  assert.ok(hasFinding(route, 'generation-route-crossing-completeness'))
+  assert.ok(hasFinding(route, 'generation-route-wall-crossing'))
+})
+
+test('a skipped-room crossing cannot be omitted after resealing route and review evidence', async () => {
+  const fixture = await routedElectricalFixture()
+  fixture.review = await reviewRoom(fixture.review, { type: 'skip' })
+  fixture.routingFindings = []
+  const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+  nac.crossedGeometry = []
+  fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
+  const result = await evaluateGenerationElectrical(fixture)
+  const route = result.routes[nac.routeId]
+  assert.equal(route.perNac.state, 'Pass')
+  assert.equal(route.acceptBlocked, true)
+  assert.ok(hasFinding(route, 'generation-route-crossing-completeness'))
+  assert.ok(hasFinding(route, 'generation-route-review-unresolved'))
+})
+
+test('crossing completeness rejects wrong-opening substitution and extra resealed rows', async t => {
+  await t.test('wrong opening substitution', async () => {
+    const fixture = await routedElectricalFixture()
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    nac.crossedGeometry[0].openingId = 'door-not-in-sealed-detection'
+    fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
+    const result = await evaluateGenerationElectrical(fixture)
+    const route = result.routes[nac.routeId]
+    assert.equal(route.acceptBlocked, true)
+    assert.ok(hasFinding(route, 'generation-route-crossing-completeness'))
+  })
+  await t.test('extra otherwise valid row', async () => {
+    const fixture = await routedElectricalFixture()
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    nac.crossedGeometry.push(structuredClone(nac.crossedGeometry[0]))
+    fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
+    const result = await evaluateGenerationElectrical(fixture)
+    const route = result.routes[nac.routeId]
+    assert.equal(route.perNac.state, 'Pass')
+    assert.equal(route.acceptBlocked, true)
+    assert.ok(hasFinding(route, 'generation-route-crossing-completeness'))
+  })
+})
+
+test('generated v3 routes require intact retained decision evidence rather than caller-only room records', async t => {
+  await t.test('missing retained decisions', async () => {
+    const fixture = await routedElectricalFixture()
+    delete fixture.project.engineering.placementDecisions
+    const result = await evaluateGenerationElectrical(fixture)
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    assert.equal(result.routes[nac.routeId].acceptBlocked, true)
+    assert.ok(hasFinding(result.routes[nac.routeId], 'generation-route-retained-evidence-invalid'))
+  })
+  await t.test('replayed snapshot drift remains blocking after outer and caller reseals', async () => {
+    const fixture = await routedElectricalFixture()
+    const decision = fixture.project.engineering.placementDecisions.find(row => row.content.algorithmVersion === 3)
+    const detectionId = decision.content.generation.detection.detectionId
+    for (const generation of [decision.content.generation, decision.content.placementInputs.generation]) {
+      generation.detection.confidence = 'SYNTHETIC resealed unauthorized room evidence'
+      const detection = await sealEvidence(generation.detection)
+      generation.review.detectionDigest = detection.digest
+      generation.detection = detection
+    }
+    decision.digest = await contentDigest({ content: decision.content })
+    const roomIndex = fixture.detection.rooms.findIndex(room => room.detectionId === detectionId)
+    fixture.detection.rooms[roomIndex] = structuredClone(decision.content.generation.detection)
+    fixture.detection = await sealEvidence(fixture.detection)
+    fixture.review.rooms.find(room => room.detectionId === detectionId).detectionDigest = fixture.detection.rooms[roomIndex].digest
+    fixture.review = await sealEvidence(fixture.review)
+    const result = await evaluateGenerationElectrical(fixture)
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    assert.equal(result.routes[nac.routeId].acceptBlocked, true)
+    assert.ok(hasFinding(result.routes[nac.routeId], 'generation-route-retained-evidence-invalid'))
+  })
+})
+
 test('source device identity, route source, and EOL evidence drift block a resealed passing NAC', async t => {
   await t.test('resealed source device IDs', async () => {
-    const fixture = await independentFourApplianceFixture()
-    fixture.routeEvidence[0].sourceDeviceIds = [fixture.routeEvidence[0].targetDeviceIds[0]]
-    fixture.routeEvidence[0] = await sealEvidence(fixture.routeEvidence[0])
+    const fixture = await routedElectricalFixture()
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    nac.sourceDeviceIds = [nac.targetDeviceIds[0]]
+    fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
     const result = await evaluateGenerationElectrical(fixture)
-    const route = result.routes[fixture.routeEvidence[0].routeId]
+    const route = result.routes[nac.routeId]
     assert.equal(route.perNac.state, 'Pass')
     assert.equal(route.acceptBlocked, true)
     assert.ok(hasFinding(route, 'generation-route-source-mismatch'))
   })
   await t.test('route circuit source', async () => {
-    const fixture = await independentFourApplianceFixture()
-    fixture.project.floors[0].routes[0].circuit.source = 'SYNTHETIC drifted route source'
+    const fixture = await routedElectricalFixture()
+    const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+    fixture.project.floors[0].routes.find(route => route.id === nac.routeId).circuit.source = 'SYNTHETIC drifted route source'
     const result = await evaluateGenerationElectrical(fixture)
-    const route = result.routes[fixture.routeEvidence[0].routeId]
+    const route = result.routes[nac.routeId]
     assert.equal(route.acceptBlocked, true)
     assert.ok(hasFinding(route, 'generation-route-source-mismatch'))
   })
   for (const [name, value] of [['missing', null], ['false identity', 'synthetic-false-eol']]) {
     await t.test(name, async () => {
-      const fixture = await independentFourApplianceFixture()
-      fixture.routeEvidence[0].eolDeviceId = value
-      fixture.routeEvidence[0] = await sealEvidence(fixture.routeEvidence[0])
+      const fixture = await routedElectricalFixture()
+      const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+      nac.eolDeviceId = value
+      fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
       const result = await evaluateGenerationElectrical(fixture)
-      const route = result.routes[fixture.routeEvidence[0].routeId]
+      const route = result.routes[nac.routeId]
       assert.equal(route.acceptBlocked, true)
       assert.ok(hasFinding(route, 'generation-route-eol-mismatch'))
     })
@@ -331,8 +436,9 @@ test('source device identity, route source, and EOL evidence drift block a resea
 })
 
 test('an extra EOL marker is rejected after exact equipment evidence removes the EOL requirement', async () => {
-  const fixture = await independentFourApplianceFixture()
-  const targetPlacement = fixture.placements[1]
+  const fixture = await routedElectricalFixture()
+  const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
+  const targetPlacement = fixture.placements.find(placement => placement.deviceIds.includes(nac.targetDeviceIds[0]))
   const group = targetPlacement.proposal.generation.equipment[0]
   const oldDigest = group.digest
   for (const resolved of [group, fixture.equipment.groups.find(candidate => candidate.digest === oldDigest)]) {
@@ -346,15 +452,15 @@ test('an extra EOL marker is rejected after exact equipment evidence removes the
   const unsignedEquipment = structuredClone(fixture.equipment)
   delete unsignedEquipment.digest
   fixture.equipment.digest = await contentDigest(unsignedEquipment)
-  fixture.routeEvidence[0].eolDeviceId = null
-  fixture.routeEvidence[0] = await sealEvidence(fixture.routeEvidence[0])
+  nac.eolDeviceId = null
+  fixture.routeEvidence[fixture.routeEvidence.indexOf(nac)] = await sealEvidence(nac)
   const validWithoutEol = await evaluateGenerationElectrical(fixture)
-  assert.equal(validWithoutEol.routes[fixture.routeEvidence[0].routeId].acceptBlocked, false)
+  assert.equal(validWithoutEol.routes[nac.routeId].acceptBlocked, false)
 
-  fixture.routeEvidence[0].eolDeviceId = 'synthetic-extra-eol'
-  fixture.routeEvidence[0] = await sealEvidence(fixture.routeEvidence[0])
+  nac.eolDeviceId = 'synthetic-extra-eol'
+  fixture.routeEvidence[fixture.routeEvidence.findIndex(route => route.routeId === nac.routeId)] = await sealEvidence(nac)
   const result = await evaluateGenerationElectrical(fixture)
-  const route = result.routes[fixture.routeEvidence[0].routeId]
+  const route = result.routes[nac.routeId]
   assert.equal(route.acceptBlocked, true)
   assert.ok(hasFinding(route, 'generation-route-eol-mismatch'))
 })
@@ -368,15 +474,16 @@ test('every confirmed floor scale field is normalized into the strict input dige
     ['reference', scale => { scale.reference = 'SYNTHETIC changed scale reference' }],
   ]) {
     await t.test(name, async () => {
-      const fixture = await independentFourApplianceFixture()
+      const fixture = await routedElectricalFixture()
+      const nac = fixture.routeEvidence.find(route => route.kind === 'NAC')
       const baseline = await evaluateGenerationElectrical(fixture)
       mutate(fixture.project.floors[0].scale)
       const drifted = await evaluateGenerationElectrical(fixture)
       assert.notEqual(drifted.inputDigest, baseline.inputDigest)
       assert.notEqual(drifted.resultDigest, baseline.resultDigest)
       if (name === 'feet') {
-        assert.ok(hasFinding(drifted.routes[fixture.routeEvidence[0].routeId], 'generation-route-length-mismatch'))
-        assert.equal(drifted.routes[fixture.routeEvidence[0].routeId].acceptBlocked, true)
+        assert.ok(hasFinding(drifted.routes[nac.routeId], 'generation-route-length-mismatch'))
+        assert.equal(drifted.routes[nac.routeId].acceptBlocked, true)
       }
     })
   }

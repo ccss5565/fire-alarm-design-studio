@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 10 crossing-completeness re-review fix locally verified
+
+Addressed the remaining Critical Task 10 finding on `dev/0.11.0-incomplete` above verified clean local/remote base `6455659713856587278b521cd31a249b932f39d7` (tree `dcd0469e78c9a3562a4144bc14f2a30b03642014`, parent `0cf5497197142d81cc586478e2fe713debda43bb`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.
+
+Generated electrical evaluation now verifies retained strict v3 decisions through the existing sealed replay path, binds caller detection/review to that retained evidence, independently reconstructs all room-wall/opening intersections for every ordered segment, and compares the complete canonical per-segment crossing array. Omitted, extra, wrong-opening, wrong-point/segment, unauthorized-wall, and skipped/unresolved-room crossings block acceptance while otherwise valid arithmetic remains visible. Missing or resealed-but-stale retained evidence also blocks. The non-v3 independent arithmetic fixture now calls `evaluateWizardRoutes()` directly and explicitly makes no room-routing claim; all capacity, lock, source/EOL, scale, and exact arithmetic controls remain green.
+
+Intended RED was **88 tests / 80 pass / 8 fail / 0 skipped**, with existing controls green. Final focused GREEN passed **88/88**, required seven-suite regression passed **152/152**, both zero skipped, and TypeScript passed after annotating the existing `Engineering` type at the retained-decision boundary. One intermediate 87/88 run was traced to a stale test-only array index after evidence replacement; only that fixture reference was corrected. Logs and the final exact checkpoint comparison are in `.superpowers/sdd/task-10-report.md`.
+
+Next - obtain final main-agent re-review of the exact private checkpoint before Task 11. Tasks 11–15 remain pending. No full Node/`npm run verify`, production build, Chromium, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, independent review or engineering approval is claimed.
+
 ## December 21, 2026 · 0.11.0 Task 10 review fixes locally verified
 
 Addressed only the five Task 10 review findings on `dev/0.11.0-incomplete` above verified clean local/fetched-remote base `0cf5497197142d81cc586478e2fe713debda43bb` (tree `f2ccb9fbc460b5c4f14dface3101757459e9950d`, parent `50281f9cae3a366f969c1a19d66d546c9bdb4d30`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and later tasks are unchanged.
