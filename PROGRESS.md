@@ -8,7 +8,7 @@ Addressed both Important integration-review findings on `dev/0.11.0-incomplete` 
 
 Negative regressions produced intended RED **18 tests / 16 pass / 2 fail / 0 skipped**: wrong input field incorrectly returned `Pass`, and drifted revision with a differing value incorrectly returned `Fail`. An intermediate final-suite attempt was **114 tests / 113 pass / 1 fail** because `changeDefinition()` shallowly retained nested fixture objects; the added drift case changed the shared fixture used by later exact-source cases. Test-only deep clones now isolate both mutated source facts and room inputs; production logic was not changed to accommodate that harness defect. Final focused Node passed **114/114**, publication tests passed **14/14**, both zero skipped, and TypeScript passed with no diagnostics. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-8-review-*`; details are in `.superpowers/sdd/task-8-report.md`.
 
-Next - privately checkpoint/push/fetch/compare this correction and obtain main-agent re-review before Task 9. Tasks 9–15 remain pending. No Chromium, full Node/`npm run verify`, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+The normal private commit/push/fetch/remote comparison is recorded in `.superpowers/sdd/task-8-report.md`. Next - obtain main-agent re-review before Task 9. Tasks 9–15 remain pending. No Chromium, full Node/`npm run verify`, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
 
 ## December 20, 2026 · 0.11.0 Task 8 cited requirements/equipment resolution locally verified
 

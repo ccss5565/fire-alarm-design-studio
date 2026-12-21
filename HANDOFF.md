@@ -8,7 +8,7 @@ Changed `shared/generationRequirements.ts`, `tests/generation-requirements.test.
 
 Intended RED was **18 tests / 16 pass / 2 fail / 0 skipped**, showing wrong-field `Pass` and drifted-differing-value `Fail`. A subsequent **114/113/1** focused attempt exposed shared nested test-fixture mutation; only test deep clones were added to isolate source facts and room inputs. Final focused Node passed **114/114**, publication tests passed **14/14**, both zero skipped, and TypeScript passed with no diagnostics. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-8-review-*`; details and final checkpoint identity are in `.superpowers/sdd/task-8-report.md`.
 
-Next - confirm the normal private review-fix commit/push/fetch/remote SHA in `.superpowers/sdd/task-8-report.md`, then obtain main-agent re-review before Task 9. Tasks 9–15 remain pending. Draft PR #15 remains separate/open/unmerged. No Chromium, full Node/`npm run verify`, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+Checkpoint - the normal private review-fix commit/push/fetch/remote comparison is recorded in `.superpowers/sdd/task-8-report.md`; no commit/push confirmation remains pending. Next - obtain main-agent re-review before Task 9. Tasks 9–15 remain pending. Draft PR #15 remains separate/open/unmerged. No Chromium, full Node/`npm run verify`, real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
 
 ## December 20, 2026 · Task 8 cited requirements/equipment resolution ready for integration review
 
