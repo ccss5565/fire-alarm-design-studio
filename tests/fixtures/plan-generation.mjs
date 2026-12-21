@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { deflateSync } from 'node:zlib'
-import { contentDigest } from '../../shared/canonical.ts'
+import { canonicalize, contentDigest } from '../../shared/canonical.ts'
 import { createRoomReview, reviewRoom } from '../../shared/roomInference.ts'
 import {
   realCatalogContent,
@@ -8,8 +8,17 @@ import {
   realIpaModel,
   syntheticCatalogPackage,
   syntheticHs15,
+  syntheticM7Source,
   syntheticPanel,
 } from './m7-catalog.mjs'
+import { createCompanyTemplate } from '../../shared/companyTemplate.ts'
+import { syntheticFact } from './catalog.mjs'
+import {
+  syntheticPlacementCodeProfile,
+  syntheticPlacementDefinition,
+  syntheticPlacementEvidence,
+  syntheticPlacementPackage,
+} from './placement-rules.mjs'
 
 // Independently authored, conspicuously synthetic schema-1 projects.
 // Fixed identities and coordinates make structural comparisons repeatable.
@@ -460,4 +469,386 @@ export async function realInspectionEquipmentFixture() {
       }],
     },
   }
+}
+
+
+// Task 9: independent, conspicuously synthetic version-3 placement evidence.
+// These helpers do not mutate or reuse the historical v1/v2 fixture objects.
+const v3Families = ['S', 'H', 'F', 'HS', 'V', 'M', 'P']
+const v3FamilyOrder = new Map(v3Families.map((family, index) => [family, index]))
+const v3FloorId = '30000000-0000-4000-8000-000000000002'
+const v3RoomRouteId = '30000000-0000-4000-8000-000000000020'
+const v3GeneratedBy = 'SYNTHETIC generation administrator'
+const v3GeneratedAt = '2026-12-20T03:00:00.000Z'
+
+function v3ConfigurationConditions(configuration) {
+  return {
+    ...configuration.settings,
+    ...Object.fromEntries(Object.entries(configuration.supplementalConditions)
+      .filter(([key]) => key !== 'switchPositions')),
+    ...Object.fromEntries(Object.entries(configuration.supplementalConditions.switchPositions ?? {})
+      .map(([key, value]) => [`switch.${key}`, value])),
+  }
+}
+
+async function syntheticV3Model(family, options) {
+  const modelId = `syn-v3-${family.toLowerCase()}`
+  const source = {
+    ...structuredClone(syntheticM7Source), id: `syn-v3-${family.toLowerCase()}-source`,
+    packageId: 'synthetic.v3.catalog', title: `SYNTHETIC v3 ${family} evidence`,
+  }
+  const sourceDigest = await contentDigest(source)
+  const lowFrequency = options.lowFrequency !== false
+  const settings = {
+    waveform: 'synthetic-regulated-dc', candela: '15',
+    tone: family === 'HS' && lowFrequency ? 'synthetic-low-frequency-520hz' : 'synthetic-temporal-3-high',
+    mode: `synthetic-${family.toLowerCase()}`, sync: 'synchronous', voltage: 'synthetic-24-vdc',
+  }
+  const supplementalConditions = { mounting: options.mounting ?? (family === 'HS' ? 'ceiling' : 'wall') }
+  const conditionBase = { ...settings, ...supplementalConditions }
+  const facts = []
+  const fact = (id, fieldPath, value, unit, conditions = {}) => {
+    const row = {
+      id: `${modelId}-${id}`, revision: 1, subjectId: modelId, fieldPath, value, unit,
+      conditions: { ...conditionBase, ...conditions },
+      source: { documentId: source.id, revision: source.revision, digest: sourceDigest },
+      locator: {
+        pageLabel: '1', pdfPageIndex: 1, section: 'SYNTHETIC v3 evidence', table: family,
+        figure: null, row: id, column: 'Synthetic value', note: null,
+      },
+      excerpt: null, applicability: ['SYNTHETIC Task 9 software verification only'], exceptions: [],
+      unresolvedQuestions: [], extraction: 'manual-transcription', verification: 'source-checked',
+      verifier: 'SYNTHETIC v3 reviewer', verifiedAt: '2026-12-20T00:00:00.000Z',
+      reviewNote: 'Synthetic evidence only; not a manufacturer or engineering claim',
+      supersedes: null, supersededBy: null,
+    }
+    facts.push(row)
+    return row
+  }
+  const semantic = options.semantic ?? `synthetic-${family.toLowerCase()}-device`
+  const mounting = supplementalConditions.mounting
+  fact('requirement', 'placement.requirement', '1', semantic, { family, mounting })
+  const currentPath = family === 'V' || family === 'HS' ? 'nacCurrent' : 'slcCurrent'
+  const current = fact('published-current', currentPath, family === 'V' || family === 'HS' ? '61' : '5',
+    family === 'V' || family === 'HS' ? 'mA' : 'mA')
+  if (family === 'V' || family === 'HS') {
+    fact('coverage', 'coverage.visibleAreaSqFt', options.coverage ?? '800', 'sq ft')
+    fact('mounting', 'mounting', '1', 'synthetic-mounting')
+    if (options.toneEvidence !== false) fact('tone', 'tone', '1', 'synthetic-tone')
+  }
+  const nonAddressable = family === 'V' || family === 'HS'
+  const addressMode = options.addressMode ?? (nonAddressable ? 'non-addressable' : 'addressable')
+  if (options.addressEvidence !== 'missing') {
+    fact('protocol', 'addressing.protocol', '1', 'synthetic-slc-v1')
+    fact('mode', 'addressing.mode', '1', addressMode)
+    if (addressMode === 'addressable') {
+      fact('addresses', 'addresses', String(family === 'M' ? 2 : 1), 'addresses')
+    }
+  }
+  const configurationUnsigned = {
+    id: `${modelId}-complete`, revision: 1,
+    label: `SYNTHETIC v3 ${family} exact configuration`, completeness: 'complete',
+    settings, supplementalConditions,
+    facts: facts.map((item) => ({ id: item.id, revision: item.revision })),
+    evidence: facts.map((item) => ({
+      factId: item.id, factRevision: item.revision, source: item.source,
+      locator: item.locator, verification: item.verification,
+    })),
+  }
+  const configuration = { ...configurationUnsigned, digest: await contentDigest(configurationUnsigned) }
+  const model = {
+    id: modelId, revision: 1, manufacturer: 'SYNTHETIC ONLY', family: `SYNTHETIC ${family}`,
+    model: `SYNTHETIC V3 ${family}`, deviceClass: family === 'P' ? 'panel'
+      : family === 'M' ? 'module'
+        : family === 'V' || family === 'HS' ? 'notification-appliance' : 'initiating-device',
+    lifecycle: 'synthetic-only', region: 'SYNTHETIC TEST ONLY', hardwareRevisions: [], firmwareRevisions: [],
+    manualRevisions: [`${source.documentNumber} ${source.revision}`], listingFactIds: [],
+    factIds: facts.map((item) => item.id), facts, configurations: [configuration], customOrigin: null,
+    verification: 'source-checked',
+  }
+  return { model, source, current, configuration, semantic, mounting }
+}
+
+async function syntheticV3Panel(options) {
+  const panel = structuredClone(syntheticPanel)
+  panel.id = 'syn-v3-panel'
+  panel.model = 'SYNTHETIC V3 PANEL'
+  const source = {
+    ...structuredClone(syntheticM7Source), id: 'syn-v3-panel-source', packageId: 'synthetic.v3.catalog',
+    title: 'SYNTHETIC v3 panel protocol and capacity evidence',
+  }
+  const sourceDigest = await contentDigest(source)
+  const panelFact = (id, fieldPath, value, unit, conditions) => ({
+    id, revision: 1, subjectId: panel.id, fieldPath, value, unit, conditions,
+    source: { documentId: source.id, revision: source.revision, digest: sourceDigest },
+    locator: {
+      pageLabel: '1', pdfPageIndex: 1, section: 'SYNTHETIC panel', table: 'Addressing',
+      figure: null, row: id, column: 'Synthetic value', note: null,
+    },
+    excerpt: null, applicability: ['SYNTHETIC Task 9 only'], exceptions: [], unresolvedQuestions: [],
+    extraction: 'manual-transcription', verification: 'source-checked', verifier: 'SYNTHETIC v3 reviewer',
+    verifiedAt: '2026-12-20T00:00:00.000Z', reviewNote: 'Synthetic evidence only',
+    supersedes: null, supersededBy: null,
+  })
+  panel.facts = [
+    ...panel.facts.map((fact) => ({
+      ...fact, subjectId: panel.id,
+      source: { documentId: source.id, revision: source.revision, digest: sourceDigest },
+    })),
+  ]
+  if (options.addressEvidence !== 'missing') {
+    panel.facts.push(
+      panelFact('syn-v3-panel-protocol', 'addressing.protocol', '1', 'synthetic-slc-v1', { protocol: 'synthetic-slc-v1' }),
+      panelFact('syn-v3-panel-capacity', 'addressCapacity', String(options.addressCapacity ?? 20), 'addresses', { protocol: 'synthetic-slc-v1' }),
+    )
+  }
+  panel.factIds = panel.facts.map((fact) => fact.id)
+  return { panel, source }
+}
+
+function syntheticV3Polygon(shape) {
+  if (shape === 'l-shaped') {
+    return [{ x: '0', y: '0' }, { x: '400', y: '0' }, { x: '400', y: '100' },
+      { x: '200', y: '100' }, { x: '200', y: '200' }, { x: '0', y: '200' }]
+  }
+  if (shape === 'rotated') {
+    return [{ x: '100', y: '0' }, { x: '400', y: '100' }, { x: '300', y: '400' }, { x: '0', y: '300' }]
+  }
+  const points = [{ x: '0', y: '0' }, { x: '400', y: '0' }, { x: '400', y: '200' }, { x: '0', y: '200' }]
+  return shape === 'closed' ? [...points, points[0]] : points
+}
+
+export async function syntheticGenerationPlacementInput(options = {}) {
+  const families = options.families ?? [...v3Families]
+  const shape = options.roomShape ?? 'rectangle'
+  const polygon = syntheticV3Polygon(shape)
+  const detectionId = options.detectionId ?? 'room-v3-synthetic'
+  const roomUnsigned = {
+    detectionId, algorithm: 'planar-wall-faces@1', sourceSha256: '41'.repeat(32), page: 1,
+    sourcePathIds: ['syn-v3-room'], labelTextIds: ['syn-v3-label'],
+    labelEvidence: [{ textId: 'syn-v3-label', label: options.sleepingArea ? 'Bedroom' : 'Office' }],
+    polygon,
+    openings: families.includes('F') ? [{
+      kind: 'door', sourcePathIds: ['syn-v3-door'], sourceTextIds: [],
+      at: shape === 'rectangle' || shape === 'closed' ? { x: '400', y: '100' } : { ...polygon[1] },
+      evidence: ['SYNTHETIC detected door opening point'],
+    }] : [],
+    features: [], confidence: 'SYNTHETIC confirmed closed room', alternatives: [], unresolved: [],
+  }
+  const detectedRoom = await seal(roomUnsigned)
+  const detection = await seal({
+    policy: {
+      algorithm: 'planar-wall-faces@1', maxEndpointGapPt: '0.75', maxCollinearOffsetPt: '0.5',
+      minSegmentLengthPt: '0.25', maxFaces: 1000, maxRoomVertices: 200,
+    },
+    rooms: [detectedRoom], findings: [],
+  })
+  let review = await createRoomReview([detectedRoom])
+  review = await reviewRoom(review, {
+    type: 'next', roomType: options.sleepingArea ? 'bedroom' : 'office', displayLabel: 'SYNTHETIC v3 Room',
+  })
+  const scale = await seal({
+    proposalDigest: '42'.repeat(32), selectedDimensionId: 'syn-v3-exterior-dimension', correctedText: null,
+    conflictResolution: null, confirmedBy: v3GeneratedBy, confirmedAt: '2026-12-20T02:00:00.000Z',
+    checks: [], findings: [], planFeetPerPdfPoint: { numerator: '1', denominator: '10' },
+    paperInchesPerPlanFoot: { numerator: '1', denominator: '8' },
+    ratioDenominator: { numerator: '96', denominator: '1' },
+  })
+  const seed = {
+    algorithm: 'studio-plan-generation@1', baseRevision: options.baseRevision ?? 7, floorId: v3FloorId,
+    sourceSha256: detectedRoom.sourceSha256, extractionDigest: '43'.repeat(32), scaleDigest: scale.digest,
+    roomReviewDigest: review.digest, equipmentDigest: '44'.repeat(32), templateDigest: '45'.repeat(32),
+    symbolRegistryDigest: '46'.repeat(32),
+  }
+  const codeProfile = syntheticPlacementCodeProfile()
+  const project = {
+    schema: 1, id: '30000000-0000-4000-8000-000000000001', name: 'SYNTHETIC v3 placement',
+    address: '', jurisdiction: codeProfile.jurisdiction, occupancy: 'Commercial', work: 'New construction', sources: [],
+    floors: [{
+      id: v3FloorId, name: 'SYNTHETIC Floor A', base: 'blank', width: 10000, height: 10000,
+      scale: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, feet: 10, confirmed: true, reference: 'SYNTHETIC confirmed scale' },
+      devices: structuredClone(options.existingDevices ?? []), routes: structuredClone(options.existingRoutes ?? []),
+    }],
+    engineering: { catalogPackages: [], rulePackages: [], selections: [], calculationRuns: [], codeProfile },
+  }
+  if (options.otherFloorAddress !== undefined) {
+    project.floors.push({
+      id: '30000000-0000-4000-8000-000000000003', name: 'SYNTHETIC other floor', base: 'blank',
+      width: 1000, height: 1000, scale: null, routes: [], devices: [{
+        id: '30000000-0000-4000-8000-000000000099', label: 'SYNTHETIC existing addressed device', kind: 'S',
+        at: { x: 1, y: 1 }, angle: 0, locked: false,
+        load: { slcMa: 1, addresses: 1, address: options.otherFloorAddress },
+      }],
+    })
+  }
+
+  const builtModels = new Map()
+  for (const family of families) {
+    builtModels.set(family, await syntheticV3Model(family, {
+      ...options,
+      mounting: family === 'HS' && options.ceilingHornStrobe !== false ? 'ceiling'
+        : family === 'S' || family === 'H' ? 'ceiling' : 'wall',
+      semantic: options.semanticByFamily?.[family],
+    }))
+  }
+  const builtPanel = await syntheticV3Panel(options)
+  const packageModels = [builtPanel.panel, ...[...builtModels.values()].map((built) => built.model)]
+  const pkg = await seal({
+    kind: 'catalog', id: 'synthetic.v3.catalog', revision: 1,
+    sources: [builtPanel.source, ...[...builtModels.values()].map((built) => built.source)],
+    models: packageModels, compatibility: [], createdAt: '2026-12-20T00:00:00.000Z',
+    createdBy: 'SYNTHETIC v3 fixture', reason: 'SYNTHETIC Task 9 placement only', rollbackOf: null,
+  })
+  const packagePin = { packageId: pkg.id, revision: pkg.revision, digest: pkg.digest }
+  project.engineering.catalogPackages = [packagePin]
+
+  const groups = []
+  const groupsByFamily = {}
+  for (const family of families) {
+    const built = builtModels.get(family)
+    const mappings = built.model.facts.filter((fact) => [
+      'nacCurrent', 'slcCurrent', 'standbyCurrent', 'alarmCurrent', 'auxiliaryCurrent', 'otherCurrent',
+      'nacMa', 'slcMa', 'addresses', 'coverage.visibleAreaSqFt', 'coverage.squareSideMax',
+      'mounting', 'mounting.lensMin', 'mounting.lensMax', 'tone',
+    ].includes(fact.fieldPath)).map((fact) => ({
+      fact, path: ({ nacCurrent: 'nacMa', slcCurrent: 'slcMa' })[fact.fieldPath] ?? fact.fieldPath,
+    }))
+    const unsigned = {
+      package: packagePin, model: built.model, configuration: built.configuration, mappings,
+      compatibility: { state: 'compatible', assertionIds: ['syn-v3-exact-compatibility'] }, assertions: [],
+      derivedCurrent: options.includeDerivedAllowance ? {
+        operation: 'decimal-sum@1', componentFacts: [
+          { id: built.current.id, revision: 1 }, { id: built.current.id, revision: 1 },
+        ], value: '999', unit: 'mA',
+      } : null,
+      allowance: options.includeDerivedAllowance ? {
+        id: 'studio.hs-24wr.15cd.70ma', value: '999', unit: 'mA', scope: {
+          manufacturer: 'Potter', model: 'HS-24WR', waveform: 'regulated DC', voltage: '24 VDC',
+          candela: '15', pattern: 'Temporal 3', volume: 'high', tones: ['mechanical', '2400 Hz'],
+        }, reason: 'SYNTHETIC allowance separation test', provenance: 'SYNTHETIC only',
+      } : null,
+      findings: [],
+    }
+    const group = { ...unsigned, digest: await contentDigest(unsigned) }
+    groups.push(group)
+    groupsByFamily[family] = group
+  }
+  const panel = {
+    package: packagePin, model: builtPanel.panel, perNacRatingA: '3', sharedSupplyRatingA: '10',
+    capabilityEvidence: 'SYNTHETIC protocol and capacity evidence only', findings: [],
+  }
+  const equipment = { panel, groups, findings: [] }
+  equipment.digest = await contentDigest(equipment)
+  seed.equipmentDigest = await contentDigest({
+    ...equipment, groups: [...groups].sort((left, right) => canonicalize(left).localeCompare(canonicalize(right))),
+  })
+
+  const requirements = []
+  const requirementsByFamily = {}
+  for (const family of families) {
+    const built = builtModels.get(family)
+    const anchored = family === 'M' || family === 'P'
+    const anchorX = family === 'P' ? '75' : '50'
+    const anchorY = family === 'P' ? '125' : '75'
+    const anchorInputs = anchored && options.anchors !== 'missing' ? {
+      generationAnchorX: { value: anchorX, unit: 'pt', verification: 'source-checked', factId: `syn-v3-${family}-anchor-x` },
+      generationAnchorY: { value: anchorY, unit: 'pt', verification: 'source-checked', factId: `syn-v3-${family}-anchor-y` },
+      generationAnchorAssociation: { value: true, unit: null, verification: 'source-checked', factId: `syn-v3-${family}-association` },
+    } : {}
+    const builtDefinition = await syntheticRequirementDefinition({
+      packageId: 'synthetic.v3.requirements',
+      id: `synthetic.v3.${String(v3FamilyOrder.get(family) + 1).padStart(2, '0')}.${family.toLowerCase()}`,
+      kind: 'studio-policy', applicability: { op: 'always' },
+      inputs: Object.fromEntries(Object.keys(anchorInputs).map((key) => [key, {
+        type: key.endsWith('X') || key.endsWith('Y') ? 'decimal' : 'boolean',
+        unit: key.endsWith('X') || key.endsWith('Y') ? 'pt' : null, sourceRequired: true,
+      }])),
+      requirement: {
+        scope: family === 'P' ? 'system' : 'room', family, semantic: built.semantic, mounting: built.mounting,
+        quantity: family === 'S' || family === 'H' || family === 'V' || family === 'HS' ? 'coverage-derived'
+          : family === 'F' ? 'one-per-marked-exit' : family === 'P' ? 'one-per-system' : 'one-per-room',
+        configurationConstraints: family === 'HS' && options.sleepingArea
+          ? { tone: 'synthetic-low-frequency-520hz', mounting: built.mounting } : { mounting: built.mounting },
+      },
+      jurisdiction: null, adoptedEdition: null, amendments: [], effectiveApplicability: null,
+    })
+    const definition = builtDefinition.definition
+    const sourceReference = `${definition.sources[0].id}@${definition.sources[0].revision};digest=${await contentDigest(definition.sources[0])}`
+    const unsigned = {
+      requirementId: `90000000-0000-4000-8000-${String(v3FamilyOrder.get(family) + 1).padStart(12, '0')}`,
+      detectionId: family === 'P' ? null : detectionId,
+      roomType: family === 'P' ? null : options.sleepingArea ? 'bedroom' : 'office', definition,
+      inputs: anchorInputs, applicabilityBasis: true, outcome: 'Pass',
+      finding: {
+        ruleId: definition.id, outcome: 'Pass', outputs: {}, missing: [], conflicts: [], applicabilityBasis: true,
+        explanation: 'SYNTHETIC resolved requirement only', sourceReferences: [sourceReference], reviewReferences: [],
+      },
+      placementEligible: true,
+    }
+    const requirement = { ...unsigned, digest: await contentDigest(unsigned) }
+    requirements.push(requirement)
+    requirementsByFamily[family] = requirement
+  }
+
+  const operationForFamily = (family) => family === 'S' ? 'rectangular-smoke-grid'
+    : family === 'H' ? 'rectangular-heat-grid'
+      : family === 'F' ? 'exit-adjacent-pull-station'
+        : family === 'HS' ? options.ceilingHornStrobe === false ? 'wall-strobe-coverage' : 'ceiling-strobe-coverage'
+          : family === 'V' ? 'wall-strobe-coverage' : 'documented-device-anchor'
+  const placementEvidence = []
+  for (const operation of [...new Set(families.map(operationForFamily))]) {
+    let definition
+    if (operation === 'exit-adjacent-pull-station') {
+      const base = await syntheticPlacementDefinition({ packageId: `synthetic.v3.${operation}`, operation, constraints: {} })
+      const source = base.sources[0]
+      const fact = syntheticFact({
+        id: 'syn-v3-adjacency-radius', subjectId: 'synthetic.rectangular-room',
+        fieldPath: 'adjacencyRadius', value: '5', unit: 'ft', conditions: { geometry: 'rectangle' },
+        source: { documentId: source.id, revision: source.revision, digest: await contentDigest(source) },
+        locator: {
+          pageLabel: '1', pdfPageIndex: 1, section: 'SYNTHETIC pull', table: null, figure: null,
+          row: 'adjacencyRadius', column: null, note: null,
+        },
+        applicability: ['SYNTHETIC pull-station geometry only'],
+      })
+      definition = await syntheticPlacementDefinition({
+        packageId: `synthetic.v3.${operation}`, operation,
+        constraints: { adjacencyRadius: { value: '5', unit: 'ft', fact } },
+      })
+    } else {
+      definition = await syntheticPlacementDefinition({
+        packageId: `synthetic.v3.${operation}`, operation,
+        ...(operation === 'rectangular-smoke-grid' || operation === 'rectangular-heat-grid' ? {} : { constraints: {} }),
+      })
+    }
+    const evidence = await syntheticPlacementEvidence({
+      package: await syntheticPlacementPackage({
+        id: `synthetic.v3.${operation}`, placementDefinitions: [definition], codeProfile,
+      }),
+    })
+    for (const row of [...evidence.comparisons, ...evidence.reviews]) row.scope = `${operation}@1`
+    placementEvidence.push(evidence)
+  }
+  return {
+    input: {
+      project, floorId: v3FloorId, detection, review, scale, requirements, equipment, placementEvidence,
+      catalogPackages: [pkg], seed, generatedBy: v3GeneratedBy, generatedAt: v3GeneratedAt,
+    },
+    project, floorId: v3FloorId, detection, review, scale, requirements, requirementsByFamily,
+    equipment, groupsByFamily, placementEvidence, catalogPackages: [pkg], seed,
+    generatedBy: v3GeneratedBy, generatedAt: v3GeneratedAt, roomRouteId: v3RoomRouteId,
+    detectedRoom, confirmedReview: review.rooms[0], pkg,
+  }
+}
+
+export async function syntheticIdentityTemplate(overrides = {}) {
+  return createCompanyTemplate({
+    ...syntheticCompanyTemplateInput(), ...overrides,
+    identityConvention: {
+      floorToken: 'A', areaToken: 'N',
+      labelPrefixes: Object.fromEntries(v3Families.map((family) => [family, family])),
+      circuitPrefixes: { NAC: 'NAC', SLC: 'SLC', 'P-Link': 'P-Link' },
+      ...overrides.identityConvention,
+    },
+  })
 }

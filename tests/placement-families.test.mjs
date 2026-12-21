@@ -106,6 +106,7 @@ test('smoke operation keeps requiring the four constraints (regression)', async 
     'wall-strobe-coverage',
     'ceiling-strobe-coverage',
     'exit-adjacent-pull-station',
+    'documented-device-anchor',
   ])
 })
 

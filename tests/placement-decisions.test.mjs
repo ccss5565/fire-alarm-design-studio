@@ -401,7 +401,7 @@ test('raw algorithm versions dispatch before parsing and malformed v2 never fall
   assert.equal(v2.outputs, null)
   assert.ok(v2.findings.some((finding) => finding.code === 'engineering-schema-invalid'))
   const unsupported = await reproducePlacementDecision({
-    content: { algorithmVersion: 3, operation: 'wall-strobe-coverage', operationVersion: 1 }, digest: '0'.repeat(64),
+    content: { algorithmVersion: 4, operation: 'wall-strobe-coverage', operationVersion: 1 }, digest: '0'.repeat(64),
   })
   assert.equal(unsupported.outputs, null)
   assert.ok(unsupported.findings.some((finding) => finding.code === 'unsupported-operation-version'))

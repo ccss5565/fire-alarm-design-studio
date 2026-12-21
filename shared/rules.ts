@@ -102,6 +102,7 @@ export const placementOperationSchema = z.enum([
   'wall-strobe-coverage',
   'ceiling-strobe-coverage',
   'exit-adjacent-pull-station',
+  'documented-device-anchor',
 ])
 export type PlacementOperation = z.infer<typeof placementOperationSchema>
 

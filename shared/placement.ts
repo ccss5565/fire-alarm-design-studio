@@ -3,8 +3,11 @@ import { z } from 'zod'
 import { canonicalize, contentDigest } from './canonical.ts'
 import {
   catalogConfigurationSchema,
+  compatibilityAssertionSchema,
   configurationConditions,
+  configurationFactReferenceSchema,
   configurationPinSchema,
+  equipmentModelSchema,
   factSchema,
   packagePinSchema,
   reviewAttestationSchema,
@@ -20,6 +23,8 @@ import {
   type SourceDocument,
 } from './catalog.ts'
 import type { Device, Floor, Point, Project, Route } from './design.ts'
+import { sourcePointSchema } from './planGeneration.ts'
+import { studioAllowanceSchema } from './studioAllowances.ts'
 import { activeScale } from './scales.ts'
 import {
   codeProfileSchema,
@@ -27,6 +32,10 @@ import {
   GRID_PLACEMENT_OPERATIONS,
   placementConstraintSchema,
   placementOperationSchema,
+  roomRequirementDefinitionSchema,
+  ruleFindingSchema,
+  ruleInputSchema,
+  ruleOutcomeSchema,
   rulePackageSchema,
   type CodeProfile,
   type PlacementDefinition,
@@ -433,7 +442,7 @@ export const resolvedPlacementConstraintsSchema = z.strictObject({
   wallV: placementConstraintSchema.optional(),
   adjacencyRadius: placementConstraintSchema.optional(),
 })
-export const placementFamilySchema = z.enum(['S', 'H', 'V', 'HS', 'F'])
+export const placementFamilySchema = z.enum(['S', 'H', 'V', 'HS', 'F', 'M', 'P'])
 export type PlacementFamily = z.infer<typeof placementFamilySchema>
 export const placementCatalogModelPinSchema = z.strictObject({
   package: packagePinSchema,
@@ -506,6 +515,10 @@ function placementOperationRefinement(
     if (value.family !== 'F') {
       context.addIssue({ code: 'custom', message: 'Pull-station placement requires the pull-station family' })
     }
+  } else if (value.operation === 'documented-device-anchor') {
+    if (value.family !== 'M' && value.family !== 'P') {
+      context.addIssue({ code: 'custom', message: 'Documented anchors require the module or panel/power family' })
+    }
   } else {
     if (value.family !== 'V' && value.family !== 'HS') {
       context.addIssue({ code: 'custom', message: 'Strobe coverage placement requires the strobe or horn/strobe family' })
@@ -529,6 +542,125 @@ export const resolvedPlacementConfigurationSchema = z.strictObject({
   digest: sha256Schema,
 })
 export type ResolvedPlacementConfiguration = z.infer<typeof resolvedPlacementConfigurationSchema>
+
+const generationText = (maximum: number) => z.string().trim().min(1).max(maximum)
+const generationObservationSchema = z.strictObject({
+  kind: z.enum(['door', 'window', 'closet', 'corridor', 'stair', 'elevator', 'exterior-wall', 'plumbing', 'appliance']),
+  sourcePathIds: z.array(generationText(240)),
+  sourceTextIds: z.array(generationText(240)),
+  at: sourcePointSchema,
+  evidence: z.array(generationText(1000)),
+})
+export const generationDetectedRoomSchema = z.strictObject({
+  detectionId: generationText(240),
+  algorithm: z.literal('planar-wall-faces@1'),
+  sourceSha256: sha256Schema,
+  page: z.int().positive().max(100),
+  sourcePathIds: z.array(generationText(240)),
+  labelTextIds: z.array(generationText(240)),
+  labelEvidence: z.array(z.strictObject({ textId: generationText(240), label: generationText(500) })),
+  polygon: z.array(sourcePointSchema).min(3).max(201),
+  openings: z.array(generationObservationSchema),
+  features: z.array(generationObservationSchema),
+  confidence: generationText(1000),
+  alternatives: z.array(z.strictObject({ label: generationText(500), evidence: z.array(generationText(1000)) })),
+  unresolved: z.array(generationText(1000)),
+  digest: sha256Schema,
+})
+export const generationRoomReviewSchema = z.strictObject({
+  detectionId: generationText(240),
+  detectionDigest: sha256Schema,
+  state: z.literal('confirmed'),
+  type: z.enum(['bedroom', 'living-room', 'kitchen', 'bathroom', 'closet', 'corridor', 'stair', 'garage', 'mechanical', 'electrical', 'office', 'retail', 'storage', 'other-unresolved']),
+  displayLabel: generationText(500),
+  evidence: z.array(generationText(1000)),
+})
+const generationFractionSchema = z.strictObject({
+  numerator: signedDecimalSchema,
+  denominator: signedDecimalSchema,
+})
+export const generationConfirmedScaleSchema = z.strictObject({
+  proposalDigest: sha256Schema,
+  selectedDimensionId: generationText(240),
+  correctedText: generationText(500).nullable(),
+  conflictResolution: z.strictObject({
+    findingCodes: z.array(generationText(160)),
+    action: z.enum(['use-selected-dimension', 'use-corrected-dimension']),
+    note: generationText(1000),
+  }).nullable(),
+  confirmedBy: generationText(240),
+  confirmedAt: z.iso.datetime(),
+  checks: z.array(z.strictObject({
+    source: z.enum(['dimension', 'title-hint']),
+    id: generationText(240),
+    paperInchesPerPlanFoot: generationFractionSchema,
+    state: z.enum(['agrees', 'conflicts']),
+  })),
+  findings: z.array(z.strictObject({
+    code: generationText(160), message: generationText(2000), dimensionIds: z.array(generationText(240)),
+  })),
+  planFeetPerPdfPoint: generationFractionSchema,
+  paperInchesPerPlanFoot: generationFractionSchema,
+  ratioDenominator: generationFractionSchema,
+  digest: sha256Schema,
+})
+export const generationRequirementEvidenceSchema = z.strictObject({
+  requirementId: z.uuid(),
+  detectionId: generationText(240).nullable(),
+  roomType: z.enum(['bedroom', 'living-room', 'kitchen', 'bathroom', 'closet', 'corridor', 'stair', 'garage', 'mechanical', 'electrical', 'office', 'retail', 'storage', 'other-unresolved']).nullable(),
+  definition: roomRequirementDefinitionSchema,
+  inputs: z.record(z.string(), ruleInputSchema),
+  applicabilityBasis: z.union([z.boolean(), z.literal('unknown')]),
+  outcome: ruleOutcomeSchema,
+  finding: ruleFindingSchema,
+  placementEligible: z.boolean(),
+  digest: sha256Schema,
+})
+const resolverFindingSchema = z.strictObject({
+  code: generationText(160), message: generationText(2000), blocking: z.boolean(),
+})
+export const resolvedGenerationEquipmentSchema = z.strictObject({
+  package: packagePinSchema,
+  model: equipmentModelSchema,
+  configuration: catalogConfigurationSchema,
+  mappings: z.array(z.strictObject({ fact: factSchema, path: generationText(160) })),
+  compatibility: z.strictObject({
+    state: z.enum(['compatible', 'prohibited', 'conflicting', 'unknown']),
+    assertionIds: z.array(generationText(160)),
+  }),
+  assertions: z.array(compatibilityAssertionSchema),
+  derivedCurrent: z.strictObject({
+    operation: z.literal('decimal-sum@1'),
+    componentFacts: z.tuple([configurationFactReferenceSchema, configurationFactReferenceSchema]),
+    value: signedDecimalSchema,
+    unit: z.literal('mA'),
+  }).nullable(),
+  allowance: studioAllowanceSchema.nullable(),
+  findings: z.array(resolverFindingSchema),
+  digest: sha256Schema,
+})
+export const placementGenerationEvidenceSchema = z.strictObject({
+  generationSeedDigest: sha256Schema,
+  detection: generationDetectedRoomSchema,
+  review: generationRoomReviewSchema,
+  scale: generationConfirmedScaleSchema,
+  requirementIds: z.array(z.uuid()).min(1),
+  roomRouteId: z.uuid(),
+  requirements: z.array(generationRequirementEvidenceSchema).min(1),
+  equipment: z.array(resolvedGenerationEquipmentSchema).min(1),
+})
+export const generationEquipmentBindingSchema = z.strictObject({
+  requirementId: z.uuid(),
+  deviceId: z.uuid(),
+  package: packagePinSchema,
+  modelId: generationText(160),
+  modelRevision: z.int().positive(),
+  configuration: configurationPinSchema,
+  resolverDigest: sha256Schema,
+  sourceReferences: z.array(generationText(300)),
+})
+export type GenerationEquipmentBinding = z.infer<typeof generationEquipmentBindingSchema>
+export type PlacementGenerationEvidence = z.infer<typeof placementGenerationEvidenceSchema>
 
 const placementProposalShape = {
   kind: z.literal('proposal'),
@@ -572,12 +704,26 @@ const placementProposalV2Object = z.strictObject({
   configuration: configurationPinSchema,
   resolvedConfiguration: resolvedPlacementConfigurationSchema,
 })
-const proposalRefinement = (proposal: PlacementProposal | PlacementProposalV2, context: z.RefinementCtx) =>
+const placementProposalV3Object = z.strictObject({
+  ...placementProposalV2Object.shape,
+  algorithmVersion: z.literal(3),
+  generation: placementGenerationEvidenceSchema,
+})
+const proposalRefinement = (proposal: AnyPlacementProposal, context: z.RefinementCtx) => {
   placementOperationRefinement(proposal, context, false)
+  if (proposal.algorithmVersion === 3) {
+    if (!proposal.catalogModel) context.addIssue({ code: 'custom', message: 'Generation placement requires an exact model pin' })
+    if (proposal.generation.roomRouteId !== proposal.roomId ||
+        canonicalize(proposal.generation.requirementIds) !== canonicalize(proposal.generation.requirements.map((row) => row.requirementId))) {
+      context.addIssue({ code: 'custom', message: 'Generation requirement and Room identities must match exactly' })
+    }
+  }
+}
 export const placementProposalSchema = placementProposalV1Object.superRefine(proposalRefinement)
 export const placementProposalV2Schema = placementProposalV2Object.superRefine(proposalRefinement)
+export const placementProposalV3Schema = placementProposalV3Object.superRefine(proposalRefinement)
 export const anyPlacementProposalSchema = z.discriminatedUnion('algorithmVersion', [
-  placementProposalV1Object, placementProposalV2Object,
+  placementProposalV1Object, placementProposalV2Object, placementProposalV3Object,
 ]).superRefine(proposalRefinement)
 export type CanonicalPlacementGeometry = z.infer<typeof canonicalPlacementGeometrySchema>
 export type CanonicalPlacementScale = z.infer<typeof canonicalPlacementScaleSchema>
@@ -585,7 +731,8 @@ export type PlacementOutputs = z.infer<typeof placementOutputsSchema>
 export type PlacementModification = z.infer<typeof placementModificationSchema>
 export type PlacementProposal = z.infer<typeof placementProposalSchema>
 export type PlacementProposalV2 = z.infer<typeof placementProposalV2Schema>
-export type AnyPlacementProposal = PlacementProposal | PlacementProposalV2
+export type PlacementProposalV3 = z.infer<typeof placementProposalV3Schema>
+export type AnyPlacementProposal = PlacementProposal | PlacementProposalV2 | PlacementProposalV3
 
 const placementRequiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
 export const placementDeviceLinkSchema = z.strictObject({
@@ -652,12 +799,26 @@ const placementDecisionV2Object = z.strictObject({
   }),
   equipmentSelections: z.array(equipmentSelectionBindingSchema).min(1).max(500),
 })
+const placementDecisionV3Object = z.strictObject({
+  ...placementDecisionShape,
+  algorithmVersion: z.literal(3),
+  configuration: configurationPinSchema,
+  resolvedConfiguration: resolvedPlacementConfigurationSchema,
+  placementInputs: placementProposalV3Schema,
+  placementOutputs: z.strictObject({
+    acceptedOutputs: placementOutputsSchema,
+    modifications: z.array(placementModificationSchema),
+    devices: z.array(placementDeviceLinkSchema).min(1).max(500),
+  }),
+  generation: placementGenerationEvidenceSchema,
+  generationEquipment: z.array(generationEquipmentBindingSchema).min(1).max(500),
+})
 function sameMirroredField(left: unknown, right: unknown): boolean {
   if (left === undefined || right === undefined) return left === right
   return canonicalize(left) === canonicalize(right)
 }
 
-function v2DecisionMirrorsMatch(decision: PlacementDecisionV2): boolean {
+function sealedDecisionMirrorsMatch(decision: PlacementDecisionV2 | PlacementDecisionV3): boolean {
   const proposal = decision.placementInputs
   const mirroredFields = [
     'proposalId', 'floorId', 'roomId', 'geometry', 'scale', 'package', 'reviewEvidence', 'codeProfile',
@@ -665,9 +826,13 @@ function v2DecisionMirrorsMatch(decision: PlacementDecisionV2): boolean {
     'catalogModel', 'sleepingArea', 'exitDoors', 'inputDigest', 'constraints', 'assumptions', 'generatedOutputs',
     'modifications', 'findings', 'reviewReferences', 'generatedAt', 'generatedBy', 'configuration',
     'resolvedConfiguration',
-  ] as const
+    ...(decision.algorithmVersion === 3 ? ['generation' as const] : []),
+  ]
   return decision.acceptedRevision === proposal.baseRevision + 1 &&
-    mirroredFields.every((field) => sameMirroredField(decision[field], proposal[field])) &&
+    mirroredFields.every((field) => sameMirroredField(
+      (decision as unknown as Record<string, unknown>)[field],
+      (proposal as unknown as Record<string, unknown>)[field],
+    )) &&
     sameMirroredField(decision.acceptedOutputs, proposal.outputs) &&
     sameMirroredField(decision.placementOutputs.acceptedOutputs, decision.acceptedOutputs) &&
     sameMirroredField(decision.placementOutputs.modifications, decision.modifications) &&
@@ -683,14 +848,22 @@ const decisionRefinement = (decision: AnyPlacementDecision, context: z.Refinemen
   // Legacy smoke decisions sealed before the family generalization carry no family;
   // the non-grid operations always require their family and strobe decisions their model pin.
   placementOperationRefinement(decision, context, true)
-  if (decision.algorithmVersion === 2 && !v2DecisionMirrorsMatch(decision)) {
-    context.addIssue({ code: 'custom', message: 'Version-2 placement inputs, outputs and top-level seals must match exactly' })
+  if (decision.algorithmVersion !== 1 && !sealedDecisionMirrorsMatch(decision)) {
+    context.addIssue({ code: 'custom', message: 'Sealed placement inputs, outputs and top-level seals must match exactly' })
+  }
+  if (decision.algorithmVersion === 3) {
+    const keys = decision.generationEquipment.map((binding) => `${binding.requirementId}\0${binding.deviceId}`)
+    if (new Set(keys).size !== keys.length || decision.generationEquipment.length !== decision.devices.length ||
+        decision.generationEquipment.some((binding, index) => binding.deviceId !== decision.devices[index].deviceId)) {
+      context.addIssue({ code: 'custom', message: 'Generation equipment bindings must exactly match ordered devices' })
+    }
   }
 }
 export const placementDecisionSchema = placementDecisionV1Object.superRefine(decisionRefinement)
 export const placementDecisionV2Schema = placementDecisionV2Object.superRefine(decisionRefinement)
+export const placementDecisionV3Schema = placementDecisionV3Object.superRefine(decisionRefinement)
 export const anyPlacementDecisionSchema = z.discriminatedUnion('algorithmVersion', [
-  placementDecisionV1Object, placementDecisionV2Object,
+  placementDecisionV1Object, placementDecisionV2Object, placementDecisionV3Object,
 ]).superRefine(decisionRefinement)
 export const placementDecisionSnapshotSchema = z.strictObject({
   content: placementDecisionSchema,
@@ -700,13 +873,18 @@ export const placementDecisionV2SnapshotSchema = z.strictObject({
   content: placementDecisionV2Schema,
   digest: sha256Schema,
 })
+export const placementDecisionV3SnapshotSchema = z.strictObject({
+  content: placementDecisionV3Schema,
+  digest: sha256Schema,
+})
 export const anyPlacementDecisionSnapshotSchema = z.strictObject({
   content: anyPlacementDecisionSchema,
   digest: sha256Schema,
 })
 export type PlacementDecision = z.infer<typeof placementDecisionSchema>
 export type PlacementDecisionV2 = z.infer<typeof placementDecisionV2Schema>
-export type AnyPlacementDecision = PlacementDecision | PlacementDecisionV2
+export type PlacementDecisionV3 = z.infer<typeof placementDecisionV3Schema>
+export type AnyPlacementDecision = PlacementDecision | PlacementDecisionV2 | PlacementDecisionV3
 export type EquipmentSelectionBinding = z.infer<typeof equipmentSelectionBindingSchema>
 export type PlacementDecisionSnapshot = z.infer<typeof placementDecisionSnapshotSchema>
 export type AnyPlacementDecisionSnapshot = z.infer<typeof anyPlacementDecisionSnapshotSchema>
@@ -731,6 +909,11 @@ export type PlacementGenerationInputV2 = Omit<PlacementGenerationInput, 'algorit
   algorithmVersion: 2
   configuration: ConfigurationPin
   resolvedConfiguration: ResolvedPlacementConfiguration
+}
+
+export type PlacementGenerationInputV3 = Omit<PlacementGenerationInputV2, 'algorithmVersion'> & {
+  algorithmVersion: 3
+  generation: PlacementGenerationEvidence
 }
 
 export type PlacementCanonicalInput = {
@@ -758,10 +941,14 @@ export type PlacementCanonicalInputV2 = Omit<PlacementCanonicalInput, 'algorithm
   configuration: ConfigurationPin
   resolvedConfiguration: ResolvedPlacementConfiguration
 }
+export type PlacementCanonicalInputV3 = Omit<PlacementCanonicalInputV2, 'algorithmVersion'> & {
+  algorithmVersion: 3
+  generation: PlacementGenerationEvidence
+}
 
 export function placementCanonicalInput(
   input: AnyPlacementProposal | AnyPlacementDecision,
-): PlacementCanonicalInput | PlacementCanonicalInputV2 {
+): PlacementCanonicalInput | PlacementCanonicalInputV2 | PlacementCanonicalInputV3 {
   if (input.algorithmVersion === 1) {
     const grid = (GRID_PLACEMENT_OPERATIONS as readonly PlacementOperation[]).includes(input.operation)
     return {
@@ -784,7 +971,7 @@ export function placementCanonicalInput(
       ...(input.exitDoors ? { exitDoors: input.exitDoors } : {}),
     }
   }
-  const proposal = input.algorithmVersion === 2 && 'placementInputs' in input ? input.placementInputs : input
+  const proposal = 'placementInputs' in input ? input.placementInputs : input
   const grid = (GRID_PLACEMENT_OPERATIONS as readonly PlacementOperation[]).includes(proposal.operation)
   return {
     floorId: proposal.floorId,
@@ -799,18 +986,19 @@ export function placementCanonicalInput(
     ...(grid || proposal.ceiling ? { ceiling: proposal.ceiling ?? 'flat-smooth-unobstructed' } : {}),
     operation: proposal.operation,
     operationVersion: proposal.operationVersion,
-    algorithmVersion: 2,
+    algorithmVersion: proposal.algorithmVersion,
     assumptions: proposal.assumptions,
     ...(proposal.catalogModel ? { catalogModel: proposal.catalogModel } : {}),
     ...(proposal.sleepingArea !== undefined ? { sleepingArea: proposal.sleepingArea } : {}),
     ...(proposal.exitDoors ? { exitDoors: proposal.exitDoors } : {}),
     configuration: proposal.configuration,
     resolvedConfiguration: proposal.resolvedConfiguration,
-  }
+    ...(proposal.algorithmVersion === 3 ? { generation: proposal.generation } : {}),
+  } as PlacementCanonicalInputV2 | PlacementCanonicalInputV3
 }
 
 export async function placementInputDigest(
-  input: PlacementCanonicalInput | PlacementCanonicalInputV2,
+  input: PlacementCanonicalInput | PlacementCanonicalInputV2 | PlacementCanonicalInputV3,
 ): Promise<string> {
   return contentDigest(input as unknown as Record<string, unknown>)
 }
@@ -976,7 +1164,7 @@ type PreparedRoom = {
 }
 
 async function prepareRoomGeometry(
-  input: PlacementGenerationInput | PlacementGenerationInputV2,
+  input: PlacementGenerationInput | PlacementGenerationInputV2 | PlacementGenerationInputV3,
 ): Promise<PreparedRoom | PlacementFailure> {
   const frame = rectangleFrame(input.room.points)
   if (frame.kind === 'failure') return frame
@@ -1001,7 +1189,7 @@ async function prepareRoomGeometry(
 }
 
 async function resolveDefinitions(
-  input: PlacementGenerationInput | PlacementGenerationInputV2,
+  input: PlacementGenerationInput | PlacementGenerationInputV2 | PlacementGenerationInputV3,
   definitions?: PlacementDefinition[],
 ): Promise<PlacementDefinition[] | PlacementFailure> {
   if (definitions) return definitions
@@ -1177,6 +1365,29 @@ async function finalizeProposalV2(
     generatedAt: input.generatedAt, generatedBy: input.generatedBy,
     configuration, resolvedConfiguration,
   }
+}
+
+async function finalizeProposalV3(
+  input: PlacementGenerationInputV3,
+  base: PlacementProposal | PlacementProposalV2,
+): Promise<PlacementProposalV3> {
+  const canonicalInput: PlacementCanonicalInputV3 = {
+    ...placementCanonicalInput(base),
+    algorithmVersion: 3,
+    catalogModel: input.catalogModel!,
+    configuration: input.configuration,
+    resolvedConfiguration: input.resolvedConfiguration,
+    generation: input.generation,
+  }
+  return placementProposalV3Schema.parse({
+    ...base,
+    algorithmVersion: 3,
+    catalogModel: input.catalogModel,
+    configuration: input.configuration,
+    resolvedConfiguration: input.resolvedConfiguration,
+    generation: input.generation,
+    inputDigest: await placementInputDigest(canonicalInput),
+  })
 }
 
 async function gridStrategy(
@@ -1586,7 +1797,7 @@ type V2ConfigurationEvidence = {
 }
 
 async function resolveV2ConfigurationEvidence(
-  input: PlacementGenerationInputV2,
+  input: PlacementGenerationInputV2 | PlacementGenerationInputV3,
 ): Promise<V2ConfigurationEvidence | PlacementFailure> {
   const pin = input.catalogModel
   if (!pin) return failure('placement-catalog-model-required', 'Version-2 strobe placement requires a pinned catalog model.')
@@ -2009,6 +2220,57 @@ export async function inspectEvidencePreviewCoverage(
   return coverage
 }
 
+async function documentedAnchorStrategy(
+  input: PlacementGenerationInputV3,
+  definitions: PlacementDefinition[],
+): Promise<PlacementProposalV3 | PlacementFailure> {
+  if (input.room.kind !== 'Room') return failure('placement-room-required', 'Select a Room route for documented device placement.')
+  if (input.family !== 'M' && input.family !== 'P') {
+    return failure('placement-family-unsupported', 'Documented anchors support only module and panel/power families.')
+  }
+  const prepared = await prepareRoomGeometry(input)
+  if ('findings' in prepared) return prepared
+  if (definitions[0]?.operation !== 'documented-device-anchor') {
+    return failure('placement-operation-unsupported', 'The validated placement operation is not documented-device-anchor.')
+  }
+  const evidence = await resolveV2ConfigurationEvidence(input)
+  if ('findings' in evidence) return evidence
+  const requirement = input.generation.requirements[0]
+  const x = requirement.inputs.generationAnchorX
+  const y = requirement.inputs.generationAnchorY
+  const association = requirement.inputs.generationAnchorAssociation
+  const checkedAnchor = (value: typeof x) => value && value.unit === 'pt' &&
+    ['source-checked', 'engineering-reviewed'].includes(value.verification) && value.factId &&
+    (typeof value.value === 'string' || typeof value.value === 'number')
+  if (!checkedAnchor(x) || !checkedAnchor(y) || !association || association.value === null ||
+      !['source-checked', 'engineering-reviewed'].includes(association.verification) || !association.factId) {
+    return failure('generation-anchor-required', 'A documented, associated source anchor is required; no Room center is inferred.')
+  }
+  try {
+    const converted = finishPlanPoint({ x: decimal(String(x.value)), y: decimal(String(y.value)) }, prepared)
+    if ('findings' in converted) return converted
+    const outputs: PlacementOutputs = {
+      countU: 1, countV: 0, count: 1, pitchU: '0', pitchV: '0',
+      wallUStart: '0', wallUEnd: '0', wallVStart: '0', wallVEnd: '0',
+      points: [{ proposalPointId: 'point-1', ...converted }],
+    }
+    const base = await finalizeProposal({ ...input, algorithmVersion: 1 }, prepared, {
+      operation: 'documented-device-anchor', family: input.family, constraints: definitions[0].constraints,
+      assumptions: [
+        'Only the confirmed rectangular Room boundary and explicitly sourced associated anchor are used.',
+        'No Room center, arbitrary offset, routing, circuit assignment, or other device is inferred.',
+      ],
+      outputs, catalogModel: evidence.pin,
+    })
+    return finalizeProposalV3(input, base)
+  } catch {
+    return failure('generation-anchor-required', 'The documented device anchor is not a finite coordinate inside the Room.')
+  }
+}
+
+export function generatePlacement(
+  input: PlacementGenerationInputV3,
+): Promise<PlacementProposalV3 | PlacementFailure>
 export function generatePlacement(
   input: PlacementGenerationInputV2,
 ): Promise<PlacementProposalV2 | PlacementFailure>
@@ -2016,13 +2278,61 @@ export function generatePlacement(
   input: PlacementGenerationInput,
 ): Promise<PlacementProposal | PlacementFailure>
 export function generatePlacement(
-  input: PlacementGenerationInput | PlacementGenerationInputV2,
+  input: PlacementGenerationInput | PlacementGenerationInputV2 | PlacementGenerationInputV3,
 ): Promise<AnyPlacementProposal | PlacementFailure>
 export async function generatePlacement(
-  input: PlacementGenerationInput | PlacementGenerationInputV2,
+  input: PlacementGenerationInput | PlacementGenerationInputV2 | PlacementGenerationInputV3,
 ): Promise<AnyPlacementProposal | PlacementFailure> {
   const resolved = await resolveDefinitions(input)
   if (!Array.isArray(resolved)) return resolved
+  if (input.algorithmVersion === 3) {
+    if (!placementGenerationEvidenceSchema.safeParse(input.generation).success ||
+        input.generation.roomRouteId !== input.room.id) {
+      return failure('generation-evidence-invalid', 'Version-3 generation evidence does not match its strict schema and Room identity.')
+    }
+    const numerator = decimal(input.generation.scale.planFeetPerPdfPoint.numerator)
+    const denominator = decimal(input.generation.scale.planFeetPerPdfPoint.denominator)
+    if (!numerator.isFinite() || !denominator.isFinite() || !numerator.gt(0) || !denominator.gt(0)) {
+      return failure('placement-scale-unresolved', 'The retained confirmed generation scale is not positive and finite.')
+    }
+    input = {
+      ...input,
+      floor: {
+        ...input.floor,
+        scale: {
+          a: { x: 0, y: 0 }, b: { x: Number(denominator.div(numerator).toFixed()), y: 0 }, feet: 1,
+          confirmed: true, reference: `confirmed-scale:${input.generation.scale.digest}`,
+        },
+      },
+    }
+    if (resolved[0].operation === 'documented-device-anchor') return documentedAnchorStrategy(input, resolved)
+    const evidence = await resolveV2ConfigurationEvidence(input)
+    if ('findings' in evidence) return evidence
+    let base: PlacementProposal | PlacementProposalV2 | PlacementFailure
+    if (resolved[0].operation === 'rectangular-smoke-grid') {
+      base = await gridStrategy({ ...input, algorithmVersion: 1 }, 'rectangular-smoke-grid', 'S', resolved)
+    } else if (resolved[0].operation === 'rectangular-heat-grid') {
+      base = await gridStrategy({ ...input, algorithmVersion: 1 }, 'rectangular-heat-grid', 'H', resolved)
+    } else if (resolved[0].operation === 'exit-adjacent-pull-station') {
+      base = await pullStrategy({ ...input, algorithmVersion: 1 }, resolved)
+    } else if (resolved[0].operation === 'wall-strobe-coverage' || resolved[0].operation === 'ceiling-strobe-coverage') {
+      const mounting = resolved[0].operation === 'wall-strobe-coverage' ? 'wall' : 'ceiling'
+      base = await strobeStrategyV2({ ...input, algorithmVersion: 2, sleepingArea: false }, resolved[0].operation, mounting, resolved)
+    } else {
+      return failure('placement-operation-unsupported', 'The validated operation is not supported by version 3.')
+    }
+    if (base.kind === 'failure') return base
+    if (input.sleepingArea === true) {
+      if (input.family !== 'HS') return failure('placement-low-frequency-required', 'Sleeping-area generation requires a horn/strobe family.')
+      const tone = selectV2Fact('tone', ['tone'], evidence.resolved.content.facts, evidence.conditions, v2GeometryRoomShape(base.geometry))
+      if ('kind' in tone) return tone
+      if (!['low-frequency-520hz', 'synthetic-low-frequency-520hz'].includes(tone.conditions?.tone ?? '')) {
+        return failure('placement-low-frequency-required', 'Sleeping-area generation requires exact documented low-frequency tone evidence.')
+      }
+      base = { ...base, sleepingArea: true }
+    }
+    return finalizeProposalV3(input, base)
+  }
   if (input.algorithmVersion === 2) {
     if (resolved[0].operation === 'wall-strobe-coverage') {
       return strobeStrategyV2(input, 'wall-strobe-coverage', 'wall', resolved)

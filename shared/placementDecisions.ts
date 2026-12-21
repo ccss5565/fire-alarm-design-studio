@@ -32,6 +32,8 @@ import {
   placementDecisionSnapshotSchema,
   placementDecisionV2Schema,
   placementDecisionV2SnapshotSchema,
+  placementDecisionV3Schema,
+  placementDecisionV3SnapshotSchema,
   placementProposalSchema,
   v2ApplicableEvidenceMatches,
   v2GeometryRoomShape,
@@ -39,14 +41,17 @@ import {
   type AnyPlacementProposal,
   type CanonicalPoint,
   type EquipmentSelectionBinding,
+  type GenerationEquipmentBinding,
   type PlacementCatalogModelPin,
   type PlacementDecision,
   type PlacementDecisionV2,
+  type PlacementDecisionV3,
   type PlacementFamily,
   type PlacementFinding,
   type PlacementOutputs,
   type PlacementProposal,
 } from './placement.ts'
+import type { GenerationIdentityAllocation } from './generationIdentity.ts'
 import {
   GRID_PLACEMENT_OPERATIONS,
   placementOperationSchema,
@@ -54,7 +59,7 @@ import {
 
 export type PlacementCatalogContext = { catalogPackage?: CatalogPackage | null }
 
-export function familyLabelPrefix(family: PlacementFamily): 'S' | 'H' | 'V' | 'HS' | 'F' {
+export function familyLabelPrefix(family: PlacementFamily): 'S' | 'H' | 'V' | 'HS' | 'F' | 'M' | 'P' {
   return family
 }
 
@@ -86,6 +91,7 @@ export type PlacementReplayMode =
   | 'catalog-regenerated'
   | 'legacy-accepted-output'
   | 'sealed-resolved-configuration'
+  | 'sealed-generation-evidence'
 
 export type PlacementReplay = {
   outputs: PlacementOutputs | null
@@ -108,6 +114,12 @@ export async function sealPlacementDecisionV2(
   content: PlacementDecisionV2,
 ): Promise<SnapshotEnvelope<PlacementDecisionV2>> {
   return placementDecisionV2SnapshotSchema.parse(await sealSnapshot(placementDecisionV2Schema.parse(content)))
+}
+
+export async function sealPlacementDecisionV3(
+  content: PlacementDecisionV3,
+): Promise<SnapshotEnvelope<PlacementDecisionV3>> {
+  return placementDecisionV3SnapshotSchema.parse(await sealSnapshot(placementDecisionV3Schema.parse(content)))
 }
 
 function blocked(inputDigest: string, code: string, message: string): PlacementReplay {
@@ -366,10 +378,105 @@ async function reproducePlacementDecisionV2(
   }
 }
 
+function expectedGenerationBindings(
+  proposal: Extract<AnyPlacementProposal, { algorithmVersion: 3 }>,
+  deviceIds: string[],
+): GenerationEquipmentBinding[] {
+  const requirement = proposal.generation.requirements[0]
+  const group = proposal.generation.equipment[0]
+  return deviceIds.map((deviceId) => ({
+    requirementId: requirement.requirementId,
+    deviceId,
+    package: group.package,
+    modelId: group.model.id,
+    modelRevision: group.model.revision,
+    configuration: {
+      id: group.configuration.id,
+      revision: group.configuration.revision,
+      digest: group.configuration.digest,
+    },
+    resolverDigest: group.digest,
+    sourceReferences: requirement.finding.sourceReferences,
+  }))
+}
+
+async function generationEvidenceIntegrity(
+  proposal: Extract<AnyPlacementProposal, { algorithmVersion: 3 }>,
+): Promise<boolean> {
+  const generation = proposal.generation
+  if (generation.detection.detectionId !== generation.review.detectionId ||
+      generation.review.detectionDigest !== generation.detection.digest ||
+      generation.requirementIds.length !== 1 || generation.requirements.length !== 1 || generation.equipment.length !== 1) return false
+  if (await contentDigest(generation.detection) !== generation.detection.digest ||
+      await contentDigest(generation.scale) !== generation.scale.digest) return false
+  for (const requirement of generation.requirements) {
+    if (await contentDigest(requirement) !== requirement.digest) return false
+  }
+  for (const group of generation.equipment) {
+    if (await contentDigest(group) !== group.digest ||
+        await contentDigest(group.configuration) !== group.configuration.digest) return false
+  }
+  return true
+}
+
+async function reproducePlacementDecisionV3(
+  envelope: SnapshotEnvelope<PlacementDecisionV3>,
+): Promise<PlacementReplay> {
+  const content = envelope?.content
+  const parsed = placementDecisionV3SnapshotSchema.safeParse(envelope)
+  if (!parsed.success) return blocked(await savedInputDigest(content), 'engineering-schema-invalid', 'Saved version-3 generation placement evidence does not match its strict schema.')
+  const saved = parsed.data
+  const inputDigest = await savedInputDigest(saved.content)
+  const integrity = await verifySnapshot(saved)
+  if (!integrity.valid) return blocked(inputDigest, integrity.finding!.code, integrity.finding!.explanation)
+  const resolvedIntegrity = await verifySnapshot(saved.content.resolvedConfiguration)
+  if (!resolvedIntegrity.valid) return blocked(inputDigest, resolvedIntegrity.finding!.code, resolvedIntegrity.finding!.explanation)
+  if (inputDigest !== saved.content.inputDigest || saved.content.placementInputs.inputDigest !== inputDigest ||
+      !await generationEvidenceIntegrity(saved.content.placementInputs)) {
+    return blocked(inputDigest, 'input-digest-mismatch', 'Saved version-3 generation inputs differ from their retained evidence or digest.')
+  }
+  const expectedBindings = expectedGenerationBindings(
+    saved.content.placementInputs, saved.content.devices.map((device) => device.deviceId),
+  )
+  if (!same(expectedBindings, saved.content.generationEquipment)) {
+    return blocked(inputDigest, 'replay-mismatch', 'Version-3 generation equipment bindings differ from the retained requirement and resolver evidence.')
+  }
+  try {
+    const { floor, room } = replayInputs(saved.content)
+    const generated = await generatePlacement({
+      baseRevision: saved.content.acceptedRevision - 1,
+      floor, room,
+      evidence: { package: saved.content.package, ...saved.content.reviewEvidence },
+      codeProfile: saved.content.codeProfile,
+      ceiling: saved.content.ceiling ?? 'flat-smooth-unobstructed',
+      family: saved.content.family,
+      catalogModel: saved.content.catalogModel,
+      sleepingArea: saved.content.sleepingArea,
+      proposalId: saved.content.proposalId,
+      generatedAt: saved.content.generatedAt,
+      generatedBy: saved.content.generatedBy,
+      algorithmVersion: 3,
+      configuration: saved.content.configuration,
+      resolvedConfiguration: saved.content.resolvedConfiguration,
+      generation: saved.content.generation,
+    })
+    if (generated.kind !== 'proposal' || generated.algorithmVersion !== 3 || saved.content.modifications.length ||
+        !same(generated, saved.content.placementInputs) || generated.inputDigest !== inputDigest || !deviceLinksMatch(saved.content)) {
+      return blocked(inputDigest, 'replay-mismatch', 'Version-3 sealed generation evidence cannot reproduce the accepted placement outputs.')
+    }
+    return { outputs: saved.content.acceptedOutputs, findings: saved.content.findings, inputDigest, mode: 'sealed-generation-evidence' }
+  } catch {
+    return blocked(inputDigest, 'replay-mismatch', 'Version-3 sealed generation evidence cannot be canonically reproduced.')
+  }
+}
+
 export async function reproducePlacementDecision(
   envelope: SnapshotEnvelope<AnyPlacementDecision>,
   context?: PlacementCatalogContext,
 ): Promise<PlacementReplay> {
+  if (envelope?.content?.algorithmVersion === 3) {
+    return reproducePlacementDecisionV3(envelope as SnapshotEnvelope<PlacementDecisionV3>)
+  }
   if (envelope?.content?.algorithmVersion === 2) {
     return reproducePlacementDecisionV2(envelope as SnapshotEnvelope<PlacementDecisionV2>)
   }
@@ -409,6 +516,8 @@ export type PlacementIntermediate = {
   acceptedAt: string
   context?: PlacementCatalogContext
   identities: { decisionId: string; deviceIds: string[] }
+  identityAllocation?: GenerationIdentityAllocation
+  generation?: boolean
   route?: NacRouteBinding
   devices: PlacementIntermediateDevice[]
 }
@@ -421,12 +530,20 @@ export async function buildPlacementIntermediate(input: {
   acceptedAt: string
   context?: PlacementCatalogContext
   identities: { decisionId: string; deviceIds: string[] }
+  identityAllocation?: GenerationIdentityAllocation
+  generation?: boolean
   route?: NacRouteBinding
 }): Promise<PlacementIntermediate> {
   const { currentProject, baseRevision, actor, acceptedAt, context, identities, route } = input
   if (!Number.isSafeInteger(baseRevision) || baseRevision < 1) throw new Error('A positive base revision is required.')
   const project = projectSchema.parse(currentProject)
   const proposal = anyPlacementProposalSchema.parse(input.proposal)
+  if (proposal.algorithmVersion === 3 && (input.generation !== true || !input.identityAllocation)) {
+    throw new Error('Version-3 placement is available only through the generation builder with explicit identity allocation.')
+  }
+  if (proposal.algorithmVersion !== 3 && input.generation === true) {
+    throw new Error('The generation builder accepts only version-3 proposals.')
+  }
   if (proposal.baseRevision !== baseRevision) throw new Error('The proposal base revision does not match Accept.')
   if (!proposal.acceptable) throw new Error('A proposal with blocking findings is not acceptable.')
   const floor = project.floors.find((candidate) => candidate.id === proposal.floorId)
@@ -436,7 +553,10 @@ export async function buildPlacementIntermediate(input: {
   const family: PlacementFamily = proposal.family ?? 'S'
   const strobe = proposal.operation === 'wall-strobe-coverage' || proposal.operation === 'ceiling-strobe-coverage'
   let catalogModel: (PlacementCatalogModelPin & { model?: EquipmentModel }) | undefined
-  if (strobe) {
+  if (proposal.algorithmVersion === 3) {
+    if (!proposal.catalogModel) throw new Error('Generation placement acceptance requires the exact catalog model pin.')
+    catalogModel = proposal.catalogModel
+  } else if (strobe) {
     if (!proposal.catalogModel) throw new Error('Strobe placement acceptance requires the catalog model pin.')
     if (proposal.algorithmVersion === 1) {
       const resolved = await resolveStrobeModel(proposal.catalogModel, context)
@@ -449,8 +569,8 @@ export async function buildPlacementIntermediate(input: {
   if (proposal.modifications.length && !(GRID_PLACEMENT_OPERATIONS as readonly string[]).includes(proposal.operation)) {
     throw new Error('Placement modifications are only supported for grid operations.')
   }
-  if (proposal.algorithmVersion === 2 && proposal.modifications.length) {
-    throw new Error('Version-2 placement modifications are not supported by the sealed one-step generator.')
+  if (proposal.algorithmVersion !== 1 && proposal.modifications.length) {
+    throw new Error('Sealed placement modifications are not supported by the one-step generator.')
   }
   const regeneration = {
     baseRevision,
@@ -470,22 +590,30 @@ export async function buildPlacementIntermediate(input: {
     generatedAt: proposal.generatedAt,
     generatedBy: proposal.generatedBy,
   }
-  const generated = proposal.algorithmVersion === 2
+  const generated = proposal.algorithmVersion === 3
     ? await generatePlacement({
       ...regeneration,
-      algorithmVersion: 2,
+      algorithmVersion: 3,
       configuration: proposal.configuration,
       resolvedConfiguration: proposal.resolvedConfiguration,
+      generation: proposal.generation,
     })
-    : await generatePlacement({ ...regeneration, algorithmVersion: 1 })
+    : proposal.algorithmVersion === 2
+      ? await generatePlacement({
+        ...regeneration,
+        algorithmVersion: 2,
+        configuration: proposal.configuration,
+        resolvedConfiguration: proposal.resolvedConfiguration,
+      })
+      : await generatePlacement({ ...regeneration, algorithmVersion: 1 })
   if (generated.kind !== 'proposal' || generated.algorithmVersion !== proposal.algorithmVersion) {
     throw new Error('The current project cannot reproduce the placement proposal.')
   }
   if (proposal.algorithmVersion === 1 && generated.algorithmVersion === 1) {
     assertProposalMatchesGeneration(proposal, generated)
-  } else if (proposal.algorithmVersion === 2 && generated.algorithmVersion === 2) {
+  } else if (proposal.algorithmVersion !== 1 && generated.algorithmVersion !== 1) {
     if (!same(proposal, generated)) {
-      throw new Error('The version-2 proposal does not match sealed configuration-bound regeneration.')
+      throw new Error('The proposal does not match sealed evidence-bound regeneration.')
     }
   }
 
@@ -493,7 +621,10 @@ export async function buildPlacementIntermediate(input: {
       new Set(identities.deviceIds).size !== identities.deviceIds.length) {
     throw new Error('Caller-supplied placement device IDs must be unique and match the ordered proposal points.')
   }
-  if (floor.devices.some((device) => identities.deviceIds.includes(device.id))) {
+  const existingDevices = proposal.algorithmVersion === 3
+    ? project.floors.flatMap((candidate) => candidate.devices)
+    : floor.devices
+  if (existingDevices.some((device) => identities.deviceIds.includes(device.id))) {
     throw new Error('A caller-supplied placement device ID already exists.')
   }
   if (route) {
@@ -509,27 +640,60 @@ export async function buildPlacementIntermediate(input: {
   const usedLabels = new Set(floor.devices.map((device) => device.label))
   let sequence = 1
   const devices = proposal.outputs.points.map((point, index) => {
-    while (usedLabels.has(`${prefix}-${String(sequence).padStart(2, '0')}`)) sequence++
-    const label = `${prefix}-${String(sequence).padStart(2, '0')}`
-    usedLabels.add(label)
     const deviceId = identities.deviceIds[index]
+    let label: string
+    let angle = 0
+    let load: Device['load']
+    if (proposal.algorithmVersion === 3) {
+      label = input.identityAllocation!.labels[deviceId]
+      if (!label) throw new Error('The explicit generation identity allocation lacks a device label.')
+      const requirement = proposal.generation.requirements[0]
+      if (requirement.definition.requirement.mounting === 'wall') {
+        const axis = proposal.geometry.axisU
+        if (axis.x === '1' && axis.y === '0') angle = 0
+        else if (axis.x === '-1' && axis.y === '0') angle = 180
+        else if (axis.x === '0' && axis.y === '1') angle = 90
+        else if (axis.x === '0' && axis.y === '-1') angle = 270
+        else throw new Error('Generation symbol rotation is not an exact cardinal angle.')
+      }
+      const generatedLoad: NonNullable<Device['load']> = {}
+      for (const mapping of proposal.generation.equipment[0].mappings) {
+        const value = mapping.fact.value
+        if (value === null) continue
+        if (['standby', 'alarm', 'aux', 'other', 'nacMa', 'slcMa'].includes(mapping.path)) {
+          const numeric = Number(value)
+          if (!Number.isFinite(numeric) || numeric < 0) throw new Error('A published generation load is not numeric.')
+          generatedLoad[mapping.path as 'standby' | 'alarm' | 'aux' | 'other' | 'nacMa' | 'slcMa'] = numeric
+        } else if (mapping.path === 'addresses') {
+          const numeric = Number(value)
+          if (!Number.isSafeInteger(numeric) || numeric < 0) throw new Error('Published address consumption is not an integer.')
+          generatedLoad.addresses = numeric
+        } else if (mapping.path === 'source') generatedLoad.source = value
+      }
+      const assignment = input.identityAllocation!.addresses.find((entry) => entry.deviceId === deviceId)
+      if (!assignment) throw new Error('The explicit generation identity allocation lacks an address record.')
+      if (assignment.basis === 'documented-addressable' && assignment.address !== null) generatedLoad.address = assignment.address
+      if (Object.keys(generatedLoad).length) load = generatedLoad
+    } else {
+      while (usedLabels.has(`${prefix}-${String(sequence).padStart(2, '0')}`)) sequence++
+      label = `${prefix}-${String(sequence).padStart(2, '0')}`
+      usedLabels.add(label)
+      if (route) load = { nac: route.routeId }
+    }
     return {
       deviceId,
       proposalPointId: point.proposalPointId,
       acceptedPlan: point.plan,
       device: {
-        id: deviceId,
-        label,
-        kind: family,
-        at: numericPoint(point.plan),
-        angle: 0,
-        locked: false,
-        ...(route ? { load: { nac: route.routeId } } : {}),
+        id: deviceId, label, kind: family, at: numericPoint(point.plan), angle, locked: false,
+        ...(load ? { load } : {}),
       } satisfies Device,
     }
   })
   return {
     currentProject: project, baseRevision, proposal, actor, acceptedAt, identities,
+    ...(input.identityAllocation ? { identityAllocation: input.identityAllocation } : {}),
+    ...(input.generation !== undefined ? { generation: input.generation } : {}),
     ...(context ? { context } : {}), ...(route ? { route } : {}), devices,
   }
 }
@@ -554,6 +718,7 @@ function assertPreparedDevicesMatch(
         Object.is(actualLoad.nacMa, expectedLoad.nacMa) &&
         Object.is(actualLoad.slcMa, expectedLoad.slcMa) &&
         Object.is(actualLoad.addresses, expectedLoad.addresses) &&
+        Object.is(actualLoad.address, expectedLoad.address) &&
         actualLoad.nac === expectedLoad.nac && actualLoad.slc === expectedLoad.slc
     return actual.deviceId === expected.deviceId &&
       actual.proposalPointId === expected.proposalPointId &&
@@ -570,7 +735,7 @@ function assertPreparedDevicesMatch(
 
 export async function finalizePlacementAcceptance(
   prepared: PlacementIntermediate,
-  equipmentSelections?: EquipmentSelectionBinding[],
+  bindings?: EquipmentSelectionBinding[] | GenerationEquipmentBinding[],
 ): Promise<{
   project: Project
   decision: SnapshotEnvelope<AnyPlacementDecision>
@@ -585,7 +750,16 @@ export async function finalizePlacementAcceptance(
   if (!floor) throw new Error('The prepared placement floor is unavailable.')
   const engineering = project.engineering! as Engineering
   let boundSelections: EquipmentSelectionBinding[] = []
-  if (proposal.algorithmVersion === 2) {
+  let boundGeneration: GenerationEquipmentBinding[] = []
+  if (proposal.algorithmVersion === 3) {
+    if (!await generationEvidenceIntegrity(proposal)) throw new Error('Generation requirement, configuration, or resolver evidence drifted.')
+    const expectedBindings = expectedGenerationBindings(proposal, devices.map((device) => device.deviceId))
+    if (!bindings?.length || !same(bindings, expectedBindings)) {
+      throw new Error('Generation equipment bindings must exactly match every ordered device, requirement, configuration, source, and resolver digest.')
+    }
+    boundGeneration = structuredClone(expectedBindings)
+  } else if (proposal.algorithmVersion === 2) {
+    const equipmentSelections = bindings as EquipmentSelectionBinding[] | undefined
     if (!equipmentSelections?.length) throw new Error('Version-2 placement requires Equipment selection bindings before finalization.')
     if (equipmentSelections.length !== devices.length ||
         new Set(equipmentSelections.map((selection) => selection.selectionId)).size !== equipmentSelections.length ||
@@ -614,8 +788,8 @@ export async function finalizePlacementAcceptance(
       }
       boundSelections.push(structuredClone(selection))
     }
-  } else if (equipmentSelections?.length) {
-    throw new Error('Version-1 placement cannot carry version-2 Equipment selection bindings.')
+  } else if (bindings?.length) {
+    throw new Error('Version-1 placement cannot carry sealed Equipment or generation bindings.')
   }
   const pin = {
     packageId: proposal.package.id,
@@ -660,10 +834,10 @@ export async function finalizePlacementAcceptance(
     acceptedAt,
     acceptedBy: actor,
   }
-  const decision: SnapshotEnvelope<AnyPlacementDecision> = proposal.algorithmVersion === 2
-    ? await sealPlacementDecisionV2({
+  const decision: SnapshotEnvelope<AnyPlacementDecision> = proposal.algorithmVersion === 3
+    ? await sealPlacementDecisionV3({
       ...common,
-      algorithmVersion: 2,
+      algorithmVersion: 3,
       configuration: proposal.configuration,
       resolvedConfiguration: proposal.resolvedConfiguration,
       placementInputs: proposal,
@@ -672,9 +846,24 @@ export async function finalizePlacementAcceptance(
         modifications: proposal.modifications,
         devices: deviceLinks,
       },
-      equipmentSelections: boundSelections,
+      generation: proposal.generation,
+      generationEquipment: boundGeneration,
     })
-    : await sealPlacementDecision({ ...common, algorithmVersion: 1 })
+    : proposal.algorithmVersion === 2
+      ? await sealPlacementDecisionV2({
+        ...common,
+        algorithmVersion: 2,
+        configuration: proposal.configuration,
+        resolvedConfiguration: proposal.resolvedConfiguration,
+        placementInputs: proposal,
+        placementOutputs: {
+          acceptedOutputs: proposal.outputs,
+          modifications: proposal.modifications,
+          devices: deviceLinks,
+        },
+        equipmentSelections: boundSelections,
+      })
+      : await sealPlacementDecision({ ...common, algorithmVersion: 1 })
   const acceptedProject = projectSchema.parse({
     ...project,
     floors: project.floors.map((candidate) => candidate.id === floor.id
@@ -749,6 +938,14 @@ export function placementLinkedReconfigurationFindings(
         findings.push({
           code: 'placement-equipment-reconfiguration',
           message: 'Equipment-only acceptance cannot reconfigure a device linked by a v1 placement decision because exact legacy configuration equivalence is unavailable; use placement re-acceptance.',
+          details,
+        })
+        continue
+      }
+      if (decision.algorithmVersion === 3) {
+        findings.push({
+          code: 'placement-equipment-reconfiguration',
+          message: 'Equipment-only acceptance cannot reconfigure a generation-linked device; use generation placement re-acceptance with its retained evidence.',
           details,
         })
         continue

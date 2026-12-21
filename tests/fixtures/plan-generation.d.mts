@@ -57,3 +57,6 @@ export function realInspectionEquipmentFixture(): Promise<{
   packages: CatalogPackage[]
   selection: GenerationEquipmentSelection
 }>
+
+export function syntheticGenerationPlacementInput(options?: Record<string, unknown>): Promise<Record<string, any>>
+export function syntheticIdentityTemplate(overrides?: Record<string, unknown>): Promise<CompanyTemplate>

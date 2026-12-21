@@ -20,6 +20,7 @@ export const symbols = {
   HS: 'Horn / strobe',
   V: 'Strobe',
   P: 'Control panel',
+  M: 'Monitor / relay / control module',
 }
 const tag = { id, label: title, locked: z.boolean() }
 export const geometryConfirmationSchema = z.strictObject({
@@ -49,6 +50,7 @@ const device = z.strictObject({
       nacMa: amount,
       slcMa: amount,
       addresses: z.int().min(0).max(1e8).optional(),
+      address: z.int().positive().max(1e8).optional(),
       nac: id.optional(),
       slc: id.optional(),
     })

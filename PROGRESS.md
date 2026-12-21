@@ -1,5 +1,17 @@
 # Milestones
 
+## December 20, 2026 · 0.11.0 Task 9 traceable generated placement locally verified
+
+Executed only Task 9 of the owner-approved one-floor plan-automation plan on `dev/0.11.0-incomplete` above verified local/fetched-remote checkpoint `1752773d614c6617c42e9208e418080b981e6ee8`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no UI/routing/atomic generation commit or later task was implemented.
+
+Added strict additive v3 proposal/decision/snapshot contracts, explicit raw-version dispatch and `sealed-generation-evidence` replay. Confirmed detection/review/scale, complete requirements and resolved equipment remain bound to each proposal; stable requirement/device keys drive deterministic IDs and decisions. Existing grid, wall/ceiling coverage and pull-station algorithms are reused only through the v3 generation path. M/P families and `documented-device-anchor` support sourced module/panel coordinates and associations. Identity allocation uses template tokens, stable canonical ordering, documented protocol/addressability/capacity and multi-address consumption, with whole-project ID/address collision checks. Materialization applies only published/applied device loads, verifies bindings and creates neither Equipment selections nor calculation runs.
+
+V3 remains limited to geometry accepted by `rectangleFrame()`. A nonrectangular detection returns `generation-room-shape-unsupported` with its detection ID and no devices; no bounding rectangle is substituted. Non-cardinal wall rotation also produces a finding instead of a rounded angle. The synthetic default independently expects 10 devices across 7 proposals; equipment resolver direct-order seals and canonical group-order-independent seed commitments remain distinct, and reordered equipment is directly resealed rather than accepted with a stale seal.
+
+Expected missing-module RED was **94 tests / 93 pass / 1 fail / 0 skipped**, with historical controls green. Final new-suite Node passed **16/16**, required placement/project/engineering regressions passed **166/166**, both zero skipped, and TypeScript passed with no diagnostics. Logs use `artifacts/diagnostics/plan-automation-0.11.0-task-9-*`; details are in `.superpowers/sdd/task-9-report.md`. Startup `npm run verify` passed TypeScript then failed at the unchanged production-build `EPERM ...\dist\assets`; Node/Chromium did not start, the unrelated ACL was not repaired and full verification is not claimed.
+
+Next - create the normal private Task 9 commit, push/fetch/compare exact SHAs, record that checkpoint in the ignored report and obtain main-agent integration review before Task 10. Tasks 10–15 remain pending. No real sample/E104/FA-5 output, migration, merge, release, installation, real-equipment enablement, external AI or engineering approval is claimed.
+
 ## December 20, 2026 · 0.11.0 Task 8 evidence-integrity corrections locally verified
 
 Addressed both Important integration-review findings on `dev/0.11.0-incomplete` above verified local/fetched-remote checkpoint `717b76ed241ed045c33b376a24692ea5846c4ab5`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification and plan are unchanged, and no later task was implemented.
