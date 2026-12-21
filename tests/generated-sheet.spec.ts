@@ -15,7 +15,10 @@ test('real Chromium renders the shared scene and downloads exact PDF bytes witho
     if (message.type() === 'error') console.error('TASK11_CONSOLE_ERROR', message.text())
   })
   page.on('requestfailed', request => console.error('TASK11_REQUEST_FAILED', request.url(), request.failure()?.errorText))
-  const fixture = await syntheticCompletedSheetInput()
+  const fixture = await syntheticCompletedSheetInput({
+    families: ['P'], includePowerSupply: false,
+    sheetScale: '0.75', sheetWidthPt: 1800, sheetHeightPt: 900,
+  })
   const isolatedProject = {
     schema: 1 as const,
     id: randomUUID(),
@@ -98,12 +101,31 @@ test('real Chromium renders the shared scene and downloads exact PDF bytes witho
         vectorOperators: operators.fnArray.filter(fn => fn === 91).length,
       }
       await loading.destroy()
-      createRoot(globalThis.document.getElementById('root')!).render(
+      const root = createRoot(globalThis.document.getElementById('root')!)
+      const renderSheet = (result, output) => root.render(
         React.createElement(GeneratedSheet, {
-          scene, pdf, findings, filename: 'FA-5 / synthetic: test?',
+          result, pdf: output, filename: 'FA-5 / synthetic: test?',
           comparison: React.createElement('p', null, 'Synthetic comparison evidence'),
         }),
       )
+      renderSheet({ scene, findings }, pdf)
+      globalThis.showDefectiveSheet = async () => {
+        const defectiveInput = structuredClone(input)
+        defectiveInput.sheet = { ...defectiveInput.sheet, title: 'X'.repeat(1000) }
+        const defectiveResult = await buildGenerationSheet(defectiveInput)
+        const defectivePdf = await writeVectorPdf(defectiveResult.scene, defectiveInput.template, defectiveInput.generatedAt)
+        renderSheet(defectiveResult, defectivePdf)
+        globalThis.defectiveSheetEvidence = {
+          findings: defectiveResult.findings,
+          sceneDigest: defectiveResult.scene.digest,
+          pdfSceneDigest: defectivePdf.sceneDigest,
+        }
+        globalThis.defectiveSheetReady = true
+      }
+      globalThis.showMismatchedSheet = () => {
+        renderSheet({ scene, findings }, { ...pdf, sceneDigest: '0'.repeat(64) })
+        globalThis.mismatchedSheetReady = true
+      }
       globalThis.generatedSheetEvidence = {
         scene, findings, readback,
         pdf: { sha256: pdf.sha256, sceneDigest: pdf.sceneDigest, outputDigest: pdf.outputDigest,
@@ -144,7 +166,11 @@ test('real Chromium renders the shared scene and downloads exact PDF bytes witho
     const actualIds = await svg.locator('[data-element-id]').evaluateAll(elements => elements.map(element => element.getAttribute('data-element-id')).sort())
     expect(actualIds).toEqual(expectedIds)
     await expect(page.getByText('Synthetic comparison evidence')).toBeVisible()
+    await expect(page.getByText('No sheet generation issues.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Download PDF', exact: true })).toBeEnabled()
 
+    let downloadCount = 0
+    page.on('download', () => { downloadCount += 1 })
     const downloadEvent = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Download PDF', exact: true }).click()
     const download = await downloadEvent
@@ -157,6 +183,28 @@ test('real Chromium renders the shared scene and downloads exact PDF bytes witho
     const expected = Buffer.from(evidence.pdf.base64, 'base64')
     expect(downloaded.equals(expected)).toBe(true)
     expect(createHash('sha256').update(downloaded).digest('hex')).toBe(evidence.pdf.sha256)
+    expect(downloadCount).toBe(1)
+
+    await page.evaluate(() => (globalThis as any).showDefectiveSheet())
+    await page.waitForFunction(() => (globalThis as any).defectiveSheetReady === true)
+    const defective: any = await page.evaluate(() => (globalThis as any).defectiveSheetEvidence)
+    expect(defective.findings.some((finding: any) => finding.code === 'sheet-element-clipped')).toBe(true)
+    expect(defective.pdfSceneDigest).toBe(defective.sceneDigest)
+    const defectiveDownload = page.getByRole('button', { name: 'Download PDF', exact: true })
+    await expect(defectiveDownload).toBeDisabled()
+    await expect(page.getByText('sheet-element-clipped', { exact: true })).toBeVisible()
+    await expect(page.getByText('No sheet generation issues.')).toHaveCount(0)
+    await defectiveDownload.evaluate(button => (button as HTMLButtonElement).click())
+    expect(downloadCount).toBe(1)
+
+    await page.evaluate(() => (globalThis as any).showMismatchedSheet())
+    await page.waitForFunction(() => (globalThis as any).mismatchedSheetReady === true)
+    const mismatchedDownload = page.getByRole('button', { name: 'Download PDF', exact: true })
+    await expect(mismatchedDownload).toBeDisabled()
+    await expect(page.getByText('sheet-pdf-scene-mismatch', { exact: true })).toBeVisible()
+    await expect(page.getByText('No sheet generation issues.')).toHaveCount(0)
+    await mismatchedDownload.evaluate(button => (button as HTMLButtonElement).click())
+    expect(downloadCount).toBe(1)
 
     await page.goto(process.env.STUDIO_TEST_URL!)
     const after = await page.evaluate(async ({ base, id }) => {

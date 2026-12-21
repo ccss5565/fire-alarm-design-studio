@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 21, 2026 · Task 11 review fixes ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review-fix base is verified clean `aacc56ace864b349ae5eaff0b69ebb696b997cda`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; only the two Important and one Minor Task 11 findings were corrected, with no approved spec/plan or Tasks 12–15 change.
+
+Changed `shared/sheetScene.ts`, `src/GeneratedSheet.tsx`, `tests/vector-pdf.test.mjs`, `tests/generated-sheet.spec.ts`, `tests/fixtures/plan-generation.mjs`, direct pinned `@pdf-lib/standard-fonts@1.0.0` package manifests, and continuity/changelog records. All scene element kinds/layers now receive measured physical-page checks; all plan elements receive viewport checks; collisions include actionable element/layer IDs and explicit intentional-overlap semantics. Caller evidence must exactly match independently replayed retained v3 placement/identity evidence and retained detection/review/scale before observations or scene sealing. Current routed device coordinates remain allowed to differ from retained accepted coordinates. `GeneratedSheet` requires one bound result and disables/guards downloads for findings or PDF/scene mismatch.
+
+Corrected RED: **44 tests / 8 pass / 36 intended fail / 0 skipped** (`artifacts/diagnostics/plan-automation-0.11.0-task-11-review-red-node-final.log`). Final required Node: **128/128, zero skipped** (`...task-11-review-node-green.log`). TypeScript/build passed (`...task-11-review-check.log`, `...task-11-review-build.log`). Real Chromium: **1/1, zero skipped**, including exact-byte valid download/no project writes and both issue/mismatch blocking (`...task-11-review-chromium-green.log`). New measured sizes/digests and fixture corrections are disclosed in `.superpowers/sdd/task-11-report.md`; PDF is 3,475 bytes and scene JSON is 10,607 bytes.
+
+Next - main-agent re-review of the new exact private checkpoint before Task 12. Draft PR #15 remains separate/open/unmerged. Full `npm run verify` remains non-green/incomplete after two inherited account failures and a stall. Chromium is an isolated browser-routed saved-project control, not authenticated-backend persistence proof. No real owner output, migration, merge, release, installation, independent-review verdict or engineering approval is claimed.
+
 ## December 21, 2026 · Task 11 deterministic scene/vector sheet ready for integration review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Task 11 base is verified clean `bf6aa3574057a571d511c7015afb5c973e372c6e` (tree `8c11798fa1ee43b796982fb8ed041c64ea35bdd3`, parent `74a18c1945046784e7e75cbccec6af1f38432070`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`. Only Task 11 was implemented; the approved specification/plan and Tasks 12–15 were not changed.

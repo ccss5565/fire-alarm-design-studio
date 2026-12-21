@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 11 geometry/evidence/download review fixes locally verified
+
+Corrected both Important findings and the Minor component-binding finding on `dev/0.11.0-incomplete` above verified head `aacc56ace864b349ae5eaff0b69ebb696b997cda`. Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and Tasks 12–15 are unchanged.
+
+Added comprehensive synchronous scene geometry validation with measured path/stroke, WinAnsi text/rotation and logo bounds, physical-page and plan-viewport clipping, actionable layer/element collision IDs, and explicit intentional-containment/underlay/termination semantics. Added strict retained v3 replay plus exact placement/binding/identity and detection/review/scale binding, rejecting stale or consistently resealed evidence before observations or scene sealing without comparing legitimate current routed coordinates to accepted placement coordinates. `GeneratedSheet` now requires one bound result and disables/guards downloads for findings or PDF/scene digest mismatch.
+
+Corrected RED was **44 tests / 8 pass / 36 intended fail / 0 skipped**. Required Node GREEN passed **128/128**, real Chromium **1/1**, both zero skipped; TypeScript and production build/assets passed. Chromium covers exact-byte valid download/no project write plus geometry-finding and digest-mismatch blocks. New valid-control PDF is **3,475 bytes**, scene JSON **10,607 bytes**, candidate JSON **17,764 bytes**, candidate base64 **23,688 bytes**, recovery JSON **22,750 bytes**. Exact digests/logs and disclosed fixture corrections are in `.superpowers/sdd/task-11-report.md`.
+
+Next - main-agent re-review of the new exact private checkpoint before Task 12. Full `npm run verify` remains incomplete after the inherited two account failures/stall. Chromium remains browser-routed rather than authenticated-backend persistence proof. No real owner output, migration, merge, release, installation, independent-review verdict or engineering approval is claimed.
+
 ## December 21, 2026 · 0.11.0 Task 11 deterministic scene/vector sheet locally verified
 
 Executed only Task 11 on `dev/0.11.0-incomplete` above verified clean Task 10 base `bf6aa3574057a571d511c7015afb5c973e372c6e` (tree `8c11798fa1ee43b796982fb8ed041c64ea35bdd3`, parent `74a18c1945046784e7e75cbccec6af1f38432070`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan and Tasks 12–15 are unchanged.

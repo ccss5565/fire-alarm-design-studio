@@ -1,16 +1,19 @@
 import Decimal from 'decimal.js'
+import { Encodings, Font, FontNames } from '@pdf-lib/standard-fonts'
 import { z } from 'zod'
 import { canonicalize, contentDigest } from './canonical.ts'
 import { configurationConditions } from './catalog.ts'
 import { verifyCompanyTemplate, type CompanyTemplate } from './companyTemplate.ts'
 import { projectSchema, type Project } from './design.ts'
 import type { GenerationElectricalResult } from './generationElectrical.ts'
-import type { allocateGenerationIdentities } from './generationIdentity.ts'
+import { verifyGenerationIdentityAllocation, type allocateGenerationIdentities } from './generationIdentity.ts'
 import type { GeneratedPlacement } from './generationPlacement.ts'
 import type { GenerationRouteEvidence } from './generationRouting.ts'
+import type { Engineering, SnapshotEnvelope } from './engineering.ts'
 import { normalizeDecimalText, type PlanPoint } from './planGeneration.ts'
 import type { ConfirmedPlanScale } from './planScale.ts'
-import type { PlacementFinding } from './placement.ts'
+import type { PlacementDecisionV3, PlacementFinding } from './placement.ts'
+import { reproducePlacementDecision } from './placementDecisions.ts'
 import type { ReferenceObservationSet } from './referenceComparison.ts'
 import type { RoomDetectionResult } from './roomDetection.ts'
 import type { RoomReviewState } from './roomInference.ts'
@@ -146,6 +149,205 @@ export const sheetSceneSchema: z.ZodType<SheetScene> = z.strictObject({
   digest: sha256,
 })
 
+type SceneBounds = { minX: Decimal; maxX: Decimal; minY: Decimal; maxY: Decimal }
+type LocatedSheetElement = { layerId: SheetLayerId; element: SheetElement; bounds: SceneBounds }
+const sheetFonts = { regular: Font.load(FontNames.Helvetica), bold: Font.load(FontNames.HelveticaBold) }
+
+function pathBounds(element: Extract<SheetElement, { kind: 'path' }>): SceneBounds | null {
+  const points = element.commands.flatMap(command => command.op === 'close' ? []
+    : command.op === 'curve' ? [command.c1, command.c2, command.to] : [command.to])
+  if (!points.length) return null
+  const halfStroke = decimal(element.widthPt).abs().div(2)
+  return {
+    minX: Decimal.min(...points.map(point => decimal(point.x))).minus(halfStroke),
+    maxX: Decimal.max(...points.map(point => decimal(point.x))).plus(halfStroke),
+    minY: Decimal.min(...points.map(point => decimal(point.y))).minus(halfStroke),
+    maxY: Decimal.max(...points.map(point => decimal(point.y))).plus(halfStroke),
+  }
+}
+
+function textWidth(element: Extract<SheetElement, { kind: 'text' }>, line: string): Decimal {
+  const font = element.id === 'sheet:title' || element.id === 'sheet:identifier' ? sheetFonts.bold : sheetFonts.regular
+  const size = decimal(element.sizePt).abs()
+  let width = ExactDecimal(0)
+  for (const character of line) {
+    const codePoint = character.codePointAt(0)!
+    const glyph = Encodings.WinAnsi.canEncodeUnicodeCodePoint(codePoint)
+      ? Encodings.WinAnsi.encodeUnicodeCodePoint(codePoint) : null
+    width = width.plus(decimal(glyph ? font.getWidthOfGlyph(glyph.name) || 1000 : 1000).div(1000).times(size))
+  }
+  return width
+}
+
+function textBounds(element: Extract<SheetElement, { kind: 'text' }>): SceneBounds {
+  const lines = element.text.split(/\r?\n/)
+  const width = Decimal.max(0, ...lines.map(line => textWidth(element, line)))
+  const size = decimal(element.sizePt).abs()
+  // Helvetica's font bounding box is conservatively covered by 1 em above and
+  // 0.3 em below each baseline. Include every line and every rotated corner.
+  const ascent = size
+  const descent = size.times('0.3').plus(size.times('1.2').times(Math.max(0, lines.length - 1)))
+  const radians = Number(element.rotationDegrees) * Math.PI / 180
+  const cosine = ExactDecimal(Math.cos(radians)), sine = ExactDecimal(Math.sin(radians))
+  const originX = decimal(element.at.x), originY = decimal(element.at.y)
+  const corners = [
+    { x: ExactDecimal(0), y: ascent.neg() }, { x: width, y: ascent.neg() },
+    { x: ExactDecimal(0), y: descent }, { x: width, y: descent },
+  ].map(point => ({
+    x: originX.plus(point.x.times(cosine)).minus(point.y.times(sine)),
+    y: originY.plus(point.x.times(sine)).plus(point.y.times(cosine)),
+  }))
+  return {
+    minX: Decimal.min(...corners.map(point => point.x)), maxX: Decimal.max(...corners.map(point => point.x)),
+    minY: Decimal.min(...corners.map(point => point.y)), maxY: Decimal.max(...corners.map(point => point.y)),
+  }
+}
+
+function elementBounds(element: SheetElement): SceneBounds | null {
+  if (element.kind === 'path') return pathBounds(element)
+  if (element.kind === 'text') return textBounds(element)
+  const x = decimal(element.at.x), y = decimal(element.at.y)
+  return { minX: x, maxX: x.plus(element.widthPt), minY: y, maxY: y.plus(element.heightPt) }
+}
+
+function outside(bounds: SceneBounds, boundary: SceneBounds): boolean {
+  return bounds.minX.lt(boundary.minX) || bounds.minY.lt(boundary.minY) ||
+    bounds.maxX.gt(boundary.maxX) || bounds.maxY.gt(boundary.maxY)
+}
+function overlaps(left: SceneBounds, right: SceneBounds): boolean {
+  return left.minX.lt(right.maxX) && left.maxX.gt(right.minX) && left.minY.lt(right.maxY) && left.maxY.gt(right.minY)
+}
+function contains(outer: SceneBounds, inner: SceneBounds): boolean {
+  return outer.minX.lte(inner.minX) && outer.minY.lte(inner.minY) && outer.maxX.gte(inner.maxX) && outer.maxY.gte(inner.maxY)
+}
+function deviceKey(id: string): string | null {
+  const match = /^device-(?:path|id|address|settings|symbol-label):([^:]+)/.exec(id)
+  return match?.[1] ?? null
+}
+function segmentsIntersect(a: PlanPoint, b: PlanPoint, c: PlanPoint, d: PlanPoint): boolean {
+  const cross = (p: PlanPoint, q: PlanPoint, r: PlanPoint) =>
+    (Number(q.x) - Number(p.x)) * (Number(r.y) - Number(p.y)) -
+    (Number(q.y) - Number(p.y)) * (Number(r.x) - Number(p.x))
+  const abC = cross(a, b, c), abD = cross(a, b, d), cdA = cross(c, d, a), cdB = cross(c, d, b)
+  const epsilon = 1e-7
+  const onSegment = (p: PlanPoint, q: PlanPoint, r: PlanPoint) =>
+    Math.abs(cross(p, q, r)) <= epsilon && Number(r.x) >= Math.min(Number(p.x), Number(q.x)) - epsilon &&
+    Number(r.x) <= Math.max(Number(p.x), Number(q.x)) + epsilon &&
+    Number(r.y) >= Math.min(Number(p.y), Number(q.y)) - epsilon &&
+    Number(r.y) <= Math.max(Number(p.y), Number(q.y)) + epsilon
+  return ((abC > epsilon && abD < -epsilon) || (abC < -epsilon && abD > epsilon)) &&
+      ((cdA > epsilon && cdB < -epsilon) || (cdA < -epsilon && cdB > epsilon)) ||
+    onSegment(a, b, c) || onSegment(a, b, d) || onSegment(c, d, a) || onSegment(c, d, b)
+}
+function pathIntersectsBounds(path: LocatedSheetElement, bounds: SceneBounds): boolean {
+  if (path.element.kind !== 'path') return false
+  const padding = decimal(path.element.widthPt).abs().div(2)
+  const box = { minX: bounds.minX.minus(padding), maxX: bounds.maxX.plus(padding),
+    minY: bounds.minY.minus(padding), maxY: bounds.maxY.plus(padding) }
+  const inside = (point: PlanPoint) => decimal(point.x).gte(box.minX) && decimal(point.x).lte(box.maxX) &&
+    decimal(point.y).gte(box.minY) && decimal(point.y).lte(box.maxY)
+  const corners = [
+    { x: box.minX.toFixed(), y: box.minY.toFixed() }, { x: box.maxX.toFixed(), y: box.minY.toFixed() },
+    { x: box.maxX.toFixed(), y: box.maxY.toFixed() }, { x: box.minX.toFixed(), y: box.maxY.toFixed() },
+  ]
+  const edges = corners.map((point, index) => [point, corners[(index + 1) % corners.length]] as const)
+  let current: PlanPoint | null = null, start: PlanPoint | null = null
+  const intersects = (from: PlanPoint, to: PlanPoint) => inside(from) || inside(to) ||
+    edges.some(([a, b]) => segmentsIntersect(from, to, a, b))
+  for (const command of path.element.commands) {
+    if (command.op === 'move') { current = command.to; start = command.to; continue }
+    if (!current) continue
+    if (command.op === 'close') {
+      if (start && intersects(current, start)) return true
+      current = start
+      continue
+    }
+    const points = command.op === 'curve' ? [command.c1, command.c2, command.to] : [command.to]
+    for (const point of points) {
+      if (intersects(current, point)) return true
+      current = point
+    }
+  }
+  return false
+}
+function intentionalOverlap(scene: SheetScene, left: LocatedSheetElement, right: LocatedSheetElement): boolean {
+  const a = left.element, b = right.element
+  const path = a.kind === 'path' ? left : b.kind === 'path' ? right : null
+  const other = path === left ? right : left
+  if (path && other.element.kind !== 'path' && !pathIntersectsBounds(path, other.bounds)) return true
+  if (path && contains(path.bounds, other.bounds)) {
+    if (path.element.id === 'sheet:border') return true
+    if ((path.element.id === 'sheet:title-block' || path.element.id === 'sheet:revision-block') &&
+        other.layerId === 'title-branding') return true
+    if (other.element.kind !== 'path' && path.layerId === 'architecture' &&
+        ['architecture', 'rooms-labels'].includes(other.layerId)) return true
+  }
+  if (a.kind === 'path' && b.kind === 'path') {
+    if ((a.id === 'sheet:border' && contains(left.bounds, right.bounds)) ||
+        (b.id === 'sheet:border' && contains(right.bounds, left.bounds))) return true
+    if ([a.id, b.id].includes('sheet:title-block') && [a.id, b.id].includes('sheet:revision-block')) return true
+    if ((left.layerId === 'architecture' && ['circuits', 'devices'].includes(right.layerId)) ||
+        (right.layerId === 'architecture' && ['circuits', 'devices'].includes(left.layerId))) return true
+    const circuit = left.layerId === 'circuits' ? left : right.layerId === 'circuits' ? right : null
+    const device = left.layerId === 'devices' && a.kind === 'path' ? left
+      : right.layerId === 'devices' && b.kind === 'path' ? right : null
+    if (circuit && device && circuit.element.kind === 'path' && device.element.kind === 'path') {
+      const route = scene.observations.routes.find(row => `route-path:${row.circuitId}` === circuit.element.id)
+      const deviceId = device.element.id.slice('device-path:'.length)
+      if (route && [...route.sourceDeviceObservationIds, ...(route.eolObservationId ? [route.eolObservationId] : [])]
+        .includes(`device:${deviceId}`)) return true
+    }
+  }
+  if (path && other.element.kind === 'text') {
+    if (path.element.id.startsWith('route-path:') && other.element.id === path.element.id.replace('route-path:', 'route-label:')) return true
+    const pathDevice = deviceKey(path.element.id)
+    if (pathDevice && other.element.id.startsWith(`device-symbol-label:${pathDevice}:`)) return true
+  }
+  return false
+}
+
+export function validateSheetSceneGeometry(scene: SheetScene): PlacementFinding[] {
+  const findings: PlacementFinding[] = []
+  const page = { minX: ExactDecimal(0), minY: ExactDecimal(0), maxX: decimal(2160), maxY: decimal(3024) }
+  const viewport = {
+    minX: decimal(scene.viewport.x), minY: decimal(scene.viewport.y),
+    maxX: decimal(scene.viewport.x).plus(scene.viewport.width), maxY: decimal(scene.viewport.y).plus(scene.viewport.height),
+  }
+  if (outside(viewport, page)) findings.push(finding('sheet-viewport-off-page',
+    'The generated plan viewport extends outside the physical page; its position was not changed.', {
+      elementId: 'sheet-viewport', layerId: 'architecture', boundary: 'physical-page',
+    }))
+  const located: LocatedSheetElement[] = []
+  for (const layer of scene.layers) for (const element of layer.elements) {
+    const bounds = elementBounds(element)
+    if (!bounds) continue
+    located.push({ layerId: layer.id, element, bounds })
+    if (outside(bounds, page)) findings.push(finding('sheet-element-clipped',
+      'A generated element extends outside the physical page; its position was not changed.', {
+        elementId: element.id, layerId: layer.id, boundary: 'physical-page',
+      }))
+    if (['architecture', 'rooms-labels', 'circuits', 'devices'].includes(layer.id) && outside(bounds, viewport)) {
+      findings.push(finding('sheet-element-clipped',
+        'A generated plan element extends outside the sheet viewport; its position was not changed.', {
+          elementId: element.id, layerId: layer.id, boundary: 'viewport',
+        }))
+    }
+  }
+  for (let first = 0; first < located.length; first += 1) for (let second = first + 1; second < located.length; second += 1) {
+    const left = located[first], right = located[second]
+    if (!overlaps(left.bounds, right.bounds) || intentionalOverlap(scene, left, right)) continue
+    const textPair = left.element.kind === 'text' && right.element.kind === 'text'
+    const pathPair = left.element.kind === 'path' && right.element.kind === 'path'
+    const code = textPair ? 'sheet-label-collision' : pathPair ? 'sheet-symbol-collision' : 'sheet-element-collision'
+    findings.push(finding(code, 'Generated sheet elements overlap; neither element was silently moved.', {
+      firstElementId: left.element.id, firstLayerId: left.layerId,
+      secondElementId: right.element.id, secondLayerId: right.layerId,
+    }))
+  }
+  return [...new Map(findings.map(row => [canonicalize(row), row])).values()]
+    .sort((left, right) => compare(canonicalize(left), canonicalize(right)))
+}
+
 export function sceneToReferenceObservations(scene: SheetScene): ReferenceObservationSet {
   const observations = observationSchema.parse(scene.observations)
   const deviceIds = new Set(observations.devices.map(device => device.observationId))
@@ -158,6 +360,83 @@ export function sceneToReferenceObservations(scene: SheetScene): ReferenceObserv
   return structuredClone(observations)
 }
 
+function staleSheetEvidence(message: string, cause?: unknown): Error & { findings: PlacementFinding[] } {
+  const error = new Error(`Generation sheet evidence is stale: ${message}`, { cause }) as Error & { findings: PlacementFinding[] }
+  error.findings = [finding('sheet-stale-evidence', message)]
+  return error
+}
+
+async function verifySheetRetainedEvidence(input: GenerationSheetInput, project: Project): Promise<void> {
+  try {
+    for (const [label, record] of [['extraction', input.extraction], ['detection', input.detection],
+      ['review', input.review], ['scale', input.scale]] as const) {
+      if (await contentDigest(record) !== record.digest) throw new Error(`${label} digest does not match its contents`)
+    }
+    const envelopes = ((project.engineering as Engineering | undefined)?.placementDecisions ?? []).flatMap(envelope =>
+      envelope.content.algorithmVersion === 3 && envelope.content.floorId === input.floorId
+        ? [envelope as SnapshotEnvelope<PlacementDecisionV3>] : [])
+    if (!envelopes.length) throw new Error('No retained version-3 placement decisions cover this floor')
+    const retainedIdentities = envelopes[0].content.generationIdentity
+    const retainedPlacements = retainedIdentities.evidence.placements
+    if (canonicalize(input.identities) !== canonicalize(retainedIdentities) ||
+        canonicalize(input.placements) !== canonicalize(retainedPlacements)) {
+      throw new Error('Caller placements or identities differ from the retained generation allocation')
+    }
+    await verifyGenerationIdentityAllocation({ allocation: retainedIdentities, placements: retainedPlacements })
+    const expectedRooms = new Map<string, unknown>()
+    const expectedReviews = new Map<string, unknown>()
+    const expectedScales = new Set<string>()
+    for (const envelope of envelopes) {
+      if (envelope.content.algorithmVersion !== 3) throw new Error('A non-version-3 decision was retained for this floor')
+      const decision = envelope.content
+      const replay = await reproducePlacementDecision(envelope)
+      if (replay.outputs === null || replay.mode !== 'sealed-generation-evidence') {
+        throw new Error(`Decision ${decision.decisionId} cannot replay sealed generation evidence`)
+      }
+      if (canonicalize(decision.generationIdentity) !== canonicalize(retainedIdentities)) {
+        throw new Error('Retained floor decisions do not share one exact identity allocation')
+      }
+      const retainedMatches = retainedPlacements.filter(placement =>
+        placement.proposal.proposalId === decision.proposalId)
+      if (retainedMatches.length !== 1 || retainedMatches[0].decisionId !== decision.decisionId ||
+          canonicalize(retainedMatches[0].proposal) !== canonicalize(decision.placementInputs) ||
+          canonicalize(retainedMatches[0].bindings) !== canonicalize(decision.generationEquipment) ||
+          canonicalize(retainedMatches[0].deviceIds) !== canonicalize(decision.devices.map(device => device.deviceId))) {
+        throw new Error(`Decision ${decision.decisionId} differs from its retained placement, bindings, or device identities`)
+      }
+      const supplied = input.placements.filter(placement => placement.decisionId === decision.decisionId)
+      if (supplied.length !== 1 || canonicalize(supplied[0]) !== canonicalize(retainedMatches[0])) {
+        throw new Error(`Caller evidence does not exactly match retained decision ${decision.decisionId}`)
+      }
+      const generation = decision.generation
+      if (generation.generationSeedDigest !== retainedIdentities.evidence.generationSeedDigest ||
+          retainedIdentities.evidence.floorId !== input.floorId || retainedIdentities.evidence.seed.floorId !== input.floorId) {
+        throw new Error(`Decision ${decision.decisionId} is not bound to this floor's generation seed`)
+      }
+      expectedRooms.set(generation.detection.detectionId, generation.detection)
+      expectedReviews.set(generation.review.detectionId, generation.review)
+      expectedScales.add(canonicalize(generation.scale))
+    }
+    if (expectedScales.size !== 1 || !expectedScales.has(canonicalize(input.scale))) {
+      throw new Error('Confirmed scale differs from retained generation evidence')
+    }
+    const rooms = [...expectedRooms.values()].sort((left, right) =>
+      compare((left as { detectionId: string }).detectionId, (right as { detectionId: string }).detectionId))
+    const suppliedRooms = [...input.detection.rooms].sort((left, right) => compare(left.detectionId, right.detectionId))
+    if (canonicalize(rooms) !== canonicalize(suppliedRooms)) throw new Error('Detected rooms differ from retained generation evidence')
+    if (input.review.rooms.length !== expectedReviews.size) throw new Error('Reviewed room count differs from retained generation evidence')
+    for (const [detectionId, expected] of expectedReviews) {
+      const supplied = input.review.rooms.filter(room => room.detectionId === detectionId)
+      if (supplied.length !== 1 || canonicalize(supplied[0]) !== canonicalize(expected)) {
+        throw new Error(`Review for ${detectionId} differs from retained generation evidence`)
+      }
+    }
+  } catch (cause) {
+    if ((cause as { findings?: PlacementFinding[] } | null)?.findings?.some(row => row.code === 'sheet-stale-evidence')) throw cause
+    throw staleSheetEvidence(cause instanceof Error ? cause.message : 'Retained evidence verification failed', cause)
+  }
+}
+
 export async function buildGenerationSheet(input: GenerationSheetInput): Promise<{ scene: SheetScene; findings: PlacementFinding[] }> {
   const project = projectSchema.parse(input.project)
   const floor = project.floors.find(candidate => candidate.id === input.floorId)
@@ -167,10 +446,7 @@ export async function buildGenerationSheet(input: GenerationSheetInput): Promise
       new TextEncoder().encode(JSON.stringify(input.extraction)).byteLength > MAX_EXTRACTION_BYTES) {
     throw new Error('Serialized vector extraction exceeds the 2 MiB sheet limit.')
   }
-  for (const [label, record] of [['extraction', input.extraction], ['detection', input.detection],
-    ['review', input.review], ['scale', input.scale]] as const) {
-    if (await contentDigest(record) !== record.digest) throw new Error(`Generation sheet ${label} evidence has a stale digest.`)
-  }
+  await verifySheetRetainedEvidence(input, project)
   const templateFindings = await verifyCompanyTemplate(input.template)
   if (templateFindings.length) throw new Error(`Generation sheet template is invalid: ${templateFindings.join(',')}`)
   const symbolFindings = await verifySymbolRegistry(input.symbols)
@@ -454,58 +730,13 @@ export async function buildGenerationSheet(input: GenerationSheetInput): Promise
   observations.routes.sort((left, right) => compare(left.observationId, right.observationId))
   observations.text.sort(byId)
 
-  function pathBounds(element: Extract<SheetElement, { kind: 'path' }>) {
-    const points = element.commands.flatMap(command => command.op === 'close' ? []
-      : command.op === 'curve' ? [command.c1, command.c2, command.to] : [command.to])
-    return {
-      minX: Decimal.min(...points.map(point => decimal(point.x))), maxX: Decimal.max(...points.map(point => decimal(point.x))),
-      minY: Decimal.min(...points.map(point => decimal(point.y))), maxY: Decimal.max(...points.map(point => decimal(point.y))),
-    }
-  }
-  const devicePaths = layers.devices.filter((element): element is Extract<SheetElement, { kind: 'path' }> =>
-    element.kind === 'path' && element.sourceId !== 'reference-nac-end-of-line')
-  for (const element of devicePaths) {
-    const bounds = pathBounds(element)
-    if (bounds.minX.lt(viewport.x) || bounds.minY.lt(viewport.y) ||
-        bounds.maxX.gt(decimal(viewport.x).plus(viewport.width)) || bounds.maxY.gt(decimal(viewport.y).plus(viewport.height))) {
-      findings.push(finding('sheet-element-clipped', 'A generated device extends outside the sheet viewport; its position was not changed.', { elementId: element.id }))
-    }
-  }
-  const overlaps = (left: ReturnType<typeof pathBounds>, right: ReturnType<typeof pathBounds>) =>
-    left.minX.lt(right.maxX) && left.maxX.gt(right.minX) && left.minY.lt(right.maxY) && left.maxY.gt(right.minY)
-  for (let first = 0; first < devicePaths.length; first += 1) {
-    for (let second = first + 1; second < devicePaths.length; second += 1) {
-      if (overlaps(pathBounds(devicePaths[first]), pathBounds(devicePaths[second]))) {
-        findings.push(finding('sheet-symbol-collision', 'Generated device symbols overlap; neither device was moved.', {
-          firstElementId: devicePaths[first].id, secondElementId: devicePaths[second].id,
-        }))
-      }
-    }
-  }
-  const labels = layers.devices.filter((element): element is Extract<SheetElement, { kind: 'text' }> =>
-    element.kind === 'text' && (element.id.startsWith('device-id:') || element.id.startsWith('device-address:')))
-  for (let first = 0; first < labels.length; first += 1) {
-    const a = labels[first]
-    const aBox = { minX: decimal(a.at.x), maxX: decimal(a.at.x).plus(a.text.length * 5),
-      minY: decimal(a.at.y).minus(a.sizePt), maxY: decimal(a.at.y).plus(2) }
-    for (let second = first + 1; second < labels.length; second += 1) {
-      const b = labels[second]
-      if (a.id.endsWith(b.id.slice(b.id.indexOf(':'))) && b.id.endsWith(a.id.slice(a.id.indexOf(':')))) continue
-      const bBox = { minX: decimal(b.at.x), maxX: decimal(b.at.x).plus(b.text.length * 5),
-        minY: decimal(b.at.y).minus(b.sizePt), maxY: decimal(b.at.y).plus(2) }
-      if (overlaps(aBox, bBox)) findings.push(finding('sheet-label-collision',
-        'Generated device labels overlap; labels and devices were not silently moved.', {
-          firstElementId: a.id, secondElementId: b.id,
-        }))
-    }
-  }
-
-  const uniqueFindings = [...new Map(findings.map(row => [canonicalize(row), row])).values()]
-    .sort((left, right) => compare(canonicalize(left), canonicalize(right)))
   const unsigned = {
     algorithm: 'studio-sheet-scene@1' as const, widthPt: '2160' as const, heightPt: '3024' as const,
     viewport, layers: layerIds.map(id => ({ id, elements: layers[id] })), observations,
   }
+  findings.push(...validateSheetSceneGeometry({ ...unsigned, digest: '0'.repeat(64) }))
+  const uniqueFindings = [...new Map(findings.map(row => [canonicalize(row), row])).values()]
+    .sort((left, right) => compare(canonicalize(left), canonicalize(right)))
   const scene: SheetScene = { ...unsigned, digest: await contentDigest(unsigned) }
   sheetSceneSchema.parse(scene)
   sceneToReferenceObservations(scene)

@@ -706,7 +706,7 @@ export async function syntheticGenerationPlacementInput(options = {}) {
   const scale = await seal({
     proposalDigest: '42'.repeat(32), selectedDimensionId: 'syn-v3-exterior-dimension', correctedText: null,
     conflictResolution: null, confirmedBy: v3GeneratedBy, confirmedAt: '2026-12-20T02:00:00.000Z',
-    checks: [], findings: [], planFeetPerPdfPoint: { numerator: '1', denominator: '10' },
+    checks: [], findings: [], planFeetPerPdfPoint: { numerator: options.sheetScale ?? '0.9', denominator: '9' },
     paperInchesPerPlanFoot: { numerator: '1', denominator: '8' },
     ratioDenominator: { numerator: '96', denominator: '1' },
   })
@@ -1030,8 +1030,8 @@ export async function syntheticCompletedSheetInput(options = {}) {
   const extraction = await roomDrawingExtraction({
     paths: [{ points: [[0, 0], [400, 0], [400, 200], [0, 200]], close: true }],
     text: [{ x: 40, y: 40, value: 'SYNTHETIC SOURCE ARCHITECTURE' }],
-    widthPt: 720,
-    heightPt: 540,
+    widthPt: options.sheetWidthPt ?? 720,
+    heightPt: options.sheetHeightPt ?? 540,
     transform: options.sourceTransform ?? { translate: options.roomOffset ?? [100, 100] },
   })
   const routing = await syntheticGenerationRoutingInput({
@@ -1075,14 +1075,18 @@ export async function syntheticCompletedSheetInput(options = {}) {
     panel: routing.equipment.panel,
     routingFindings: routed.findings,
   })
+  const retainedPlacements = routed.project.engineering.placementDecisions
+    .find(envelope => envelope.content.algorithmVersion === 3)?.content.generationIdentity.evidence.placements
+  if (!retainedPlacements) throw new Error('Synthetic sheet fixture has no retained generation placements.')
   return {
     ...routing,
+    placements: structuredClone(retainedPlacements),
     project: routed.project,
     routes: routed.routes,
     routingFindings: routed.findings,
     electrical,
     extraction,
-    symbols: REFERENCE_SYMBOL_REGISTRY,
+    symbols: structuredClone(REFERENCE_SYMBOL_REGISTRY),
     sheet: options.sheet ?? {
       identifier: 'FA-5',
       title: '1st Floor Area-N Fire Alarm System Plan',

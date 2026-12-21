@@ -4,9 +4,8 @@ import type { SheetElement, SheetScene } from '../shared/sheetScene.ts'
 import type { GeneratedVectorPdf } from '../shared/vectorPdf.ts'
 
 export type GeneratedSheetProps = {
-  scene: SheetScene
+  result: { scene: SheetScene; findings: PlacementFinding[] }
   pdf: GeneratedVectorPdf
-  findings?: PlacementFinding[]
   comparison?: ReactNode
   filename?: string
 }
@@ -40,14 +39,23 @@ function downloadExactBytes(bytes: Uint8Array, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
-export function GeneratedSheet({ scene, pdf, findings = [], comparison, filename }: GeneratedSheetProps) {
+export function GeneratedSheet({ result, pdf, comparison, filename }: GeneratedSheetProps) {
+  const { scene, findings } = result
   const title = scene.observations.sheet.title
   const identifier = scene.observations.sheet.identifier
+  const digestMismatch = pdf.sceneDigest !== scene.digest
+  const issues: PlacementFinding[] = digestMismatch ? [{
+    code: 'sheet-pdf-scene-mismatch',
+    message: 'The PDF was not written from this exact scene; download is blocked.',
+  }, ...findings] : findings
+  const downloadBlocked = issues.length > 0
   return (
     <section aria-label="Generated sheet" data-generator-version={pdf.generatorVersion}>
       <header>
         <h2>{identifier} — {title}</h2>
-        <button type="button" onClick={() => downloadExactBytes(pdf.bytes, filename ?? identifier)}>
+        <button type="button" disabled={downloadBlocked} onClick={() => {
+          if (!downloadBlocked) downloadExactBytes(pdf.bytes, filename ?? identifier)
+        }}>
           Download PDF
         </button>
       </header>
@@ -98,8 +106,8 @@ export function GeneratedSheet({ scene, pdf, findings = [], comparison, filename
       </svg>
       <section aria-label="Sheet issues">
         <h3>Sheet issues</h3>
-        {findings.length === 0 ? <p>No sheet generation issues.</p> : (
-          <ul>{findings.map((finding, index) => <li key={`${finding.code}-${index}`}>
+        {issues.length === 0 ? <p>No sheet generation issues.</p> : (
+          <ul>{issues.map((finding, index) => <li key={`${finding.code}-${index}`}>
             <strong>{finding.code}</strong>: {finding.message}
           </li>)}</ul>
         )}
