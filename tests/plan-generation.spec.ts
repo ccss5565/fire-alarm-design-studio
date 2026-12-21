@@ -124,7 +124,7 @@ async function readyDraft(page: Page, options: MountOptions = {}, skipLast = tru
   return mounted
 }
 
-type ControlledOperation = 'detectRooms' | 'proposePlanScale' | 'confirmPlanScale' | 'createRoomReview' | 'reviewRoom'
+type ControlledOperation = 'fileRead' | 'detectRooms' | 'proposePlanScale' | 'confirmPlanScale' | 'createRoomReview' | 'reviewRoom'
 
 async function holdOperation(page: Page, operation: ControlledOperation) {
   await page.evaluate(name => (globalThis as any).planGenerationTest.holdOperation(name), operation)
@@ -536,6 +536,83 @@ test('delayed scale confirmation cannot survive PDF source replacement', async (
   expect(confirmed.draft.basic.scale.proposalDigest).toBe(confirmed.draft.scaleProposal.digest)
   expect(confirmed.draft.basic.scale.selectedDimensionId).toBe(confirmed.draft.scaleProposal.selectedDimensionId)
   expect(confirmed.draft.basic.source.sha256).toBe(replacementSha)
+})
+
+test('file-selection intent invalidates old readiness before a delayed replacement read', async ({ page }) => {
+  const mounted = await readyDraft(page)
+  const before = await mounted.snapshot()
+  const preservedSetup = {
+    construction: before.draft.basic.construction,
+    use: before.draft.basic.use,
+    panelManufacturer: before.draft.basic.panelManufacturer,
+    notificationManufacturer: before.draft.basic.notificationManufacturer,
+    equipmentSelection: before.draft.basic.equipmentSelection,
+    template: before.draft.basic.template,
+    sheet: before.draft.basic.sheet,
+  }
+  expect(before.canGenerate).toBe(true)
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByTestId('room-review-position')).toHaveText('1 of 2')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByTestId('plan-scale-proposal')).toBeVisible()
+
+  await holdOperation(page, 'confirmPlanScale')
+  await page.getByRole('button', { name: 'Confirm scale', exact: true }).click()
+  await expectOperationPending(page, 'confirmPlanScale')
+  await holdOperation(page, 'fileRead')
+  const replacementBytes = syntheticTwoRoomMultipagePdf()
+  const replacementSha = createHash('sha256').update(replacementBytes).digest('hex')
+  await replaceSource(page, replacementBytes, 'replacement-during-old-scale.pdf')
+  await expectOperationPending(page, 'fileRead')
+
+  try {
+    await releaseOperation(page, 'confirmPlanScale')
+    const staleWindow = await mounted.snapshot()
+    await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
+    await expect(page.getByTestId('draft-stage')).toHaveText('basic')
+    await expect(page.getByTestId('plan-scale-proposal')).toHaveCount(0)
+    await expect(page.getByText(/Source SHA-256/)).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Generated result' })).toHaveCount(0)
+    expect(staleWindow.canGenerate).toBe(false)
+    expect(staleWindow.draft.basic.source).toBeUndefined()
+    expect(staleWindow.draft.basic.scale).toBeUndefined()
+    expect(staleWindow.draft.extraction).toBeNull()
+    expect(staleWindow.draft.scaleProposal).toBeNull()
+    expect(staleWindow.draft.detection).toBeNull()
+    expect(staleWindow.draft.review).toBeNull()
+    expect(staleWindow.draft.comparisonTarget).toBeNull()
+    expect(staleWindow.draft.result).toBeNull()
+    expect({
+      construction: staleWindow.draft.basic.construction,
+      use: staleWindow.draft.basic.use,
+      panelManufacturer: staleWindow.draft.basic.panelManufacturer,
+      notificationManufacturer: staleWindow.draft.basic.notificationManufacturer,
+      equipmentSelection: staleWindow.draft.basic.equipmentSelection,
+      template: staleWindow.draft.basic.template,
+      sheet: staleWindow.draft.basic.sheet,
+    }).toEqual(preservedSetup)
+    expect(staleWindow.generateCallCount).toBe(0)
+  } finally {
+    await releaseOperation(page, 'fileRead')
+  }
+
+  await expect(page.getByTestId('plan-scale-proposal')).toBeVisible()
+  await expect.poll(async () => (await mounted.snapshot()).draft.basic.source?.sha256).toBe(replacementSha)
+  const replacement = await mounted.snapshot()
+  expect(replacement.draft.extraction.source.sha256).toBe(replacementSha)
+  expect(replacement.draft.basic.scale).toBeUndefined()
+  expect(replacement.canGenerate).toBe(false)
+  await page.getByRole('button', { name: 'Confirm scale', exact: true }).click()
+  await expect(page.getByTestId('plan-scale-proposal')).toContainText('Scale confirmed')
+  await resolveRooms(page)
+  await expect.poll(async () => (await mounted.snapshot()).canGenerate).toBe(true)
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(page.getByTestId('draft-stage')).toHaveText('result')
+  const generated = await mounted.snapshot()
+  expect(generated.generateCallCount).toBe(1)
+  expect(generated.generateRequests[0].basic.source.sha256).toBe(replacementSha)
+  expect(generated.draft.basic.source.sha256).toBe(replacementSha)
+  expect(generated.draft.result).not.toBeNull()
 })
 
 test('delayed scale confirmation cannot survive replacement of the current PDF page', async ({ page }) => {

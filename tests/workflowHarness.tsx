@@ -166,7 +166,7 @@ const emptyPlanDraft = (): PlanGenerationDraft => ({
   basic: {}, extraction: null, scaleProposal: null, detection: null, review: null, comparisonTarget: null, result: null,
 })
 
-type ControlledPlanOperation = 'detectRooms' | 'proposePlanScale' | 'confirmPlanScale' | 'createRoomReview' | 'reviewRoom'
+type ControlledPlanOperation = 'fileRead' | 'detectRooms' | 'proposePlanScale' | 'confirmPlanScale' | 'createRoomReview' | 'reviewRoom'
 
 function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; prepared: any }) {
   const [open, setOpen] = useState(true)
@@ -188,6 +188,7 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
 
   useEffect(() => {
     const NativeWorker = window.Worker
+    const NativeFileArrayBuffer = window.File.prototype.arrayBuffer
     class CountedWorker extends NativeWorker {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options)
@@ -211,11 +212,17 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
         cropBuilds.current[detectionId] = (cropBuilds.current[detectionId] ?? 0) + 1
       },
     }
+    window.File.prototype.arrayBuffer = async function (this: File) {
+      const result = await NativeFileArrayBuffer.call(this)
+      await control.hold('fileRead')
+      return result
+    }
     ;(globalThis as any).__planGenerationTestControl = control
     const receive = (event: Event) => setLatest(structuredClone((event as CustomEvent<PlanGenerationDraft>).detail))
     window.addEventListener('studio-plan-generation-draft', receive)
     return () => {
       window.Worker = NativeWorker
+      window.File.prototype.arrayBuffer = NativeFileArrayBuffer
       window.removeEventListener('studio-plan-generation-draft', receive)
       for (const releases of operationReleases.current.values()) for (const release of releases) release()
       operationReleases.current.clear()

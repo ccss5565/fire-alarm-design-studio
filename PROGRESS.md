@@ -1,5 +1,15 @@
 # Milestones
 
+## December 21, 2026 · 0.11.0 Task 12 source-selection review fix locally verified
+
+Finished the existing uncommitted source-selection correction on `dev/0.11.0-incomplete` above verified clean local/remote base `d3524e1177944d50a3f4ed94848a0d0697342da4` (tree `8af7516832180ee4f971586a7b2b8460ed746607`, parent `6f241f920031d7e448122ee64160fa1a3f37ead3`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan is unchanged and no Task 13 production wiring was added.
+
+`PlanGenerationWizard` now invalidates old readiness synchronously on replacement-file selection, before awaiting `File.arrayBuffer()`. It advances source/analysis/scale/room/input versions, aborts old analysis, clears current source/proposal/review/result and identity-keyed crops, blocks Generate through `sourcePending`, and keeps stale Generate cleanup from clearing newer pending work. The test-only harness adds a real-result-first file-read hold; no production algorithm or public component prop was redesigned.
+
+RED was **1 test / 0 passed / 1 failed / 0 skipped**: Generate remained enabled when old scale confirmation completed during the replacement read. Focused GREEN passed **1/1**. Existing logs postdate the surviving source/test edits and support required Chromium **22/22**, required Node **135/135**, and shared-harness regressions **53/53**, all zero skipped; TypeScript is clean. Final `npm run build` first reproduced the known `dist/assets` EPERM. Only generated `dist/assets` was moved to the unique ignored path `artifacts/diagnostics/plan-automation-0.11.0-task-12-selection-intent-dist-assets-20261221-183119-1018`; the unchanged retry passed production Vite and icon/OCR/cache assets. Existing chunk/module/direct dynamic-import warnings remain. No lingering test or development server was started.
+
+Next - main-agent re-review of the exact private source-selection checkpoint before Task 13. Full `npm run verify` was not rerun and remains incomplete after the earlier inherited account-service failures/stall. Production entry and strict server generation remain pending Task 13. No real output/customer assets, migration, merge, release, installation, independent-review verdict or engineering approval is claimed. Exact commands, logs and final local/fetched-remote identities are in `.superpowers/sdd/task-12-report.md`.
+
 ## December 21, 2026 · 0.11.0 Task 12 review corrections locally verified
 
 Corrected all four Task 12 integration-review findings on `dev/0.11.0-incomplete` above verified clean local/remote base `6f241f920031d7e448122ee64160fa1a3f37ead3` (tree `2ea4feb510dc222cd320dfba0046fa4f831f47b1`, parent `0bbc71a76a12f26dd90e63d67886b87a464e27b6`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan is unchanged and no Task 13 wiring was added.

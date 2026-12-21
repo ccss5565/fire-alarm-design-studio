@@ -1,5 +1,15 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 21, 2026 · Task 12 source-selection review fix ready for re-review
+
+Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Source-selection base is verified clean local/remote `d3524e1177944d50a3f4ed94848a0d0697342da4` (tree `8af7516832180ee4f971586a7b2b8460ed746607`, parent `6f241f920031d7e448122ee64160fa1a3f37ead3`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; only the surviving Task 12 source-selection correction and records were finished, with no specification/plan or Task 13 change.
+
+Changed `src/PlanGenerationWizard.tsx`, `tests/plan-generation.spec.ts`, `tests/workflowHarness.tsx`, and continuity/changelog/generated status records. Replacement-file selection now synchronously invalidates old source/scale/analysis/review/result readiness before the file-read await, aborts stale analysis, clears identity-bound crops, and guards Generate plus stale cleanup. The harness alone holds the already-computed real file-read result. The prior changes were preserved rather than redesigned.
+
+RED: **1/1 intended failure**, with Generate enabled after old scale completion during replacement reading (`artifacts/diagnostics/plan-automation-0.11.0-task-12-selection-intent-red.log`). Focused GREEN: **1/1** (`...selection-intent-green-focused.log`). Existing final logs support required Chromium **22/22**, required Node **135/135**, and shared-harness regressions **53/53**, all zero skipped, plus clean TypeScript. Final build first hit the known `dist/assets` EPERM (`...selection-intent-final-build.log`); only that generated directory was moved to unique ignored `artifacts/diagnostics/plan-automation-0.11.0-task-12-selection-intent-dist-assets-20261221-183119-1018`, then unchanged build/assets passed (`...selection-intent-final-build-retry.log`). No ACL/source workaround or lingering server was used.
+
+Next - main-agent re-review of the exact private checkpoint before Task 13. Full `npm run verify` was not rerun and remains incomplete after the inherited two account-service failures/stall. Task 13 production entry and strict server generation remain absent. Draft PR #15 remains separate/open/unmerged. No real output/customer assets, migration, merge, release, installation, independent-review verdict or engineering approval is claimed. Exact final head/tree and local/FETCH_HEAD/origin comparison are recorded in `.superpowers/sdd/task-12-report.md`.
+
 ## December 21, 2026 · Task 12 review corrections ready for re-review
 
 Continue in `artifacts/worktrees/plan-intake-0.11.0` on `dev/0.11.0-incomplete`. Review base is verified clean local/remote `6f241f920031d7e448122ee64160fa1a3f37ead3` (tree `2ea4feb510dc222cd320dfba0046fa4f831f47b1`, parent `0bbc71a76a12f26dd90e63d67886b87a464e27b6`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; only Task 12 review corrections were made, with no specification/plan or Task 13 change.

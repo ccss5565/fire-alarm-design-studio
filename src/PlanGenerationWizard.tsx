@@ -112,7 +112,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
   const [correctedDimension, setCorrectedDimension] = useState('')
   const [conflictNote, setConflictNote] = useState('')
   const [issues, setIssues] = useState<Issue[]>([])
-  const [pending, setPending] = useState<'analysis' | 'scale' | 'room' | 'commit' | 'setup-save' | null>(null)
+  const [pending, setPending] = useState<'source' | 'analysis' | 'scale' | 'room' | 'commit' | 'setup-save' | null>(null)
   const [progress, setProgress] = useState('')
   const [companyName, setCompanyName] = useState(engineeringOf(props.base)?.companyTemplate?.companyName ?? '')
   const [panelModel, setPanelModel] = useState('')
@@ -128,6 +128,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
   const closed = useRef(false)
   const inputVersion = useRef(0)
   const sourceSelectionVersion = useRef(0)
+  const sourcePending = useRef(false)
   const analysisVersion = useRef(0)
   const scaleVersion = useRef(0)
   const scalePending = useRef(false)
@@ -190,6 +191,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
     if (closed.current) return
     closed.current = true
     sourceSelectionVersion.current += 1
+    sourcePending.current = false
     analysisVersion.current += 1
     scaleVersion.current += 1
     roomVersion.current += 1
@@ -291,6 +293,30 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
   async function selectFile(file: File | undefined) {
     if (!file || props.readOnly || closed.current) return
     const operation = ++sourceSelectionVersion.current
+    sourcePending.current = true
+    analysisVersion.current += 1
+    scaleVersion.current += 1
+    roomVersion.current += 1
+    inputVersion.current += 1
+    scalePending.current = false
+    roomPending.current = false
+    generating.current = false
+    abort.current?.abort()
+    abort.current = null
+    sourceRef.current = null
+    cropCache.current = { identity: '', rooms: new Map() }
+    setSource(null)
+    setSourceReady(false)
+    setPage(1)
+    setProposal(null)
+    setSelectedDimension('')
+    setCorrectedDimension('')
+    setConflictNote('')
+    setIssues([])
+    setView('basic')
+    setProgress('Reading PDF source…')
+    setPending('source')
+    updateDraft(previous => invalidateGenerationDraft(previous, 'source'))
     try {
       const bytes = new Uint8Array(await file.arrayBuffer())
       if (closed.current || operation !== sourceSelectionVersion.current) return
@@ -300,12 +326,14 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
         bytes, filename: file.name, sha256: digest,
         sourceId: deterministicUuid('studio-plan-source@1', digest),
       }
+      sourcePending.current = false
       sourceRef.current = active
       setSource(active)
-      setPage(1)
       await analyze(1)
     } catch (error) {
       if (closed.current || operation !== sourceSelectionVersion.current) return
+      sourcePending.current = false
+      setPending(null)
       setIssues([{ code: 'plan-source-read-failed', message: `PDF source could not be read: ${error instanceof Error ? error.message : 'Unknown error'}` }])
     }
   }
@@ -454,7 +482,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
 
   async function generate() {
     const activeDraft = draftRef.current
-    if (generating.current || roomPending.current || scalePending.current || props.readOnly || closed.current || pending ||
+    if (generating.current || sourcePending.current || roomPending.current || scalePending.current || props.readOnly || closed.current || pending ||
       !canGenerateDraft(activeDraft)) return
     generating.current = true
     const version = inputVersion.current
@@ -479,8 +507,10 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
         message: error instanceof Error ? error.message : 'Generation was rejected. Resolve the identified evidence and retry.',
       }])
     } finally {
-      generating.current = false
-      if (!closed.current) setPending(null)
+      if (version === inputVersion.current) {
+        generating.current = false
+        if (!closed.current) setPending(null)
+      }
     }
   }
 
@@ -503,6 +533,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
       <button type="button" onClick={close}>Cancel</button>
     </header>
 
+    {pending === 'source' && <p role="status" data-testid="source-pending">{progress}</p>}
     {pending === 'analysis' && <p role="status" data-testid="analysis-pending">{progress}</p>}
     {pending === 'commit' && <p role="status" data-testid="generate-pending">Generating the committed preview…</p>}
     {displayedIssues.length > 0 && <div role="alert"><ul>{displayedIssues.map((issue, index) =>
