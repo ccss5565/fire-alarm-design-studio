@@ -382,6 +382,44 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
   ): Promise<boolean> {
     return acceptWizard(next, intent, onAccepted)
   }
+  async function saveGenerationSetup(next: Project, revision: number): Promise<Snapshot> {
+    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current ||
+        wizardAcceptance.locked || upgradeFailed || revision !== rev) {
+      throw new Error('Save the current project and resolve editing access before saving plan setup.')
+    }
+    if (!projectSchema.safeParse(next).success) throw new Error('The plan setup project is invalid.')
+    blocked.current = true
+    atomic.current = true
+    setAtomicSave(true)
+    setSaving(true)
+    try {
+      const result = await save(next, rev, lease.editor)
+      setPast([...past.slice(-39), project])
+      setFuture([])
+      set(next)
+      setStored(next)
+      setRev(result.revision)
+      setSavedAt(Date.now())
+      setError('')
+      return result
+    } catch (cause) {
+      if (cause instanceof LeaseLost) lease.lost()
+      setError(cause instanceof Error ? cause.message : 'Plan setup save failed.')
+      throw cause
+    } finally {
+      blocked.current = false
+      atomic.current = false
+      setAtomicSave(false)
+      setSaving(false)
+    }
+  }
+  async function acceptGeneration(
+    next: Project,
+    intent: import('../shared/generation.ts').GenerationIntent,
+    onAccepted?: (snapshot: Snapshot) => void,
+  ): Promise<boolean> {
+    return acceptWizard(next, intent, onAccepted)
+  }
   async function acceptSurvey(
     next: Project,
     intent: import('../shared/survey.ts').SurveyIntent,
@@ -443,6 +481,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     acceptPlacement,
     acceptEquipment,
     acceptPlacementEquipment,
+    saveGenerationSetup,
+    acceptGeneration,
     acceptSurvey,
     discardWizardAcceptance: (acceptanceId: string) => finishWizardRecovery(wizardAcceptance.discard(acceptanceId)),
     dismissWizardAcceptance: (acceptanceId: string) => finishWizardRecovery(wizardAcceptance.dismiss(acceptanceId)),

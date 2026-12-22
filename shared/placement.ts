@@ -84,8 +84,8 @@ export async function geometryConfirmationDigest(points: Point[]): Promise<strin
   return contentDigest({ polygon: points.map(canonicalPoint) })
 }
 
-function failure(code: string, message: string): PlacementFailure {
-  return { kind: 'failure', findings: [{ code, message }] }
+function failure(code: string, message: string, details?: Record<string, string>): PlacementFailure {
+  return { kind: 'failure', findings: [{ code, message, ...(details ? { details } : {}) }] }
 }
 
 type DecimalPoint = { x: Decimal; y: Decimal }
@@ -756,7 +756,7 @@ export const generationDeviceSnapshotSchema = z.strictObject({
     other: generationDeviceAmount, source: z.string().max(240).optional(),
     nacMa: generationDeviceAmount, slcMa: generationDeviceAmount,
     addresses: z.int().min(0).max(1e8).optional(), address: z.int().positive().max(1e8).optional(),
-    nac: z.uuid().optional(), slc: z.uuid().optional(),
+    nac: z.uuid().optional(), slc: z.uuid().optional(), pLink: z.uuid().optional(),
   }).optional(),
   id: z.uuid(), label: generationText(100), locked: z.boolean(),
   at: z.strictObject({ x: z.number().min(0).max(10000), y: z.number().min(0).max(10000) }),
@@ -1293,7 +1293,11 @@ function finishPlanPoint(
   )
   if (!actualLocal.u.isFinite() || !actualLocal.v.isFinite() || actualLocal.u.lt(0) || actualLocal.v.lt(0) ||
       actualLocal.u.gt(lengthU) || actualLocal.v.gt(lengthV)) {
-    return failure('placement-postcondition', 'A converted generated point is outside the Room.')
+    return failure('placement-postcondition', 'A converted generated point is outside the Room.', {
+      u: actualLocal.u.toFixed(), v: actualLocal.v.toFixed(),
+      lengthU: lengthU.toFixed(), lengthV: lengthV.toFixed(),
+      planX: plan.x, planY: plan.y,
+    })
   }
   return { local: { u: actualLocal.u.toFixed(), v: actualLocal.v.toFixed() }, plan }
 }

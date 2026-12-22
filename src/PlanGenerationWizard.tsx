@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createCompanyTemplate } from '../shared/companyTemplate.ts'
+import { createCompanyTemplate, type CompanyTemplate } from '../shared/companyTemplate.ts'
 import type { Project } from '../shared/design.ts'
 import type { GenerationEquipmentSelection } from '../shared/generationRequirements.ts'
 import type { Engineering } from '../shared/engineering.ts'
@@ -51,6 +51,22 @@ const ALGORITHM = { name: 'pdfjs-operator-text', version: 1 }
 
 function engineeringOf(project: Project): Engineering | undefined {
   return project.engineering as Engineering | undefined
+}
+
+function initialCompanyTemplateInput(companyName: string): Omit<CompanyTemplate, 'digest'> {
+  return {
+    id: crypto.randomUUID(), revision: 1, companyName, contactLines: [], logo: null,
+    sheet: { widthPt: '2160', heightPt: '3024', borderInsetPt: '36' },
+    titleBlock: { x: '1440', y: '36', width: '684', height: '432' },
+    revisionBlock: { x: '1440', y: '468', width: '684', height: '216' },
+    notes: [], statusWording: 'UNRESOLVED — NOT FOR CONSTRUCTION',
+    identityConvention: {
+      floorToken: 'F', areaToken: 'A',
+      labelPrefixes: { S: 'S', H: 'H', HS: 'HS', V: 'V', F: 'F', M: 'M', P: 'P' },
+      circuitPrefixes: { NAC: 'NAC', SLC: 'SLC', 'P-Link': 'P-Link' },
+    },
+    layoutVersion: 'fa-floor-sheet@1',
+  }
 }
 
 function sha256(bytes: Uint8Array): Promise<string> {
@@ -407,20 +423,37 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
   async function saveSetup() {
     const active = sourceRef.current
     const activeTemplate = engineeringOf(cleanBase)?.companyTemplate
-    if (!active || !activeTemplate || props.readOnly || pending) return
+    const extraction = draftRef.current.extraction
+    if (!active || !extraction || props.readOnly || pending) return
     setPending('setup-save')
     setIssues([])
     try {
-      const { digest: _previousDigest, ...templateInput } = activeTemplate
+      let templateInput: Omit<CompanyTemplate, 'digest'>
+      if (activeTemplate) {
+        const { digest: _previousDigest, ...existing } = activeTemplate
+        templateInput = existing
+      } else {
+        templateInput = initialCompanyTemplateInput(companyName.trim())
+      }
       const template = await createCompanyTemplate({ ...templateInput, companyName: companyName.trim() })
       const project: Project = {
         ...cleanBase,
         sources: [...cleanBase.sources.filter(item => item.id !== active.sourceId), {
           id: active.sourceId, name: active.filename, type: 'pdf', base64: base64(active.bytes),
         }],
-        engineering: { ...engineeringOf(cleanBase), companyTemplate: template },
+        floors: cleanBase.floors.map(floor => floor.id === props.floorId ? {
+          ...floor, source: active.sourceId, page: draftRef.current.basic.source?.page ?? 1,
+          width: Math.max(floor.width, Number(extraction.source.widthPt)),
+          height: Math.max(floor.height, Number(extraction.source.heightPt)),
+        } : floor),
+        engineering: {
+          ...(engineeringOf(cleanBase) ?? { catalogPackages: [], rulePackages: [], selections: [], calculationRuns: [] }),
+          companyTemplate: template,
+        },
       }
-      const saved = await save(project, revision)
+      const saved = props.onSaveSetup
+        ? await props.onSaveSetup(project, revision)
+        : await save(project, revision)
       setCleanBase(saved.project)
       setRevision(saved.revision)
       updateDraft(previous => ({ ...previous, basic: { ...previous.basic, template } }))
@@ -497,9 +530,17 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
     setPending('commit')
     setIssues([])
     try {
-      const result = await props.onGenerate(request)
-      if (!current()) return
-      updateDraft(previous => ({ ...previous, result }))
+      const committed = await props.onGenerate(request, {
+        base: cleanBase, baseRevision: revision, floorId: props.floorId,
+      })
+      if (!committed || !current()) return
+      if ('snapshot' in committed) {
+        setCleanBase(committed.snapshot.project)
+        setRevision(committed.snapshot.revision)
+        updateDraft(previous => ({ ...previous, result: committed.result }))
+      } else {
+        updateDraft(previous => ({ ...previous, result: committed }))
+      }
       setView('result')
     } catch (error) {
       if (current()) setIssues([{
@@ -561,20 +602,24 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
           updateDraft(previous => ({ ...previous, result: null, basic: { ...previous.basic, use: event.target.value as 'Residential' | 'Commercial' | 'Mixed Use' } }))
         }}
       ><option value="">Select use</option><option>Residential</option><option>Commercial</option><option>Mixed Use</option></select></label>
+      {!extras.equipmentSelection && <p className="notice" data-testid="equipment-evidence-unavailable">
+        Exact installed equipment evidence is not available to this workflow yet. Generation remains
+        blocked; no manufacturer, model, rating or configuration has been selected or inferred.
+      </p>}
       <label>Panel manufacturer<select
-        value={draft.basic.panelManufacturer ?? ''} disabled={props.readOnly || pending !== null}
+        value={draft.basic.panelManufacturer ?? ''} disabled={props.readOnly || pending !== null || !extras.equipmentSelection}
         onChange={event => updateEquipment('panelManufacturer', event.target.value)}
-      ><option value="">Select panel manufacturer</option><option>Synthetic Panels</option></select></label>
+      ><option value="">Select panel manufacturer</option>{extras.equipmentSelection && <option>Synthetic Panels</option>}</select></label>
       <label>Notification manufacturer<select
-        value={draft.basic.notificationManufacturer ?? ''} disabled={props.readOnly || pending !== null}
+        value={draft.basic.notificationManufacturer ?? ''} disabled={props.readOnly || pending !== null || !extras.equipmentSelection}
         onChange={event => updateEquipment('notificationManufacturer', event.target.value)}
-      ><option value="">Select notification manufacturer</option><option>Synthetic Notification</option></select></label>
-      <label>Panel model<select value={panelModel} disabled={props.readOnly || pending !== null}
+      ><option value="">Select notification manufacturer</option>{extras.equipmentSelection && <option>Synthetic Notification</option>}</select></label>
+      <label>Panel model<select value={panelModel} disabled={props.readOnly || pending !== null || !extras.equipmentSelection}
         onChange={event => updateEquipment('panelModel', event.target.value)}
-      ><option value="">Select exact panel model</option><option>SYN-PANEL-EXACT</option></select></label>
-      <label>Notification configuration<select value={notificationConfiguration} disabled={props.readOnly || pending !== null}
+      ><option value="">Select exact panel model</option>{extras.equipmentSelection && <option>SYN-PANEL-EXACT</option>}</select></label>
+      <label>Notification configuration<select value={notificationConfiguration} disabled={props.readOnly || pending !== null || !extras.equipmentSelection}
         onChange={event => updateEquipment('notificationConfiguration', event.target.value)}
-      ><option value="">Select exact configuration</option><option>15 cd / low frequency</option></select></label>
+      ><option value="">Select exact configuration</option>{extras.equipmentSelection && <option>15 cd / low frequency</option>}</select></label>
       <label>Active company template<select
         value={draft.basic.template?.id ?? ''} disabled={props.readOnly || pending !== null}
         onChange={event => {
@@ -649,7 +694,7 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
 
     {view === 'result' && draft.result && <section aria-label="Generated result">
       {draft.review?.rooms.filter(room => room.state === 'skipped').map(room => <p data-testid="generation-incomplete" key={room.detectionId}>
-        INCOMPLETE: skipped room {room.detectionId}; no requirement, device, address, or load was created. Task 13 production wiring remains pending.
+        INCOMPLETE: skipped room {room.detectionId}; no requirement, device, address, or load was created.
       </p>)}
       <GeneratedSheet
         result={{ scene: draft.result.scene, findings: draft.result.findings as import('../shared/placement.ts').PlacementFinding[] }}

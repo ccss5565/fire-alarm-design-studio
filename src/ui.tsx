@@ -69,11 +69,14 @@ export function save(
     import('../shared/placementDecisions.ts').PlacementAcceptanceIntent |
     import('../shared/equipment.ts').EquipmentIntent |
     import('../shared/placementEquipment.ts').PlacementEquipmentIntent |
+    import('../shared/generation.ts').GenerationIntent |
     import('../shared/survey.ts').SurveyIntent,
 ) {
-  const command = intent && 'kind' in intent && intent.kind === 'placementEquipment'
-    ? { placementEquipment: intent }
-    : intent && 'candidateDigest' in intent
+  const command = intent && 'kind' in intent && intent.kind === 'generation'
+    ? { generation: intent }
+    : intent && 'kind' in intent && intent.kind === 'placementEquipment'
+      ? { placementEquipment: intent }
+      : intent && 'candidateDigest' in intent
       ? { equipment: intent }
       : intent && 'surveyDigest' in intent
         ? { survey: intent }

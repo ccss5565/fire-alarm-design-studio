@@ -472,7 +472,10 @@ async function resolveConfiguredGroupInternal(input: {
     }
     for (const factId of assertion.factIds) {
       const panelFacts = panel.facts.filter((fact) => fact.id === factId)
-      const applianceFacts = model.facts.filter((fact) => fact.id === factId)
+      // A generated fire-alarm-panel device can be the selected system panel.
+      // In that exact case the shared model's fact is one item, not two sources.
+      const sameModel = panelPkg.digest === pkg.digest && panel.id === model.id && panel.revision === model.revision
+      const applianceFacts = sameModel ? [] : model.facts.filter((fact) => fact.id === factId)
       if (panelFacts.length + applianceFacts.length !== 1) {
         addFinding(findings, 'assertion-evidence-missing',
           `Assertion ${assertion.id} fact ${factId} does not resolve exactly once`)

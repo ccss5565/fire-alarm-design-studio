@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { Equipment } from '../src/Equipment.tsx'
 import { Placement, PlacementRationale } from '../src/Placement.tsx'
 import { Sheet, type Tool } from '../src/Sheet.tsx'
-import { Modal } from '../src/ui.tsx'
+import { Modal, save } from '../src/ui.tsx'
 import { PlanGenerationWizard } from '../src/PlanGenerationWizard.tsx'
 import {
   canGenerateDraft,
+  commitPlanGeneration,
   invalidateGenerationDraft,
   planGenerationStage,
   type PlanGenerationDraft,
@@ -168,7 +169,7 @@ const emptyPlanDraft = (): PlanGenerationDraft => ({
 
 type ControlledPlanOperation = 'fileRead' | 'detectRooms' | 'proposePlanScale' | 'confirmPlanScale' | 'createRoomReview' | 'reviewRoom'
 
-function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; prepared: any }) {
+function PlanGenerationHarness({ snapshot, prepared, actor }: { snapshot: Snapshot; prepared: any; actor: string }) {
   const [open, setOpen] = useState(true)
   const [latest, setLatest] = useState<PlanGenerationDraft>(emptyPlanDraft)
   const parseCount = useRef(0)
@@ -176,6 +177,7 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
   const generateCallCount = useRef(0)
   const generateRequests = useRef<ReadyPlanGenerationDraft[]>([])
   const skippedEvidence = useRef<any[]>([])
+  const acceptedSnapshots = useRef<Snapshot[]>([])
   const release = useRef<(() => void) | null>(null)
   const oneShotHolds = useRef(new Set<ControlledPlanOperation>())
   const operationReleases = useRef(new Map<ControlledPlanOperation, (() => void)[]>())
@@ -230,10 +232,48 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
     }
   }, [])
 
-  const delegate = async (request: ReadyPlanGenerationDraft) => {
+  const delegate = async (request: ReadyPlanGenerationDraft, context: import('../src/planGenerationActions.ts').PlanGenerationContext) => {
     generateCallCount.current += 1
     generateRequests.current.push(structuredClone(request))
     const skipped = request.review.rooms.filter(room => room.state === 'skipped')
+    if (parameters.get('delegate') === 'strict') {
+      const confirmedId = request.review.rooms.find(room => room.state === 'confirmed')?.detectionId
+      if (!confirmedId) throw new Error('Strict synthetic generation requires one confirmed room.')
+      const serialized = JSON.stringify(prepared.strictEvidence)
+        .split(prepared.strictConfirmedDetectionId).join(confirmedId)
+      const evidence = JSON.parse(serialized)
+      evidence.projectFacts = { project: {
+        id: context.base.id, name: context.base.name,
+        construction: request.basic.construction, use: request.basic.use,
+      } }
+      const committed = await commitPlanGeneration(request, {
+        ...context, actor, evidence,
+        accept: async (candidate, intent, onAccepted) => {
+          const accepted = await save(candidate, intent.baseRevision, undefined, intent)
+          acceptedSnapshots.current.push(structuredClone(accepted))
+          onAccepted?.(accepted)
+          return true
+        },
+      })
+      if (committed) {
+        const record = (committed.snapshot.project.engineering as any).generations.at(-1)
+        skippedEvidence.current = skipped.map(room => {
+          const roomPlacements = record.placements.filter((item: any) => item.proposal.detectionId === room.detectionId)
+          const deviceIds = new Set<string>(roomPlacements.flatMap((item: any) => item.deviceIds))
+          return {
+            detectionId: room.detectionId,
+            requirements: record.requirements.filter((item: any) => item.detectionId === room.detectionId).length,
+            placements: roomPlacements.length,
+            devices: deviceIds.size,
+            addresses: record.identities.addresses.filter((item: any) => deviceIds.has(item.deviceId)).length,
+            loads: record.electrical.calculation.circuits.flatMap((circuit: any) => circuit.members)
+              .filter((device: any) => device.detectionId === room.detectionId).length,
+          }
+        })
+      }
+      return committed
+    }
+    if (parameters.get('delegate') === 'false') return null
     skippedEvidence.current = skipped.map(room => ({
       detectionId: room.detectionId, requirement: null, device: null, address: null, load: null,
     }))
@@ -251,7 +291,9 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
       }))],
     }
   }
-  ;(delegate as any).equipmentSelection = structuredClone(prepared.equipmentSelection)
+  ;(delegate as any).equipmentSelection = structuredClone(
+    parameters.get('delegate') === 'strict' ? prepared.strictEquipmentSelection : prepared.equipmentSelection,
+  )
   const source = latest.basic.source
   ;(delegate as any).comparisonTarget = source ? {
     algorithm: 'independent-reference-index@1', sourceSha256: source.sha256, page: source.page,
@@ -277,6 +319,7 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
       parseCount: parseCount.current, closeCount: closeCount.current,
       generateCallCount: generateCallCount.current,
       generateRequests: generateRequests.current,
+      acceptedSnapshots: structuredClone(acceptedSnapshots.current),
       operationCalls: { ...operationCalls.current },
       pendingOperations: { ...pendingOperations.current },
       cropBuilds: { ...cropBuilds.current },
@@ -393,7 +436,7 @@ function PlanGenerationHarness({ snapshot, prepared }: { snapshot: Snapshot; pre
   return <main>
     <span data-testid="generate-call-count">{generateCallCount.current}</span>
     {open ? <PlanGenerationWizard
-      base={snapshot.project} baseRevision={snapshot.revision}
+      base={snapshot.project} baseRevision={snapshot.revision} floorId={snapshot.project.floors[0].id}
       readOnly={parameters.get('readOnly') === 'true'} onClose={() => { closeCount.current += 1; setOpen(false) }}
       onGenerate={delegate}
     /> : <button type="button" onClick={() => setOpen(true)}>Reopen wizard</button>}
@@ -416,7 +459,7 @@ function Harness() {
   if (error) return <p role="alert">{error}</p>
   if (!state) return <p>Loading…</p>
   if (mode === 'plan-generation') return <PlanGenerationHarness
-    key={`${state.snapshot.id}:${state.snapshot.revision}`} snapshot={state.snapshot} prepared={state.prepared}
+    key={`${state.snapshot.id}:${state.snapshot.revision}`} snapshot={state.snapshot} prepared={state.prepared} actor={state.actor}
   />
   return <Workspace key={`${state.snapshot.id}:${state.snapshot.revision}`} snapshot={state.snapshot} actor={state.actor} />
 }

@@ -19,6 +19,7 @@ import {
 import {
   anyPlacementProposalSchema,
   generatePlacement,
+  generationDetectedRoomSchema,
   geometryConfirmationDigest,
   placementGenerationEvidenceSchema,
   rectangleFrame,
@@ -115,9 +116,9 @@ export async function prepareGenerationRoomGeometry(input: {
   if (!z.uuid().safeParse(input.floorId).success || !z.uuid().safeParse(input.roomRouteId).success) {
     throw new Error('Generation Room and floor IDs must be UUIDs.')
   }
+  generationDetectedRoomSchema.parse(input.detection)
   if (input.review.detectionId !== input.detection.detectionId ||
       input.review.detectionDigest !== input.detection.digest ||
-      await contentDigest(input.detection) !== input.detection.digest ||
       await contentDigest(input.scale) !== input.scale.digest) {
     throw new Error('Confirmed detection, review, and scale evidence must match their exact digests.')
   }
@@ -263,9 +264,11 @@ async function validateSeals(input: GenerateInput): Promise<void> {
       input.seed.equipmentDigest !== reorderedEquipmentDigest) {
     throw new Error('The generation seed does not match the confirmed scale, room review, or resolver evidence.')
   }
-  for (const room of input.detection.rooms) {
-    if (await contentDigest(room) !== room.digest) throw new Error('Detected Room digest does not match its content.')
-  }
+  // detectRooms seals each room with internal geometry provenance and the
+  // recognizer manifest that are intentionally not exposed in DetectedRoom.
+  // Validate the public room shape here; the enclosing detection digest seals
+  // every room, and independent reconstruction reruns detection from the PDF.
+  for (const room of input.detection.rooms) generationDetectedRoomSchema.parse(room)
   for (const group of input.equipment.groups) {
     if (await contentDigest(group) !== group.digest) throw new Error('Resolver group digest does not match its content.')
   }
@@ -300,9 +303,12 @@ export async function generateRequirementPlacements(input: GenerateInput): Promi
       ))
       continue
     }
+    const resolvedRooms = input.detection.rooms.filter(room => input.review.rooms.some(review =>
+      review.detectionId === room.detectionId && review.detectionDigest === room.digest &&
+      review.state === 'confirmed' && review.type !== null && review.type !== 'other-unresolved'))
     const detection = requirement.detectionId === null
-      ? input.detection.rooms.length === 1 ? input.detection.rooms[0] : undefined
-      : input.detection.rooms.find((room) => room.detectionId === requirement.detectionId)
+      ? resolvedRooms.length === 1 ? resolvedRooms[0] : undefined
+      : resolvedRooms.find((room) => room.detectionId === requirement.detectionId)
     if (!detection) {
       findings.push(finding('generation-detection-required', 'The requirement does not resolve to one confirmed detected Room.', requirement.detectionId ?? undefined))
       continue

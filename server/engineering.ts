@@ -157,7 +157,14 @@ function parse(value: unknown): Engineering {
 }
 
 function same(left: unknown, right: unknown): boolean {
-  return canonicalize(left) === canonicalize(right)
+  try {
+    return canonicalize(left) === canonicalize(right)
+  } catch {
+    // Generated design geometry and derived electrical results may contain
+    // finite fractional numbers. Retain exact, order-sensitive JSON equality
+    // where the canonical numeric domain intentionally rejects those values.
+    return projectEqual(left, right)
+  }
 }
 
 function pinKey(pin: PackagePin): string {
@@ -201,6 +208,7 @@ export async function validateEngineeringTransition(
     replacementSelections?: string[]
     historicalRestore?: boolean
     acceptedPlacementDecisionId?: string
+    acceptedGeneration?: { generationId: string; decisionIds: string[] }
   },
 ): Promise<boolean> {
   if (beforeValue === undefined && afterValue === undefined) return false
@@ -220,6 +228,20 @@ export async function validateEngineeringTransition(
   }
   const newRuns = after.calculationRuns.slice(before.calculationRuns.length)
   if (newRuns.length && !authority) return validation('Server project authority and actor are required for new runs')
+  if (authority?.acceptedGeneration && newRuns.length) {
+    return validation('Generation acceptance cannot create calculation runs')
+  }
+  const beforeGenerations = before.generations ?? []
+  const afterGenerations = after.generations ?? []
+  if (!same(afterGenerations.slice(0, beforeGenerations.length), beforeGenerations)) {
+    return validation('Historical generation records are immutable and cannot be edited, removed, or reordered')
+  }
+  const newGenerations = afterGenerations.slice(beforeGenerations.length)
+  if (newGenerations.length && (!authority?.acceptedGeneration || newGenerations.length !== 1 ||
+      newGenerations[0].generationId !== authority.acceptedGeneration.generationId ||
+      newGenerations[0].acceptanceId.length === 0)) {
+    return validation('A new generation record requires one matching server-validated generation acceptance')
+  }
   const beforeDecisions = before.placementDecisions ?? []
   const afterDecisions = after.placementDecisions ?? []
   for (const [index, decision] of beforeDecisions.entries()) {
@@ -231,9 +253,17 @@ export async function validateEngineeringTransition(
   if (newDecisions.length && !authority) {
     return validation('Server project authority and actor are required for new placement decisions')
   }
-  if (newDecisions.length && (newDecisions.length !== 1 ||
+  if (newDecisions.length && authority?.acceptedGeneration) {
+    if (!same(newDecisions.map(decision => decision.content.decisionId), authority.acceptedGeneration.decisionIds)) {
+      return validation('Generation decision IDs do not exactly match the ordered acceptance intent')
+    }
+  } else if (newDecisions.length && (newDecisions.length !== 1 ||
       newDecisions[0].content.decisionId !== authority?.acceptedPlacementDecisionId)) {
     return validation('A new placement decision requires one matching server-validated placement acceptance intent')
+  }
+  if (authority?.acceptedGeneration &&
+      !same(afterGenerations.at(-1)?.decisionIds, authority.acceptedGeneration.decisionIds)) {
+    return validation('Generation record decision IDs do not match the acceptance intent')
   }
   const afterSelections = new Map(after.selections.map((selection) => [selection.content.selectionId, selection]))
   for (const selection of before.selections) {

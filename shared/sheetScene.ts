@@ -4,16 +4,15 @@ import { z } from 'zod'
 import { canonicalize, contentDigest } from './canonical.ts'
 import { configurationConditions } from './catalog.ts'
 import { verifyCompanyTemplate, type CompanyTemplate } from './companyTemplate.ts'
-import { projectSchema, type Project } from './design.ts'
+import type { Project } from './design.ts'
 import type { GenerationElectricalResult } from './generationElectrical.ts'
-import { verifyGenerationIdentityAllocation, type allocateGenerationIdentities } from './generationIdentity.ts'
+import type { allocateGenerationIdentities } from './generationIdentity.ts'
 import type { GeneratedPlacement } from './generationPlacement.ts'
 import type { GenerationRouteEvidence } from './generationRouting.ts'
 import type { Engineering, SnapshotEnvelope } from './engineering.ts'
 import { normalizeDecimalText, type PlanPoint } from './planGeneration.ts'
 import type { ConfirmedPlanScale } from './planScale.ts'
 import type { PlacementDecisionV3, PlacementFinding } from './placement.ts'
-import { reproducePlacementDecision } from './placementDecisions.ts'
 import type { ReferenceObservationSet } from './referenceComparison.ts'
 import type { RoomDetectionResult } from './roomDetection.ts'
 import type { RoomReviewState } from './roomInference.ts'
@@ -354,26 +353,14 @@ function pathContact(left: Extract<SheetElement, { kind: 'path' }>, right: Extra
   if (result.status === 'disjoint' && state.unresolved) result.status = 'unresolved'
   return result
 }
-function pathEndpoints(element: Extract<SheetElement, { kind: 'path' }>): PlanPoint[] {
-  const endpoints: PlanPoint[] = []
-  let current: PlanPoint | null = null, start: PlanPoint | null = null
-  const finish = () => {
-    if (current && start) endpoints.push(start, current)
-    current = null; start = null
-  }
-  for (const command of element.commands) {
-    if (command.op === 'move') { finish(); current = command.to; start = command.to; continue }
-    if (!current) continue
-    if (command.op === 'close') { current = start; finish(); continue }
-    current = command.to
-  }
-  finish()
-  return [...new Map(endpoints.map(point => [geometryPointKey(point), point])).values()]
-}
 function sharedArchitectureEndpointOnly(left: LocatedSheetElement, right: LocatedSheetElement, contact: PathContact): boolean {
   if (left.layerId !== 'architecture' || right.layerId !== 'architecture' || contact.overlap || !contact.points.length) return false
-  const leftEndpoints = pathEndpoints(left.element as Extract<SheetElement, { kind: 'path' }>)
-  const rightEndpoints = pathEndpoints(right.element as Extract<SheetElement, { kind: 'path' }>)
+  // Every segment endpoint of a closed architectural outline is a real wall
+  // join, not only the first/last point of its enclosing subpath.
+  const leftEndpoints = pathSegments(left.element as Extract<SheetElement, { kind: 'path' }>)
+    .flatMap(segment => [segment.from, segment.to])
+  const rightEndpoints = pathSegments(right.element as Extract<SheetElement, { kind: 'path' }>)
+    .flatMap(segment => [segment.from, segment.to])
   const shared = leftEndpoints.filter(a => rightEndpoints.some(b => sameGeometryPoint(a, b)))
   return shared.length > 0 && contact.points.every(point => shared.some(endpoint => sameGeometryPoint(point, endpoint)))
 }
@@ -582,6 +569,8 @@ function staleSheetEvidence(message: string, cause?: unknown): Error & { finding
 
 async function verifySheetRetainedEvidence(input: GenerationSheetInput, project: Project): Promise<void> {
   try {
+    const { verifyGenerationIdentityAllocation } = await import('./generationIdentity.ts')
+    const { reproducePlacementDecision } = await import('./placementDecisions.ts')
     for (const [label, record] of [['extraction', input.extraction], ['detection', input.detection],
       ['review', input.review], ['scale', input.scale]] as const) {
       if (await contentDigest(record) !== record.digest) throw new Error(`${label} digest does not match its contents`)
@@ -636,9 +625,12 @@ async function verifySheetRetainedEvidence(input: GenerationSheetInput, project:
     }
     const rooms = [...expectedRooms.values()].sort((left, right) =>
       compare((left as { detectionId: string }).detectionId, (right as { detectionId: string }).detectionId))
-    const suppliedRooms = [...input.detection.rooms].sort((left, right) => compare(left.detectionId, right.detectionId))
+    const suppliedRooms = input.detection.rooms.filter(room => input.review.rooms.some(review =>
+      review.detectionId === room.detectionId && review.detectionDigest === room.digest &&
+      review.state === 'confirmed' && review.type !== null && review.type !== 'other-unresolved'))
+      .sort((left, right) => compare(left.detectionId, right.detectionId))
     if (canonicalize(rooms) !== canonicalize(suppliedRooms)) throw new Error('Detected rooms differ from retained generation evidence')
-    if (input.review.rooms.length !== expectedReviews.size) throw new Error('Reviewed room count differs from retained generation evidence')
+    if (input.review.rooms.length !== input.detection.rooms.length) throw new Error('Reviewed room count differs from retained generation evidence')
     for (const [detectionId, expected] of expectedReviews) {
       const supplied = input.review.rooms.filter(room => room.detectionId === detectionId)
       if (supplied.length !== 1 || canonicalize(supplied[0]) !== canonicalize(expected)) {
@@ -652,6 +644,9 @@ async function verifySheetRetainedEvidence(input: GenerationSheetInput, project:
 }
 
 export async function buildGenerationSheet(input: GenerationSheetInput): Promise<{ scene: SheetScene; findings: PlacementFinding[] }> {
+  // Load project validation lazily so the generation record schema can include
+  // SheetScene without creating a design -> engineering -> generation cycle.
+  const { projectSchema } = await import('./design.ts')
   const project = projectSchema.parse(input.project)
   const floor = project.floors.find(candidate => candidate.id === input.floorId)
   if (!floor) throw new Error('The generation sheet floor is unavailable.')
@@ -678,9 +673,14 @@ export async function buildGenerationSheet(input: GenerationSheetInput): Promise
   const feetPerPoint = decimal(input.scale.planFeetPerPdfPoint.numerator).div(input.scale.planFeetPerPdfPoint.denominator)
   const inchesPerFoot = decimal(input.scale.paperInchesPerPlanFoot.numerator).div(input.scale.paperInchesPerPlanFoot.denominator)
   const scale = feetPerPoint.times(inchesPerFoot).times(72)
-  const expectedRatio = ExactDecimal(12).div(inchesPerFoot)
   const actualRatio = decimal(input.scale.ratioDenominator.numerator).div(input.scale.ratioDenominator.denominator)
-  if (!expectedRatio.eq(actualRatio)) {
+  // Compare rational values by cross-multiplication. Dividing first would make
+  // equivalent repeating decimal expansions differ at the precision ceiling.
+  const scaleRatioMatches = ExactDecimal(12)
+    .times(input.scale.paperInchesPerPlanFoot.denominator)
+    .times(input.scale.ratioDenominator.denominator)
+    .eq(decimal(input.scale.paperInchesPerPlanFoot.numerator).times(input.scale.ratioDenominator.numerator))
+  if (!scaleRatioMatches) {
     findings.push(finding('sheet-scale-mismatch', 'The confirmed scale ratio does not agree with the plan-to-paper transform.'))
   }
   if (!scale.isPositive() || !scale.isFinite()) throw new Error('The generation sheet scale must be finite and positive.')
@@ -771,8 +771,22 @@ export async function buildGenerationSheet(input: GenerationSheetInput): Promise
       sourceId: route.routeId,
     })
     if (route.orderedVertices.length) {
-      layers.circuits.push(text(`route-label:${route.routeId}`, route.routeId,
-        sheetPoint(route.orderedVertices[0]), '8', '0', route.routeId))
+      const segments = route.orderedVertices.slice(1).map((to, index) => {
+        const from = route.orderedVertices[index]
+        const length = decimal(to.x).minus(from.x).abs().plus(decimal(to.y).minus(from.y).abs())
+        return { from, to, index, length }
+      }).filter(segment => segment.length.isPositive())
+        .sort((left, right) => right.length.comparedTo(left.length) || left.index - right.index)
+      const segment = segments[0]
+      if (segment) {
+        const horizontal = segment.from.y === segment.to.y
+        const labelAt = {
+          x: fixed(decimal(segment.from.x).plus(segment.to.x).div(2).plus(horizontal ? 0 : 6)),
+          y: fixed(decimal(segment.from.y).plus(segment.to.y).div(2).plus(horizontal ? -6 : 0)),
+        }
+        layers.circuits.push(text(`route-label:${route.routeId}`, route.routeId,
+          sheetPoint(labelAt), '8', '0', route.routeId))
+      }
     }
     observations.routes.push({
       observationId: `route:${route.routeId}`, circuitId: route.routeId, kind: route.kind,
@@ -834,13 +848,13 @@ export async function buildGenerationSheet(input: GenerationSheetInput): Promise
     }
     const label = input.identities.labels[device.id]
     if (label) layers.devices.push(text(`device-id:${device.id}`, label,
-      { x: fixed(decimal(at.x).plus(16)), y: fixed(decimal(at.y).minus(16)) }, '10', '0', unavailable ? null : symbol.id))
+      { x: fixed(decimal(at.x).plus(24)), y: fixed(decimal(at.y).plus(24)) }, '10', '0', unavailable ? null : symbol.id))
     const address = addressByDevice.get(device.id)
     if (address !== undefined && address !== null) layers.devices.push(text(`device-address:${device.id}`, `Address ${address}`,
-      { x: fixed(decimal(at.x).plus(16)), y: fixed(decimal(at.y).minus(4)) }, '8', '0', unavailable ? null : symbol.id))
+      { x: fixed(decimal(at.x).plus(24)), y: fixed(decimal(at.y).plus(36)) }, '8', '0', unavailable ? null : symbol.id))
     const settingText = Object.entries(settings).sort(([left], [right]) => compare(left, right)).map(([key, value]) => `${key}=${value}`).join('; ')
     if (settingText) layers.devices.push(text(`device-settings:${device.id}`, settingText,
-      { x: fixed(decimal(at.x).plus(16)), y: fixed(decimal(at.y).plus(12)) }, '6', '0', unavailable ? null : symbol.id))
+      { x: fixed(decimal(at.x).plus(24)), y: fixed(decimal(at.y).plus(48)) }, '6', '0', unavailable ? null : symbol.id))
   }
 
   const eolSymbol = input.symbols.symbols.find(symbol => symbol.id === 'reference-nac-end-of-line')

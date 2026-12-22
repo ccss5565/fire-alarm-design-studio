@@ -27,6 +27,8 @@ import {
 } from './engineering.ts'
 import { equipmentIntentSchema } from '../shared/equipment.ts'
 import { placementEquipmentIntentSchema } from '../shared/placementEquipment.ts'
+import { generationIntentSchema } from '../shared/generationAcceptance.ts'
+import { validateGenerationAcceptance } from './generation.ts'
 import { validatePlacementEquipmentAcceptance } from './placementEquipment.ts'
 import { surveyIntentSchema } from '../shared/survey.ts'
 import {
@@ -57,9 +59,10 @@ const command = z.strictObject({
   placement: placementIntent.optional(),
   equipment: equipmentIntentSchema.optional(),
   placementEquipment: placementEquipmentIntentSchema.optional(),
+  generation: generationIntentSchema.optional(),
   survey: surveyIntentSchema.optional(),
 }).superRefine((input, context) => {
-  if ([input.upgrade, input.placement, input.equipment, input.placementEquipment, input.survey].filter(Boolean).length > 1) {
+  if ([input.upgrade, input.placement, input.equipment, input.placementEquipment, input.generation, input.survey].filter(Boolean).length > 1) {
     context.addIssue({ code: 'custom', message: 'A project save permits at most one engineering command' })
   }
 })
@@ -103,6 +106,7 @@ const knownEngineeringValidationMessages = new Set([
   'Only Room routes can carry geometry confirmation.',
   'Room geometry confirmation does not match the current polygon.',
   'Room geometry confirmation must be attributed to the authenticated actor.',
+  'Submitted generation does not match the independently reconstructed candidate.',
 ])
 
 function engineeringError(error: unknown) {
@@ -648,19 +652,19 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         } catch {
           return send(400)
         }
-        const parsed = command.safeParse(body)
+        const parsed = await command.safeParseAsync(body)
         if (!parsed.success || parsed.data.project.id !== id) return send(400)
-        const { revision, project, upgrade, placement, equipment, placementEquipment, survey } = parsed.data
-        const wizardIntent = placementEquipment ?? (equipment && 'acceptanceId' in equipment ? equipment : undefined)
+        const { revision, project, upgrade, placement, equipment, placementEquipment, generation, survey } = parsed.data
+        const wizardIntent = generation ?? placementEquipment ?? (equipment && 'acceptanceId' in equipment ? equipment : undefined)
         if (!actor || auth.current(req)?.id !== actor.id) return send(401)
         if (wizardIntent && (staging || !revision)) return send(400)
         if (wizardIntent && (!actor.edit || !['Admin', 'Manager'].includes(actor.role) || !auth.visible(actor, id))) {
           return send(403)
         }
         if (revision === 0 ? !actor.create : !actor.edit) return send(403)
-        if ((staging && (!revision || upgrade || placement || equipment || placementEquipment || survey)) ||
+        if ((staging && (!revision || upgrade || placement || equipment || placementEquipment || generation || survey)) ||
             (placement && !revision) || (equipment && !revision) || (placementEquipment && !revision) ||
-            (survey && !revision)) return send(400)
+            (generation && !revision) || (survey && !revision)) return send(400)
         if (wizardIntent && !leases.canWrite(id, scoped(req.headers['x-studio-editor']))) return send(423)
         const baseRow = latest.get(id)
         let baseProject
@@ -717,7 +721,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         let engineeringChanged: boolean
         let replacementSelections: string[] = []
         try {
-          const historicalRestore = !upgrade && !placement && !equipment && !placementEquipment && !survey && baseRow &&
+          const historicalRestore = !upgrade && !placement && !equipment && !placementEquipment && !generation && !survey && baseRow &&
             (canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) ||
               canonicalize(baseProject?.survey ?? null) !== canonicalize(project.survey ?? null)) &&
             exactHistoricalRestore(id, revision, project)
@@ -780,6 +784,15 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
               projectSchema.parse(baseProject), project, placementEquipment, exactCatalog, actor.id, revision,
             ))
           }
+          if (generation) {
+            if (!baseProject || Number(baseRow?.revision) !== revision) {
+              throw new CatalogError('revision-conflict', 'Generation acceptance base revision changed')
+            }
+            await validateGenerationAcceptance(
+              projectSchema.parse(baseProject), project, generation, exactCatalog, actor.id, revision,
+              sourceId => original.get(id, sourceId)?.data as string | undefined,
+            )
+          }
           if (survey) {
             if (!baseProject || Number(baseRow?.revision) !== revision) {
               throw new CatalogError('revision-conflict', 'Survey acceptance base revision changed')
@@ -799,6 +812,10 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
             {
               project, actor: actor.id, replacementSelections, historicalRestore,
               acceptedPlacementDecisionId: placement?.decisionId ?? placementEquipment?.decisionId,
+              acceptedGeneration: generation ? {
+                generationId: generation.generationId,
+                decisionIds: generation.decisionIds,
+              } : undefined,
             },
           )
           if (upgrade && !engineeringChanged) {

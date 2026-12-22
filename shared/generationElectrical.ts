@@ -246,6 +246,12 @@ async function retainedRoomEvidence(
     rooms.set(generation.detection.detectionId, generation.detection)
     confirmedReviews.set(generation.review.detectionId, generation.review)
   }
+  // Skipped rooms deliberately have no generated placement decision, but they
+  // remain sealed detection/review evidence. Confirmed rooms still require an
+  // exact retained decision; a retained decision on a skipped room is invalid.
+  for (const room of input.detection?.rooms ?? []) {
+    if (!rooms.has(room.detectionId)) rooms.set(room.detectionId, room)
+  }
   if (seedDigests.size !== 1) {
     valid = false
     replayValid = false
@@ -260,7 +266,8 @@ async function retainedRoomEvidence(
     const matches = reviewRows.filter(review => review.detectionId === room.detectionId)
     const review = matches[0]
     if (matches.length !== 1 || !review || review.detectionDigest !== room.digest ||
-        (review.state === 'confirmed' && !sameValues(review, confirmedReviews.get(room.detectionId)))) valid = false
+        (review.state === 'confirmed' && !sameValues(review, confirmedReviews.get(room.detectionId))) ||
+        (review.state === 'skipped' && confirmedReviews.has(room.detectionId))) valid = false
   }
   const placements = (input.placements ?? []).filter(placement => placement.proposal.floorId === input.floorId)
   if (placements.length !== envelopes.length) valid = false

@@ -8,6 +8,7 @@ import { projectSchema, type Project, type Snapshot } from '../shared/design.ts'
 import { canonicalize } from '../shared/canonical.ts'
 import type { WizardEquipmentIntent } from '../shared/equipment.ts'
 import type { PlacementEquipmentIntent } from '../shared/placementEquipment.ts'
+import { assertGenerationSize, type GenerationIntent } from '../shared/generation.ts'
 
 export class ApiError extends Error {
   status: number
@@ -22,7 +23,7 @@ export class ApiError extends Error {
 }
 
 export type WizardAcceptancePhase = 'idle' | 'pending' | 'outcome-unknown'
-export type WizardIntent = WizardEquipmentIntent | PlacementEquipmentIntent
+export type WizardIntent = WizardEquipmentIntent | PlacementEquipmentIntent | GenerationIntent
 export type AcceptanceRecoveryDecision =
   | 'wait'
   | 'adopt-committed'
@@ -68,7 +69,7 @@ export const acceptanceSnapshotSchema = z.strictObject({
 })
 
 const serializedIntentSchema = z.object({
-  kind: z.enum(['equipment', 'placementEquipment']),
+  kind: z.enum(['equipment', 'placementEquipment', 'generation']),
   acceptanceId: z.uuid(),
   baseRevision: z.int().positive(),
   candidateTimestamp: z.iso.datetime(),
@@ -89,7 +90,7 @@ const serializedRecoverySchema = z.strictObject({
   }),
   installed: z.strictObject({
     acceptanceId: z.uuid(),
-    kind: z.enum(['equipment', 'placementEquipment']),
+    kind: z.enum(['equipment', 'placementEquipment', 'generation']),
     digest: digestSchema,
     revision: z.int().positive(),
   }).optional(),
@@ -409,6 +410,12 @@ export class WizardAcceptanceController {
     const intent = immutableJson<WizardIntent>(record.retained.intentBytes)
     projectSchema.parse(next)
     serializedIntentSchema.parse(intent)
+    if (intent.kind === 'generation') {
+      assertGenerationSize('recoveryBytes', {
+        candidateBytes: record.retained.candidateBytes,
+        intentBytes: record.retained.intentBytes,
+      })
+    }
     if (next.id !== record.projectId || jsonBytes(next) !== record.retained.candidateBytes ||
         jsonBytes(intent) !== record.retained.intentBytes) {
       throw new Error('Retained acceptance bytes or project identity are invalid.')
@@ -459,6 +466,7 @@ export class WizardAcceptanceController {
     try {
       const candidateBytes = jsonBytes(next)
       const intentBytes = jsonBytes(intent)
+      if (intent.kind === 'generation') assertGenerationSize('recoveryBytes', { candidateBytes, intentBytes })
       const immutableNext = immutableJson<Project>(candidateBytes)
       const immutableIntent = immutableJson<WizardIntent>(intentBytes)
       attempt = {

@@ -279,7 +279,7 @@ const circuitStyleSchema = z.strictObject({
   colorRgb: z.tuple([decimalTextSchema, decimalTextSchema, decimalTextSchema]),
   widthPt: positiveDecimal, dashPt: z.array(nonNegativeDecimal).max(32), label: requiredText(80),
 })
-const registrySchema: z.ZodType<SheetSymbolRegistry> = z.strictObject({
+export const sheetSymbolRegistrySchema: z.ZodType<SheetSymbolRegistry> = z.strictObject({
   id: z.literal('reference-fa-vector-symbols'), revision: z.literal(1),
   circuitStyles: z.strictObject({ NAC: circuitStyleSchema, SLC: circuitStyleSchema, 'P-Link': circuitStyleSchema, other: circuitStyleSchema }),
   symbols: z.array(symbolSchema).min(1).max(500), digest: sha256Schema,
@@ -341,7 +341,7 @@ function geometryIsValid(symbol: SheetSymbolDefinition): boolean {
 }
 
 export async function verifySymbolRegistry(registry: SheetSymbolRegistry): Promise<string[]> {
-  const parsed = registrySchema.safeParse(registry)
+  const parsed = sheetSymbolRegistrySchema.safeParse(registry)
   if (!parsed.success) return ['symbol-registry-schema-invalid']
   const findings = new Set<string>()
   const ids = new Set<string>()

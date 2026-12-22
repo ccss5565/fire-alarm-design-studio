@@ -145,7 +145,7 @@ const observationFields = {
   routes: z.array(routeSchema),
   text: z.array(textSchema),
 }
-const targetSchema: z.ZodType<ReferenceTargetIndex> = z.strictObject({
+export const referenceTargetIndexSchema: z.ZodType<ReferenceTargetIndex> = z.strictObject({
   algorithm: z.literal('independent-reference-index@1'),
   ...observationFields,
   digest: sha256,
@@ -394,7 +394,7 @@ export async function compareReferenceTarget(input: {
   generated: ReferenceObservationSet
   intentionalTemplateFields: string[]
 }): Promise<{ differences: ReferenceDifference[]; alignmentDigest: string; digest: string }> {
-  const target = targetSchema.parse(input.target)
+  const target = referenceTargetIndexSchema.parse(input.target)
   const generated = generatedSchema.parse(input.generated)
   const intentionalFields = new Set(intentionalFieldsSchema.parse(input.intentionalTemplateFields))
   requireUnique(target.landmarks.map((item) => item.id), 'target landmark IDs')

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { DatabaseSync } from 'node:sqlite'
-import { AcceptanceLedger, acceptanceIntentDigest } from '../server/acceptanceLedger.ts'
+import { AcceptanceConflictError, AcceptanceLedger, acceptanceIntentDigest } from '../server/acceptanceLedger.ts'
 import { start } from '../server/api.ts'
 
 const projectId = '11111111-1111-4111-8111-111111111111'
@@ -569,4 +569,60 @@ test('concurrent-first-request control duplicates without coordination, while th
   assert.equal(coordinated.decisions.filter((decision) => decision.action === 'execute').length, 1)
   assert.equal(coordinated.decisions.filter((decision) => decision.action === 'return').length, 1)
   assert.equal(coordinated.revisions, 1)
+})
+
+
+test('one coordinated ledger rejects same-ID cross-table kind and digest conflicts', () => {
+  const db = openDatabase()
+  const ledger = new AcceptanceLedger(db)
+  assert.deepEqual(ledger.begin(input()), { action: 'execute' })
+  assert.throws(() => ledger.begin(input({ kind: 'generation' })), AcceptanceConflictError)
+  assert.equal(db.prepare('SELECT COUNT(*) count FROM identity.generation_acceptances').get().count, 0)
+  assert.throws(() => ledger.begin(input({ kind: 'generation', intentDigest: otherDigest })), AcceptanceConflictError)
+  assert.deepEqual(ledger.get(projectId, acceptanceId), { state: 'pending', recovery: 'awaiting-executor' })
+  db.close()
+})
+
+test('generation pending, rejected, retryable, committed and interrupted recovery use the same transaction authority', () => {
+  const db = openDatabase()
+  const ledger = new AcceptanceLedger(db)
+  const generation = input({ kind: 'generation' })
+  assert.deepEqual(ledger.begin(generation), { action: 'execute' })
+  assert.deepEqual(ledger.begin(generation), {
+    action: 'return', status: { state: 'pending', recovery: 'awaiting-executor' },
+  })
+  ledger.reject({ projectId, acceptanceId, code: 'validation-failed', message: 'known rejection' })
+  assert.equal(ledger.get(projectId, acceptanceId).state, 'rejected')
+  assert.deepEqual(ledger.begin(generation), { action: 'execute' })
+  db.prepare("UPDATE identity.generation_acceptances SET state='retryable',recovery=NULL WHERE project=? AND acceptance_id=?")
+    .run(projectId, acceptanceId)
+  assert.deepEqual(ledger.begin(generation), { action: 'execute' })
+  db.exec('BEGIN IMMEDIATE')
+  addRevision(db, 2)
+  addAudit(db, acceptanceId, digest, 2)
+  ledger.commit({ projectId, acceptanceId, revision: 2, updated })
+  db.exec('COMMIT')
+  assert.deepEqual(ledger.begin(generation), {
+    action: 'return', status: { state: 'committed', revision: 2, updated },
+  })
+  assert.equal(db.prepare('SELECT COUNT(*) count FROM identity.acceptances').get().count, 0)
+  assert.equal(db.prepare('SELECT COUNT(*) count FROM projects').get().count, 1)
+  db.close()
+})
+
+test('generation recovery without a matching commit is retryable and an unrelated generation integrity block stops new writes globally', () => {
+  const db = openDatabase()
+  const ledger = new AcceptanceLedger(db)
+  const generation = input({ kind: 'generation' })
+  ledger.begin(generation)
+  addRawAudit(db, 'Acceptance started', JSON.stringify({ acceptanceId, intentDigest: digest }))
+  ledger.recoverInterrupted()
+  assert.deepEqual(ledger.get(projectId, acceptanceId), { state: 'retryable', code: 'acceptance-interrupted' })
+  ledger.begin(generation)
+  db.prepare("UPDATE identity.generation_acceptances SET recovery='integrity-blocked' WHERE project=? AND acceptance_id=?")
+    .run(projectId, acceptanceId)
+  assert.deepEqual(ledger.begin(input({ acceptanceId: otherAcceptanceId })), {
+    action: 'return', status: { state: 'pending', recovery: 'integrity-blocked' },
+  })
+  db.close()
 })

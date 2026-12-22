@@ -30,6 +30,7 @@ import {
   placementDecisionInputDigest,
 } from './placement.ts'
 import { companyTemplateSchema, verifyCompanyTemplate } from './companyTemplate.ts'
+import { generationRecordSchema } from './generation.ts'
 
 const requiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
 const revisionReferenceSchema = z.strictObject({
@@ -193,6 +194,7 @@ export const engineeringSchema = z.strictObject({
   historicalWorksheetIds: z.array(requiredText(160)).optional(),
   placementDecisions: z.array(anyPlacementDecisionSnapshotSchema).max(500).optional(),
   companyTemplate: companyTemplateSchema.optional(),
+  generations: z.array(z.lazy(() => generationRecordSchema)).max(500).optional(),
 }).superRefine((engineering, context) => {
   const unique = (values: string[]) => new Set(values).size === values.length
   if (!unique(engineering.selections.map((selection) => selection.content.selectionId))) {
@@ -203,6 +205,9 @@ export const engineeringSchema = z.strictObject({
   }
   if (!unique((engineering.placementDecisions ?? []).map((decision) => decision.content.decisionId))) {
     context.addIssue({ code: 'custom', message: 'Placement decision IDs must be unique' })
+  }
+  if (!unique((engineering.generations ?? []).map((generation) => generation.generationId))) {
+    context.addIssue({ code: 'custom', message: 'Generation IDs must be unique' })
   }
   if (!unique(engineering.catalogPackages.map((pin) => pin.packageId)) ||
       !unique(engineering.rulePackages.map((pin) => pin.packageId))) {
@@ -287,6 +292,10 @@ export async function verifyEngineeringIntegrity(value: unknown): Promise<Integr
     } catch {
       findings.push(integrityFinding('input-digest-mismatch', 'Saved calculation inputs cannot be canonically verified.'))
     }
+  }
+  if (parsed.data.generations?.length) {
+    const { verifyGenerationRecord } = await import('./generation.ts')
+    for (const generation of parsed.data.generations) findings.push(...await verifyGenerationRecord(generation))
   }
   if (parsed.data.placementDecisions?.length) {
     // Loaded after module initialization to avoid a static design/engineering module cycle.

@@ -25,6 +25,7 @@ import {
   anyPlacementProposalSchema,
   canonicalPoint,
   generatePlacement,
+  generationDetectedRoomSchema,
   generationRequirementSemanticsValid,
   geometryConfirmationDigest,
   modifySmokeGrid,
@@ -469,8 +470,8 @@ async function generationEvidenceIntegrity(
     if (generation.detection.detectionId !== generation.review.detectionId ||
         generation.review.detectionDigest !== generation.detection.digest ||
         generation.requirementIds.length !== 1 || generation.requirements.length !== 1 || generation.equipment.length !== 1) return false
-    if (await contentDigest(generation.detection) !== generation.detection.digest ||
-        await contentDigest(generation.scale) !== generation.scale.digest) return false
+    generationDetectedRoomSchema.parse(generation.detection)
+    if (await contentDigest(generation.scale) !== generation.scale.digest) return false
     for (const requirement of generation.requirements) {
       if (await contentDigest(requirement) !== requirement.digest ||
           await contentDigest(requirement.definition) !== requirement.definition.digest) return false

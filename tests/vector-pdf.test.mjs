@@ -650,6 +650,13 @@ test('actual path intersection replaces bounding-box collision guesses', async t
     ] })
     assert.deepEqual(await geometryFindings(scene), [])
   })
+  await t.test('a closed architectural corner joins an extension without a false collision', async () => {
+    const scene = await isolatedGeometryScene({ architecture: [
+      testRectangle('closed-wall', 100, 100, 400, 200),
+      testPath('extension', [testMove(500, 300), testLine(500, 400)]),
+    ] })
+    assert.deepEqual(await geometryFindings(scene), [])
+  })
   await t.test('same-path stroke and fill do not create a self collision', async () => {
     const scene = await isolatedGeometryScene({ architecture: [testPath('filled', [
       testMove(100, 100), testCurve(100, 300, 500, 300, 500, 100), { op: 'close' },

@@ -11,10 +11,11 @@ import {
   syntheticGenerationEquipmentSelection,
   syntheticPlanWizardProject,
 } from './fixtures/plan-generation.mjs'
+import { syntheticGenerationCandidateInput } from './fixtures/generation-acceptance.mjs'
 import { buildGenerationSheet } from '../shared/sheetScene.ts'
 import { writeVectorPdf } from '../shared/vectorPdf.ts'
 
-type MountOptions = { readOnly?: boolean; delegate?: 'fulfil' | 'reject' | 'pending' }
+type MountOptions = { readOnly?: boolean; delegate?: 'fulfil' | 'reject' | 'pending' | 'false' | 'strict'; initialTemplate?: boolean }
 type Stored = { project: any; revision: number; updated: string }
 let preparedResult: Promise<any> | undefined
 
@@ -26,12 +27,17 @@ async function delegateResult() {
       sheet: { identifier: 'SYN-FA-12', title: 'SYNTHETIC TASK 12 — NOT FOR CONSTRUCTION' },
     })
     const generated = await buildGenerationSheet(input as any)
+    const strict = await syntheticGenerationCandidateInput()
     const output = await writeVectorPdf(generated.scene, input.template, input.generatedAt)
     return {
       scene: generated.scene,
       findings: generated.findings,
       output: { ...output, bytes: undefined, base64: Buffer.from(output.bytes).toString('base64') },
       equipmentSelection: syntheticGenerationEquipmentSelection(),
+      strictEvidence: strict.evidence,
+      strictConfirmedDetectionId: strict.confirmedDetectionId,
+      strictEquipmentSelection: strict.equipmentSelection,
+      strictSourceBase64: Buffer.from(strict.bytes).toString('base64'),
     }
   })()
   return preparedResult
@@ -42,7 +48,8 @@ async function mountPlanGenerationWizard(page: Page, options: MountOptions = {})
   page.on('console', message => { if (message.type() === 'error') console.error('TASK12_CONSOLE_ERROR', message.text()) })
   page.on('requestfailed', request => console.error('TASK12_REQUEST_FAILED', request.url(), request.failure()?.errorText))
   page.on('response', response => { if (response.status() >= 400) console.error('TASK12_HTTP_ERROR', response.status(), response.url()) })
-  const project = await syntheticPlanWizardProject()
+  const project: any = await syntheticPlanWizardProject()
+  if (options.initialTemplate === false) delete project.engineering.companyTemplate
   let stored: Stored = { project, revision: 1, updated: '2026-12-21T00:00:00.000Z' }
   const writes: { method: string; body: string }[] = []
   await page.route('**/api/v1/session', route => route.fulfill({
@@ -102,16 +109,17 @@ async function fillBasic(page: Page) {
   await page.getByLabel('Sheet title').fill('Synthetic generated fire alarm plan')
 }
 
-async function completeBasic(page: Page, options: { confirm?: boolean } = {}) {
-  await uploadTwoRoom(page)
+async function completeBasic(page: Page, options: { confirm?: boolean; bytes?: Uint8Array } = {}) {
+  await uploadTwoRoom(page, options.bytes ?? syntheticTwoRoomPdf())
   await fillBasic(page)
   if (options.confirm !== false) {
     await page.getByTestId('plan-scale-proposal').getByRole('button', { name: 'Confirm scale' }).click()
   }
 }
 
-async function resolveRooms(page: Page, skipLast = true) {
+async function resolveRooms(page: Page, skipLast = true, firstType?: string) {
   await page.getByRole('button', { name: 'Review rooms' }).click()
+  if (firstType) await page.getByLabel('Room type').selectOption(firstType)
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: skipLast ? 'Skip' : 'Next', exact: true }).click()
 }
@@ -464,7 +472,88 @@ test('explicit page identity is retained and malformed source failure is actiona
   expect(mounted.writes).toEqual([])
 })
 
-test('explicit Save source and company setup is the only setup write and preserves all project facts', async ({ page }) => {
+test('strict Generate builds one real candidate, accepts once, and installs only the committed skipped-room record', async ({ page }) => {
+  const mounted = await mountPlanGenerationWizard(page, { delegate: 'strict' })
+  const prepared = await delegateResult()
+  await completeBasic(page, { bytes: Buffer.from(prepared.strictSourceBase64, 'base64') })
+  await page.getByRole('button', { name: 'Save source and company setup', exact: true }).click()
+  await expect(page.getByTestId('saved-revision')).toHaveText('2')
+  expect(mounted.stored().project.floors[0].width).toBe(1800)
+  expect(mounted.stored().project.floors[0].height).toBe(1200)
+  await resolveRooms(page, true, 'office')
+  await expect.poll(async () => (await mounted.snapshot()).canGenerate).toBe(true)
+  const ready = await mounted.snapshot()
+  const skippedId = ready.draft.review.rooms.find((room: any) => room.state === 'skipped').detectionId
+
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(page.getByTestId('draft-stage')).toHaveText('result')
+  await expect(page.getByTestId('saved-revision')).toHaveText('3')
+  expect(mounted.writes).toHaveLength(2)
+  const generationWrite = JSON.parse(mounted.writes[1].body)
+  expect(generationWrite.generation.kind).toBe('generation')
+  expect(generationWrite.generation.baseRevision).toBe(2)
+  expect(generationWrite.revision).toBe(2)
+  expect(generationWrite.project).toEqual(generationWrite.generation.candidate)
+  expect(mounted.stored().revision).toBe(3)
+  expect(mounted.stored().project.engineering.generations).toHaveLength(1)
+
+  const record = mounted.stored().project.engineering.generations[0]
+  expect(record.complete).toBe(false)
+  expect(record.findings).toHaveLength(1)
+  expect(record.findings[0].code).toBe('room-review-unresolved')
+  expect(record.request.review.rooms.filter((room: any) => room.state === 'skipped').map((room: any) => room.detectionId)).toEqual([skippedId])
+  expect(record.requirements.filter((requirement: any) => requirement.detectionId === skippedId)).toEqual([])
+  expect(record.placements.filter((placement: any) => placement.proposal.detectionId === skippedId)).toEqual([])
+  const skippedDeviceIds = new Set(record.placements
+    .filter((placement: any) => placement.proposal.detectionId === skippedId)
+    .flatMap((placement: any) => placement.deviceIds))
+  expect([...skippedDeviceIds]).toEqual([])
+  expect(record.identities.addresses.filter((identity: any) => skippedDeviceIds.has(identity.deviceId))).toEqual([])
+  const generated = await mounted.snapshot()
+  expect(generated.generateCallCount).toBe(1)
+  expect(generated.acceptedSnapshots).toHaveLength(1)
+  expect(generated.acceptedSnapshots[0]).toEqual(mounted.stored())
+  expect(generated.draft.result.scene).toEqual(record.scene)
+  expect(generated.draft.result.output.sha256).toBe(record.output.sha256)
+  expect(generated.draft.result.output.base64).toBeUndefined()
+  expect(Buffer.from(generated.resultOutputBase64, 'base64').toString('base64')).toBe(record.output.base64)
+  expect(generated.skippedEvidence).toEqual([{
+    detectionId: skippedId, requirements: 0, placements: 0, devices: 0, addresses: 0, loads: 0,
+  }])
+})
+
+test('false or missing committed acceptance installs no result and performs no fallback save', async ({ page }) => {
+  const mounted = await readyDraft(page, { delegate: 'false' })
+  const before = await mounted.snapshot()
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect.poll(async () => (await mounted.snapshot()).generateCallCount).toBe(1)
+  const after = await mounted.snapshot()
+  expect(after.acceptedSnapshots).toEqual([])
+  expect(after.draft.result).toBeNull()
+  expect(after.stage).toBe('rooms')
+  expect(after.projectJson).toBe(before.projectJson)
+  expect(mounted.writes).toEqual([])
+})
+
+test('explicit Save creates an initial neutral company template without hardcoded branding', async ({ page }) => {
+  const mounted = await mountPlanGenerationWizard(page, { initialTemplate: false })
+  const original = projectJson(mounted.stored().project)
+  await uploadTwoRoom(page)
+  await page.getByLabel('Company name').fill('SYNTHETIC NEW COMPANY — NOT A REAL BUSINESS')
+  await page.getByRole('button', { name: 'Save source and company setup', exact: true }).click()
+  await expect(page.getByTestId('saved-revision')).toHaveText('2')
+  expect(mounted.writes).toHaveLength(1)
+  const saved = mounted.stored().project
+  expect(saved.engineering.companyTemplate.companyName).toBe('SYNTHETIC NEW COMPANY — NOT A REAL BUSINESS')
+  expect(saved.engineering.companyTemplate.logo).toBeNull()
+  expect(saved.engineering.companyTemplate.contactLines).toEqual([])
+  expect(saved.engineering.companyTemplate.layoutVersion).toBe('fa-floor-sheet@1')
+  expect(saved.engineering.codeProfile).toEqual(original.engineering.codeProfile)
+  expect(JSON.stringify(saved.engineering.companyTemplate)).not.toMatch(/OnGuard|First Response/i)
+  await expect(page.getByLabel('Active company template')).toHaveValue(saved.engineering.companyTemplate.id)
+})
+
+test('explicit Save source and company setup binds the source/page floor and preserves unrelated project facts', async ({ page }) => {
   const mounted = await mountPlanGenerationWizard(page)
   const original = projectJson(mounted.stored().project)
   await uploadTwoRoom(page)
@@ -477,7 +566,13 @@ test('explicit Save source and company setup is the only setup write and preserv
   expect(saved.project.address).toBe(original.address)
   expect(saved.project.jurisdiction).toBe(original.jurisdiction)
   expect(saved.project.engineering.codeProfile).toEqual(original.engineering.codeProfile)
-  expect(saved.project.floors).toEqual(original.floors)
+  expect(saved.project.floors).toHaveLength(1)
+  expect(saved.project.floors[0].id).toBe(original.floors[0].id)
+  expect(saved.project.floors[0].base).toBe('blank')
+  expect(saved.project.floors[0].source).toBe(saved.project.sources[0].id)
+  expect(saved.project.floors[0].page).toBe((await mounted.snapshot()).draft.basic.source.page)
+  expect(saved.project.floors[0].devices).toEqual(original.floors[0].devices)
+  expect(saved.project.floors[0].routes).toEqual(original.floors[0].routes)
   expect(saved.project.sources).toHaveLength(1)
   expect(saved.project.sources[0].type).toBe('pdf')
   const sourceBytes = Buffer.from(saved.project.sources[0].base64, 'base64')

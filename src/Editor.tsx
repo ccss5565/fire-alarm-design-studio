@@ -75,6 +75,8 @@ import { Sheet, type CoverageLayer, type Layers, type Tool } from './Sheet.tsx'
 import { Modal, download } from './ui.tsx'
 import { PlacementRationale } from './Placement.tsx'
 import { EquipmentWizard } from './EquipmentWizard.tsx'
+import { PlanGenerationWizard } from './PlanGenerationWizard.tsx'
+import { commitPlanGeneration } from './planGenerationActions.ts'
 
 type Props = {
   snapshot: Snapshot
@@ -86,6 +88,7 @@ type Props = {
   setWizardActive: (value: boolean) => void
   door: string
   setDoor: (value: string) => void
+  initialPlanGeneration?: boolean
 }
 const initialLayers = {
   plan: true,
@@ -96,12 +99,9 @@ const initialLayers = {
   restrictions: true,
 }
 const isRoute = (item: Device | Route): item is Route => 'points' in item
-export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWizardActive, door, setDoor }: Props) {
+export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWizardActive, door, setDoor, initialPlanGeneration = false }: Props) {
   const store = useProject(snapshot, dirty, actor)
   const { project: p, edit, rev, readOnly, access } = store
-  useEffect(() => {
-    setWizardActive(store.wizardPhase !== 'idle')
-  }, [setWizardActive, store.wizardPhase])
   const [floorId, go] = useState(p.floors[0].id)
   const f = p.floors.find((item) => item.id === floorId) || p.floors[0]
   const [tool, setTool] = useState<Tool>('Select')
@@ -109,7 +109,11 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWi
   const [stagedSurveyPath, setStagedSurveyPath] = useState<Point[]>([])
   const [selected, pick] = useState('')
   const [points, mark] = useState<Point[]>([])
-  const [modal, show] = useState('')
+  const [modal, show] = useState(initialPlanGeneration ? 'plan-generation' : '')
+  const planGenerationOpen = modal === 'plan-generation'
+  useEffect(() => {
+    setWizardActive(store.wizardPhase !== 'idle' || planGenerationOpen)
+  }, [setWizardActive, store.wizardPhase, planGenerationOpen])
   const [wizardInitial, setWizardInitial] = useState<'existing' | 'generated'>('existing')
   const [drawer, toggle] = useState(innerWidth > 780)
   useEffect(() => {
@@ -578,6 +582,10 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWi
         e.target instanceof HTMLSelectElement
       )
         return
+      if (modal === 'plan-generation') {
+        if (e.key === 'Escape' && store.canDismissWizard) show('')
+        return
+      }
       if (e.key === 'Escape') {
         if (modal === 'equipment-wizard') {
           if (store.canDismissWizard) show('')
@@ -695,6 +703,18 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWi
         >
           <Ruler />
           <span>Calibrate</span>
+        </button>
+        <button
+          title="Generate from plan"
+          aria-label="Generate from plan"
+          disabled={readOnly || planGenerationOpen}
+          onClick={() => {
+            choose()
+            show('plan-generation')
+          }}
+        >
+          <FileUp />
+          <span>Generate from plan</span>
         </button>
         <button
           title="Identify architecture"
@@ -1042,7 +1062,21 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWi
         )}
         <div className="canvas">
           {source?.type === 'dxf' && <span className="dxf">DXF preview · Straight lines only</span>}
-          {plan.pending || plan.error ? (
+          {modal === 'plan-generation' ? (
+            <PlanGenerationWizard
+              base={p}
+              baseRevision={rev}
+              floorId={f.id}
+              readOnly={readOnly}
+              onSaveSetup={store.saveGenerationSetup}
+              onGenerate={(draft, context) => commitPlanGeneration(draft, {
+                ...context, actor, accept: store.acceptGeneration,
+              })}
+              onClose={() => {
+                if (store.canDismissWizard) show('')
+              }}
+            />
+          ) : plan.pending || plan.error ? (
             <div className="load">
               {plan.error
                 ? 'Plan unavailable. Open another floor or restore a backup.'

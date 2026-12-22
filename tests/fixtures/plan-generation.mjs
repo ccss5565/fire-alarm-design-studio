@@ -961,6 +961,10 @@ export async function syntheticPlanWizardProject() {
     occupancy: 'Commercial',
     work: 'New construction',
     sources: [],
+    worksheet: {
+      source: 'SYNTHETIC complete generation worksheet', hours: 24, minutes: 10, factor: 1.2,
+      battery: 20, charger: 25, supplyLimit: 10, auxLimit: 1, standby: 0, alarm: 0, other: 0, aux: 0,
+    },
     floors: [{
       id: '50000000-0000-4000-8000-000000000002', name: 'Synthetic untouched floor', base: 'blank',
       width: 1000, height: 800, scale: null, devices: [], routes: [],
@@ -1037,6 +1041,7 @@ export async function syntheticGenerationRoutingInput(options = {}) {
     generatedAt: fixture.generatedAt,
     baseProject: fixture.project,
     catalogPackages: fixture.catalogPackages,
+    placementEvidence: fixture.placementEvidence,
   }
 }
 

@@ -1,5 +1,15 @@
 # Milestones
 
+## December 22, 2026 · 0.11.0 Task 13 strict atomic generation locally verified
+
+Completed Task 13 on `dev/0.11.0-incomplete` above verified clean local/remote base `501c5bbeff90789ef79bef7b81674a322d4cec85` (tree `8ea7d19e732210f2e2ba66325395bc8091d6562e`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; no migration. Tasks 1–12 remain review-clean and the approved specification/plan is unchanged.
+
+Added strict sealed generation records and intents, independent server source extraction/full reconstruction, an additive coordinated generation acceptance ledger, generation-only transition/save authority and one production Generate delegate with committed-Snapshot-only installation and no fallback save. Explicit setup saves bind original source/page/floor evidence and create only neutral user-named initial company templates. Missing exact equipment evidence blocks production Generate; synthetic fixtures do not enable real models or create Equipment selections/calculation runs.
+
+Fresh strengthened generation-server tests passed **19/19**, the required Node regression command passed **214/214**, and complete plan-generation Chromium passed **24/24**, all zero failed/skipped. Schema-valid forged attempts now reach reconstruction for every named calculation/scene/PDF/unrelated/history/device/decision/route/record mutation and preserve stored bytes with the expected ledger rejection. The review corrected one real server classification bug by allowlisting the exact reconstruction-mismatch message as validation-failed; arbitrary faults remain outcome-unknown. TypeScript/build/assets passed after moving only locked generated `dist/assets` to ignored `artifacts/diagnostics/plan-automation-0.11.0-task-13-dist-assets-20261222-182415`; no ACL/source workaround was used.
+
+The aggregate verification remains non-green/incomplete after the inherited account-service failures/stall; the exact final-tree attempt and local/FETCH_HEAD/origin checkpoint comparison are in `.superpowers/sdd/task-13-report.md`. Next is Task 14 client recovery/reopen/Undo/Redo/archives/sealed replay, followed by Task 15 generalization/performance/hosted/recovery/owner acceptance. Tasks 14–15 remain pending. Draft PR #15 remains open/draft/unmerged. No real output/customer assets, milestone completion, merge, release, installation, independent-review verdict or engineering approval is claimed.
+
 ## December 21, 2026 · 0.11.0 Task 12 source-selection review fix locally verified
 
 Finished the existing uncommitted source-selection correction on `dev/0.11.0-incomplete` above verified clean local/remote base `d3524e1177944d50a3f4ed94848a0d0697342da4` (tree `8af7516832180ee4f971586a7b2b8460ed746607`, parent `6f241f920031d7e448122ee64160fa1a3f37ead3`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; the approved specification/plan is unchanged and no Task 13 production wiring was added.
