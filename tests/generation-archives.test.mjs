@@ -6,6 +6,7 @@ import { start } from '../server/api.ts'
 import { restore } from '../server/archives.ts'
 import { signedIn } from './local-user.mjs'
 import { commitSyntheticGeneration } from './fixtures/generation-server.mjs'
+import { syntheticReferenceTarget } from './fixtures/synthetic-reference-index.mjs'
 import * as generation from '../shared/generation.ts'
 
 test('generated revision supports exact history Undo and Redo with an unchanged ledger', async (t) => {
@@ -28,7 +29,12 @@ test('generated revision supports exact history Undo and Redo with an unchanged 
 })
 
 test('plaintext historical import and encrypted clean restore retain all generation evidence', async (t) => {
-  const h = await commitSyntheticGeneration(t)
+  const h = await commitSyntheticGeneration(t, {
+    target: syntheticReferenceTarget(),
+    intentionalTemplateFields: [],
+  })
+  assert.ok(h.record.comparison.differences.length)
+  assert.ok(h.record.request.template.logo)
   const before = await h.rows()
   const post = (path, body) =>
     h.request(h.app.url + '/api/v1/' + path, {

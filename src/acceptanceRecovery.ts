@@ -329,7 +329,8 @@ export class WizardAcceptanceController {
   }
 
   get hasRecovery(): boolean {
-    return !!this.retained || !!this.integrityFailure
+    return !!this.integrityFailure || (!!this.retained &&
+      !(this.retained.intent.kind === 'generation' && this.retained.discarded))
   }
 
   private setPhase(phase: WizardAcceptancePhase): void {
@@ -744,6 +745,8 @@ export class WizardAcceptanceController {
       if (!Number.isSafeInteger(result.revision) || !result.updated) {
         throw new Error('Wizard acceptance returned no committed revision.')
       }
+      // Once the PUT succeeds, a failed readback cannot establish rejection.
+      if (retained.intent.kind === 'generation') retainLock = true
       const snapshot = parseAcceptanceSnapshot(
         retained.intent.kind === 'generation' && !result.project
           ? await transport.load(context.before.id, retained.intent.acceptanceId, {

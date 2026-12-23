@@ -1,3 +1,4 @@
+import pdfLibrary from 'pdf-lib/package.json' with { type: 'json' }
 import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 import { canonicalize, contentDigest } from './canonical.ts'
 import { verifyCompanyTemplate, type CompanyTemplate } from './companyTemplate.ts'
@@ -110,6 +111,7 @@ export async function writeVectorPdf(
   template: CompanyTemplate,
   generatedAt: string,
 ): Promise<GeneratedVectorPdf> {
+  if (pdfLibrary.version !== PDF_LIB_VERSION) throw new Error('Unsupported installed PDF writer version.')
   const checkedScene = sheetSceneSchema.parse(scene)
   if (await contentDigest(checkedScene) !== checkedScene.digest) {
     throw new Error('The sheet scene digest does not match its sealed content.')

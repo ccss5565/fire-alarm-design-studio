@@ -862,7 +862,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWi
             ? 'Outcome unknown. Check the saved request before editing.' : 'Retained request: ' + store.recovery.status.state}
           {store.error && ' ' + store.error}
         </span>
-        <button className="box" disabled={store.recovering || store.wizardPhase === 'pending' || access !== 'editing'}
+        <button className="box" disabled={!!store.pending || store.recovering || store.wizardPhase === 'pending' || access !== 'editing'}
           onClick={async () => { if (await store.recoverGeneration()) show('') }}>
           {store.wizardPhase === 'idle' ? 'Retry identical generation' : 'Check generation status'}
         </button>
@@ -889,7 +889,7 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWi
             {store.pending.revision !== rev &&
               'A newer revision exists. Download this edit as a separate copy.'}
           </span>
-          {store.pending.revision === rev && (
+          {store.pending.revision === rev && !store.recovery && store.wizardPhase === 'idle' && (
             <button className="box" onClick={() => void store.resolveDraft(true)}>
               Recover edit
             </button>

@@ -39,3 +39,26 @@ test('closed project reopens from sealed evidence, exports embedded original and
   expect(g.writes).toHaveLength(0)
   expect((await g.saved()).revision).toBe(2)
 })
+
+test('an autosaved worksheet edit marks its sheet stale and Undo restores the sealed result', async ({
+  page,
+  generation: g,
+}) => {
+  const response = await g.h.save(g.candidate, g.intent)
+  expect(response.status).toBe(200)
+  await g.open(false)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(button('View saved sheet')).toBeEnabled()
+  await button('Calculations').click()
+  await page.getByLabel('Standby (hours)', { exact: true }).fill('28')
+  await button('Apply changes').click()
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await g.saved()).revision).toBe(3)
+  await expect(button('Undo')).toBeEnabled()
+  await expect(page.getByText(/Saved sheet is stale/)).toBeVisible()
+  await expect(button('View saved sheet')).toHaveCount(0)
+  await button('Undo').click()
+  await expect.poll(async () => (await g.saved()).revision).toBe(4)
+  await expect(button('View saved sheet')).toBeEnabled()
+  expect((await g.saved()).project).toEqual(g.candidate)
+})

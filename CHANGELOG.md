@@ -2,6 +2,12 @@
 
 ## 0.11.0 - In development - December 23, 2026
 
+- Keep a successful generation locked if reading the committed revision fails. Resolve competing interrupted edits safely and stop discarded generation requests from keeping the editor dirty.
+- Keep Undo available after an electrical edit makes a saved sheet stale. Preserve the read-only diagnostic path for damaged results.
+- Normalize landmark decimals for reference comparisons without changing the saved scene or PDF. Check the installed PDF writer version. Confirmed 96 focused Node and 31 focused Chromium checks. Full browser rerun pending.
+
+## 0.11.0 - In development - December 23, 2026
+
 - Recover interrupted plan generation by checking its saved request. Reopen the committed sheet and compare its PDF without adding a revision. Label sealed replay and block damaged evidence with an export for diagnosis.
 - Fixed exact history restoration for fractional project data, a schema initialization cycle and missing module symbol M in surveys. Kept the project at schema 1.
 - Verified 29 focused Chromium scenarios. Aggregate verification in progress. The owner confirmed public repository visibility for this checkpoint.

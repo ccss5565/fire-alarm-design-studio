@@ -1,5 +1,17 @@
 # Recovery and verification
 
+## December 23, 2026 · Task 14 review corrections
+
+Base 6cd04e2e46f65d3ecce6594183c1c54f68fd2027 (tree 38ea2df206d080b36bbe6a067a1d2321e20169ef), verified on dev/0.11.0-incomplete and draft PR #15. Same application/spec/schema 0.11.0/0.1.0/1, no migration. The initial aggregate passed 1,087 Node and 140 Chromium checks. Fresh review found four issues. A failed committed readback now stays locked, an interrupted draft can be exported and discarded, inactive discarded requests no longer keep the project dirty, and an autosaved worksheet change hides stale output while allowing Undo. Damaged results on unchanged inputs still block editing.
+
+Expanded checks passed 96/96 focused Node and 31/31 focused Chromium, including a nonempty comparison through both archive paths. The expanded aggregate passed 1,090 Node checks. Browser verification is in progress. Next, record the expanded aggregate and remote recovery evidence. See evidence/recovery.md.
+
+- Reproduced the post-PUT 404 and discarded-request dirty state in tests/generation-recovery.test.mjs. Fixed both in src/acceptanceRecovery.ts. Synthetic original manuals in tests/fixtures/plan-generation.mjs cover fresh matching equipment, missing evidence and substituted bytes.
+- Reproduced blocked edit discard and disabled Undo in tests/plan-generation-recovery.spec.ts and tests/plan-generation-offline.spec.ts. Corrected src/useProject.ts, src/Editor.tsx and src/CommittedGeneration.tsx. Stale inputs never present a current sheet. A resealed result mismatch on unchanged inputs is an integrity error.
+- Added an independent synthetic target to tests/generation-archives.test.mjs through tests/fixtures/generation-server.mjs and its declarations. Fixed rejected fixed-width decimal landmarks at the comparison boundary in shared/generation.ts. Confirmed a non-null comparison and logo through historical import and encrypted restore. shared/vectorPdf.ts checks the installed package against the pinned writer version.
+- Separate disposable repository interrupted and disconnected checks passed one each. An additional disconnected rehearsal committed locally, failed fetch as intended, advanced the simulated remote independently, checked ancestry both ways, merged the divergent commits and pushed normally to the disposable local bare repository. Both edits survived. A fresh agent identified the Task 14 corrections before Task 15 generalization and acceptance. This is development review only.
+
+
 ## December 23, 2026 · Task 14 recovery and reopen checkpoint
 
 On dev/0.11.0-incomplete from verified c8bb08fd2a970c0fd381a7ab5fc9b4add84d5a1b (tree bd0b9ce0cbee4b533fcfcbfc86fc09a8cdf7e755). App 0.11.0, spec 0.1.0, schema 1, no migration. The owner confirmed public GitHub visibility for this work. Keep draft PR #15 open and unmerged.

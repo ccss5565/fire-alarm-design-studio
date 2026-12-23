@@ -22,7 +22,7 @@ import {
   type PlacementFinding,
   type PlacementPackageEvidence,
 } from './placement.ts'
-import { decimalTextSchema, deterministicUuid, generationSeedDigest, generationSeedSchema, planSourceIdentitySchema, sourcePointSchema, stableStructuralStringify, structuralDigest, type PlanSourceIdentity, type GenerationSeed } from './planGeneration.ts'
+import { decimalTextSchema, deterministicUuid, generationSeedDigest, generationSeedSchema, normalizeDecimalText, planSourceIdentitySchema, sourcePointSchema, stableStructuralStringify, structuralDigest, type PlanSourceIdentity, type GenerationSeed } from './planGeneration.ts'
 import type { ConfirmedPlanScale } from './planScale.ts'
 import type { compareReferenceTarget, ReferenceTargetIndex } from './referenceComparison.ts'
 import { configuredEquipmentGroupSchema, type ResolverFinding } from './equipmentResolution.ts'
@@ -477,7 +477,19 @@ async function deriveGeneration(input: {
   const pdf = await writeVectorPdf(scene, request.template, input.generatedAt)
   // The target is deliberately absent from every derivation above.
   const comparison = input.comparison ? await compareReferenceTarget({
-    target: input.comparison.target, generated: scene.observations,
+    target: input.comparison.target,
+    // The renderer keeps six decimal places. Normalize only the comparison
+    // coordinates so the saved scene, its digest and its PDF remain unchanged.
+    generated: {
+      ...scene.observations,
+      landmarks: scene.observations.landmarks.map(landmark => ({
+        ...landmark,
+        referenceAt: {
+          x: normalizeDecimalText(landmark.referenceAt.x),
+          y: normalizeDecimalText(landmark.referenceAt.y),
+        },
+      })),
+    },
     intentionalTemplateFields: input.comparison.intentionalTemplateFields,
   }) : null
   const generationId = deterministicUuid('studio.generation@1', canonicalize({
@@ -668,8 +680,13 @@ export async function inspectCommittedGeneration(input: {
       panel: equipment.panel, equipment, placements: record.placements,
       detection: request.detection, review: request.review,
     })
-    if (currentElectrical.findings.length || stableStructuralStringify(currentElectrical) !== stableStructuralStringify(record.electrical)) {
+    if (currentElectrical.inputDigest !== record.electrical.inputDigest) {
       integrity.push(integrityFinding('generation-electrical-stale','The current electrical inputs or results differ from the saved generation.'))
+    }
+
+    if (currentElectrical.inputDigest === record.electrical.inputDigest &&
+        (currentElectrical.findings.length || stableStructuralStringify(currentElectrical) !== stableStructuralStringify(record.electrical))) {
+      integrity.push(integrityFinding('generation-result-mismatch','The saved electrical results do not reproduce from their sealed inputs.'))
     }
 
     // Resolve only the pinned revisions. Metadata alone cannot prove that the original manuals are available.

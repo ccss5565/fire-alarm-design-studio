@@ -114,7 +114,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
   }, [snapshot.project.id, accountId])
   const sequence = useRef(0)
   async function resolveDraft(apply: boolean) {
-    if (!pending || !recoveryReady || wizardAcceptance.locked || recovery || !lease.canEdit()) return
+    if (!pending || !recoveryReady || recovering || !lease.canEdit()) return
+    if (apply && (wizardAcceptance.locked || recovery)) return
     if (apply) {
       if (pending.revision !== rev) return
       setPast([project])
@@ -185,7 +186,6 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     }
   }, [project, rev, changed, error, saving, readOnly])
   function edit(next: Project) {
-    if (readOnly) return false
     if (upgradeFailed) {
       alert('The upgrade was not saved. Undo it before editing or staging a fresh comparison.')
       return false

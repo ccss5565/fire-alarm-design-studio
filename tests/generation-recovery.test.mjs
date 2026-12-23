@@ -108,6 +108,13 @@ test('committed inspection detects damaged seals, changed source and stale elect
   assert.equal(otherVersion.bytesMatch, false)
   assert.equal(otherVersion.sceneMatches, true)
   assert.equal(otherVersion.libraryChanged, true)
+  const { structuralDigest } = await import('../shared/planGeneration.ts')
+  const altered = structuredClone(candidate)
+  const modified = altered.engineering.generations[0]
+  modified.electrical.calculation.circuits[0].drop = 0
+  const { digest, ...unsigned } = modified
+  modified.digest = await structuralDigest(unsigned)
+  assert.ok((await inspect(altered)).integrity.some((f) => f.code === 'generation-result-mismatch'))
   const damaged = structuredClone(record)
   damaged.output.base64 = 'AAAA'
   let called = false
@@ -165,6 +172,8 @@ test('changed bytes cannot reuse an ID, discard permits only a new draft, and a 
   })
   await assert.rejects(controller.accept(next.candidate, next.intent, context, transport), /Discard/)
   assert.equal(controller.discard(intent.acceptanceId), true)
+  assert.equal(controller.hasRecovery, false)
+  assert.equal(WizardAcceptanceController.rehydrate(controller.serialize()).hasRecovery, false)
   const committed = { project: next.candidate, revision: 2, updated }
   assert.equal(
     await controller.accept(next.candidate, next.intent, context, {
@@ -181,4 +190,67 @@ test('changed bytes cannot reuse an ID, discard permits only a new draft, and a 
     true,
   )
   assert.deepEqual({ saves, loads, installed }, { saves: 2, loads: 1, installed: 1 })
+})
+
+test('404 loading a successful generation PUT stays locked until the committed snapshot can be adopted', async () => {
+  const { ApiError } = await import('../src/acceptanceRecovery.ts')
+  const { base, candidate, intent } = await fixture
+  const updated = '2026-12-22T12:00:00.000Z'
+  const controller = new WizardAcceptanceController()
+  let saves = 0,
+    installs = 0
+  const context = {
+    before: base,
+    revision: 1,
+    clean: true,
+    leaseCurrent: true,
+    available: true,
+    onError() {},
+    onSuccess() {
+      installs++
+    },
+  }
+  const transport = {
+    query: async () => (saves ? { state: 'committed', revision: 2, updated } : { state: 'absent' }),
+    save: async () => {
+      saves++
+      return { revision: 2, updated }
+    },
+    load: async () => {
+      throw new ApiError(404, null, 'missing snapshot')
+    },
+  }
+  await assert.rejects(controller.accept(candidate, intent, context, transport), /missing snapshot/)
+  assert.equal(controller.locked, true)
+  assert.equal(controller.discard(intent.acceptanceId), false)
+  assert.equal(
+    await controller.accept(candidate, intent, context, {
+      ...transport,
+      load: async () => ({ project: candidate, revision: 2, updated }),
+    }),
+    true,
+  )
+  assert.deepEqual({ saves, installs }, { saves: 1, installs: 1 })
+})
+
+test('fresh catalog validation requires every original manual and rejects substituted bytes', async () => {
+  const { onePageVectorPdf } = await import('./fixtures/vectorDocuments.mjs')
+  const manual = onePageVectorPdf({
+    widthPt: 200,
+    heightPt: 200,
+    operators: '10 10 m 100 100 l S',
+    text: [],
+  })
+  const { input, evidence } = await syntheticGenerationCandidateInput({ manual })
+  const { candidate, record } = await generation.buildGenerationCandidate({ ...input, evidence })
+  const inspect = (readManual) =>
+    generation.inspectCommittedGeneration({
+      project: candidate,
+      generationId: record.generationId,
+      catalogPackages: evidence.catalogPackages,
+      readManual,
+    })
+  assert.equal((await inspect(async () => manual)).replay, 'fresh-validation')
+  assert.equal((await inspect(async () => null)).replay, 'sealed-generation-evidence')
+  assert.equal((await inspect(async () => new Uint8Array(3))).replay, 'integrity-blocked')
 })

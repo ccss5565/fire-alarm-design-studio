@@ -111,10 +111,10 @@ export async function harness(t) {
   return { ...fixture, app, request, endpoint, editor, actor, path, save, rows, acceptance }
 }
 
-export async function commitSyntheticGeneration(t) {
+export async function commitSyntheticGeneration(t, comparison = null) {
   const context = await harness(t)
   const { buildGenerationCandidate } = await import('../../shared/generation.ts')
-  const built = await buildGenerationCandidate({ ...context.input, evidence: context.evidence })
+  const built = await buildGenerationCandidate({ ...context.input, comparison, evidence: context.evidence })
   const response = await context.save(built.candidate, built.intent)
   assert.equal(response.status, 200, await response.text())
   const snapshot = await (await context.request(context.endpoint)).json()

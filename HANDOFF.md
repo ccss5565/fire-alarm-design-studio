@@ -1,5 +1,11 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 23, 2026 · Task 14 review corrections
+
+Base 6cd04e2e46f65d3ecce6594183c1c54f68fd2027 (tree 38ea2df206d080b36bbe6a067a1d2321e20169ef), verified on dev/0.11.0-incomplete and draft PR #15. Same application/spec/schema 0.11.0/0.1.0/1, no migration. The initial aggregate passed 1,087 Node and 140 Chromium checks. Fresh review found four issues. A failed committed readback now stays locked, an interrupted draft can be exported and discarded, inactive discarded requests no longer keep the project dirty, and an autosaved worksheet change hides stale output while allowing Undo. Damaged results on unchanged inputs still block editing.
+
+Expanded checks passed 96/96 focused Node and 31/31 focused Chromium, including a nonempty comparison through both archive paths. The expanded aggregate passed 1,090 Node checks. Browser verification is in progress. Next, record the expanded aggregate and remote recovery evidence. See evidence/recovery.md.
+
 ## December 23, 2026 · Task 14 recovery and reopen checkpoint
 
 On dev/0.11.0-incomplete from verified c8bb08fd2a970c0fd381a7ab5fc9b4add84d5a1b (tree bd0b9ce0cbee4b533fcfcbfc86fc09a8cdf7e755). App 0.11.0, spec 0.1.0, schema 1, no migration. The owner confirmed public GitHub visibility for this work. Keep draft PR #15 open and unmerged.

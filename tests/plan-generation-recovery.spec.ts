@@ -126,3 +126,35 @@ test('sign out clears this account’s retained generation from IndexedDB', asyn
   await expect.poll(retained).toBe(false)
   expect(g.writes).toHaveLength(0)
 })
+
+test('competing interrupted edit can be exported and discarded before generation recovery', async ({
+  page,
+  generation: g,
+}) => {
+  const h = g.h
+  const response = await h.request(h.endpoint + '/draft', {
+    method: 'PUT',
+    headers: {
+      origin: h.app.url,
+      'content-type': 'application/json',
+      'x-studio-editor': h.editor,
+      'x-studio-sequence': '1',
+    },
+    body: JSON.stringify({
+      revision: 1,
+      project: { ...h.input.base, name: 'Interrupted standalone edit' },
+    }),
+  })
+  expect(response.ok).toBeTruthy()
+  await g.open()
+  const status = page.getByRole('button', { name: 'Check generation status' })
+  await expect(page.getByRole('button', { name: 'Download edit' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Recover edit' })).toHaveCount(0)
+  await expect(status).toBeDisabled()
+  page.once('dialog', (dialog) => void dialog.accept())
+  await page.getByRole('button', { name: 'Discard edit' }).click()
+  await expect(status).toBeEnabled()
+  await status.click()
+  await expect(page.getByRole('button', { name: 'Retry identical generation' })).toBeEnabled()
+  expect(g.writes).toHaveLength(0)
+})

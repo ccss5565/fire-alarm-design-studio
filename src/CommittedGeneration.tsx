@@ -71,10 +71,19 @@ export function useGenerationInspection(project: Project) {
   }, [project, records])
   if (!records?.length) return undefined
   if (checked?.project !== project) return { pending: true, blocked: true, results: [] }
+  // A later design edit can invalidate the electrical results without damaging the sealed record.
+  // Hide stale sheets, but keep editing and Undo available for the current project.
+  const stale = checked.results.filter(
+    (result) =>
+      result.integrity.length > 0 &&
+      result.integrity.every((finding) => finding.code === 'generation-electrical-stale'),
+  )
+  const results = checked.results.filter((result) => !stale.includes(result))
   return {
     pending: false,
-    results: checked.results,
-    blocked: !!checked.failed || checked.results.some((result) => result.replay === 'integrity-blocked'),
+    results,
+    stale: stale.length,
+    blocked: !!checked.failed || results.some((result) => result.replay === 'integrity-blocked'),
   }
 }
 
@@ -106,9 +115,16 @@ export function CommittedGeneration({
         </button>
       </div>
     )
+  const warning = inspection.stale ? (
+    <span role="status">
+      Saved sheet is stale. Electrical inputs changed. Undo the change or review the updated design.
+    </span>
+  ) : null
+  if (!inspection.results.length) return <div className="accessNotice">{warning}</div>
   const result = inspection.results[index] ?? inspection.results[0]
   return (
     <div className="accessNotice">
+      {warning}
       <span>
         <strong>Saved plan · {result.record.request.sheet.identifier}</strong> ·{' '}
         {result.replay === 'fresh-validation'

@@ -493,10 +493,18 @@ function v3ConfigurationConditions(configuration) {
   }
 }
 
+function syntheticManual(bytes, id) {
+  if (!bytes) return {}
+  return {
+    originalSha256: createHash('sha256').update(bytes).digest('hex'),
+    byteCount: bytes.length, mediaType: 'application/pdf', attachmentId: id,
+  }
+}
+
 async function syntheticV3Model(family, options) {
   const modelId = options.powerSupply ? 'syn-v3-remote-supply' : `syn-v3-${family.toLowerCase()}`
   const source = {
-    ...structuredClone(syntheticM7Source), id: `${modelId}-source`,
+    ...structuredClone(syntheticM7Source), ...syntheticManual(options.manual, modelId), id: `${modelId}-source`,
     packageId: 'synthetic.v3.catalog', title: `SYNTHETIC v3 ${family} evidence`,
   }
   const sourceDigest = await contentDigest(source)
@@ -604,7 +612,7 @@ async function syntheticV3Panel(options) {
   panel.id = 'syn-v3-panel'
   panel.model = 'SYNTHETIC V3 PANEL'
   const source = {
-    ...structuredClone(syntheticM7Source), id: 'syn-v3-panel-source', packageId: 'synthetic.v3.catalog',
+    ...structuredClone(syntheticM7Source), ...syntheticManual(options.manual, panel.id), id: 'syn-v3-panel-source', packageId: 'synthetic.v3.catalog',
     title: 'SYNTHETIC v3 panel protocol and capacity evidence',
   }
   const sourceDigest = await contentDigest(source)
