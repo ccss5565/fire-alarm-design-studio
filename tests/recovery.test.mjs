@@ -62,6 +62,18 @@ test('disconnected fetch retains the local commit and rejects stale remote evide
   assert.throws(() => checkRecovery(dir, local, git('write-tree')), /Commit mismatch/)
   git('merge-base', '--is-ancestor', remote, local)
   assert.equal(git('show', 'HEAD:HANDOFF.md'), 'Saved offline')
+
+  const reconnected = mkdtempSync(join(tmpdir(), 'studio-recovered-origin-'))
+  t.after(() => rmSync(reconnected, { recursive: true, force: true, maxRetries: 3 }))
+  git('init', '--bare', reconnected)
+  git('remote', 'set-url', 'origin', reconnected)
+  const branch = git('branch', '--show-current')
+  git('push', 'origin', head + ':refs/heads/' + branch)
+  git('fetch', 'origin')
+  git('merge-base', '--is-ancestor', remote, local)
+  git('push', 'origin', 'HEAD:refs/heads/' + branch)
+  git('fetch', 'origin')
+  assert.equal(checkRecovery(dir, local, git('write-tree')).commit, local)
 })
 
 test('a patch requires its own matching branch even for the same tree', (t) => {

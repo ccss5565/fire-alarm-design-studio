@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { start } from '../server/api.ts'
 import { test, expect, confirmFactor, type Page } from './signedIn.ts'
+import { installWorkflowHarness } from './workflowHarness.ts'
 import { makeProject, uid } from '../shared/design.ts'
 import { generatePlacement, geometryConfirmationDigest, type PlacementGenerationInput } from '../shared/placement.ts'
 import { buildPlacementAcceptance } from '../shared/placementDecisions.ts'
@@ -225,8 +226,12 @@ async function createFamilyProject(
   return { project, actor }
 }
 
-async function openProject(page: Page, id: string) {
-  await page.goto('/#' + id)
+async function openProject(page: Page, id: string, integrated = false) {
+  if (integrated) await page.goto(origin() + '/#' + id)
+  else {
+    await installWorkflowHarness(page)
+    await page.goto(`${origin()}/__workflow-test?mode=placement&id=${encodeURIComponent(id)}`)
+  }
   await page.reload()
   await expect(page.getByTestId('sheet')).toBeVisible()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
@@ -461,11 +466,12 @@ test('coverage overlays show family extents, gaps, and unknown coverage, persist
   expect(imported.status()).toBe(200)
   const importedMeta = await imported.json()
 
-  await openProject(page, importedMeta.project.id)
+  await openProject(page, importedMeta.project.id, true)
   const smokeLayer = page.getByTestId('coverage-smoke')
   const strobeLayer = page.getByTestId('coverage-strobe')
-  await expect(page.getByTestId('coverage-smoke')).toHaveCount(0)
-  await button(page, 'Coverage').click()
+  const coverageToggle = button(page, 'Coverage')
+  if (await coverageToggle.getAttribute('aria-pressed') !== 'true') await coverageToggle.click()
+  await expect(coverageToggle).toHaveAttribute('aria-pressed', 'true')
   await expect(smokeLayer).toBeVisible()
   await expect(strobeLayer).toBeVisible()
   await expect(smokeLayer.locator('rect')).toHaveCount(2)
@@ -673,9 +679,7 @@ test('unrated, mounting-mismatched, and standard-tone strobe models are blocked 
 
     const evidence = await publishRules(page, 'wall-strobe-coverage')
     const fixture = await createFamilyProject(page, [evidence.package])
-    await page.goto(isolated.url + '/#' + fixture.project.id)
-    await page.reload()
-    await expect(page.getByTestId('sheet')).toBeVisible()
+    await openProject(page, fixture.project.id)
     const forbidden = watchProjectPuts(page)
 
     // No rated catalog model installed: picker stays empty, generation cannot start.
@@ -818,7 +822,7 @@ test('heat grid accept seals the moved point as a recorded modification', async 
   expect(lastModification.actor).toBe(fixture.actor)
 })
 
-test('read-only user sees coverage overlays but the Place devices action stays disabled', async ({ page }) => {
+test('read-only user sees coverage overlays and can inspect through the shared wizard', async ({ page }) => {
   test.setTimeout(120000)
   const actor = 'Synthetic administrator'
   const { project, room, codeProfile } = await offlineRoomProject(
@@ -871,8 +875,13 @@ test('read-only user sees coverage overlays but the Place devices action stays d
   await page.goto('/#' + id)
   await page.reload()
   await expect(page.getByTestId('sheet')).toBeVisible()
-  await expect(button(page, 'Place devices')).toBeDisabled()
-  await button(page, 'Coverage').click()
+  await expect(button(page, 'Place devices')).toBeEnabled()
+  await button(page, 'Place devices').click()
+  await expect(page.getByTestId('equipment-wizard')).toBeVisible()
+  await button(page, 'Close wizard').click()
+  const coverageToggle = button(page, 'Coverage')
+  if (await coverageToggle.getAttribute('aria-pressed') !== 'true') await coverageToggle.click()
+  await expect(coverageToggle).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('coverage-smoke')).toBeVisible()
   await expect(page.getByTestId('coverage-smoke').locator('rect')).toHaveCount(2)
 })
@@ -961,7 +970,7 @@ test('exported backup re-imports every family decision and replays with zero pla
   expect(imported.status()).toBe(200)
   const firstMeta = await imported.json()
 
-  await openProject(page, firstMeta.project.id)
+  await openProject(page, firstMeta.project.id, true)
   await button(page, 'Review issues').click()
   await expect(page.getByText('Placement integrity finding')).toHaveCount(0)
   await expect(page.getByText('Placement finding', { exact: true })).toHaveCount(0)
@@ -976,7 +985,7 @@ test('exported backup re-imports every family decision and replays with zero pla
   expect(reimported.status()).toBe(200)
   const secondMeta = await reimported.json()
 
-  await openProject(page, secondMeta.project.id)
+  await openProject(page, secondMeta.project.id, true)
   await expect(page.getByTestId('device')).toHaveCount(4)
   const stored = await savedProject(page, secondMeta.project.id)
   expect(stored.project.engineering.placementDecisions).toHaveLength(3)
@@ -994,12 +1003,14 @@ test('a dimension-entered room reaches an accepted smoke proposal without tracin
   // placement requires a resolved project code profile, which has no adoption UI yet.
   // Project creation and UI calibration are covered in workspace.spec.ts.
   const fixture = await createFamilyProject(page, [rules.package], { roomless: true })
-  await openProject(page, fixture.project.id)
+  await openProject(page, fixture.project.id, true)
   await button(page, 'Add room').click()
   await page.getByLabel('Width (feet)').fill('30')
   await page.getByLabel('Depth (feet)').fill('20')
   await button(page, 'Create room').click()
   await expect(page.getByTestId('route')).toHaveCount(1)
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await openProject(page, fixture.project.id)
   await button(page, 'Place devices').click()
   await expect(panel(page)).toBeVisible()
   await button(page, 'Place smoke detectors').click()

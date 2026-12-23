@@ -11,12 +11,15 @@ export const shapes = [
   'Restricted path',
   'Obstacle',
 ] as const
-export const circuits = ['SLC', 'NAC'] as const
+export const circuits = ['SLC', 'NAC', 'P-Link'] as const
+// The legacy electrical engine evaluates only NAC/SLC routes. P-Link remains
+// persisted design geometry and contributes resolved loads through load.other.
 export const isCircuit = (r: { kind: string }) => r.kind === 'SLC' || r.kind === 'NAC'
+export const isCircuitContract = (r: { kind: string }) => circuits.includes(r.kind as typeof circuits[number])
 export const isArea = (kind: string) =>
   ['Room', 'Boundary', 'Corridor', 'Stair', 'Obstacle'].includes(kind)
 export const layerFor = (kind: string) => {
-  if (kind === 'NAC' || kind === 'SLC') return 'routes'
+  if (kind === 'NAC' || kind === 'SLC' || kind === 'P-Link') return 'routes'
   if (kind === 'Wall' || kind === 'Door') return 'walls'
   if (kind === 'Obstacle' || kind === 'Restricted path') return 'restrictions'
   return 'rooms'

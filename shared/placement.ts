@@ -2,15 +2,30 @@ import Decimal from 'decimal.js'
 import { z } from 'zod'
 import { canonicalize, contentDigest } from './canonical.ts'
 import {
+  catalogConfigurationSchema,
+  compatibilityAssertionSchema,
+  configurationConditions,
+  configurationFactReferenceSchema,
+  configurationPinSchema,
+  equipmentModelSchema,
+  factSchema,
   packagePinSchema,
   reviewAttestationSchema,
   sha256Schema,
   signedDecimalSchema,
+  sourceDocumentSchema,
   unsignedDecimalSchema,
+  type CatalogConfiguration,
+  type ConfigurationPin,
   type EquipmentModel,
+  type Fact,
   type ReviewAttestation,
+  type SourceDocument,
 } from './catalog.ts'
 import type { Device, Floor, Point, Project, Route } from './design.ts'
+import { companyTemplateSchema } from './companyTemplate.ts'
+import { generationSeedSchema, sourcePointSchema } from './planGeneration.ts'
+import { studioAllowanceSchema } from './studioAllowances.ts'
 import { activeScale } from './scales.ts'
 import {
   codeProfileSchema,
@@ -18,6 +33,10 @@ import {
   GRID_PLACEMENT_OPERATIONS,
   placementConstraintSchema,
   placementOperationSchema,
+  roomRequirementDefinitionSchema,
+  ruleFindingSchema,
+  ruleInputSchema,
+  ruleOutcomeSchema,
   rulePackageSchema,
   type CodeProfile,
   type PlacementDefinition,
@@ -65,8 +84,8 @@ export async function geometryConfirmationDigest(points: Point[]): Promise<strin
   return contentDigest({ polygon: points.map(canonicalPoint) })
 }
 
-function failure(code: string, message: string): PlacementFailure {
-  return { kind: 'failure', findings: [{ code, message }] }
+function failure(code: string, message: string, details?: Record<string, string>): PlacementFailure {
+  return { kind: 'failure', findings: [{ code, message, ...(details ? { details } : {}) }] }
 }
 
 type DecimalPoint = { x: Decimal; y: Decimal }
@@ -424,7 +443,7 @@ export const resolvedPlacementConstraintsSchema = z.strictObject({
   wallV: placementConstraintSchema.optional(),
   adjacencyRadius: placementConstraintSchema.optional(),
 })
-export const placementFamilySchema = z.enum(['S', 'H', 'V', 'HS', 'F'])
+export const placementFamilySchema = z.enum(['S', 'H', 'V', 'HS', 'F', 'M', 'P'])
 export type PlacementFamily = z.infer<typeof placementFamilySchema>
 export const placementCatalogModelPinSchema = z.strictObject({
   package: packagePinSchema,
@@ -473,6 +492,7 @@ export const placementModificationSchema = z.strictObject({
 function placementOperationRefinement(
   value: {
     operation: PlacementOperation
+    algorithmVersion: 1 | 2 | 3
     ceiling?: 'flat-smooth-unobstructed'
     family?: PlacementFamily
     catalogModel?: PlacementCatalogModelPin
@@ -497,6 +517,13 @@ function placementOperationRefinement(
     if (value.family !== 'F') {
       context.addIssue({ code: 'custom', message: 'Pull-station placement requires the pull-station family' })
     }
+  } else if (value.operation === 'documented-device-anchor') {
+    if (value.algorithmVersion !== 3) {
+      context.addIssue({ code: 'custom', message: 'Documented device anchors require generation algorithm version 3' })
+    }
+    if (value.family !== 'M' && value.family !== 'P') {
+      context.addIssue({ code: 'custom', message: 'Documented anchors require the module or panel/power family' })
+    }
   } else {
     if (value.family !== 'V' && value.family !== 'HS') {
       context.addIssue({ code: 'custom', message: 'Strobe coverage placement requires the strobe or horn/strobe family' })
@@ -507,7 +534,150 @@ function placementOperationRefinement(
   }
 }
 
-export const placementProposalSchema = z.strictObject({
+export const resolvedPlacementConfigurationContentSchema = z.strictObject({
+  package: packagePinSchema,
+  modelId: z.string().trim().min(1).max(160),
+  modelRevision: z.int().positive(),
+  configuration: catalogConfigurationSchema,
+  facts: z.array(factSchema),
+  sources: z.array(sourceDocumentSchema),
+})
+export const resolvedPlacementConfigurationSchema = z.strictObject({
+  content: resolvedPlacementConfigurationContentSchema,
+  digest: sha256Schema,
+})
+export type ResolvedPlacementConfiguration = z.infer<typeof resolvedPlacementConfigurationSchema>
+
+const generationText = (maximum: number) => z.string().trim().min(1).max(maximum)
+const generationObservationSchema = z.strictObject({
+  kind: z.enum(['door', 'window', 'closet', 'corridor', 'stair', 'elevator', 'exterior-wall', 'plumbing', 'appliance']),
+  sourcePathIds: z.array(generationText(240)),
+  sourceTextIds: z.array(generationText(240)),
+  at: sourcePointSchema,
+  evidence: z.array(generationText(1000)),
+})
+export const generationDetectedRoomSchema = z.strictObject({
+  detectionId: generationText(240),
+  algorithm: z.literal('planar-wall-faces@1'),
+  sourceSha256: sha256Schema,
+  page: z.int().positive().max(100),
+  sourcePathIds: z.array(generationText(240)),
+  labelTextIds: z.array(generationText(240)),
+  labelEvidence: z.array(z.strictObject({ textId: generationText(240), label: generationText(500) })),
+  polygon: z.array(sourcePointSchema).min(3).max(201),
+  openings: z.array(generationObservationSchema),
+  features: z.array(generationObservationSchema),
+  confidence: generationText(1000),
+  alternatives: z.array(z.strictObject({ label: generationText(500), evidence: z.array(generationText(1000)) })),
+  unresolved: z.array(generationText(1000)),
+  digest: sha256Schema,
+})
+export const generationRoomReviewSchema = z.strictObject({
+  detectionId: generationText(240),
+  detectionDigest: sha256Schema,
+  state: z.literal('confirmed'),
+  type: z.enum(['bedroom', 'living-room', 'kitchen', 'bathroom', 'closet', 'corridor', 'stair', 'garage', 'mechanical', 'electrical', 'office', 'retail', 'storage', 'other-unresolved']),
+  displayLabel: generationText(500),
+  evidence: z.array(generationText(1000)),
+})
+const generationFractionSchema = z.strictObject({
+  numerator: signedDecimalSchema,
+  denominator: signedDecimalSchema,
+})
+export const generationConfirmedScaleSchema = z.strictObject({
+  proposalDigest: sha256Schema,
+  selectedDimensionId: generationText(240),
+  correctedText: generationText(500).nullable(),
+  conflictResolution: z.strictObject({
+    findingCodes: z.array(generationText(160)),
+    action: z.enum(['use-selected-dimension', 'use-corrected-dimension']),
+    note: generationText(1000),
+  }).nullable(),
+  confirmedBy: generationText(240),
+  confirmedAt: z.iso.datetime(),
+  checks: z.array(z.strictObject({
+    source: z.enum(['dimension', 'title-hint']),
+    id: generationText(240),
+    paperInchesPerPlanFoot: generationFractionSchema,
+    state: z.enum(['agrees', 'conflicts']),
+  })),
+  findings: z.array(z.strictObject({
+    code: generationText(160), message: generationText(2000), dimensionIds: z.array(generationText(240)),
+  })),
+  planFeetPerPdfPoint: generationFractionSchema,
+  paperInchesPerPlanFoot: generationFractionSchema,
+  ratioDenominator: generationFractionSchema,
+  digest: sha256Schema,
+})
+export const generationRequirementEvidenceSchema = z.strictObject({
+  requirementId: z.uuid(),
+  detectionId: generationText(240).nullable(),
+  roomType: z.enum(['bedroom', 'living-room', 'kitchen', 'bathroom', 'closet', 'corridor', 'stair', 'garage', 'mechanical', 'electrical', 'office', 'retail', 'storage', 'other-unresolved']).nullable(),
+  definition: roomRequirementDefinitionSchema,
+  inputs: z.record(z.string(), ruleInputSchema),
+  applicabilityBasis: z.union([z.boolean(), z.literal('unknown')]),
+  outcome: ruleOutcomeSchema,
+  finding: ruleFindingSchema,
+  placementEligible: z.boolean(),
+  digest: sha256Schema,
+})
+const resolverFindingSchema = z.strictObject({
+  code: generationText(160), message: generationText(2000), blocking: z.boolean(),
+})
+export const resolvedGenerationEquipmentSchema = z.strictObject({
+  package: packagePinSchema,
+  model: equipmentModelSchema,
+  configuration: catalogConfigurationSchema,
+  mappings: z.array(z.strictObject({ fact: factSchema, path: generationText(160) })),
+  compatibility: z.strictObject({
+    state: z.enum(['compatible', 'prohibited', 'conflicting', 'unknown']),
+    assertionIds: z.array(generationText(160)),
+  }),
+  assertions: z.array(compatibilityAssertionSchema),
+  derivedCurrent: z.strictObject({
+    operation: z.literal('decimal-sum@1'),
+    componentFacts: z.tuple([configurationFactReferenceSchema, configurationFactReferenceSchema]),
+    value: signedDecimalSchema,
+    unit: z.literal('mA'),
+  }).nullable(),
+  allowance: studioAllowanceSchema.nullable(),
+  findings: z.array(resolverFindingSchema),
+  digest: sha256Schema,
+})
+export const resolvedGenerationPanelSchema = z.strictObject({
+  package: packagePinSchema,
+  model: equipmentModelSchema,
+  perNacRatingA: signedDecimalSchema.nullable(),
+  sharedSupplyRatingA: signedDecimalSchema.nullable(),
+  capabilityEvidence: generationText(4000),
+  findings: z.array(resolverFindingSchema),
+})
+export const placementGenerationEvidenceSchema = z.strictObject({
+  generationSeedDigest: sha256Schema,
+  templateDigest: sha256Schema,
+  panel: resolvedGenerationPanelSchema,
+  detection: generationDetectedRoomSchema,
+  review: generationRoomReviewSchema,
+  scale: generationConfirmedScaleSchema,
+  requirementIds: z.array(z.uuid()).min(1),
+  roomRouteId: z.uuid(),
+  requirements: z.array(generationRequirementEvidenceSchema).min(1),
+  equipment: z.array(resolvedGenerationEquipmentSchema).min(1),
+})
+export const generationEquipmentBindingSchema = z.strictObject({
+  requirementId: z.uuid(),
+  deviceId: z.uuid(),
+  package: packagePinSchema,
+  modelId: generationText(160),
+  modelRevision: z.int().positive(),
+  configuration: configurationPinSchema,
+  resolverDigest: sha256Schema,
+  sourceReferences: z.array(generationText(300)),
+})
+export type GenerationEquipmentBinding = z.infer<typeof generationEquipmentBindingSchema>
+export type PlacementGenerationEvidence = z.infer<typeof placementGenerationEvidenceSchema>
+
+const placementProposalShape = {
   kind: z.literal('proposal'),
   proposalId: z.string().trim().min(1).max(160),
   baseRevision: z.int().positive(),
@@ -541,15 +711,97 @@ export const placementProposalSchema = z.strictObject({
   inputDigest: sha256Schema,
   generatedAt: z.iso.datetime(),
   generatedBy: z.string().trim().min(1).max(240),
-}).superRefine((proposal, context) => placementOperationRefinement(proposal, context, false))
+}
+const placementProposalV1Object = z.strictObject(placementProposalShape)
+const placementProposalV2Object = z.strictObject({
+  ...placementProposalShape,
+  algorithmVersion: z.literal(2),
+  configuration: configurationPinSchema,
+  resolvedConfiguration: resolvedPlacementConfigurationSchema,
+})
+const placementProposalV3Object = z.strictObject({
+  ...placementProposalV2Object.shape,
+  algorithmVersion: z.literal(3),
+  generation: placementGenerationEvidenceSchema,
+})
+const proposalRefinement = (proposal: AnyPlacementProposal, context: z.RefinementCtx) => {
+  placementOperationRefinement(proposal, context, false)
+  if (proposal.algorithmVersion === 3) {
+    if (!proposal.catalogModel) context.addIssue({ code: 'custom', message: 'Generation placement requires an exact model pin' })
+    if (proposal.generation.roomRouteId !== proposal.roomId ||
+        canonicalize(proposal.generation.requirementIds) !== canonicalize(proposal.generation.requirements.map((row) => row.requirementId))) {
+      context.addIssue({ code: 'custom', message: 'Generation requirement and Room identities must match exactly' })
+    }
+  }
+}
+export const placementProposalSchema = placementProposalV1Object.superRefine(proposalRefinement)
+export const placementProposalV2Schema = placementProposalV2Object.superRefine(proposalRefinement)
+export const placementProposalV3Schema = placementProposalV3Object.superRefine(proposalRefinement)
+export const anyPlacementProposalSchema = z.discriminatedUnion('algorithmVersion', [
+  placementProposalV1Object, placementProposalV2Object, placementProposalV3Object,
+]).superRefine(proposalRefinement)
 export type CanonicalPlacementGeometry = z.infer<typeof canonicalPlacementGeometrySchema>
 export type CanonicalPlacementScale = z.infer<typeof canonicalPlacementScaleSchema>
 export type PlacementOutputs = z.infer<typeof placementOutputsSchema>
 export type PlacementModification = z.infer<typeof placementModificationSchema>
 export type PlacementProposal = z.infer<typeof placementProposalSchema>
+export type PlacementProposalV2 = z.infer<typeof placementProposalV2Schema>
+export type PlacementProposalV3 = z.infer<typeof placementProposalV3Schema>
+export type AnyPlacementProposal = PlacementProposal | PlacementProposalV2 | PlacementProposalV3
+
+const generationDeviceAmount = z.number().nonnegative().max(1e8).optional()
+export const generationDeviceSnapshotSchema = z.strictObject({
+  load: z.strictObject({
+    standby: generationDeviceAmount, alarm: generationDeviceAmount, aux: generationDeviceAmount,
+    other: generationDeviceAmount, source: z.string().max(240).optional(),
+    nacMa: generationDeviceAmount, slcMa: generationDeviceAmount,
+    addresses: z.int().min(0).max(1e8).optional(), address: z.int().positive().max(1e8).optional(),
+    nac: z.uuid().optional(), slc: z.uuid().optional(), pLink: z.uuid().optional(),
+  }).optional(),
+  id: z.uuid(), label: generationText(100), locked: z.boolean(),
+  at: z.strictObject({ x: z.number().min(0).max(10000), y: z.number().min(0).max(10000) }),
+  kind: placementFamilySchema,
+  angle: z.number().int().min(0).max(359),
+  affected: z.string().max(400).optional(),
+})
+export const generatedPlacementEvidenceSchema = z.strictObject({
+  proposal: placementProposalV3Schema,
+  deviceIds: z.array(z.uuid()).min(1).max(500),
+  decisionId: z.uuid(),
+  bindings: z.array(generationEquipmentBindingSchema).min(1).max(500),
+})
+export const generationAddressAssignmentSchema = z.strictObject({
+  deviceId: z.uuid(),
+  address: z.int().positive().nullable(),
+  basis: z.enum(['documented-addressable', 'documented-non-addressable', 'unresolved']),
+  capacityEvidence: z.array(generationText(300)),
+})
+export const generationIdentityEvidenceSchema = z.strictObject({
+  generationSeedDigest: sha256Schema,
+  seed: generationSeedSchema,
+  floorId: z.uuid(),
+  placements: z.array(generatedPlacementEvidenceSchema).min(1).max(500),
+  template: companyTemplateSchema,
+  panel: resolvedGenerationPanelSchema,
+  projectDevices: z.array(generationDeviceSnapshotSchema).max(200000),
+})
+export const generationIdentityAllocationSchema = z.strictObject({
+  evidence: generationIdentityEvidenceSchema,
+  labels: z.record(z.uuid(), generationText(240)),
+  addresses: z.array(generationAddressAssignmentSchema).max(250000),
+  findings: z.array(placementFindingSchema).max(250000),
+  digest: sha256Schema,
+})
+export type GenerationIdentityEvidence = z.infer<typeof generationIdentityEvidenceSchema>
+export type VerifiedGenerationIdentityAllocation = z.infer<typeof generationIdentityAllocationSchema>
 
 const placementRequiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
-export const placementDecisionSchema = z.strictObject({
+export const placementDeviceLinkSchema = z.strictObject({
+  deviceId: z.uuid(),
+  proposalPointId: placementRequiredText(160),
+  acceptedPlan: canonicalPointSchema,
+})
+const placementDecisionShape = {
   decisionId: z.uuid(),
   proposalId: placementRequiredText(160),
   acceptedRevision: z.int().positive(),
@@ -580,16 +832,77 @@ export const placementDecisionSchema = z.strictObject({
   modifications: z.array(placementModificationSchema),
   findings: z.array(placementFindingSchema),
   reviewReferences: z.array(placementRequiredText(300)),
-  devices: z.array(z.strictObject({
-    deviceId: z.uuid(),
-    proposalPointId: placementRequiredText(160),
-    acceptedPlan: canonicalPointSchema,
-  })).min(1).max(500),
+  devices: z.array(placementDeviceLinkSchema).min(1).max(500),
   generatedAt: z.iso.datetime(),
   generatedBy: placementRequiredText(240),
   acceptedAt: z.iso.datetime(),
   acceptedBy: placementRequiredText(240),
-}).superRefine((decision, context) => {
+}
+export const equipmentSelectionBindingSchema = z.strictObject({
+  selectionId: placementRequiredText(160),
+  digest: sha256Schema,
+  target: z.strictObject({
+    kind: z.enum(['worksheet', 'device', 'route']),
+    id: placementRequiredText(160),
+  }),
+})
+const placementDecisionV1Object = z.strictObject(placementDecisionShape)
+const placementDecisionV2Object = z.strictObject({
+  ...placementDecisionShape,
+  algorithmVersion: z.literal(2),
+  configuration: configurationPinSchema,
+  resolvedConfiguration: resolvedPlacementConfigurationSchema,
+  placementInputs: placementProposalV2Schema,
+  placementOutputs: z.strictObject({
+    acceptedOutputs: placementOutputsSchema,
+    modifications: z.array(placementModificationSchema),
+    devices: z.array(placementDeviceLinkSchema).min(1).max(500),
+  }),
+  equipmentSelections: z.array(equipmentSelectionBindingSchema).min(1).max(500),
+})
+const placementDecisionV3Object = z.strictObject({
+  ...placementDecisionShape,
+  algorithmVersion: z.literal(3),
+  configuration: configurationPinSchema,
+  resolvedConfiguration: resolvedPlacementConfigurationSchema,
+  placementInputs: placementProposalV3Schema,
+  placementOutputs: z.strictObject({
+    acceptedOutputs: placementOutputsSchema,
+    modifications: z.array(placementModificationSchema),
+    devices: z.array(placementDeviceLinkSchema).min(1).max(500),
+  }),
+  generation: placementGenerationEvidenceSchema,
+  generationEquipment: z.array(generationEquipmentBindingSchema).min(1).max(500),
+  generationIdentity: generationIdentityAllocationSchema,
+  generationDevices: z.array(generationDeviceSnapshotSchema).min(1).max(500),
+})
+function sameMirroredField(left: unknown, right: unknown): boolean {
+  if (left === undefined || right === undefined) return left === right
+  return canonicalize(left) === canonicalize(right)
+}
+
+function sealedDecisionMirrorsMatch(decision: PlacementDecisionV2 | PlacementDecisionV3): boolean {
+  const proposal = decision.placementInputs
+  const mirroredFields = [
+    'proposalId', 'floorId', 'roomId', 'geometry', 'scale', 'package', 'reviewEvidence', 'codeProfile',
+    'ceiling', 'existingSmokeDetectors', 'operation', 'operationVersion', 'algorithmVersion', 'family',
+    'catalogModel', 'sleepingArea', 'exitDoors', 'inputDigest', 'constraints', 'assumptions', 'generatedOutputs',
+    'modifications', 'findings', 'reviewReferences', 'generatedAt', 'generatedBy', 'configuration',
+    'resolvedConfiguration',
+    ...(decision.algorithmVersion === 3 ? ['generation' as const] : []),
+  ]
+  return decision.acceptedRevision === proposal.baseRevision + 1 &&
+    mirroredFields.every((field) => sameMirroredField(
+      (decision as unknown as Record<string, unknown>)[field],
+      (proposal as unknown as Record<string, unknown>)[field],
+    )) &&
+    sameMirroredField(decision.acceptedOutputs, proposal.outputs) &&
+    sameMirroredField(decision.placementOutputs.acceptedOutputs, decision.acceptedOutputs) &&
+    sameMirroredField(decision.placementOutputs.modifications, decision.modifications) &&
+    sameMirroredField(decision.placementOutputs.devices, decision.devices)
+}
+
+const decisionRefinement = (decision: AnyPlacementDecision, context: z.RefinementCtx) => {
   const deviceIds = decision.devices.map((device) => device.deviceId)
   const pointIds = decision.devices.map((device) => device.proposalPointId)
   if (new Set(deviceIds).size !== deviceIds.length || new Set(pointIds).size !== pointIds.length) {
@@ -598,13 +911,50 @@ export const placementDecisionSchema = z.strictObject({
   // Legacy smoke decisions sealed before the family generalization carry no family;
   // the non-grid operations always require their family and strobe decisions their model pin.
   placementOperationRefinement(decision, context, true)
-})
+  if (decision.algorithmVersion !== 1 && !sealedDecisionMirrorsMatch(decision)) {
+    context.addIssue({ code: 'custom', message: 'Sealed placement inputs, outputs and top-level seals must match exactly' })
+  }
+  if (decision.algorithmVersion === 3) {
+    const keys = decision.generationEquipment.map((binding) => `${binding.requirementId}\0${binding.deviceId}`)
+    if (new Set(keys).size !== keys.length || decision.generationEquipment.length !== decision.devices.length ||
+        decision.generationEquipment.some((binding, index) => binding.deviceId !== decision.devices[index].deviceId)) {
+      context.addIssue({ code: 'custom', message: 'Generation equipment bindings must exactly match ordered devices' })
+    }
+    if (decision.generationDevices.length !== decision.devices.length ||
+        decision.generationDevices.some((device, index) => device.id !== decision.devices[index].deviceId)) {
+      context.addIssue({ code: 'custom', message: 'Generation device snapshots must exactly match ordered device links' })
+    }
+  }
+}
+export const placementDecisionSchema = placementDecisionV1Object.superRefine(decisionRefinement)
+export const placementDecisionV2Schema = placementDecisionV2Object.superRefine(decisionRefinement)
+export const placementDecisionV3Schema = placementDecisionV3Object.superRefine(decisionRefinement)
+export const anyPlacementDecisionSchema = z.discriminatedUnion('algorithmVersion', [
+  placementDecisionV1Object, placementDecisionV2Object, placementDecisionV3Object,
+]).superRefine(decisionRefinement)
 export const placementDecisionSnapshotSchema = z.strictObject({
   content: placementDecisionSchema,
   digest: sha256Schema,
 })
+export const placementDecisionV2SnapshotSchema = z.strictObject({
+  content: placementDecisionV2Schema,
+  digest: sha256Schema,
+})
+export const placementDecisionV3SnapshotSchema = z.strictObject({
+  content: placementDecisionV3Schema,
+  digest: sha256Schema,
+})
+export const anyPlacementDecisionSnapshotSchema = z.strictObject({
+  content: anyPlacementDecisionSchema,
+  digest: sha256Schema,
+})
 export type PlacementDecision = z.infer<typeof placementDecisionSchema>
+export type PlacementDecisionV2 = z.infer<typeof placementDecisionV2Schema>
+export type PlacementDecisionV3 = z.infer<typeof placementDecisionV3Schema>
+export type AnyPlacementDecision = PlacementDecision | PlacementDecisionV2 | PlacementDecisionV3
+export type EquipmentSelectionBinding = z.infer<typeof equipmentSelectionBindingSchema>
 export type PlacementDecisionSnapshot = z.infer<typeof placementDecisionSnapshotSchema>
+export type AnyPlacementDecisionSnapshot = z.infer<typeof anyPlacementDecisionSnapshotSchema>
 
 export type PlacementGenerationInput = {
   baseRevision: number
@@ -614,11 +964,23 @@ export type PlacementGenerationInput = {
   codeProfile: CodeProfile | null
   ceiling: 'flat-smooth-unobstructed' | 'unknown' | 'unsupported'
   family?: PlacementFamily
-  catalogModel?: PlacementCatalogModelPin & { model: EquipmentModel }
+  catalogModel?: PlacementCatalogModelPin & { model?: EquipmentModel }
   sleepingArea?: boolean
   proposalId: string
   generatedAt: string
   generatedBy: string
+  algorithmVersion?: 1
+}
+
+export type PlacementGenerationInputV2 = Omit<PlacementGenerationInput, 'algorithmVersion'> & {
+  algorithmVersion: 2
+  configuration: ConfigurationPin
+  resolvedConfiguration: ResolvedPlacementConfiguration
+}
+
+export type PlacementGenerationInputV3 = Omit<PlacementGenerationInputV2, 'algorithmVersion'> & {
+  algorithmVersion: 3
+  generation: PlacementGenerationEvidence
 }
 
 export type PlacementCanonicalInput = {
@@ -641,37 +1003,75 @@ export type PlacementCanonicalInput = {
   exitDoors?: PlacementExitDoor[]
 }
 
-export function placementCanonicalInput(
-  input: PlacementProposal | PlacementDecision,
-): PlacementCanonicalInput {
-  const grid = (GRID_PLACEMENT_OPERATIONS as readonly PlacementOperation[]).includes(input.operation)
-  return {
-    floorId: input.floorId,
-    roomId: input.roomId,
-    geometry: input.geometry,
-    scale: input.scale,
-    package: input.package,
-    reviewEvidence: input.reviewEvidence,
-    codeProfile: input.codeProfile,
-    constraints: input.constraints,
-    existingSmokeDetectors: input.existingSmokeDetectors,
-    ...(grid || input.ceiling ? { ceiling: input.ceiling ?? 'flat-smooth-unobstructed' } : {}),
-    operation: input.operation,
-    operationVersion: input.operationVersion,
-    algorithmVersion: input.algorithmVersion,
-    assumptions: input.assumptions,
-    ...(input.catalogModel ? { catalogModel: input.catalogModel } : {}),
-    ...(input.sleepingArea !== undefined ? { sleepingArea: input.sleepingArea } : {}),
-    ...(input.exitDoors ? { exitDoors: input.exitDoors } : {}),
-  }
+export type PlacementCanonicalInputV2 = Omit<PlacementCanonicalInput, 'algorithmVersion'> & {
+  algorithmVersion: 2
+  configuration: ConfigurationPin
+  resolvedConfiguration: ResolvedPlacementConfiguration
+}
+export type PlacementCanonicalInputV3 = Omit<PlacementCanonicalInputV2, 'algorithmVersion'> & {
+  algorithmVersion: 3
+  generation: PlacementGenerationEvidence
 }
 
-export async function placementInputDigest(input: PlacementCanonicalInput): Promise<string> {
+export function placementCanonicalInput(
+  input: AnyPlacementProposal | AnyPlacementDecision,
+): PlacementCanonicalInput | PlacementCanonicalInputV2 | PlacementCanonicalInputV3 {
+  if (input.algorithmVersion === 1) {
+    const grid = (GRID_PLACEMENT_OPERATIONS as readonly PlacementOperation[]).includes(input.operation)
+    return {
+      floorId: input.floorId,
+      roomId: input.roomId,
+      geometry: input.geometry,
+      scale: input.scale,
+      package: input.package,
+      reviewEvidence: input.reviewEvidence,
+      codeProfile: input.codeProfile,
+      constraints: input.constraints,
+      existingSmokeDetectors: input.existingSmokeDetectors,
+      ...(grid || input.ceiling ? { ceiling: input.ceiling ?? 'flat-smooth-unobstructed' } : {}),
+      operation: input.operation,
+      operationVersion: input.operationVersion,
+      algorithmVersion: input.algorithmVersion,
+      assumptions: input.assumptions,
+      ...(input.catalogModel ? { catalogModel: input.catalogModel } : {}),
+      ...(input.sleepingArea !== undefined ? { sleepingArea: input.sleepingArea } : {}),
+      ...(input.exitDoors ? { exitDoors: input.exitDoors } : {}),
+    }
+  }
+  const proposal = 'placementInputs' in input ? input.placementInputs : input
+  const grid = (GRID_PLACEMENT_OPERATIONS as readonly PlacementOperation[]).includes(proposal.operation)
+  return {
+    floorId: proposal.floorId,
+    roomId: proposal.roomId,
+    geometry: proposal.geometry,
+    scale: proposal.scale,
+    package: proposal.package,
+    reviewEvidence: proposal.reviewEvidence,
+    codeProfile: proposal.codeProfile,
+    constraints: proposal.constraints,
+    existingSmokeDetectors: proposal.existingSmokeDetectors,
+    ...(grid || proposal.ceiling ? { ceiling: proposal.ceiling ?? 'flat-smooth-unobstructed' } : {}),
+    operation: proposal.operation,
+    operationVersion: proposal.operationVersion,
+    algorithmVersion: proposal.algorithmVersion,
+    assumptions: proposal.assumptions,
+    ...(proposal.catalogModel ? { catalogModel: proposal.catalogModel } : {}),
+    ...(proposal.sleepingArea !== undefined ? { sleepingArea: proposal.sleepingArea } : {}),
+    ...(proposal.exitDoors ? { exitDoors: proposal.exitDoors } : {}),
+    configuration: proposal.configuration,
+    resolvedConfiguration: proposal.resolvedConfiguration,
+    ...(proposal.algorithmVersion === 3 ? { generation: proposal.generation } : {}),
+  } as PlacementCanonicalInputV2 | PlacementCanonicalInputV3
+}
+
+export async function placementInputDigest(
+  input: PlacementCanonicalInput | PlacementCanonicalInputV2 | PlacementCanonicalInputV3,
+): Promise<string> {
   return contentDigest(input as unknown as Record<string, unknown>)
 }
 
 export async function placementDecisionInputDigest(
-  input: PlacementProposal | PlacementDecision,
+  input: AnyPlacementProposal | AnyPlacementDecision,
 ): Promise<string> {
   return placementInputDigest(placementCanonicalInput(input))
 }
@@ -752,7 +1152,7 @@ const pullStationAssumptions = [
 
 const checkedFactVerification = ['source-checked', 'engineering-reviewed']
 
-export function coverageFact(model: EquipmentModel): { value: string; unit: 'sq ft' } | null {
+export function coverageFact(model: Pick<EquipmentModel, 'facts'>): { value: string; unit: 'sq ft' } | null {
   const fact = model.facts.find((candidate) =>
     candidate.fieldPath === 'coverage.visibleAreaSqFt' && candidate.unit === 'sq ft' &&
     candidate.value !== null && checkedFactVerification.includes(candidate.verification))
@@ -789,8 +1189,8 @@ export type CoverageGeometry =
 // of side sqrt(rating). Missing or unresolvable evidence is never guessed.
 export function coverageGeometry(
   device: Device,
-  decision: PlacementDecision,
-  model: EquipmentModel | null,
+  decision: AnyPlacementDecision,
+  model: Pick<EquipmentModel, 'facts'> | null,
 ): CoverageGeometry {
   const family = decision.family ?? 'S'
   if (family === 'S' || family === 'H') {
@@ -802,10 +1202,18 @@ export function coverageGeometry(
     }
   }
   if (family === 'V' || family === 'HS') {
-    const rating = model ? coverageFact(model) : null
-    const area = rating ? new ExactDecimal(rating.value) : null
-    if (!area || !area.isFinite() || area.lte(0)) return { kind: 'unknown' }
-    const side = area.sqrt()
+    const rating = decision.algorithmVersion === 2
+      ? resolveV2Coverage({
+          configuration: decision.resolvedConfiguration.content.configuration,
+          facts: decision.resolvedConfiguration.content.facts,
+          geometry: decision.geometry,
+        })
+      : model ? coverageFact(model) : null
+    if (!rating) return { kind: 'unknown' }
+    const side = 'sideFt' in rating
+      ? new ExactDecimal(String(rating.sideFt))
+      : new ExactDecimal((rating as { value: string }).value).sqrt()
+    if (!side.isFinite() || side.lte(0)) return { kind: 'unknown' }
     return {
       kind: 'rect',
       center: { ...device.at },
@@ -822,7 +1230,9 @@ type PreparedRoom = {
   polygonDigest: string
 }
 
-async function prepareRoomGeometry(input: PlacementGenerationInput): Promise<PreparedRoom | PlacementFailure> {
+async function prepareRoomGeometry(
+  input: PlacementGenerationInput | PlacementGenerationInputV2 | PlacementGenerationInputV3,
+): Promise<PreparedRoom | PlacementFailure> {
   const frame = rectangleFrame(input.room.points)
   if (frame.kind === 'failure') return frame
   const confirmation = input.room.geometryConfirmation
@@ -846,7 +1256,7 @@ async function prepareRoomGeometry(input: PlacementGenerationInput): Promise<Pre
 }
 
 async function resolveDefinitions(
-  input: PlacementGenerationInput,
+  input: PlacementGenerationInput | PlacementGenerationInputV2 | PlacementGenerationInputV3,
   definitions?: PlacementDefinition[],
 ): Promise<PlacementDefinition[] | PlacementFailure> {
   if (definitions) return definitions
@@ -883,7 +1293,11 @@ function finishPlanPoint(
   )
   if (!actualLocal.u.isFinite() || !actualLocal.v.isFinite() || actualLocal.u.lt(0) || actualLocal.v.lt(0) ||
       actualLocal.u.gt(lengthU) || actualLocal.v.gt(lengthV)) {
-    return failure('placement-postcondition', 'A converted generated point is outside the Room.')
+    return failure('placement-postcondition', 'A converted generated point is outside the Room.', {
+      u: actualLocal.u.toFixed(), v: actualLocal.v.toFixed(),
+      lengthU: lengthU.toFixed(), lengthV: lengthV.toFixed(),
+      planX: plan.x, planY: plan.y,
+    })
   }
   return { local: { u: actualLocal.u.toFixed(), v: actualLocal.v.toFixed() }, plan }
 }
@@ -963,6 +1377,146 @@ async function finalizeProposal(
     acceptable: true, inputDigest: await placementInputDigest(canonicalInput),
     generatedAt: input.generatedAt, generatedBy: input.generatedBy,
   }
+}
+
+async function finalizeProposalV2(
+  input: PlacementGenerationInputV2,
+  prepared: PreparedRoom,
+  spec: {
+    operation: PlacementOperation
+    family: PlacementFamily
+    constraints: PlacementDefinition['constraints']
+    assumptions: string[]
+    outputs: PlacementOutputs
+    catalogModel: PlacementCatalogModelPin
+    sleepingArea?: boolean
+  },
+): Promise<PlacementProposalV2> {
+  const lengthU = scaleLength(prepared.frame.lengthU, prepared.scale)
+  const lengthV = scaleLength(prepared.frame.lengthV, prepared.scale)
+  const geometry: CanonicalPlacementGeometry = {
+    polygon: input.room.points.map(canonicalPoint), polygonDigest: prepared.polygonDigest,
+    origin: prepared.frame.origin, axisU: prepared.frame.axisU, axisV: prepared.frame.axisV,
+    lengthU: lengthU.toFixed(), lengthV: lengthV.toFixed(),
+  }
+  const canonicalScale: CanonicalPlacementScale = {
+    a: canonicalPoint(prepared.scale.a), b: canonicalPoint(prepared.scale.b),
+    feet: decimal(String(prepared.scale.feet)).toFixed(),
+    confirmed: true, reference: prepared.scale.reference ?? null,
+  }
+  const reviewEvidence = {
+    comparisons: input.evidence.comparisons,
+    reviews: input.evidence.reviews,
+  }
+  const codeProfile = input.codeProfile!
+  const configuration = input.configuration!
+  const resolvedConfiguration = input.resolvedConfiguration!
+  const canonicalInput: PlacementCanonicalInputV2 = {
+    floorId: input.floor.id, roomId: input.room.id, geometry, scale: canonicalScale,
+    package: input.evidence.package, reviewEvidence, codeProfile,
+    constraints: spec.constraints, existingSmokeDetectors: [],
+    operation: spec.operation, operationVersion: 1, algorithmVersion: 2,
+    assumptions: [...spec.assumptions], catalogModel: spec.catalogModel,
+    ...(spec.sleepingArea !== undefined ? { sleepingArea: spec.sleepingArea } : {}),
+    configuration, resolvedConfiguration,
+  }
+  return {
+    kind: 'proposal', proposalId: input.proposalId, baseRevision: input.baseRevision,
+    floorId: input.floor.id, roomId: input.room.id, geometry, scale: canonicalScale,
+    package: input.evidence.package, reviewEvidence, codeProfile,
+    existingSmokeDetectors: [], operation: spec.operation,
+    operationVersion: 1, algorithmVersion: 2, family: spec.family,
+    catalogModel: spec.catalogModel,
+    ...(spec.sleepingArea !== undefined ? { sleepingArea: spec.sleepingArea } : {}),
+    constraints: spec.constraints,
+    assumptions: [...spec.assumptions], generatedOutputs: spec.outputs, outputs: spec.outputs,
+    modifications: [], findings: [],
+    reviewReferences: [...input.evidence.comparisons, ...input.evidence.reviews].map((row) => row.id),
+    acceptable: true, inputDigest: await placementInputDigest(canonicalInput),
+    generatedAt: input.generatedAt, generatedBy: input.generatedBy,
+    configuration, resolvedConfiguration,
+  }
+}
+
+export function generationSleepingArea(evidence: PlacementGenerationEvidence): boolean {
+  const requirement = evidence.requirements.length === 1 ? evidence.requirements[0] : null
+  return evidence.review.state === 'confirmed' && evidence.review.type === 'bedroom' &&
+    evidence.review.detectionId === evidence.detection.detectionId &&
+    evidence.review.detectionDigest === evidence.detection.digest &&
+    requirement?.detectionId === evidence.detection.detectionId && requirement.roomType === 'bedroom' &&
+    requirement.definition.requirement.scope === 'room' && requirement.definition.requirement.family === 'HS'
+}
+
+export function generationRequirementSemanticsValid(proposal: PlacementProposalV3): boolean {
+  const { generation } = proposal
+  const requirement = generation.requirements[0]
+  const expected = requirement.definition.requirement
+  const group = generation.equipment[0]
+  const roomScope = expected.scope === 'room'
+  const sleepingFlagMatches = expected.family === 'HS'
+    ? proposal.sleepingArea === generationSleepingArea(generation)
+    : proposal.sleepingArea !== true
+  if (requirement.outcome !== 'Pass' || !requirement.placementEligible || requirement.applicabilityBasis !== true ||
+      requirement.finding.ruleId !== requirement.definition.id || requirement.finding.outcome !== requirement.outcome ||
+      requirement.finding.applicabilityBasis !== requirement.applicabilityBasis ||
+      (roomScope
+        ? requirement.detectionId !== generation.detection.detectionId || requirement.roomType !== generation.review.type
+        : requirement.detectionId !== null || requirement.roomType !== null) ||
+      evaluateApplicability(requirement.definition.applicability, {
+        ...(roomScope ? { room: { detectionId: generation.review.detectionId, type: generation.review.type } } : {}),
+        codeProfile: proposal.codeProfile,
+      }) !== true || proposal.family !== expected.family || !sleepingFlagMatches) {
+    return false
+  }
+  const operation = expected.family === 'S' ? 'rectangular-smoke-grid'
+    : expected.family === 'H' ? 'rectangular-heat-grid'
+      : expected.family === 'F' ? 'exit-adjacent-pull-station'
+        : expected.family === 'M' || expected.family === 'P' ? 'documented-device-anchor'
+          : expected.mounting === 'wall' ? 'wall-strobe-coverage' : 'ceiling-strobe-coverage'
+  if (proposal.operation !== operation || group.configuration.completeness !== 'complete' ||
+      group.findings.some((finding) => finding.blocking)) return false
+  const conditions = configurationConditions(group.configuration)
+  if (!conditions || conditions.mounting !== expected.mounting ||
+      !Object.entries(expected.configurationConstraints).every(([key, value]) => conditions[key] === value)) return false
+  if (generationSleepingArea(generation) &&
+      !['low-frequency-520hz', 'synthetic-low-frequency-520hz'].includes(expected.configurationConstraints.tone ?? '')) {
+    return false
+  }
+  const deviceClass = group.model.deviceClass
+  const familyMatches = expected.family === 'S' || expected.family === 'H' || expected.family === 'F'
+    ? deviceClass === 'initiating-device'
+    : expected.family === 'V' || expected.family === 'HS' ? deviceClass === 'notification-appliance'
+      : expected.family === 'M' ? deviceClass === 'module'
+        : deviceClass === 'panel' || deviceClass === 'power-supply'
+  return familyMatches && group.model.facts.some((fact) => fact.fieldPath === 'placement.requirement' &&
+    fact.unit === expected.semantic && fact.conditions?.family === expected.family &&
+    fact.conditions?.mounting === expected.mounting &&
+    ['source-checked', 'engineering-reviewed'].includes(fact.verification) &&
+    fact.source !== null && fact.locator !== null && fact.unresolvedQuestions.length === 0 &&
+    Object.entries(conditions).every(([key, value]) => fact.conditions?.[key] === value))
+}
+
+async function finalizeProposalV3(
+  input: PlacementGenerationInputV3,
+  base: PlacementProposal | PlacementProposalV2,
+): Promise<PlacementProposalV3> {
+  const canonicalInput: PlacementCanonicalInputV3 = {
+    ...placementCanonicalInput(base),
+    algorithmVersion: 3,
+    catalogModel: input.catalogModel!,
+    configuration: input.configuration,
+    resolvedConfiguration: input.resolvedConfiguration,
+    generation: input.generation,
+  }
+  return placementProposalV3Schema.parse({
+    ...base,
+    algorithmVersion: 3,
+    catalogModel: input.catalogModel,
+    configuration: input.configuration,
+    resolvedConfiguration: input.resolvedConfiguration,
+    generation: input.generation,
+    inputDigest: await placementInputDigest(canonicalInput),
+  })
 }
 
 async function gridStrategy(
@@ -1126,7 +1680,7 @@ async function strobeStrategy(
     return failure('placement-family-unsupported', 'Strobe coverage placement requires a strobe or horn/strobe family selection.')
   }
   const pin = input.catalogModel
-  if (!pin) {
+  if (!pin?.model) {
     return failure('placement-catalog-model-required', 'Strobe coverage placement requires a pinned catalog model selection.')
   }
   if (pin.model.id !== pin.modelId || pin.model.revision !== pin.modelRevision) {
@@ -1364,11 +1918,567 @@ export async function generatePullStationPlacement(
   return pullStrategy(input)
 }
 
-export async function generatePlacement(
+type V2ConfigurationEvidence = {
+  pin: PlacementCatalogModelPin
+  configurationPin: ConfigurationPin
+  resolved: ResolvedPlacementConfiguration
+  conditions: Record<string, string>
+}
+
+async function resolveV2ConfigurationEvidence(
+  input: PlacementGenerationInputV2 | PlacementGenerationInputV3,
+): Promise<V2ConfigurationEvidence | PlacementFailure> {
+  const pin = input.catalogModel
+  if (!pin) return failure('placement-catalog-model-required', 'Version-2 strobe placement requires a pinned catalog model.')
+  if (!input.configuration || !input.resolvedConfiguration) {
+    return failure('placement-configuration-required', 'Version-2 placement requires a configuration pin and sealed resolved evidence.')
+  }
+  const parsed = resolvedPlacementConfigurationSchema.safeParse(input.resolvedConfiguration)
+  if (!parsed.success) return failure('placement-configuration-evidence-invalid', 'The sealed resolved configuration does not match its strict schema.')
+  const resolved = parsed.data
+  const content = resolved.content
+  try {
+    if (await contentDigest({ content }) !== resolved.digest) {
+      return failure('placement-configuration-seal-mismatch', 'The resolved configuration seal does not match its exact content.')
+    }
+    if (await contentDigest(content.configuration) !== content.configuration.digest) {
+      return failure('placement-configuration-digest-mismatch', 'The complete configuration digest does not match its content.')
+    }
+  } catch {
+    return failure('placement-configuration-evidence-invalid', 'The resolved configuration cannot be canonically encoded.')
+  }
+  if (content.configuration.completeness !== 'complete') {
+    return failure('placement-configuration-incomplete', 'Placement requires a complete configuration, not an evidence preview.')
+  }
+  const configurationPin = input.configuration
+  if (configurationPin.id !== content.configuration.id || configurationPin.revision !== content.configuration.revision ||
+      configurationPin.digest !== content.configuration.digest) {
+    return failure('placement-configuration-pin-mismatch', 'The configuration pin does not match the sealed configuration.')
+  }
+  if (content.modelId !== pin.modelId || content.modelRevision !== pin.modelRevision ||
+      !sameCanonical(content.package, pin.package)) {
+    return failure('placement-configuration-model-mismatch', 'The sealed model and package identity do not match the placement model pin.')
+  }
+  const factKeys = new Set<string>()
+  const sources = new Map<string, SourceDocument>()
+  for (const source of content.sources) {
+    const key = `${source.id}\0${source.revision}`
+    if (sources.has(key) || source.packageId !== content.package.packageId) {
+      return failure('placement-configuration-source-mismatch', 'Resolved sources must be unique and belong to the pinned package.')
+    }
+    sources.set(key, source)
+  }
+  for (const fact of content.facts) {
+    const key = `${fact.id}\0${fact.revision}`
+    if (factKeys.has(key) || fact.subjectId !== content.modelId) {
+      return failure('placement-configuration-fact-mismatch', 'Resolved facts must be unique and belong to the pinned model.')
+    }
+    factKeys.add(key)
+    if (!fact.source) continue
+    const source = sources.get(`${fact.source.documentId}\0${fact.source.revision}`)
+    if (!source || fact.source.digest !== await contentDigest(source)) {
+      return failure('placement-configuration-source-mismatch', 'A fact does not reference the exact sealed source revision and digest.')
+    }
+  }
+  for (const reference of content.configuration.facts) {
+    const fact = content.facts.find((candidate) => candidate.id === reference.id && candidate.revision === reference.revision)
+    const evidence = content.configuration.evidence.find((candidate) =>
+      candidate.factId === reference.id && candidate.factRevision === reference.revision)
+    if (!fact || !evidence || !fact.source || !fact.locator ||
+        !sameCanonical(evidence.source, fact.source) || !sameCanonical(evidence.locator, fact.locator) ||
+        evidence.verification !== fact.verification) {
+      return failure('placement-configuration-fact-mismatch', 'Configuration fact references and evidence must match the sealed facts exactly.')
+    }
+  }
+  const conditions = configurationConditions(content.configuration)
+  if (!conditions) return failure('placement-configuration-incomplete', 'Placement requires all complete configuration conditions.')
+  return {
+    pin: { package: pin.package, modelId: pin.modelId, modelRevision: pin.modelRevision },
+    configurationPin, resolved, conditions,
+  }
+}
+
+function sameCanonical(left: unknown, right: unknown): boolean {
+  return canonicalize(left) === canonicalize(right)
+}
+
+export type V2RoomShape = 'square' | 'encompassing-square'
+
+export function v2GeometryRoomShape(geometry: { lengthU: string; lengthV: string }): V2RoomShape {
+  return decimal(geometry.lengthU).eq(decimal(geometry.lengthV)) ? 'square' : 'encompassing-square'
+}
+
+function isV2FactApplicable(
+  fact: Fact,
+  selectedConditions: Record<string, string>,
+  roomShape: V2RoomShape,
+): boolean {
+  const conditions = fact.conditions ?? {}
+  const placementConditions: Record<string, string> = {
+    lights: 'one', roomShape, measurement: 'lens-height',
+  }
+  if (!Object.entries(selectedConditions).every(([key, value]) => conditions[key] === value)) return false
+  if (!Object.entries(conditions).every(([key, value]) =>
+    selectedConditions[key] === value || placementConditions[key] === value)) return false
+  return fact.fieldPath !== 'coverage.squareSideMax' ||
+    (conditions.lights === 'one' && conditions.roomShape === roomShape)
+}
+
+function sortedEvidenceIdentities(entries: Array<{ id: string; revision: string | number }>): string[] {
+  return entries.map((entry) => `${entry.id}\0${entry.revision}`).sort()
+}
+
+function sameCanonicalEvidence<T extends { id: string; revision: string | number }>(
+  sealed: T[],
+  retained: T[],
+): boolean {
+  return canonicalize(sortedEvidenceIdentities(sealed)) === canonicalize(sortedEvidenceIdentities(retained)) &&
+    canonicalize(sealed.map((entry) => canonicalize(entry)).sort()) ===
+      canonicalize(retained.map((entry) => canonicalize(entry)).sort())
+}
+
+export function v2ApplicableEvidenceMatches(
+  sealed: { facts: Fact[]; sources: SourceDocument[] },
+  retained: { facts: Fact[]; sources: SourceDocument[] },
+  configuration: CatalogConfiguration,
+  roomShape: V2RoomShape,
+): boolean {
+  const selectedConditions = configuration.completeness === 'complete' ? configurationConditions(configuration) : null
+  if (!selectedConditions) return false
+  const applicable = retained.facts.filter((fact) => isV2FactApplicable(fact, selectedConditions, roomShape))
+  const sealedApplicable = sealed.facts.filter((fact) =>
+    isV2FactApplicable(fact, selectedConditions, roomShape))
+  if (!sameCanonicalEvidence(sealedApplicable, applicable)) return false
+  const referencedSources = new Map<string, SourceDocument>()
+  const sealedSources = new Map<string, SourceDocument>()
+  for (const fact of applicable) {
+    if (!fact.source) continue
+    const key = `${fact.source.documentId}\0${fact.source.revision}`
+    const source = retained.sources.find((candidate) =>
+      candidate.id === fact.source!.documentId && candidate.revision === fact.source!.revision)
+    const sealedSource = sealed.sources.find((candidate) =>
+      candidate.id === fact.source!.documentId && candidate.revision === fact.source!.revision)
+    if (!source || !sealedSource) return false
+    referencedSources.set(key, source)
+    sealedSources.set(key, sealedSource)
+  }
+  return sameCanonicalEvidence([...sealedSources.values()], [...referencedSources.values()])
+}
+
+export type V2CoverageRating = { value: string; unit: 'sq ft'; sideFt: string; fact: Fact }
+
+// Presentation resolves only the exact sealed configuration and accepted Room shape.
+// It deliberately has no first/last-fact fallback and never dispatches to legacy v1.
+export function resolveV2Coverage(input: {
+  configuration: CatalogConfiguration
+  facts: Fact[]
+  geometry: { lengthU: string; lengthV: string }
+}): V2CoverageRating | null {
+  const conditions = input.configuration.completeness === 'complete'
+    ? configurationConditions(input.configuration)
+    : null
+  if (!conditions) return null
+  const coverage = selectV2Fact(
+    'coverage', ['coverage.visibleAreaSqFt', 'coverage.squareSideMax'], input.facts,
+    conditions, v2GeometryRoomShape(input.geometry),
+  )
+  if ('kind' in coverage || coverage.value === null) return null
+  try {
+    if (coverage.fieldPath === 'coverage.visibleAreaSqFt') {
+      if (coverage.unit !== 'sq ft' && coverage.unit !== 'ft2') return null
+      const area = decimal(coverage.value)
+      if (!area.isFinite() || !area.gt(0)) return null
+      return { value: area.toFixed(), unit: 'sq ft', sideFt: area.sqrt().toFixed(), fact: coverage }
+    }
+    if (coverage.unit !== 'ft') return null
+    const side = decimal(coverage.value)
+    if (!side.isFinite() || !side.gt(0)) return null
+    return { value: side.pow(2).toFixed(), unit: 'sq ft', sideFt: side.toFixed(), fact: coverage }
+  } catch {
+    return null
+  }
+}
+
+function selectV2Fact(
+  role: string,
+  fieldPaths: string[],
+  facts: Fact[],
+  selectedConditions: Record<string, string>,
+  roomShape: V2RoomShape,
+  placementConditions: Record<string, string> = {},
+): Fact | PlacementFailure {
+  const applicable = facts.filter((fact) => fieldPaths.includes(fact.fieldPath) &&
+    isV2FactApplicable(fact, selectedConditions, roomShape) &&
+    Object.entries(placementConditions).every(([key, value]) => fact.conditions?.[key] === value))
+  if (!applicable.length) {
+    return failure(`placement-${role}-fact-missing`, `No exact applicable ${role} fact exists for the complete configuration and placement preconditions.`)
+  }
+  const checked = applicable.filter((fact) => checkedFactVerification.includes(fact.verification) &&
+    fact.value !== null && fact.unresolvedQuestions.length === 0 && fact.source !== null && fact.locator !== null)
+  if (checked.length !== applicable.length) {
+    return failure(`placement-${role}-fact-unchecked`, `An applicable ${role} fact is unchecked, unresolved, or lacks a complete source pinpoint.`)
+  }
+  if (checked.length > 1) {
+    const values = new Set(checked.map((fact) => canonicalize({ value: fact.value, unit: fact.unit })))
+    return values.size > 1
+      ? failure(`placement-${role}-fact-conflict`, `Conflicting applicable ${role} facts block placement.`)
+      : failure(`placement-${role}-fact-duplicate`, `Duplicate applicable ${role} facts block placement.`)
+  }
+  return checked[0]
+}
+
+async function strobeStrategyV2(
+  input: PlacementGenerationInputV2,
+  operation: 'wall-strobe-coverage' | 'ceiling-strobe-coverage',
+  expectedMounting: 'wall' | 'ceiling',
+  definitions: PlacementDefinition[],
+): Promise<PlacementProposalV2 | PlacementFailure> {
+  if (input.room.kind !== 'Room') return failure('placement-room-required', 'Select a Room route for strobe placement.')
+  if (input.family !== 'V' && input.family !== 'HS') {
+    return failure('placement-family-unsupported', 'Version-2 strobe placement requires a strobe or horn/strobe family.')
+  }
+  const prepared = await prepareRoomGeometry(input)
+  if ('findings' in prepared) return prepared
+  const resolvedDefinitions = await resolveDefinitions(input, definitions)
+  if (!Array.isArray(resolvedDefinitions)) return resolvedDefinitions
+  if (resolvedDefinitions[0].operation !== operation) {
+    return failure('placement-operation-unsupported', 'The validated placement operation does not match the requested v2 operation.')
+  }
+  const evidence = await resolveV2ConfigurationEvidence(input)
+  if ('findings' in evidence) return evidence
+  if (input.sleepingArea === true && input.family === 'HS') {
+    return failure('placement-sleeping-area-unsupported', 'Sleeping-area HS placement blocks: pillow and ceiling-to-lens geometry and required higher-candela evidence are not captured.')
+  }
+  const lengthU = scaleLength(prepared.frame.lengthU, prepared.scale)
+  const lengthV = scaleLength(prepared.frame.lengthV, prepared.scale)
+  if (!lengthU.isFinite() || !lengthV.isFinite() || !lengthU.gt(0) || !lengthV.gt(0)) {
+    return failure('placement-arithmetic-invalid', 'Scaled Room dimensions must be finite and positive.')
+  }
+  const roomShape = v2GeometryRoomShape({ lengthU: lengthU.toFixed(), lengthV: lengthV.toFixed() })
+  const coverage = selectV2Fact(
+    'coverage', ['coverage.visibleAreaSqFt', 'coverage.squareSideMax'], evidence.resolved.content.facts,
+    evidence.conditions, roomShape,
+  )
+  if ('kind' in coverage) return coverage
+  const mounting = selectV2Fact('mounting', ['mounting'], evidence.resolved.content.facts, evidence.conditions, roomShape)
+  if ('kind' in mounting) return mounting
+  const declaredMounting = mounting.conditions?.mounting
+  if (declaredMounting !== expectedMounting && declaredMounting !== `synthetic-${expectedMounting}`) {
+    return failure('placement-mounting-mismatch', 'The configuration-bound mounting fact does not match the requested strobe operation.')
+  }
+  const tone = selectV2Fact('tone', ['tone'], evidence.resolved.content.facts, evidence.conditions, roomShape)
+  if ('kind' in tone) return tone
+  if (!tone.conditions?.tone) return failure('placement-tone-fact-missing', 'The exact tone declaration is unavailable.')
+
+  try {
+    let outputs: PlacementOutputs
+    let assumptions: string[]
+    if (coverage.fieldPath === 'coverage.squareSideMax') {
+      if (coverage.unit !== 'ft' || coverage.value === null) {
+        return failure('placement-coverage-rating-invalid', 'Square-side coverage must be an exact foot value.')
+      }
+      const side = decimal(coverage.value)
+      if (!side.isFinite() || !side.gt(0)) {
+        return failure('placement-coverage-rating-invalid', 'Square-side coverage must be positive and finite.')
+      }
+      if (Decimal.max(lengthU, lengthV).gt(side)) {
+        return failure('placement-coverage-boundary', 'The Room exceeds the exact one-light square-side or permitted encompassing-square maximum.')
+      }
+      const lensConditions = { measurement: 'lens-height' }
+      const lensMin = selectV2Fact('lens-min', ['mounting.lensMin'], evidence.resolved.content.facts, evidence.conditions, roomShape, lensConditions)
+      if ('kind' in lensMin) return lensMin
+      const lensMax = selectV2Fact('lens-max', ['mounting.lensMax'], evidence.resolved.content.facts, evidence.conditions, roomShape, lensConditions)
+      if ('kind' in lensMax) return lensMax
+      if (lensMin.unit !== 'in' || lensMax.unit !== 'in' || lensMin.value === null || lensMax.value === null ||
+          !decimal(lensMin.value).isFinite() || !decimal(lensMax.value).isFinite() ||
+          decimal(lensMin.value).gt(decimal(lensMax.value))) {
+        return failure('placement-lens-range-invalid', 'Wall lens minimum and maximum must be an ordered exact inch range.')
+      }
+      const alongU = lengthU.gte(lengthV)
+      const wallLength = alongU ? lengthU : lengthV
+      const wallOffset = Decimal.min(wallLength.times('0.05'), decimal('0.5'))
+      const wallCenter = wallLength.div(2)
+      const converted = localPlanPoint(
+        alongU ? wallCenter : wallOffset,
+        alongU ? wallOffset : wallCenter,
+        prepared,
+      )
+      if ('findings' in converted) return converted
+      outputs = {
+        countU: 1, countV: 0, count: 1,
+        pitchU: wallLength.toFixed(), pitchV: '0',
+        wallUStart: wallCenter.toFixed(), wallUEnd: '0',
+        wallVStart: wallOffset.toFixed(), wallVEnd: wallOffset.toFixed(),
+        points: [{ proposalPointId: 'point-1', ...converted }],
+      }
+      assumptions = [
+        'Only the confirmed rectangular Room boundary and exact one-light coverage evidence are used.',
+        `The one light is centered on a longer wall, offset inward by ${wallOffset.toFixed()} ft, and within the documented ${side.toFixed()} ft square-side or explicitly permitted encompassing-square maximum.`,
+        `Wall lens mounting evidence is ${lensMin.value}–${lensMax.value} in; no unrecorded mounting height is inferred.`,
+        'Four-light NA entries are not converted into a layout, and no automatic Room subdivision is performed.',
+        'Table A remains NFPA 72 2013 source context, not adopted project code or a compliance conclusion.',
+        'Horn/strobe devices only; audibility, routing, circuit assignment, and other devices are excluded.',
+      ]
+    } else {
+      if (coverage.value === null || (coverage.unit !== 'sq ft' && coverage.unit !== 'ft2')) {
+        return failure('placement-coverage-rating-invalid', 'Visible-area coverage must use exact sq ft or ft2 units.')
+      }
+      const rating = decimal(coverage.value)
+      if (!rating.isFinite() || !rating.gt(0)) {
+        return failure('placement-coverage-rating-invalid', 'Visible-area coverage must be positive and finite.')
+      }
+      const area = lengthU.times(lengthV)
+      const countDecimal = area.div(rating).ceil()
+      if (!countDecimal.isFinite() || countDecimal.gt(500)) {
+        return failure('placement-count-bound', 'The required coverage count exceeds the supported calculation bounds.')
+      }
+      const count = countDecimal.toNumber()
+      if (!Number.isSafeInteger(count) || count < 1) {
+        return failure('placement-count-bound', 'The required coverage count exceeds the supported calculation bounds.')
+      }
+      const points: PlacementOutputs['points'] = []
+      if (expectedMounting === 'wall') {
+        const alongU = lengthU.gte(lengthV)
+        const wallLength = alongU ? lengthU : lengthV
+        const wallOffset = Decimal.min(wallLength.times('0.05'), decimal('0.5'))
+        const first = Math.ceil(count / 2)
+        const second = count - first
+        const place = (index: number, total: number, secondWall: boolean) => {
+          const center = new ExactDecimal(index).plus('0.5').times(wallLength).div(total)
+          return localPlanPoint(
+            alongU ? center : (secondWall ? lengthU.minus(wallOffset) : wallOffset),
+            alongU ? (secondWall ? lengthV.minus(wallOffset) : wallOffset) : center,
+            prepared,
+          )
+        }
+        for (let index = 0; index < first; index++) {
+          const converted = place(index, first, false)
+          if ('findings' in converted) return converted
+          points.push({ proposalPointId: `point-${points.length + 1}`, ...converted })
+        }
+        for (let index = 0; index < second; index++) {
+          const converted = place(index, second, true)
+          if ('findings' in converted) return converted
+          points.push({ proposalPointId: `point-${points.length + 1}`, ...converted })
+        }
+        const pitchFirst = wallLength.div(first)
+        const pitchSecond = second > 0 ? wallLength.div(second) : null
+        outputs = {
+          countU: first, countV: second, count: points.length,
+          pitchU: pitchFirst.toFixed(), pitchV: pitchSecond ? pitchSecond.toFixed() : '0',
+          wallUStart: pitchFirst.div(2).toFixed(), wallUEnd: pitchSecond ? pitchSecond.div(2).toFixed() : '0',
+          wallVStart: wallOffset.toFixed(), wallVEnd: wallOffset.toFixed(), points,
+        }
+      } else {
+        const countUDecimal = countDecimal.times(lengthU.div(lengthV)).sqrt().ceil()
+        const countVDecimal = countDecimal.div(countUDecimal).ceil()
+        if (!countUDecimal.isFinite() || !countVDecimal.isFinite() || countUDecimal.gt(100) || countVDecimal.gt(100) ||
+            countUDecimal.times(countVDecimal).gt(500)) {
+          return failure('placement-count-bound', 'The required coverage grid exceeds the supported calculation bounds.')
+        }
+        const countU = countUDecimal.toNumber()
+        const countV = countVDecimal.toNumber()
+        const pitchU = lengthU.div(countU)
+        const pitchV = lengthV.div(countV)
+        for (let row = 0; row < countV; row++) {
+          for (let column = 0; column < countU; column++) {
+            const converted = localPlanPoint(
+              new ExactDecimal(column).plus('0.5').times(lengthU).div(countU),
+              new ExactDecimal(row).plus('0.5').times(lengthV).div(countV), prepared,
+            )
+            if ('findings' in converted) return converted
+            points.push({ proposalPointId: `point-${points.length + 1}`, ...converted })
+          }
+        }
+        outputs = {
+          countU, countV, count: points.length,
+          pitchU: pitchU.toFixed(), pitchV: pitchV.toFixed(),
+          wallUStart: pitchU.div(2).toFixed(), wallUEnd: pitchU.div(2).toFixed(),
+          wallVStart: pitchV.div(2).toFixed(), wallVEnd: pitchV.div(2).toFixed(), points,
+        }
+      }
+      assumptions = [
+        ...wallStrobeAssumptions,
+        'Coverage, mounting and tone facts exactly match the sealed complete configuration; no other configuration is substituted.',
+      ]
+    }
+    return finalizeProposalV2(input, prepared, {
+      operation, family: input.family, constraints: resolvedDefinitions[0].constraints,
+      assumptions, outputs, catalogModel: evidence.pin,
+      ...(input.sleepingArea !== undefined ? { sleepingArea: input.sleepingArea } : {}),
+    })
+  } catch {
+    return failure('placement-arithmetic-invalid', 'Version-2 placement arithmetic or coordinate conversion failed; no coordinates were generated.')
+  }
+}
+
+// Diagnostic-only explanation after the strict generator rejects an evidence preview.
+// It never returns points or converts an incomplete configuration into a proposal.
+export async function inspectEvidencePreviewCoverage(
+  input: PlacementGenerationInputV2,
+): Promise<PlacementFailure | null> {
+  const configuration = input.resolvedConfiguration?.content.configuration
+  if (!configuration || configuration.completeness === 'complete') return null
+  const prepared = await prepareRoomGeometry(input)
+  if ('findings' in prepared) return null
+  const conditions: Record<string, string> = {}
+  for (const [key, value] of Object.entries(configuration.settings)) {
+    if (value !== null) conditions[key] = value
+  }
+  for (const key of ['volume', 'selectorPosition', 'mounting'] as const) {
+    const value = configuration.supplementalConditions[key]
+    if (value !== undefined) conditions[key] = value
+  }
+  for (const [position, value] of Object.entries(configuration.supplementalConditions.switchPositions ?? {})) {
+    conditions[`switch.${position}`] = value
+  }
+  const lengthU = scaleLength(prepared.frame.lengthU, prepared.scale)
+  const lengthV = scaleLength(prepared.frame.lengthV, prepared.scale)
+  const roomShape = v2GeometryRoomShape({ lengthU: lengthU.toFixed(), lengthV: lengthV.toFixed() })
+  const coverage = selectV2Fact(
+    'coverage', ['coverage.visibleAreaSqFt', 'coverage.squareSideMax'],
+    input.resolvedConfiguration!.content.facts, conditions, roomShape,
+  )
+  if (!('kind' in coverage)) return null
+  if (coverage.findings[0]?.code === 'placement-coverage-fact-missing') {
+    return failure(
+      'placement-coverage-fact-missing',
+      `No exact applicable coverage fact exists for the sealed evidence-preview configuration and Room shape${roomShape === 'encompassing-square' ? '; square-only coverage cannot be applied to this non-square Room' : ''}.`,
+    )
+  }
+  return coverage
+}
+
+async function documentedAnchorStrategy(
+  input: PlacementGenerationInputV3,
+  definitions: PlacementDefinition[],
+): Promise<PlacementProposalV3 | PlacementFailure> {
+  if (input.room.kind !== 'Room') return failure('placement-room-required', 'Select a Room route for documented device placement.')
+  if (input.family !== 'M' && input.family !== 'P') {
+    return failure('placement-family-unsupported', 'Documented anchors support only module and panel/power families.')
+  }
+  const prepared = await prepareRoomGeometry(input)
+  if ('findings' in prepared) return prepared
+  if (definitions[0]?.operation !== 'documented-device-anchor') {
+    return failure('placement-operation-unsupported', 'The validated placement operation is not documented-device-anchor.')
+  }
+  const evidence = await resolveV2ConfigurationEvidence(input)
+  if ('findings' in evidence) return evidence
+  const requirement = input.generation.requirements[0]
+  const x = requirement.inputs.generationAnchorX
+  const y = requirement.inputs.generationAnchorY
+  const association = requirement.inputs.generationAnchorAssociation
+  const checkedAnchor = (value: typeof x) => value && value.unit === 'pt' &&
+    ['source-checked', 'engineering-reviewed'].includes(value.verification) && value.factId &&
+    (typeof value.value === 'string' || typeof value.value === 'number')
+  if (!checkedAnchor(x) || !checkedAnchor(y) || !association || association.value !== true ||
+      !['source-checked', 'engineering-reviewed'].includes(association.verification) || !association.factId) {
+    return failure('generation-anchor-required', 'A documented, associated source anchor is required; no Room center is inferred.')
+  }
+  try {
+    const converted = finishPlanPoint({ x: decimal(String(x.value)), y: decimal(String(y.value)) }, prepared)
+    if ('findings' in converted) return converted
+    const outputs: PlacementOutputs = {
+      countU: 1, countV: 0, count: 1, pitchU: '0', pitchV: '0',
+      wallUStart: '0', wallUEnd: '0', wallVStart: '0', wallVEnd: '0',
+      points: [{ proposalPointId: 'point-1', ...converted }],
+    }
+    const base = await finalizeProposal({ ...input, algorithmVersion: 1 }, prepared, {
+      operation: 'documented-device-anchor', family: input.family, constraints: definitions[0].constraints,
+      assumptions: [
+        'Only the confirmed rectangular Room boundary and explicitly sourced associated anchor are used.',
+        'No Room center, arbitrary offset, routing, circuit assignment, or other device is inferred.',
+      ],
+      outputs, catalogModel: evidence.pin,
+    })
+    return finalizeProposalV3(input, base)
+  } catch {
+    return failure('generation-anchor-required', 'The documented device anchor is not a finite coordinate inside the Room.')
+  }
+}
+
+export function generatePlacement(
+  input: PlacementGenerationInputV3,
+): Promise<PlacementProposalV3 | PlacementFailure>
+export function generatePlacement(
+  input: PlacementGenerationInputV2,
+): Promise<PlacementProposalV2 | PlacementFailure>
+export function generatePlacement(
   input: PlacementGenerationInput,
-): Promise<PlacementProposal | PlacementFailure> {
+): Promise<PlacementProposal | PlacementFailure>
+export function generatePlacement(
+  input: PlacementGenerationInput | PlacementGenerationInputV2 | PlacementGenerationInputV3,
+): Promise<AnyPlacementProposal | PlacementFailure>
+export async function generatePlacement(
+  input: PlacementGenerationInput | PlacementGenerationInputV2 | PlacementGenerationInputV3,
+): Promise<AnyPlacementProposal | PlacementFailure> {
   const resolved = await resolveDefinitions(input)
   if (!Array.isArray(resolved)) return resolved
+  if (input.algorithmVersion === 3) {
+    if (!placementGenerationEvidenceSchema.safeParse(input.generation).success ||
+        input.generation.roomRouteId !== input.room.id) {
+      return failure('generation-evidence-invalid', 'Version-3 generation evidence does not match its strict schema and Room identity.')
+    }
+    const sleepingArea = generationSleepingArea(input.generation)
+    const sleepingRequirement = input.generation.requirements[0].definition.requirement.family === 'HS'
+    if ((sleepingRequirement && input.sleepingArea !== sleepingArea) || (!sleepingRequirement && input.sleepingArea === true)) {
+      return failure(
+        'generation-sleeping-area-mismatch',
+        'The version-3 sleeping-area flag must equal the confirmed bedroom and applicable horn/strobe requirement context.',
+      )
+    }
+    const numerator = decimal(input.generation.scale.planFeetPerPdfPoint.numerator)
+    const denominator = decimal(input.generation.scale.planFeetPerPdfPoint.denominator)
+    if (!numerator.isFinite() || !denominator.isFinite() || !numerator.gt(0) || !denominator.gt(0)) {
+      return failure('placement-scale-unresolved', 'The retained confirmed generation scale is not positive and finite.')
+    }
+    input = {
+      ...input,
+      floor: {
+        ...input.floor,
+        scale: {
+          a: { x: 0, y: 0 }, b: { x: Number(denominator.div(numerator).toFixed()), y: 0 }, feet: 1,
+          confirmed: true, reference: `confirmed-scale:${input.generation.scale.digest}`,
+        },
+      },
+    }
+    if (resolved[0].operation === 'documented-device-anchor') return documentedAnchorStrategy(input, resolved)
+    const evidence = await resolveV2ConfigurationEvidence(input)
+    if ('findings' in evidence) return evidence
+    let base: PlacementProposal | PlacementProposalV2 | PlacementFailure
+    if (resolved[0].operation === 'rectangular-smoke-grid') {
+      base = await gridStrategy({ ...input, algorithmVersion: 1 }, 'rectangular-smoke-grid', 'S', resolved)
+    } else if (resolved[0].operation === 'rectangular-heat-grid') {
+      base = await gridStrategy({ ...input, algorithmVersion: 1 }, 'rectangular-heat-grid', 'H', resolved)
+    } else if (resolved[0].operation === 'exit-adjacent-pull-station') {
+      base = await pullStrategy({ ...input, algorithmVersion: 1 }, resolved)
+    } else if (resolved[0].operation === 'wall-strobe-coverage' || resolved[0].operation === 'ceiling-strobe-coverage') {
+      const mounting = resolved[0].operation === 'wall-strobe-coverage' ? 'wall' : 'ceiling'
+      base = await strobeStrategyV2({ ...input, algorithmVersion: 2, sleepingArea: false }, resolved[0].operation, mounting, resolved)
+    } else {
+      return failure('placement-operation-unsupported', 'The validated operation is not supported by version 3.')
+    }
+    if (base.kind === 'failure') return base
+    if (sleepingArea) {
+      if (input.family !== 'HS') return failure('placement-low-frequency-required', 'Sleeping-area generation requires a horn/strobe family.')
+      const tone = selectV2Fact('tone', ['tone'], evidence.resolved.content.facts, evidence.conditions, v2GeometryRoomShape(base.geometry))
+      if ('kind' in tone) return tone
+      if (!['low-frequency-520hz', 'synthetic-low-frequency-520hz'].includes(tone.conditions?.tone ?? '')) {
+        return failure('placement-low-frequency-required', 'Sleeping-area generation requires exact documented low-frequency tone evidence.')
+      }
+      base = { ...base, sleepingArea: true }
+    }
+    return finalizeProposalV3(input, base)
+  }
+  if (input.algorithmVersion === 2) {
+    if (resolved[0].operation === 'wall-strobe-coverage') {
+      return strobeStrategyV2(input, 'wall-strobe-coverage', 'wall', resolved)
+    }
+    if (resolved[0].operation === 'ceiling-strobe-coverage') {
+      return strobeStrategyV2(input, 'ceiling-strobe-coverage', 'ceiling', resolved)
+    }
+    return failure('placement-operation-unsupported', 'Algorithm version 2 currently supports only configuration-bound strobe coverage.')
+  }
   switch (resolved[0].operation) {
     case 'rectangular-smoke-grid':
       return gridStrategy(input, 'rectangular-smoke-grid', 'S', resolved)

@@ -20,6 +20,7 @@ export const symbols = {
   HS: 'Horn / strobe',
   V: 'Strobe',
   P: 'Control panel',
+  M: 'Monitor / relay / control module',
 }
 const tag = { id, label: title, locked: z.boolean() }
 export const geometryConfirmationSchema = z.strictObject({
@@ -49,8 +50,10 @@ const device = z.strictObject({
       nacMa: amount,
       slcMa: amount,
       addresses: z.int().min(0).max(1e8).optional(),
+      address: z.int().positive().max(1e8).optional(),
       nac: id.optional(),
       slc: id.optional(),
+      pLink: id.optional(),
     })
     .optional(),
   ...tag,
@@ -180,7 +183,7 @@ const projectRecord = (engineering: z.ZodType) => z
   )
   .refine((p) => p.floors.every((floor) => floor.routes.every((route) =>
     route.kind === 'Room' || route.geometryConfirmation === undefined)))
-export const projectSchema = projectRecord(engineeringSchema)
+export const projectSchema = projectRecord(z.lazy(() => engineeringSchema))
 // Stored rows may contain damaged evidence. Preserve it for diagnosis and export
 // while the normal write schema above remains strict.
 export const storedProjectSchema = projectRecord(z.unknown())

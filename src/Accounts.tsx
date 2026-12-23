@@ -3,6 +3,7 @@ import { UserRound, LogOut, ShieldCheck } from 'lucide-react'
 import { Backups } from './History.tsx'
 import { EnrollmentQr } from './EnrollmentQr.tsx'
 import { Modal, download, api } from './ui.tsx'
+import { clearWizardRecoveryAfterSignOut } from './wizardRecoveryStore.ts'
 import './accounts.css'
 
 export type Account = {
@@ -489,7 +490,7 @@ export function AccountButton({ user, dirty }: { user: Account; dirty: boolean }
     if (dirty && !confirm('Discard your unsaved changes and sign out?')) return
     wait(true)
     try {
-      await accountRequest('logout', {})
+      await clearWizardRecoveryAfterSignOut(user.id, () => accountRequest('logout', {}))
       notify()
       history.replaceState(null, '', location.pathname)
       show(false)

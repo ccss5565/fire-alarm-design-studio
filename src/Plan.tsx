@@ -191,6 +191,7 @@ export function SymbolMark({ kind }: { kind: Device['kind'] }) {
 export const colors = {
   NAC: '#08857f',
   SLC: '#3265d8',
+  'P-Link': '#7e22ce',
   Room: '#a36012',
   Wall: '#334155',
   Door: '#0f766e',

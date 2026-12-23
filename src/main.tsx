@@ -30,10 +30,14 @@ import { api, Modal, save } from './ui.tsx'
 import { Gate, AccountButton, type Account } from './Accounts.tsx'
 import { Editor } from './Editor.tsx'
 import { Catalog } from './Catalog.tsx'
+import { clearWizardRecovery } from './wizardRecoveryStore.ts'
 
 const office = location.protocol === 'https:'
 const examples = [sample(), sample(true), batterySample()]
 function App({ user }: { user: Account }) {
+  useEffect(() => () => {
+    void clearWizardRecovery(user.id).catch(() => {})
+  }, [user.id])
   const [prefs, setPrefs] = useState({
     advanced: user.role === 'Admin' && localStorage.getItem('studio-mode') === 'advanced',
     door: '38.28',
@@ -64,9 +68,12 @@ function App({ user }: { user: Account }) {
   const file = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(() => makeProject(''))
   const [dirty, setDirty] = useState(false)
-  function open(s: Snapshot) {
+  const [wizardActive, setWizardActive] = useState(false)
+  const [initialPlanGeneration, setInitialPlanGeneration] = useState(false)
+  function open(s: Snapshot, generateFromPlan = false) {
     history.replaceState(null, '', '#' + s.project.id)
     setSnapshot(s)
+    setInitialPlanGeneration(generateFromPlan && s.project.work === 'New construction')
     setDialog('')
     setDirty(false)
     setQuery('')
@@ -97,14 +104,14 @@ function App({ user }: { user: Account }) {
       .catch(() => {})
       .finally(() => void load(location.hash.slice(1)))
   }, [])
-  async function create(p: Project) {
+  async function create(p: Project, generateFromPlan = false) {
     if (busy || !user.create) return
     setBusy(true)
     setError('')
     try {
       const project = projectSchema.parse({ ...p, id: uid() })
       const meta = await save(project, 0)
-      open({ ...meta, project })
+      open({ ...meta, project }, generateFromPlan)
     } catch {
       setError('Unable to create project. Check the file format, name and connection.')
     } finally {
@@ -173,6 +180,7 @@ function App({ user }: { user: Account }) {
           <button
             className="box coverageToggle"
             aria-pressed={coverage}
+            disabled={wizardActive}
             onClick={() => void updatePrefs({ ...prefs, coverage: !coverage })}
           >
             Coverage
@@ -195,6 +203,8 @@ function App({ user }: { user: Account }) {
           actor={user.id}
           role={user.role}
           dirty={setDirty}
+          setWizardActive={setWizardActive}
+          initialPlanGeneration={initialPlanGeneration}
         />
       ) : (
         <main className="home">
@@ -386,6 +396,17 @@ function App({ user }: { user: Account }) {
             {error && <p className="error">{error}</p>}
             <button className="primary" disabled={busy || !draft.name.trim()}>
               Create project
+            </button>
+            <button
+              type="button"
+              className="box wide"
+              disabled={busy || !draft.name.trim() || draft.work !== 'New construction'}
+              title={draft.work === 'New construction'
+                ? 'Create the project and open guided plan generation'
+                : 'Guided plan generation is available only for New construction'}
+              onClick={() => void create(draft, true)}
+            >
+              Generate from plan
             </button>
           </form>
         </Modal>

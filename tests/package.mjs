@@ -1,6 +1,7 @@
 import { signedIn } from './local-user.mjs'
 import { strict as assert } from 'node:assert'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { onePageVectorPdf } from './fixtures/vectorDocuments.mjs'
 import { cpSync, mkdtempSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
@@ -24,6 +25,31 @@ const folder = join(isolated, 'bundle')
 cpSync(sourceFolder, folder, { recursive: true })
 assert.ok(!folder.startsWith(resolve('.') + sep), 'Packaged backend must run outside the checkout')
 assert.equal(existsSync(join(isolated, 'node_modules')), false)
+
+// PDF.js loads its worker and native geometry support lazily. A service
+// startup check alone cannot prove they were copied into the installation.
+if (expected !== 'baseline') {
+  execFileSync(join(folder, 'node.exe'), ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict'
+    import { readFileSync } from 'node:fs'
+    import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
+    assert.equal(typeof globalThis.DOMMatrix, 'function')
+    const loading = getDocument({ data: new Uint8Array(readFileSync(0)), useWasm: false, stopAtErrors: true })
+    try {
+      const pdf = await loading.promise
+      const page = await pdf.getPage(1)
+      assert.ok((await page.getOperatorList()).fnArray.length > 0)
+    } finally {
+      await loading.destroy()
+    }
+  `], {
+    cwd: folder,
+    windowsHide: true,
+    env: { ...process.env, NODE_PATH: '' },
+    timeout: 20000,
+    input: onePageVectorPdf({ widthPt: 400, heightPt: 400, operators: '10 10 50 50 re S' }),
+  })
+}
 
 const engineeringName = 'Packaged sealed engineering'
 let sealedRun
@@ -192,4 +218,4 @@ await run(async (api, request, url) => {
 })
 console.log(expected === 'baseline'
   ? 'Legacy packaged service, static assets, orderly shutdown and persisted project verified.'
-  : 'Packaged service, isolated dependencies, static assets, orderly shutdown, project persistence, synthetic publication, Decimal calculation and restart replay verified.')
+  : 'Packaged service, isolated dependencies, PDF worker, static assets, orderly shutdown, project persistence, synthetic publication, Decimal calculation and restart replay verified.')

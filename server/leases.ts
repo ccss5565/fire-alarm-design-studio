@@ -20,6 +20,7 @@ export function editorLeases(db: DatabaseSync, path: string, clock: () => number
   db.prepare('ATTACH DATABASE ? AS coordination').run(
     path === ':memory:' ? path : path + '.leases.sqlite',
   )
+  db.exec('PRAGMA coordination.journal_mode=DELETE; PRAGMA coordination.synchronous=FULL')
   db.exec(`CREATE TABLE IF NOT EXISTS coordination.leases(
     project TEXT PRIMARY KEY, holder TEXT NOT NULL, acquired INTEGER NOT NULL, expires INTEGER NOT NULL
   )`)

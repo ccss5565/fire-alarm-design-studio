@@ -18,6 +18,7 @@ import {
   syntheticPlacementCodeProfile,
   syntheticPlacementDefinition,
 } from './fixtures/placement-rules.mjs'
+import { syntheticRequirementDefinition } from './fixtures/plan-generation.mjs'
 
 const memoryStore = (t) => {
   const store = openCatalog(':memory:')
@@ -334,5 +335,70 @@ test('placement publication rejects wrong package identity and definition digest
     assert.equal(error.code, 'digest-conflict')
     return true
   })
+  assert.equal(store.listPackages('rules').length, 0)
+})
+
+
+test('requirement definitions publish additively while unverified definitions and source notes remain', async (t) => {
+  const store = memoryStore(t)
+  const packageId = 'synthetic.generation.requirements'
+  const eligible = (await syntheticRequirementDefinition({ packageId })).definition
+  const unverified = (await syntheticRequirementDefinition({
+    packageId, id: 'synthetic.unverified-requirement', verification: 'unverified',
+  })).definition
+  const sourceNoteBuilt = await syntheticRequirementDefinition({
+    packageId, id: 'synthetic.reference-note-only',
+  })
+  const sourceNoteUnsigned = {
+    ...sourceNoteBuilt.definition,
+    sources: sourceNoteBuilt.definition.sources.map((source) => ({
+      ...source, verification: 'unverified', reviewer: null, reviewReference: null,
+    })),
+  }
+  delete sourceNoteUnsigned.digest
+  const sourceNote = { ...sourceNoteUnsigned, digest: await contentDigest(sourceNoteUnsigned) }
+  const draft = store.createDraft({
+    kind: 'rules', packageId, baseRevision: 0,
+    actor: 'admin', reason: 'Synthetic requirement publication',
+  })
+  store.updateDraft(draft.id, 1, {
+    definitions: [], requirementDefinitions: [eligible, unverified, sourceNote],
+    codeProfile: syntheticPlacementCodeProfile(),
+  }, 'admin')
+  const published = await store.publishDraft(draft.id, 2, 'admin', 'Publish checked requirement evidence')
+  assert.deepEqual(published.requirementDefinitions, [eligible])
+  assert.equal(published.digest, await contentDigest(published))
+  const remainder = store.listDrafts()
+  assert.equal(remainder.length, 1)
+  assert.deepEqual(remainder[0].content.requirementDefinitions, [unverified, sourceNote])
+
+  const copy = store.createDraft({
+    kind: 'rules', packageId, baseRevision: 1,
+    actor: 'admin', reason: 'Copy requirement content',
+  })
+  assert.deepEqual(copy.content.requirementDefinitions, [eligible])
+  const importedStore = memoryStore(t)
+  assert.deepEqual((await importedStore.importPackage(published)).requirementDefinitions, [eligible])
+  const rollback = await store.rollbackPackage({
+    kind: 'rules', packageId, targetRevision: 1,
+    actor: 'admin', reason: 'Rollback synthetic requirement content',
+  })
+  assert.deepEqual(rollback.requirementDefinitions, [eligible])
+  assert.equal(rollback.requirementDefinitions[0].digest, eligible.digest)
+})
+
+test('requirement publication rejects duplicate identities before enabling content', async (t) => {
+  const store = memoryStore(t)
+  const packageId = 'synthetic.generation.requirements'
+  const eligible = (await syntheticRequirementDefinition({ packageId })).definition
+  const draft = store.createDraft({
+    kind: 'rules', packageId, baseRevision: 0,
+    actor: 'admin', reason: 'Reject duplicate requirement identities',
+  })
+  store.updateDraft(draft.id, 1, {
+    definitions: [], requirementDefinitions: [eligible, eligible],
+    codeProfile: syntheticPlacementCodeProfile(),
+  }, 'admin')
+  await assert.rejects(store.publishDraft(draft.id, 2, 'admin', 'Reject duplicate requirement'), /identities and digests must be unique/)
   assert.equal(store.listPackages('rules').length, 0)
 })

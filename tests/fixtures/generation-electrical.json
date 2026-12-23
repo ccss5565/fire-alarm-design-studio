@@ -1,0 +1,234 @@
+{
+  "id": "independent-four-appliance-radial-nac",
+  "description": "Hand-authored synthetic arithmetic only; not a manufacturer, design, or engineering claim.",
+  "project": {
+    "schema": 1,
+    "id": "40000000-0000-4000-8000-000000000001",
+    "name": "SYNTHETIC independent four-appliance arithmetic",
+    "address": "",
+    "jurisdiction": "SYNTHETIC ONLY",
+    "occupancy": "Commercial",
+    "work": "New construction",
+    "sources": [],
+    "floors": [
+      {
+        "id": "40000000-0000-4000-8000-000000000002",
+        "name": "SYNTHETIC Floor",
+        "base": "blank",
+        "width": 1000,
+        "height": 1000,
+        "scale": {
+          "a": { "x": 0, "y": 0 },
+          "b": { "x": 100, "y": 0 },
+          "feet": 100,
+          "confirmed": true,
+          "reference": "SYNTHETIC independent 100 ft dimension"
+        },
+        "devices": [
+          {
+            "id": "40000000-0000-4000-8000-000000000010",
+            "label": "SYNTHETIC panel",
+            "kind": "P",
+            "at": { "x": 0, "y": 0 },
+            "angle": 0,
+            "locked": false,
+            "load": {
+              "source": "SYNTHETIC panel input Rev 1",
+              "standby": 0,
+              "alarm": 0,
+              "aux": 0,
+              "other": 0,
+              "nacMa": 0,
+              "slcMa": 0,
+              "addresses": 0
+            }
+          },
+          {
+            "id": "40000000-0000-4000-8000-000000000011",
+            "label": "SYNTHETIC appliance 1",
+            "kind": "HS",
+            "at": { "x": 100, "y": 0 },
+            "angle": 0,
+            "locked": false,
+            "load": {
+              "source": "SYNTHETIC 25 mA input Rev 1",
+              "standby": 0,
+              "alarm": 0,
+              "aux": 0,
+              "other": 0,
+              "nacMa": 25,
+              "slcMa": 0,
+              "addresses": 0,
+              "nac": "40000000-0000-4000-8000-000000000020"
+            }
+          },
+          {
+            "id": "40000000-0000-4000-8000-000000000012",
+            "label": "SYNTHETIC appliance 2",
+            "kind": "HS",
+            "at": { "x": 100, "y": 0 },
+            "angle": 0,
+            "locked": false,
+            "load": {
+              "source": "SYNTHETIC 25 mA input Rev 1",
+              "standby": 0,
+              "alarm": 0,
+              "aux": 0,
+              "other": 0,
+              "nacMa": 25,
+              "slcMa": 0,
+              "addresses": 0,
+              "nac": "40000000-0000-4000-8000-000000000020"
+            }
+          },
+          {
+            "id": "40000000-0000-4000-8000-000000000013",
+            "label": "SYNTHETIC appliance 3",
+            "kind": "HS",
+            "at": { "x": 100, "y": 0 },
+            "angle": 0,
+            "locked": false,
+            "load": {
+              "source": "SYNTHETIC 25 mA input Rev 1",
+              "standby": 0,
+              "alarm": 0,
+              "aux": 0,
+              "other": 0,
+              "nacMa": 25,
+              "slcMa": 0,
+              "addresses": 0,
+              "nac": "40000000-0000-4000-8000-000000000020"
+            }
+          },
+          {
+            "id": "40000000-0000-4000-8000-000000000014",
+            "label": "SYNTHETIC appliance 4",
+            "kind": "HS",
+            "at": { "x": 100, "y": 0 },
+            "angle": 0,
+            "locked": false,
+            "load": {
+              "source": "SYNTHETIC 25 mA input Rev 1",
+              "standby": 0,
+              "alarm": 0,
+              "aux": 0,
+              "other": 0,
+              "nacMa": 25,
+              "slcMa": 0,
+              "addresses": 0,
+              "nac": "40000000-0000-4000-8000-000000000020"
+            }
+          }
+        ],
+        "routes": [
+          {
+            "id": "40000000-0000-4000-8000-000000000020",
+            "label": "NAC-01",
+            "kind": "NAC",
+            "points": [{ "x": 0, "y": 0 }, { "x": 100, "y": 0 }],
+            "locked": false,
+            "circuit": {
+              "source": "SYNTHETIC conductor and radial model Rev 1",
+              "wire": "SYNTHETIC pair",
+              "ampacity": 3000,
+              "limit": 3000,
+              "extra": 0,
+              "ohms": 8,
+              "volts": 24,
+              "minimum": 16,
+              "radial": true
+            }
+          }
+        ]
+      }
+    ],
+    "worksheet": {
+      "source": "SYNTHETIC complete worksheet Rev 1",
+      "hours": 24,
+      "minutes": 10,
+      "factor": 1.2,
+      "battery": 20,
+      "charger": 25,
+      "supplyLimit": 10,
+      "auxLimit": 1,
+      "standby": 0,
+      "alarm": 0,
+      "other": 0,
+      "aux": 0
+    }
+  },
+  "panel": {
+    "perNacRatingA": "3",
+    "sharedSupplyRatingA": "10",
+    "findings": []
+  },
+  "routeEvidence": [
+    {
+      "routeId": "40000000-0000-4000-8000-000000000020",
+      "sourceDeviceIds": ["40000000-0000-4000-8000-000000000010"],
+      "targetDeviceIds": [
+        "40000000-0000-4000-8000-000000000011",
+        "40000000-0000-4000-8000-000000000012",
+        "40000000-0000-4000-8000-000000000013",
+        "40000000-0000-4000-8000-000000000014"
+      ],
+      "kind": "NAC",
+      "orderedVertices": [{ "x": "0", "y": "0" }, { "x": "100", "y": "0" }],
+      "crossedGeometry": [],
+      "exactLengthFeet": "100",
+      "conductorInputs": {
+        "wire": "SYNTHETIC pair",
+        "ohmsPerThousandFeet": "8",
+        "sourceVolts": "24",
+        "minimumVolts": "16",
+        "ampacityA": "3",
+        "limitA": "3",
+        "extraOhms": "0"
+      },
+      "eolDeviceId": "synthetic-eol-1",
+      "assumptions": [
+        "Four independent 25 mA inputs total 100 mA.",
+        "The 100 ft radial one-way route has zero additional one-way length.",
+        "Loop resistance is 2 × 100 ft × 8 Ω/1000 ft = 1.6 Ω."
+      ],
+      "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "expected": {
+    "selectedDeviceContributionMa": "100",
+    "fullRouteLoadMa": 100,
+    "fullRouteLoadA": "0.1",
+    "loopOhms": 1.6,
+    "dropV": 0.16,
+    "endV": 23.84,
+    "marginV": 7.84,
+    "perNac": {
+      "state": "Pass",
+      "usedA": "0.1",
+      "reserveA": "0.3",
+      "usableA": "2.7",
+      "remainingA": "2.6"
+    },
+    "sharedSupply": {
+      "state": "Pass",
+      "usedA": "0.1",
+      "reserveA": "1",
+      "usableA": "9",
+      "remainingA": "8.9"
+    }
+  },
+  "realConfigurations": [
+    {
+      "id": "real-inspection-must-block",
+      "complete": false,
+      "expected": {
+        "fullRouteLoadMa": null,
+        "loopOhms": null,
+        "dropV": null,
+        "endV": null,
+        "marginV": null
+      },
+      "reason": "Task 8 real inspection evidence has no complete exact current, conductor, and route configuration; no value is invented."
+    }
+  ]
+}
