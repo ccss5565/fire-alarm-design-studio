@@ -1,5 +1,13 @@
 # Milestones
 
+## December 23, 2026 · Task 15 in progress
+
+Base 9a4daa84736fea6f6f8b7505d6e2c4cd5a5d5155 on dev/0.11.0-incomplete, draft PR #15. Application 0.11.0, source specification 0.1.0 and project schema 1 remain unchanged. No migration. The owner confirmed public visibility. Original plans, logo and owner output stay outside version control.
+
+The production PDF worker now resolves its own PDF.js asset. Clipping-only paths no longer count as paint. Offset facing wall connections have a supported orthogonal bend and still undergo wall and sheet checks. The test harness observes committed UI state without publishing drafts in production. See evidence/plan-automation.md for verification, prior-package behavior, limitations and the five owner steps.
+
+**Continue Task 15.** Keep the extraction ceiling in force. Handle partial clipping safely, resolve the oversized source and dimension-only room review, independently index PDF page 5, and complete the evidence in evidence/plan-automation-sources.md before a real Generate/compare/export/reopen run. Finish clean recovery and exact Windows checks. No acceptance, installation, release, merge or engineering approval.
+
 ## December 23, 2026 · Task 14 locally verified
 
 The tested source is 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d (tree c6dc87cb388faa9373f6c8b8b96607d94857c682) on dev/0.11.0-incomplete. This follow-up updates records only. Application 0.11.0, source specification 0.1.0 and project schema 1 are unchanged. No migration. The owner confirmed public visibility. Draft PR #15 remains open and unmerged.

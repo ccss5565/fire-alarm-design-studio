@@ -2,6 +2,12 @@
 
 ## 0.11.0 - In development - December 23, 2026
 
+- Fixed PDF.js initialization in the production worker, added progress updates, accepted full-page clips and blocked unsupported partial clips and reported the exact extraction byte limit. Limited wizard draft observation to test builds.
+- Routed facing wall connections around symbol edges. Replaced reference sheet labels with PDF page numbers in EOL provenance and resealed the registry. Symbol geometry and model mappings are unchanged.
+- Added transformed public plan tests, owner-only checks, a previous-package probe and a recovery reconnection drill. Owner generation remains blocked. See evidence/plan-automation.md.
+
+## 0.11.0 - In development - December 23, 2026
+
 - Verified Task 14 on 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d. Full local TypeScript, build, 1,090 Node and 142 Chromium checks passed with zero skips. A fresh clone matched GitHub and passed 16 recovery, repository and archive checks. Hosted verification and Task 15 acceptance remain open.
 
 ## 0.11.0 - In development - December 23, 2026

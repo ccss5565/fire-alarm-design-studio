@@ -13,7 +13,8 @@ export async function syntheticGenerationCandidateInput(options = {}) {
     baseRevision: 1, includePreparedLoads: true, families: ['HS', 'P'], includePowerSupply: false,
     includeEolEvidence: false, ...options,
   })
-  const bytes = onePageVectorPdf({
+  const drawing = options.drawing
+  const bytes = drawing?.bytes ?? onePageVectorPdf({
     widthPt: 1800,
     heightPt: 1200,
     operators: [
@@ -35,13 +36,13 @@ export async function syntheticGenerationCandidateInput(options = {}) {
   const { createRoomReview, reviewRoom } = await import('../../shared/roomInference.ts')
   const detection = await detectRooms(extraction)
   const generatedRoom = detection.rooms.find(room => room.polygon.length === 4 &&
-    room.polygon.some(point => point.x === '100' && point.y === '205') &&
-    room.polygon.some(point => point.x === '1700' && point.y === '900'))
+    room.polygon.some(point => point.x === String(drawing?.left ?? 100) && point.y === String(drawing?.top ?? 205)) &&
+    room.polygon.some(point => point.x === String(drawing?.right ?? 1700) && point.y === String(drawing?.bottom ?? 900)))
   if (!generatedRoom) throw new Error('Synthetic generation source did not produce its architectural room.')
   let reviewState = await createRoomReview(detection.rooms)
   for (const room of detection.rooms) {
     reviewState = await reviewRoom(reviewState, room.detectionId === generatedRoom.detectionId
-      ? { type: 'next', roomType: 'office', displayLabel: 'SYNTHETIC generated office' }
+      ? { type: 'next', roomType: 'office', displayLabel: drawing?.label ?? 'SYNTHETIC generated office' }
       : { type: 'skip' })
   }
   const scaleProposal = await proposePlanScale({ extraction, titleHints: extraction.text.map(item => item.text) })
@@ -63,6 +64,10 @@ export async function syntheticGenerationCandidateInput(options = {}) {
   const sourceRequirements = sheet.placements.map(placement => {
     const requirement = structuredClone(placement.proposal.generation.requirements[0])
     if (requirement.detectionId !== null) requirement.detectionId = generatedRoom.detectionId
+    if (drawing && requirement.inputs.generationAnchorX) {
+      requirement.inputs.generationAnchorX.value = String(drawing.panel.x)
+      requirement.inputs.generationAnchorY.value = String(drawing.panel.y)
+    }
     return requirement
   })
   const requirementPackage = {
@@ -181,7 +186,7 @@ export async function syntheticGenerationCandidateInput(options = {}) {
   }
   return {
     input: {
-      base: projectSchema.parse(base), baseRevision: 1, acceptanceId: randomUUID(), request,
+      base: projectSchema.parse(base), baseRevision: 1, acceptanceId: drawing ? '32222222-3333-4333-8444-555555555555' : randomUUID(), request,
       comparison: null, generatedBy: sheet.generatedBy, generatedAt: sheet.generatedAt,
     },
     base, request, bytes, requirementPackage,

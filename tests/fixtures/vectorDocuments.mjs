@@ -458,3 +458,41 @@ export async function bedroomBathPlanExtraction({
     paths, text, transform, reverseSource, widthPt, heightPt,
   })
 }
+
+export function syntheticVectorDocument(){
+  const operators=Array.from({length:500},(_,i)=>rectangleOperators(10+i%25*35,10+Math.floor(i/25)*32,20,16)).join('\n')
+  const text=Array.from({length:150},(_,i)=>({x:10+Math.floor(i/15)*90,y:660+i%15*16,size:7,value:'Label '+i}))
+  return {bytes:onePageVectorPdf({widthPt:960,heightPt:960,operators,text}),sourceId:'11111111-2222-4333-8444-555555555555',filename:'public-grid.pdf',page:1}
+}
+
+// All dimensions, anchor offsets and physical spans are input data. Rotation
+// changes the PDF coordinate system, retaining the same displayed plan.
+export function independentPlans(){
+  return [
+    {label:'Gamma',x:120,y:180,w:1440,h:620,feet:36,px:90,py:40},
+    {label:'Delta',x:160,y:200,w:1320,h:540,feet:33,px:130,py:70},
+  ].map(plan=>({
+    label:plan.label,
+    variants:['original','translated','scaled','rotated','relabeled'].map(name=>{
+      const k=name==='scaled'?0.8:1
+      const left=plan.x+(name==='translated'?45:0),top=plan.y+(name==='translated'?35:0)
+      const right=left+plan.w*k,bottom=top+plan.h*k,dim=bottom+90
+      const rotated=name==='rotated'
+      const point=(x,y)=>rotated?[y,x]:[x,1200-y]
+      const path=(...points)=>points.map(([x,y],i)=>point(x,y).join(' ')+(i?' l':' m')).join(' ')
+      const label=name==='relabeled'?'Renamed work area':plan.label
+      const text=(x,y,value)=>{const [a,b]=point(x,y);return {x:a,y:b,value,size:7,rotationDegrees:rotated?90:0}}
+      const bytes=onePageVectorPdf({
+        widthPt:rotated?1200:1800,heightPt:rotated?1800:1200,rotate:rotated?90:0,
+        operators:[
+          path([left,top],[right,top],[right,bottom],[left,bottom])+' h S',
+          path([left,dim],[right,dim])+' S',
+          path([left,dim],[left,bottom])+' S',
+          path([right,dim],[right,bottom])+' S',
+        ].join('\n'),
+        text:[text(left+40,top-10,label), text((left+right)/2,dim+10,plan.feet+"'-0\"")],
+      })
+      return {name,label,bytes,left,top,right,bottom,panel:{x:left+plan.px*k,y:top+plan.py*k}}
+    }),
+  }))
+}

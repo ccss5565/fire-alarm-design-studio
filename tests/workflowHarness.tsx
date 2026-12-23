@@ -1,3 +1,4 @@
+import { extractVectorPage } from '../src/vectorPlanSource.ts'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Equipment } from '../src/Equipment.tsx'
@@ -185,7 +186,6 @@ function PlanGenerationHarness({ snapshot, prepared, actor }: { snapshot: Snapsh
   const pendingOperations = useRef<Partial<Record<ControlledPlanOperation, number>>>({})
   const cropBuilds = useRef<Record<string, number>>({})
   const latestRef = useRef(latest)
-  latestRef.current = latest
   const originalProject = useRef(JSON.stringify(snapshot.project))
 
   useEffect(() => {
@@ -199,6 +199,10 @@ function PlanGenerationHarness({ snapshot, prepared, actor }: { snapshot: Snapsh
     }
     window.Worker = CountedWorker
     const control = {
+      observe(draft: PlanGenerationDraft) {
+        latestRef.current = structuredClone(draft)
+        setLatest(latestRef.current)
+      },
       hold: async (operation: ControlledPlanOperation) => {
         operationCalls.current[operation] = (operationCalls.current[operation] ?? 0) + 1
         if (!oneShotHolds.current.delete(operation)) return
@@ -220,12 +224,9 @@ function PlanGenerationHarness({ snapshot, prepared, actor }: { snapshot: Snapsh
       return result
     }
     ;(globalThis as any).__planGenerationTestControl = control
-    const receive = (event: Event) => setLatest(structuredClone((event as CustomEvent<PlanGenerationDraft>).detail))
-    window.addEventListener('studio-plan-generation-draft', receive)
     return () => {
       window.Worker = NativeWorker
       window.File.prototype.arrayBuffer = NativeFileArrayBuffer
-      window.removeEventListener('studio-plan-generation-draft', receive)
       for (const releases of operationReleases.current.values()) for (const release of releases) release()
       operationReleases.current.clear()
       if ((globalThis as any).__planGenerationTestControl === control) delete (globalThis as any).__planGenerationTestControl
@@ -464,4 +465,6 @@ function Harness() {
   return <Workspace key={`${state.snapshot.id}:${state.snapshot.revision}`} snapshot={state.snapshot} actor={state.actor} />
 }
 
-createRoot(document.getElementById('root')!).render(<Harness />)
+if (requestedMode === 'performance') {
+  ;(globalThis as any).extractInWorker = extractVectorPage
+} else createRoot(document.getElementById('root')!).render(<Harness />)

@@ -1,5 +1,9 @@
 # 0.11.0 one-floor plan-automation design evidence
 
+## December 23, 2026 · Implementation status
+
+The design and plan govern implementation. Approval of those documents does not accept software behavior, equipment evidence, real plan output or engineering design. Task 15 measurements and five outstanding owner actions are in plan-automation.md.
+
 December 20, 2026 · application `0.11.0` · source specification `0.1.0` · project schema `1`
 
 ## Scope and approval state

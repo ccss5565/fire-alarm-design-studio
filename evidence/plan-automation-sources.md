@@ -1,5 +1,9 @@
 # Plan automation reference-source acquisition — Task 8
 
+## December 23, 2026 · Evidence gate
+
+The owner-only run checked the 12-model reference manifest against its completion flags. All 12 remain blocked. The official document numbers, revisions, locations and unresolved conditions below still apply. See tests/fixtures/reference-equipment.mjs for each individual blocker. No model was enabled or assigned an inferred setting. Synthetic worksheet totals are excluded from owner comparison.
+
 Acquired 2026-12-20 for development-time source inspection. Each original PDF was downloaded from Potter Electric Signal Company into the ignored `artifacts/source-research/plan-automation/` directory. SHA-256 and byte counts below identify the exact local originals; page and section references were checked against local text extraction. No original PDF or proprietary transcription is committed.
 
 **These acquisitions do not complete equipment evidence or enable any real model.** Every entry in `tests/fixtures/reference-equipment.mjs` remains `complete: false` with explicit blockers. Independent original-document review, exact full configuration, and exact full panel/cross-brand compatibility remain unestablished. In particular, a base does not inherit detector ratings or compatibility, and installation/datasheet observations are not engineering approval.

@@ -60,7 +60,7 @@ test('reviewed registry covers every generated family with exact model identitie
   assert.equal(eol.eol, true)
   assert.equal(eol.provenance.method, 'manually-reconstructed')
   assert.deepEqual(eol.exactModels, [])
-  assert.deepEqual(eol.provenance.pages, ['FA-5', 'FA-18'])
+  assert.deepEqual(eol.provenance.pages, ['PDF page 5', 'PDF page 18'])
   assert.ok(REFERENCE_SYMBOL_REGISTRY.symbols.every(symbol => symbol.eol === (symbol.semantic === 'end-of-line')))
   assert.ok(REFERENCE_SYMBOL_REGISTRY.symbols.some(symbol => symbol.provenance.method === 'vector-extracted'))
   assert.ok(REFERENCE_SYMBOL_REGISTRY.symbols.some(symbol => symbol.provenance.method === 'manually-reconstructed'))

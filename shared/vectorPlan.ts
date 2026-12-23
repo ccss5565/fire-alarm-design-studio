@@ -144,7 +144,7 @@ const TEXT_OPERATORS = new Set<number>([
 ])
 const NON_PATH_OPERATORS = new Set<number>([
   ...TEXT_OPERATORS,
-  OPS.dependency, OPS.clip, OPS.eoClip, OPS.setFillGray, OPS.setFillRGBColor,
+  OPS.dependency, OPS.setFillGray, OPS.setFillRGBColor,
   OPS.setFillCMYKColor, OPS.beginCompat, OPS.endCompat, OPS.paintFormXObjectBegin,
   OPS.paintFormXObjectEnd, OPS.beginGroup, OPS.endGroup, OPS.beginAnnotation, OPS.endAnnotation,
 ])
@@ -247,6 +247,30 @@ type BuiltPath = {
   sourceOperators: number[]
   current: [number, number] | null
   subpathStart: [number, number] | null
+}
+
+// A clip covering the entire viewport cannot hide any on-page geometry.
+// Unsupported masks must stop extraction before room detection sees hidden paths.
+function coversViewport(commands: VectorPathCommand[], source: PlanSourceIdentity): boolean {
+  const polygon = commands.slice()
+  if (polygon.at(-1)?.op === 'close') polygon.pop()
+  if (polygon.length !== 4 && polygon.length !== 5) return false
+  const corners: PlanPoint[] = []
+  for (const command of polygon) {
+    if (command.op !== 'line' && command.op !== 'move') return false
+    if (command.op !== (corners.length ? 'line' : 'move')) return false
+    corners.push(command.to)
+  }
+  if (corners.length === 5) {
+    const last = corners.pop()!
+    if (last.x !== corners[0].x || last.y !== corners[0].y) return false
+  }
+  if (new Set(corners.map(p => p.x + ',' + p.y)).size !== 4) return false
+  return corners.every(({ x, y }, index) => {
+    const next = corners[(index + 1) % 4]
+    return (x === '0' || x === source.widthPt) && (y === '0' || y === source.heightPt) &&
+      (x === next.x || y === next.y)
+  })
 }
 
 function bounds(commands: VectorPathCommand[]): VectorPathRecord['sourceBounds'] {
@@ -373,7 +397,12 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
     const [pdfX, pdfY] = apply(graphics.ctm, x, y)
     return pointFrom(viewport, pdfX, pdfY)
   }
+  let pendingClip = false
   const resetPath = () => {
+    if (pendingClip && !coversViewport(path.commands, source)) {
+      throw new VectorPlanError('Unsupported clipping mask. Supply a vector page with visible geometry and no partial clipping.')
+    }
+    pendingClip = false
     path = { commands: [], sourceOperators: [], current: null, subpathStart: null }
   }
   const markPath = (index: number) => {
@@ -414,10 +443,15 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
     resetPath()
   }
 
+  let lastYield = performance.now()
   for (let index = 0; index < totalOperators; index += 1) {
     if (index % 256 === 0) {
       checkWork(startedAt, limits, signal)
       if (index > 0) onProgress?.(index, totalOperators)
+      if (onProgress && performance.now() - lastYield >= 80) {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        lastYield = performance.now()
+      }
       checkWork(startedAt, limits, signal)
     }
     const operator = finite(input.operatorList.fnArray[index], 'operator')
@@ -542,6 +576,10 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
         closePath()
         break
       }
+      case OPS.clip:
+      case OPS.eoClip:
+        pendingClip = true
+        break
       case OPS.endPath:
         resetPath()
         break
@@ -577,7 +615,9 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
           } else if (drawOperator === 4) closePath()
           else throw new VectorPlanError('Malformed constructed path command.')
         }
-        paintPath(paint, index)
+        // PDF.js can fold a non-painting endPath into a constructed clipping path.
+        if (paint === OPS.endPath) resetPath()
+        else paintPath(paint, index)
         break
       }
       default:
@@ -588,6 +628,7 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
     }
   }
   checkWork(startedAt, limits, signal)
+  if (pendingClip) throw new VectorPlanError('Unsupported clipping mask without a terminating path.')
   onProgress?.(totalOperators, totalOperators)
   checkWork(startedAt, limits, signal)
 
@@ -657,7 +698,7 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
     if (attempt === 7) throw new VectorPlanError('Could not stabilize serialized extraction size.')
   }
   if (serializedBytes > limits.maxSerializedBytes) {
-    throw new VectorPlanError('Vector extraction serialized-byte limit exceeded.')
+    throw new VectorPlanError(`Vector extraction serialized-byte limit exceeded. Required ${serializedBytes} bytes, maximum ${limits.maxSerializedBytes}.`)
   }
   const unsigned = { ...base, serializedBytes }
   return { ...unsigned, digest: await contentDigest(unsigned) }

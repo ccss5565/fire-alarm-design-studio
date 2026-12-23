@@ -896,7 +896,7 @@ export async function buildGenerationSheet(input: GenerationSheetInput): Promise
     ], stroke: '#111111', widthPt: fixed(2), dashPt: [], fill: null, sourceId: null,
   })
 
-  const forbidden = /first response|reference[ ._-]*designer|designer credential/i
+  const forbidden = /first[ ._-]+response|reference[ ._-]*designer|designer credential/i
   const forbiddenContent = forbidden.test(input.template.companyName) || input.template.contactLines.some(line => forbidden.test(line)) ||
     forbidden.test(input.template.statusWording) || input.template.notes.some(note => forbidden.test(note))
   if (forbiddenContent) findings.push(finding('sheet-forbidden-template-content',

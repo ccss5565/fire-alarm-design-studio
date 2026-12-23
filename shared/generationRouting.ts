@@ -220,10 +220,24 @@ function buildGraph(
   review: RoomReviewState,
   seedDigest: string,
   terminations: RouteTerminations,
+  panel: Device,
+  destination: Device,
 ): Map<string, GraphNode> {
   const walls: Wall[] = []
   const openingPoints: PlanPoint[] = []
   const initialPoints = [...anchors]
+  // Facing side connections need a jog between symbols when their heights
+  // differ. Following the symbol edge itself would overlap the printed glyph.
+  const start = terminations.source?.anchor
+  const end = terminations.target?.anchor
+  const facing = start && end && start.y !== end.y &&
+    decimal(start.y).eq(panel.at.y) && decimal(end.y).eq(destination.at.y) &&
+    decimal(start.x).minus(panel.at.x).times(decimal(end.x).minus(start.x)).gt(0) &&
+    decimal(end.x).minus(destination.at.x).times(decimal(start.x).minus(end.x)).gt(0)
+  if (facing) {
+    const x = decimal(start.x).plus(end.x).div(2).toFixed()
+    initialPoints.push({ x, y: start.y }, { x, y: end.y })
+  }
   for (const room of rooms) {
     const polygon = room.polygon.map(normalizedPoint)
     const openings = room.openings.map(opening => {
@@ -292,6 +306,7 @@ function buildGraph(
       for (let index = 1; index < points.length; index += 1) {
         const a = points[index - 1], b = points[index]
         if (samePoint(a, b)) continue
+        if (facing && !horizontal && [a, b].some(point => samePoint(point, start) || samePoint(point, end))) continue
         const midpoint = normalizedPoint({
           x: decimal(a.x).plus(b.x).div(2).toFixed(), y: decimal(a.y).plus(b.y).div(2).toFixed(),
         })
@@ -709,7 +724,7 @@ export async function routeGenerationCircuits(input: RoutingInput): Promise<{
       source: sourceAnchor ? { deviceId: panelDevice!.id, anchor: sourceAnchor } : null,
       target: targetAnchor ? { deviceId: finalTarget.device.id, anchor: targetAnchor } : null,
     }
-    const graph = buildGraph(graphAnchors, input.detection.rooms, input.review, seedDigest, terminations)
+    const graph = buildGraph(graphAnchors, input.detection.rooms, input.review, seedDigest, terminations, panelDevice!, finalTarget.device)
     const geometry = routeGeometry(graph, panelAnchors[plan.kind]!, plan.targets, terminations)
     if (!geometry) {
       findings.push(finding('generation-route-wall-crossing', 'No orthogonal path reaches every generated target through recorded openings without crossing a wall.', { routeId }))

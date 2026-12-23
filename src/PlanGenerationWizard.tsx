@@ -160,10 +160,6 @@ export function PlanGenerationWizard(props: PlanGenerationWizardProps) {
   }
 
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent('studio-plan-generation-draft', { detail: draft }))
-  }, [draft])
-
-  useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close()
     }

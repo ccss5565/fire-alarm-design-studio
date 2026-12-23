@@ -10,6 +10,7 @@ export default defineConfig({
   globalSetup: './tests/browserSetup.ts',
   testDir: './tests',
   testMatch: '**/*.spec.ts',
+  testIgnore: '**/owner-*.spec.ts',
   workers: 1,
   reporter: 'list',
   timeout: 25000,

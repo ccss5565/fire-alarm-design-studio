@@ -218,7 +218,7 @@ const unsignedSymbols: UnsignedSymbol[] = [
   },
   {
     id: 'reference-nac-end-of-line', revision: 1, semantic: 'end-of-line', mounting: 'not-applicable',
-    exactModels: [], provenance: provenance('notification-and-riser.eol-treatment-review', 'manually-reconstructed', ['FA-5', 'FA-18']),
+    exactModels: [], provenance: provenance('notification-and-riser.eol-treatment-review', 'manually-reconstructed', ['PDF page 5', 'PDF page 18']),
     ...outline([
       move('-6', '-4'), line('6', '-4'), line('6', '4'), line('-6', '4'), close(),
       move('-6', '-4'), line('6', '4'), move('-6', '4'), line('6', '-4'),
@@ -243,7 +243,7 @@ const symbolDigests: Record<string, string> = {
   'potter-pad100-sim-wall': '6873df87b4294a704e30eeb00c58bdc7c895c0f40d5e905b40c08789a5de0b38',
   'potter-afc-1000-wall': '82e5ba2d1dd9e2499052d2c04885c44a847e88137e9ed1564b5a1bf190f76953',
   'potter-psn-1000e-wall': 'ede39b4534c39db880a4659cc735b0867a3a16fd7dfbd1cb346b0cf620b56454',
-  'reference-nac-end-of-line': 'cb43fe04d0c23351da3a9b30e6b8031f86caa3c7137817067efa4d215160b731',
+  'reference-nac-end-of-line': 'd594015840f5c45282d04ae7aea71a64638c96b776aecb350e183298f3460580',
 }
 
 const requiredText = (maximum: number) => z.string().min(1).max(maximum)
@@ -300,7 +300,7 @@ export const REFERENCE_SYMBOL_REGISTRY: SheetSymbolRegistry = deepFreeze({
     other: { colorRgb: ['0', '0', '0'], widthPt: '1', dashPt: ['2', '2'], label: 'Other' },
   },
   symbols: unsignedSymbols.map(symbol => ({ ...symbol, digest: symbolDigests[symbol.id] })),
-  digest: 'cca9f4fa3e8faa369eab16f0c7840943bd5424926d7dfcc3e85593a65d78c3d7',
+  digest: '5337604e9e712121fd49d7b440f00b9ea8e04520ef5f81a86edd74f59058ec0b',
 })
 
 function commandPoints(command: SymbolPathCommand): PlanPoint[] {

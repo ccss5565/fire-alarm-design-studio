@@ -1,5 +1,9 @@
 # Recovery and verification
 
+## December 23, 2026 · Task 15 drills
+
+On the 9a4daa8 base, the three recovery tests passed. The interruption case rejected both untracked and staged work without discarding it. The disconnected case retained the local commit after a failed fetch, rejected stale IDs, reconnected to a disposable bare origin, checked ancestry and advanced that remote by ordinary push. A new fetch and commit/tree verification succeeded. The previous Windows package probe is in plan-automation.md. A fresh maintainer independently identified Task 15 as next and reproduced a hidden-geometry clipping issue. A focused regression and fail-closed correction followed.
+
 ## December 23, 2026 · Task 14 locally verified
 
 The tested source is 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d (tree c6dc87cb388faa9373f6c8b8b96607d94857c682) on dev/0.11.0-incomplete. This follow-up updates records only. Application 0.11.0, source specification 0.1.0 and project schema 1 are unchanged. No migration. The owner confirmed public visibility. Draft PR #15 remains open and unmerged.

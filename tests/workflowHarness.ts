@@ -36,6 +36,14 @@ function controlledPlanOperations() {
     transform(code: string, id: string) {
       const file = id.replaceAll('\\', '/').split('/').at(-1)
       let transformed = code
+      if (file === 'PlanGenerationWizard.tsx') {
+        // Observe the same commit as the rendered controls. Passive effects can
+        // lag behind Playwright, especially on hosted Windows.
+        const marker = '  function updateDraft('
+        if (!code.includes(marker)) throw new Error('Cannot observe wizard draft.')
+        transformed = "import { useLayoutEffect as observeDraft } from 'react'\n" +
+          code.replace(marker, "  observeDraft(() => (globalThis as any).__planGenerationTestControl?.observe(draft), [draft])\n" + marker)
+      }
       for (const operation of asynchronous.filter(candidate => candidate.file === file)) {
         const declaration = `export async function ${operation.name}(`
         if (!transformed.includes(declaration)) throw new Error(`Cannot instrument ${operation.name}.`)
@@ -69,15 +77,6 @@ async function compileHarness() {
     root,
     base: '/__workflow-test/',
     logLevel: 'silent',
-    worker: {
-      plugins: () => [{
-        name: 'workflow-pdf-worker-configuration',
-        transform(code, id) {
-          if (!id.includes('vectorPlan.worker')) return null
-          return `import { GlobalWorkerOptions as WorkflowPdfOptions } from 'pdfjs-dist';\nimport WorkflowPdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';\nWorkflowPdfOptions.workerSrc = WorkflowPdfWorker;\n${code}`
-        },
-      }],
-    },
     define: {
       __VERSION__: JSON.stringify('workflow-test'),
       __BUILD__: JSON.stringify('workflow-test'),
