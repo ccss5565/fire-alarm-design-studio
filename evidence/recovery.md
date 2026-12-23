@@ -1,5 +1,13 @@
 # Recovery and verification
 
+## December 23, 2026 · Task 15 Windows package
+
+Base 862e3fd30e050859ced396ccd2422b12fd2b16d5 (tree 30331fdecede37c740539eb8989dc48e786ee143) matched a fresh GitHub clone and all 358 tracked entries. App/spec/schema 0.11.0/0.1.0/1 remain unchanged. No migration. Both local Node runs passed 1,096 checks after the room crop correction.
+
+Earlier Windows run 51348695285 failed in the isolated bundle. Local reproduction found missing @pdf-lib/standard-fonts at service startup and missing pdfjs-dist on first PDF analysis. scripts/package.mjs now bundles the PDF writer and font dependencies, copies the legacy PDF.js reader and worker with the Windows canvas runtime, and updates third-party notices. tests/package.mjs launches a PDF operator check in the isolated bundle outside the repository. Two local package runs passed including startup, PDF worker, storage, calculations and restart. No system installation was performed locally.
+
+**Next is Task 15.** Verify the pushed candidate, including both Windows workflows. The exact owner comparison is blocked at partial PDF clipping, bounded source representation, independent reference index and real equipment evidence. See evidence/plan-automation.md. Five owner steps remain pending. No release or merge.
+
 ## December 23, 2026 · Task 15 page boundaries and browser verification
 
 Base 387643fd58855c77000a49df6bc3ab71d6605021 (tree 2bb7017442bdda786aeea8ede2b7d425ad068a7c) matched GitHub, draft PR #15 and all 358 index entries in a clean clone. The independent maintainer verified the clipping fix and identified Task 15 as next. No version change or migration. App/spec/schema remain 0.11.0/0.1.0/1.

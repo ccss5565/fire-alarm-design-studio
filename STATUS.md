@@ -12,7 +12,7 @@ Application 0.11.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [387643f](https://github.com/ccss5565/fire-alarm-design-studio/commit/387643fd58855c77000a49df6bc3ab71d6605021). Newer work needs separate verification.
+Last confirmed remote checkpoint [862e3fd](https://github.com/ccss5565/fire-alarm-design-studio/commit/862e3fd30e050859ced396ccd2422b12fd2b16d5). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
@@ -35,11 +35,13 @@ Last confirmed remote checkpoint [387643f](https://github.com/ccss5565/fire-alar
 | [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Earlier or different build) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 | [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Earlier or different build) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 
-Task 15 clone 387643f matched all 358 entries. Its room crop regression was corrected. Local TypeScript, build/assets and 1,096 Node checks passed. The affected equipment test passed twice. Confirm full Chromium and hosted checks for the latest commit. See evidence/plan-automation.md.
+Task 15 clone 862e3fd matched 358 tracked entries. Both local runs passed TypeScript, production build and 1,096 Node checks. The fixed isolated Windows bundle passed its PDF and persistence checks. Verify the latest full and hosted results. Owner generation remains blocked. See evidence/plan-automation.md.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
 ## Work queue
+
+**0.11.0 Task 15 Windows packaging · December 23, 2026** — Fixed missing PDF dependencies and verified PDF parsing outside the checkout. Confirm the latest full runs on GitHub. Continue the blocked real-plan workflow in evidence/plan-automation.md.
 
 **0.11.0 Task 15 page boundary correction · December 23, 2026** — Base 387643f. Preserve crossing strokes for room previews, reject off-page closed rooms and await the model list. Focused 67 Node and two equipment browser runs passed. Full checks and real-plan acceptance are separate. See evidence/plan-automation.md.
 

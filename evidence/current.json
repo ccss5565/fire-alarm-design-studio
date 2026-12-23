@@ -1,6 +1,6 @@
 {
-  "checkpoint": "387643fd58855c77000a49df6bc3ab71d6605021",
-  "tests": "Task 15 clone 387643f matched all 358 entries. Its room crop regression was corrected. Local TypeScript, build/assets and 1,096 Node checks passed. The affected equipment test passed twice. Confirm full Chromium and hosted checks for the latest commit. See evidence/plan-automation.md.",
+  "checkpoint": "862e3fd30e050859ced396ccd2422b12fd2b16d5",
+  "tests": "Task 15 clone 862e3fd matched 358 tracked entries. Both local runs passed TypeScript, production build and 1,096 Node checks. The fixed isolated Windows bundle passed its PDF and persistence checks. Verify the latest full and hosted results. Owner generation remains blocked. See evidence/plan-automation.md.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [

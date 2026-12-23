@@ -2,6 +2,10 @@
 
 ## 0.11.0 - In development - December 23, 2026
 
+- Included PDF writer, fonts, PDF.js worker and Windows canvas dependencies in the isolated development package. Updated third-party notices. Added a packaged PDF parsing check that cannot resolve dependencies from the checkout. Local isolated runs passed. Windows installer verification remains separate.
+
+## 0.11.0 - In development - December 23, 2026
+
 - Moved the page boundary check to closed room faces. Room previews retain crossing source strokes. Off-page rooms remain blocked.
 - Fixed an equipment test that read model options before the catalog loaded. The original model, revision and acceptance assertions remain in place.
 

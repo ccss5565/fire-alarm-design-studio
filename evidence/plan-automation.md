@@ -1,5 +1,9 @@
 # One-floor plan verification · 0.11.0
 
+## December 23, 2026 · Packaged PDF check
+
+The application at 862e3fd passed 1,096 Node checks in the worktree and clean clone. An earlier hosted build failed in the packaged runtime after browser verification. The isolated bundle lacked the PDF writer fonts and the lazy PDF.js parser. The packaging correction passed node scripts/package.mjs twice. In an isolated directory outside the checkout, the bundled Node process loaded native geometry support and extracted an operator list from a synthetic PDF. This check covers packaged PDF dependencies. Real project generation remains unverified. See recovery.md.
+
 ## December 23, 2026 · Page boundary correction
 
 The 387643f clone reproduced a crop regression in tests/room-inference.test.mjs. Rejecting every path outside the page also rejected a legitimate crossing line. The correction tests exact closed-face vertices during room detection. All 67 extraction, generation, room inference and room detection checks passed. Local TypeScript, build/assets and all 1,096 Node tests passed with no skips. Windows run 51348686453 on dbf6dea failed at selectModel before any matching option had mounted. The test now waits for the actual option and passed two repetitions. See recovery.md for the checkpoint details.
