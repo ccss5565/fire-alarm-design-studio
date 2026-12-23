@@ -12,12 +12,12 @@ Application 0.11.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [8041ca5](https://github.com/ccss5565/fire-alarm-design-studio/commit/8041ca5887178720a4a5e51837b38372e4656b72). Newer work needs separate verification.
+Last confirmed remote checkpoint [2c227fa](https://github.com/ccss5565/fire-alarm-design-studio/commit/2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| [Run 156302273867](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/156302273867) | 8041ca5 (Recorded checkpoint) | 2026-12-20 17:17:07 | PR (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall) | 790 | 0 | 0 | 0 |
-| [Run 156302257132](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/156302257132) | 8041ca5 (Recorded checkpoint) | 2026-12-20 17:16:47 | Push (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall) | 790 | 0 | 0 | 0 |
+| [Run 156302273867](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/156302273867) | 8041ca5 (Earlier or different build) | 2026-12-20 17:17:07 | PR (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall) | 790 | 0 | 0 | 0 |
+| [Run 156302257132](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/156302257132) | 8041ca5 (Earlier or different build) | 2026-12-20 17:16:47 | Push (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall) | 790 | 0 | 0 | 0 |
 | [Run 156291124682](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/156291124682) | 736a487 (Earlier or different build) | 2026-12-20 16:45:57 | Push (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall) | 790 | 0 | 0 | 0 |
 | [Run 156142654575](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/156142654575) | 820e65a (Earlier or different build) | 2026-12-20 08:50:06 | PR (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall) | 790 | 0 | 0 | 0 |
 | [Run 156136984367](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/156136984367) | fd27405 (Earlier or different build) | 2026-12-20 08:34:10 | PR (664 Node, 110 Chromium, 16 retention; packaged baseline/install/upgrade/reinstall/uninstall) | 790 | 0 | 0 | 0 |
@@ -35,11 +35,13 @@ Last confirmed remote checkpoint [8041ca5](https://github.com/ccss5565/fire-alar
 | [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Earlier or different build) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 | [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Earlier or different build) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 
-0.10.0 M7 Task 13 diagnostic head 8041ca5887178720a4a5e51837b38372e4656b72 (tree 74778ffd81c46d2a33c90718782a0da9566bbe91) is green on both hosted workflows. Push run 50654190293/job 156302257132 and PR run 50654195917/job 156302273867 each passed 664/664 Node, 110/110 Chromium, zero skips, all 16 retention combinations, package/storage, baseline hash and installer lifecycle (790/790 counted checks); push recovery also passed. The earlier intermittent Saved failure did not recur, has no established root cause and is not called fixed; failure-only import diagnostics are retained. Independent whole-branch quality review approved, while specification review requested two Minor test corrections and this evidence closeout. Those test-only corrections pass 23/23 catalog and 28/28 electrical focused tests; full local Node is 673 total/670 pass/3 known environment failures/0 skips. Complete local Chromium passed 110/110 with zero skips, and both independent follow-up reviews approved specification and quality with no remaining findings. New exact-head hosted verification is recorded separately. All 14 owner demonstrations remain Pending; separate-office review remains pending. Application/source specification/project schema remain 0.10.0/0.1.0/1; no product behavior change, migration, merge, release, local installation, real-equipment enablement or engineering approval is claimed.
+0.11.0 Task 14 source 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d passed local TypeScript, production build/assets, 1,090 Node checks and 142 Chromium scenarios with zero failures or skips. The GitHub recovery clone matched commit and tree and passed 16 checks. See evidence/recovery.md. Hosted verification for this source remains pending. Windows counts above refer to earlier sources.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
 ## Work queue
+
+**0.11.0 Task 14 locally verified · December 23, 2026** — Source 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d. Full local verification passed 1,090 Node and 142 Chromium checks with zero skips. Clean clone matched commit and tree. See evidence/recovery.md. Next is Task 15 for generalization, performance, previous-version checks, real comparison and acceptance. Hosted checks and owner acceptance remain pending. No migration.
 
 **0.11.0 Task 14 review corrections** — Fixed four recovery and stale-result findings on 6cd04e2. Expanded focused checks passed 96 Node and 31 Chromium. Finish aggregate browser checks and clean recovery verification before Task 15. See evidence/recovery.md.
 

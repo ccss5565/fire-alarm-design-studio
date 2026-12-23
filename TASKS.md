@@ -1,5 +1,7 @@
 # Build order and dependencies
 
+**0.11.0 Task 14 locally verified · December 23, 2026** — Source 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d. Full local verification passed 1,090 Node and 142 Chromium checks with zero skips. Clean clone matched commit and tree. See evidence/recovery.md. Next is Task 15 for generalization, performance, previous-version checks, real comparison and acceptance. Hosted checks and owner acceptance remain pending. No migration.
+
 **0.11.0 Task 14 review corrections** — Fixed four recovery and stale-result findings on 6cd04e2. Expanded focused checks passed 96 Node and 31 Chromium. Finish aggregate browser checks and clean recovery verification before Task 15. See evidence/recovery.md.
 
 **0.11.0 Task 14 · December 23, 2026** — Generation recovery, saved-sheet inspection, electrical replay, exact Undo/Redo and archive tests implemented from c8bb08fd2a970c0fd381a7ab5fc9b4add84d5a1b. Focused Chromium 29/29. Finish aggregate verification and branch comparison. See evidence/recovery.md. Task 15 remains pending. App/spec/schema 0.11.0/0.1.0/1, no migration.

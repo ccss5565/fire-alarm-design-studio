@@ -1,5 +1,18 @@
 # Recovery and verification
 
+## December 23, 2026 · Task 14 locally verified
+
+The tested source is 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d (tree c6dc87cb388faa9373f6c8b8b96607d94857c682) on dev/0.11.0-incomplete. This follow-up updates records only. Application 0.11.0, source specification 0.1.0 and project schema 1 are unchanged. No migration. The owner confirmed public visibility. Draft PR #15 remains open and unmerged.
+
+Full npm run verify passed TypeScript, production build/assets, 1,090 Node checks and 142 Chromium scenarios with zero failures or skips. Focused recovery, generation and archive suites passed 96 Node and 31 Chromium checks. A clean GitHub clone matched both IDs and all 347 tracked files. See evidence/recovery.md.
+
+**Next work is Task 15** in docs/superpowers/plans/2026-12-20-one-floor-plan-automation.md. Check generalization, performance, previous-version behavior, owner-authorized E104/FA-5 comparison, exact-candidate hosted and recovery evidence and owner acceptance. Confirm the current remote first. Synthetic evidence does not enable real equipment. No release, installation, milestone completion or engineering approval.
+
+- Verified the source via GitHub's commit API, git fetch and git ls-remote. A fresh single-branch clone had no tracked or untracked changes. node scripts/check-recovery.mjs with the independently obtained commit and tree IDs checked the version, branch, tracking ref, index and Git objects. A clean npm ci --ignore-scripts installed 88 packages with zero reported vulnerabilities. TypeScript and the four recovery, repository, generation recovery and generation archive suites passed 16/16 in the clone. It remained clean.
+- The full run used Node 24.19.0 with STUDIO_BROWSER=chromium. Existing bundle-size, dynamic-import, PDF.js font and terminal-color warnings remain. The synthetic recovery cases stage the exact retained request in IndexedDB and use a disposable service for commit and readback. The comparison writer variation is simulated. The clean clone and disposable drills apply to development, with release review and separate office acceptance still pending.
+- Hosted jobs 51333204532 and 51333217733 were in progress at the last check. Recheck on the eventual Task 15 candidate. The documentation checkpoint changes CHANGELOG.md, HANDOFF.md, PROGRESS.md, TASKS.md, evidence/recovery.md, evidence/current.json and the generated STATUS.md only.
+
+
 ## December 23, 2026 · Task 14 review corrections
 
 Base 6cd04e2e46f65d3ecce6594183c1c54f68fd2027 (tree 38ea2df206d080b36bbe6a067a1d2321e20169ef), verified on dev/0.11.0-incomplete and draft PR #15. Same application/spec/schema 0.11.0/0.1.0/1, no migration. The initial aggregate passed 1,087 Node and 140 Chromium checks. Fresh review found four issues. A failed committed readback now stays locked, an interrupted draft can be exported and discarded, inactive discarded requests no longer keep the project dirty, and an autosaved worksheet change hides stale output while allowing Undo. Damaged results on unchanged inputs still block editing.

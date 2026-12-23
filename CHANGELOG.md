@@ -2,6 +2,10 @@
 
 ## 0.11.0 - In development - December 23, 2026
 
+- Verified Task 14 on 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d. Full local TypeScript, build, 1,090 Node and 142 Chromium checks passed with zero skips. A fresh clone matched GitHub and passed 16 recovery, repository and archive checks. Hosted verification and Task 15 acceptance remain open.
+
+## 0.11.0 - In development - December 23, 2026
+
 - Keep a successful generation locked if reading the committed revision fails. Resolve competing interrupted edits safely and stop discarded generation requests from keeping the editor dirty.
 - Keep Undo available after an electrical edit makes a saved sheet stale. Preserve the read-only diagnostic path for damaged results.
 - Normalize landmark decimals for reference comparisons without changing the saved scene or PDF. Check the installed PDF writer version. Confirmed 96 focused Node and 31 focused Chromium checks. Full browser rerun pending.
