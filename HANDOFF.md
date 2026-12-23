@@ -1,5 +1,13 @@
 # Resume 0.11.0 on dev/0.11.0-incomplete
 
+## December 23, 2026 · Task 15 page boundaries and browser verification
+
+Base 387643fd58855c77000a49df6bc3ab71d6605021 (tree 2bb7017442bdda786aeea8ede2b7d425ad068a7c) matched GitHub, draft PR #15 and all 358 index entries in a clean clone. The independent maintainer verified the clipping fix and identified Task 15 as next. No version change or migration. App/spec/schema remain 0.11.0/0.1.0/1.
+
+That clone passed 1,095 of 1,096 Node checks. The room preview must retain source lines that cross the page. Applying the boundary check to closed faces in shared/roomDetection.ts preserves legitimate crop input and blocks off-page rooms. All 67 focused tests passed. Windows run 51348686453 on dbf6dea also found a catalog-loading race. The equipment browser test now waits for the matching model to be attached. Two targeted repetitions passed. See evidence/plan-automation.md.
+
+**Continue Task 15.** Verify the latest push and aggregate results, then tackle partial clipping and bounded extraction. The independent reference index, verified equipment, dimension annotation handling and five owner acceptance steps remain outstanding. No merge or release.
+
 ## December 23, 2026 · Task 15 follow-up
 
 Base dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c, tree 43ee081e6611f0feadd409a6a9766d1ac0f17386. App/spec/schema 0.11.0/0.1.0/1, no migration. Fresh recovery matched GitHub and all 357 files. Its full run passed 1,095 Node tests and 143 of 144 browser tests. The sign-out proxy now drains before shutdown. The repeated sign-out check passed five times. Off-page PDF paths are rejected after resource checks. Thirty extraction and generalization tests passed. See evidence/plan-automation.md and evidence/recovery.md.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { extractVectorPage } from '../server/vectorPlanSource.ts'
+import { detectRooms } from '../shared/roomDetection.ts'
 import { buildGenerationCandidate } from '../shared/generation.ts'
 import { syntheticGenerationCandidateInput } from './fixtures/generation-acceptance.mjs'
 import { onePageVectorPdf } from './fixtures/vectorDocuments.mjs'
@@ -51,10 +52,10 @@ test('a page boundary cannot turn off-page geometry into a visible room', async 
   for (const clip of ['', '0 0 400 400 re W n']) {
     for (const rectangle of ['450 450 50 50 re S', '350 350 100 100 re S']) {
       const bytes = onePageVectorPdf({ widthPt: 400, heightPt: 400, operators: clip + '\n' + rectangle })
-      await assert.rejects(
-        extractVectorPage({ bytes, sourceId: crypto.randomUUID(), filename: 'outside.pdf', page: 1 }),
-        /outside the visible page/i,
-      )
+      const extraction = await extractVectorPage({
+        bytes, sourceId: crypto.randomUUID(), filename: 'outside.pdf', page: 1,
+      })
+      await assert.rejects(detectRooms(extraction), /outside the visible page/i)
     }
   }
 })

@@ -1,5 +1,7 @@
 # Build order and dependencies
 
+**0.11.0 Task 15 page boundary correction · December 23, 2026** — Base 387643f. Preserve crossing strokes for room previews, reject off-page closed rooms and await the model list. Focused 67 Node and two equipment browser runs passed. Full checks and real-plan acceptance are separate. See evidence/plan-automation.md.
+
 **0.11.0 Task 15 follow-up · December 23, 2026** — Recovered dbf6dea, blocked off-page contours, exercised the built worker with native inputs, and fixed browser fixture shutdown. Recheck full clean and hosted runs. Owner generation and five owner actions remain pending. See evidence/plan-automation.md.
 
 **0.11.0 Task 15 in progress · December 23, 2026** — From 9a4daa8. Check the bounded vector worker, routing, generalization, prior package and recovery. Partial clipping blocks owner extraction. A diagnostic also exceeded 2 MiB. The independent reference index and real equipment evidence remain outstanding. See evidence/plan-automation.md. No migration.

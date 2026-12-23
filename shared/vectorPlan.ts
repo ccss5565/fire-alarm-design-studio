@@ -700,14 +700,6 @@ export async function normalizeVectorPage(input: VectorNormalizationInput): Prom
   if (serializedBytes > limits.maxSerializedBytes) {
     throw new VectorPlanError(`Vector extraction serialized-byte limit exceeded. Required ${serializedBytes} bytes, maximum ${limits.maxSerializedBytes}.`)
   }
-  // The page boundary itself clips paths even without W/W*. Check after
-  // enforcing resource limits, before exposing any untrimmed contour as a wall.
-  for (const { sourceBounds: { min, max } } of paths) {
-    if (Number(min.x) < 0 || Number(min.y) < 0 ||
-        Number(max.x) > Number(source.widthPt) || Number(max.y) > Number(source.heightPt)) {
-      throw new VectorPlanError('Vector path extends outside the visible page. Supply a plan with paths inside the page bounds.')
-    }
-  }
   const unsigned = { ...base, serializedBytes }
   return { ...unsigned, digest: await contentDigest(unsigned) }
 }

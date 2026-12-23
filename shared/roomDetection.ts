@@ -1114,8 +1114,16 @@ export async function detectRooms(
     return { ...result, digest: await contentDigest(result) }
   }
 
+  // Preserve crossing strokes for clipped room previews. A closed face with
+  // an off-page vertex cannot be accepted as a fully visible room.
+  const pageWidth = decimalRational(extraction.source.widthPt)
+  const pageHeight = decimalRational(extraction.source.heightPt)
   const uniqueFaces = new Map<string, TraversedFace>()
   for (const face of boundedCandidates) {
+    if (face.points.some(p => compare(p.x, zero()) < 0 || compare(p.y, zero()) < 0 ||
+        compare(p.x, pageWidth) > 0 || compare(p.y, pageHeight) > 0)) {
+      throw new Error('Closed room contour extends outside the visible page. Supply a plan with complete room outlines.')
+    }
     if (selfCrossing(face.points)) {
       addFinding(findings, {
         code: 'room-ambiguous-partition',

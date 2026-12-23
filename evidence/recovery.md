@@ -1,5 +1,13 @@
 # Recovery and verification
 
+## December 23, 2026 · Task 15 page boundaries and browser verification
+
+Base 387643fd58855c77000a49df6bc3ab71d6605021 (tree 2bb7017442bdda786aeea8ede2b7d425ad068a7c) matched GitHub, draft PR #15 and all 358 index entries in a clean clone. The independent maintainer verified the clipping fix and identified Task 15 as next. No version change or migration. App/spec/schema remain 0.11.0/0.1.0/1.
+
+That clone passed 1,095 of 1,096 Node checks. The room preview must retain source lines that cross the page. Applying the boundary check to closed faces in shared/roomDetection.ts preserves legitimate crop input and blocks off-page rooms. All 67 focused tests passed. Windows run 51348686453 on dbf6dea also found a catalog-loading race. The equipment browser test now waits for the matching model to be attached. Two targeted repetitions passed. See evidence/plan-automation.md.
+
+**Continue Task 15.** Verify the latest push and aggregate results, then tackle partial clipping and bounded extraction. The independent reference index, verified equipment, dimension annotation handling and five owner acceptance steps remain outstanding. No merge or release.
+
 ## December 23, 2026 · Task 15 recovery review
 
 Fresh clone of dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c (tree 43ee081e6611f0feadd409a6a9766d1ac0f17386) matched independently retrieved GitHub IDs, git ls-remote and all 357 index entries. The working tree was clean including untracked files. scripts/check-recovery.mjs, both status commands, clean installation, TypeScript, build/assets and all 1,095 Node checks passed. The combined verification stopped at 143/144 Chromium. The sign-out fixture reported ECONNRESET. The new fixture waits for the signed-out screen and drains browser proxy handlers before stopping its service. The previous aggregate in the development worktree passed 1,094 Node and 144 Chromium checks before the last clipping correction.

@@ -410,6 +410,9 @@ async function chooseValidScope(page: Page, fixture: Fixture) {
 async function selectModel(page: Page, label: 'Panel model' | 'Appliance model', text: RegExp, revision?: number) {
   const select = page.getByLabel(label, { exact: true })
   const option = select.locator('option').filter({ hasText: text })
+  // Back to equipment remounts the select while its catalog is still loading.
+  // evaluateAll returns immediately even if no matching option has mounted.
+  await expect(option.first()).toBeAttached()
   const values = await option.evaluateAll((items) => items.map((item) => item.getAttribute('value')))
   if (revision === undefined && values.length === 1) {
     await select.selectOption(values[0]!)

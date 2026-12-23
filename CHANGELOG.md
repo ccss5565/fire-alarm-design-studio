@@ -2,6 +2,11 @@
 
 ## 0.11.0 - In development - December 23, 2026
 
+- Moved the page boundary check to closed room faces. Room previews retain crossing source strokes. Off-page rooms remain blocked.
+- Fixed an equipment test that read model options before the catalog loaded. The original model, revision and acceptance assertions remain in place.
+
+## 0.11.0 - In development - December 23, 2026
+
 - Rejected off-page and partially visible vector contours before room detection while retaining byte-limit error precedence. Added a repeatable responsiveness and oversize probe for the built worker.
 - Waited for signed-out UI and pending browser proxy requests before stopping the disposable test server. The isolated sign-out scenario passed five times after a recovery-clone connection reset. Full verification and owner acceptance are separate.
 

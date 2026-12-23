@@ -1,5 +1,11 @@
 # One-floor plan verification · 0.11.0
 
+## December 23, 2026 · Page boundary correction
+
+The 387643f clone reproduced a crop regression in tests/room-inference.test.mjs. Rejecting every path outside the page also rejected a legitimate crossing line. The correction tests exact closed-face vertices during room detection. All 67 extraction, generation, room inference and room detection checks passed. Local TypeScript, build/assets and all 1,096 Node tests passed with no skips. Windows run 51348686453 on dbf6dea failed at selectModel before any matching option had mounted. The test now waits for the actual option and passed two repetitions. See recovery.md for the checkpoint details.
+
+The production worker on 387643f handled the 3,500-path and 5,200-path probes in 434.8 ms and 462.1 ms respectively. The latter rejected excess bytes. Both processed real browser input with progress gaps under 162 ms. Both exact owner checks again rejected partial clipping. The earlier packaged application again refused save and import while preserving the stored revisions and original bytes.
+
 ## December 23, 2026 · Recovery and review corrections
 
 The clean clone of dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c matched GitHub. See recovery.md for the 143/144 Chromium result. Its cold extraction took 681.8 ms in Node and 170.1 ms in Chromium with a 69.2 ms maximum progress gap. The owner checks both stopped at unsupported partial clipping after 504.1 ms in Node and 842.1 ms in Chromium. Missing samples and deliberately mismatched bytes also failed as required.

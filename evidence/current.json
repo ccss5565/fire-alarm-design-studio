@@ -1,6 +1,6 @@
 {
-  "checkpoint": "dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c",
-  "tests": "Task 15 clone dbf6dea matched GitHub and all 357 files. Node 1,095 passed, Chromium 143/144 with a sign-out connection reset. Five repeated sign-out tests and 30 focused extraction/generalization checks passed after corrections. Verify the full suite and Windows checks on the latest commit. See evidence/plan-automation.md.",
+  "checkpoint": "387643fd58855c77000a49df6bc3ab71d6605021",
+  "tests": "Task 15 clone 387643f matched all 358 entries. Its room crop regression was corrected. Local TypeScript, build/assets and 1,096 Node checks passed. The affected equipment test passed twice. Confirm full Chromium and hosted checks for the latest commit. See evidence/plan-automation.md.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [

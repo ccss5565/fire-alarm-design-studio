@@ -12,7 +12,7 @@ Application 0.11.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [dbf6dea](https://github.com/ccss5565/fire-alarm-design-studio/commit/dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c). Newer work needs separate verification.
+Last confirmed remote checkpoint [387643f](https://github.com/ccss5565/fire-alarm-design-studio/commit/387643fd58855c77000a49df6bc3ab71d6605021). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
@@ -35,11 +35,13 @@ Last confirmed remote checkpoint [dbf6dea](https://github.com/ccss5565/fire-alar
 | [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Earlier or different build) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 | [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Earlier or different build) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 
-Task 15 clone dbf6dea matched GitHub and all 357 files. Node 1,095 passed, Chromium 143/144 with a sign-out connection reset. Five repeated sign-out tests and 30 focused extraction/generalization checks passed after corrections. Verify the full suite and Windows checks on the latest commit. See evidence/plan-automation.md.
+Task 15 clone 387643f matched all 358 entries. Its room crop regression was corrected. Local TypeScript, build/assets and 1,096 Node checks passed. The affected equipment test passed twice. Confirm full Chromium and hosted checks for the latest commit. See evidence/plan-automation.md.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
 ## Work queue
+
+**0.11.0 Task 15 page boundary correction · December 23, 2026** — Base 387643f. Preserve crossing strokes for room previews, reject off-page closed rooms and await the model list. Focused 67 Node and two equipment browser runs passed. Full checks and real-plan acceptance are separate. See evidence/plan-automation.md.
 
 **0.11.0 Task 15 follow-up · December 23, 2026** — Recovered dbf6dea, blocked off-page contours, exercised the built worker with native inputs, and fixed browser fixture shutdown. Recheck full clean and hosted runs. Owner generation and five owner actions remain pending. See evidence/plan-automation.md.
 
