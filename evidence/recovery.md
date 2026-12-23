@@ -1,5 +1,11 @@
 # Recovery and verification
 
+## December 23, 2026 · Task 15 recovery review
+
+Fresh clone of dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c (tree 43ee081e6611f0feadd409a6a9766d1ac0f17386) matched independently retrieved GitHub IDs, git ls-remote and all 357 index entries. The working tree was clean including untracked files. scripts/check-recovery.mjs, both status commands, clean installation, TypeScript, build/assets and all 1,095 Node checks passed. The combined verification stopped at 143/144 Chromium. The sign-out fixture reported ECONNRESET. The new fixture waits for the signed-out screen and drains browser proxy handlers before stopping its service. The previous aggregate in the development worktree passed 1,094 Node and 144 Chromium checks before the last clipping correction.
+
+Separate interrupted and disconnected drills passed including a normal push to a disposable reconnected origin. The fresh maintainer identified Task 15 and the clipping regression. Recheck the pushed head against GitHub and repeat the complete baseline on that tree.
+
 ## December 23, 2026 · Task 15 drills
 
 On the 9a4daa8 base, the three recovery tests passed. The interruption case rejected both untracked and staged work without discarding it. The disconnected case retained the local commit after a failed fetch, rejected stale IDs, reconnected to a disposable bare origin, checked ancestry and advanced that remote by ordinary push. A new fetch and commit/tree verification succeeded. The previous Windows package probe is in plan-automation.md. A fresh maintainer independently identified Task 15 as next and reproduced a hidden-geometry clipping issue. A focused regression and fail-closed correction followed.

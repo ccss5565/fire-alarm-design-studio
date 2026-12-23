@@ -1,6 +1,6 @@
 {
-  "checkpoint": "2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d",
-  "tests": "0.11.0 Task 14 source 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d passed local TypeScript, production build/assets, 1,090 Node checks and 142 Chromium scenarios with zero failures or skips. The GitHub recovery clone matched commit and tree and passed 16 checks. See evidence/recovery.md. Hosted verification for this source remains pending. Windows counts above refer to earlier sources.",
+  "checkpoint": "dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c",
+  "tests": "Task 15 clone dbf6dea matched GitHub and all 357 files. Node 1,095 passed, Chromium 143/144 with a sign-out connection reset. Five repeated sign-out tests and 30 focused extraction/generalization checks passed after corrections. Verify the full suite and Windows checks on the latest commit. See evidence/plan-automation.md.",
   "security": "High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.",
   "progress": {
     "10": [

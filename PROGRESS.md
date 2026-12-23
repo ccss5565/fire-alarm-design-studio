@@ -1,5 +1,11 @@
 # Milestones
 
+## December 23, 2026 · Task 15 follow-up
+
+Base dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c, tree 43ee081e6611f0feadd409a6a9766d1ac0f17386. App/spec/schema 0.11.0/0.1.0/1, no migration. Fresh recovery matched GitHub and all 357 files. Its full run passed 1,095 Node tests and 143 of 144 browser tests. The sign-out proxy now drains before shutdown. The repeated sign-out check passed five times. Off-page PDF paths are rejected after resource checks. Thirty extraction and generalization tests passed. See evidence/plan-automation.md and evidence/recovery.md.
+
+**Next work remains Task 15.** Confirm the latest exact branch and Windows checks, then resolve partial clipping, bounded source representation and dimension annotation review. The private index and independently reviewed equipment are still missing. Keep every owner action pending. Draft PR #15 remains unmerged.
+
 ## December 23, 2026 · Task 15 in progress
 
 Base 9a4daa84736fea6f6f8b7505d6e2c4cd5a5d5155 on dev/0.11.0-incomplete, draft PR #15. Application 0.11.0, source specification 0.1.0 and project schema 1 remain unchanged. No migration. The owner confirmed public visibility. Original plans, logo and owner output stay outside version control.

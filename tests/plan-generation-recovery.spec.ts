@@ -123,6 +123,7 @@ test('sign out clears this account’s retained generation from IndexedDB', asyn
   page.on('dialog', (dialog) => void dialog.accept())
   await page.getByRole('button', { name: 'My account' }).click()
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
   await expect.poll(retained).toBe(false)
   expect(g.writes).toHaveLength(0)
 })

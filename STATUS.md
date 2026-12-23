@@ -12,7 +12,7 @@ Application 0.11.0 · specification 0.1.0 · **Pre-production, release blocked**
 
 ## Last recorded evidence
 
-Last confirmed remote checkpoint [2c227fa](https://github.com/ccss5565/fire-alarm-design-studio/commit/2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d). Newer work needs separate verification.
+Last confirmed remote checkpoint [dbf6dea](https://github.com/ccss5565/fire-alarm-design-studio/commit/dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c). Newer work needs separate verification.
 
 | Windows run | Source | Finished (UTC) | Counted tests | Passed | Failed | Skipped | Not run |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
@@ -35,11 +35,13 @@ Last confirmed remote checkpoint [2c227fa](https://github.com/ccss5565/fire-alar
 | [Run 49200953233](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200953233) | 8c810ba (Earlier or different build) | 2026-12-14 02:53:04 | PR (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 | [Run 49200948583](https://github.com/ccss5565/fire-alarm-design-studio/actions/runs/49200948583) | 8c810ba (Earlier or different build) | 2026-12-14 02:52:43 | Push (50 Node, 21 Edge, 16 retention) | 87 | 0 | 0 | 0 |
 
-0.11.0 Task 14 source 2c227fa0ae35a0e0f4dd0c9bfe84a418eae5c25d passed local TypeScript, production build/assets, 1,090 Node checks and 142 Chromium scenarios with zero failures or skips. The GitHub recovery clone matched commit and tree and passed 16 checks. See evidence/recovery.md. Hosted verification for this source remains pending. Windows counts above refer to earlier sources.
+Task 15 clone dbf6dea matched GitHub and all 357 files. Node 1,095 passed, Chromium 143/144 with a sign-out connection reset. Five repeated sign-out tests and 30 focused extraction/generalization checks passed after corrections. Verify the full suite and Windows checks on the latest commit. See evidence/plan-automation.md.
 
 High and critical issue counts unknown. Scan date unavailable. No completed security assessment recorded.
 
 ## Work queue
+
+**0.11.0 Task 15 follow-up · December 23, 2026** — Recovered dbf6dea, blocked off-page contours, exercised the built worker with native inputs, and fixed browser fixture shutdown. Recheck full clean and hosted runs. Owner generation and five owner actions remain pending. See evidence/plan-automation.md.
 
 **0.11.0 Task 15 in progress · December 23, 2026** — From 9a4daa8. Check the bounded vector worker, routing, generalization, prior package and recovery. Partial clipping blocks owner extraction. A diagnostic also exceeded 2 MiB. The independent reference index and real equipment evidence remain outstanding. See evidence/plan-automation.md. No migration.
 

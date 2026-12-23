@@ -99,5 +99,22 @@ export declare function bedroomBathPlanExtraction(options?: {
   heightPt?: number
 }): Promise<import('../../shared/vectorPlan.ts').VectorExtraction>
 
-export function syntheticVectorDocument(): {bytes: Uint8Array;sourceId:string;filename:string;page:number}
-export function independentPlans(): {label:string;variants:{name:string;label:string;bytes:Uint8Array;left:number;top:number;right:number;bottom:number;panel:{x:number;y:number}}[]}[]
+export function syntheticVectorDocument(): {
+  bytes: Uint8Array
+  sourceId: string
+  filename: string
+  page: number
+}
+export function independentPlans(): {
+  label: string
+  variants: {
+    name: string
+    label: string
+    bytes: Uint8Array
+    left: number
+    top: number
+    right: number
+    bottom: number
+    panel: { x: number; y: number }
+  }[]
+}[]

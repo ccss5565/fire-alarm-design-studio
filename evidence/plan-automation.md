@@ -1,5 +1,13 @@
 # One-floor plan verification · 0.11.0
 
+## December 23, 2026 · Recovery and review corrections
+
+The clean clone of dbf6dea5638a6f33aafe2e9f9b8fb366e5bb329c matched GitHub. See recovery.md for the 143/144 Chromium result. Its cold extraction took 681.8 ms in Node and 170.1 ms in Chromium with a 69.2 ms maximum progress gap. The owner checks both stopped at unsupported partial clipping after 504.1 ms in Node and 842.1 ms in Chromium. Missing samples and deliberately mismatched bytes also failed as required.
+
+With the production build, node tests/worker-responsiveness.mjs exercises the emitted worker with Playwright mouse and keyboard input. In the first measurement on that clone the 3,500-path page took 577.6 ms with 19 trusted pointer and 19 keyboard events and a 206.1 ms maximum progress gap. A 5,200-path input stopped at the size limit in 613.1 ms with 20 of each event and a 204.8 ms maximum gap. A separate repeat on the development build passed both checks. These are individual observations.
+
+Further review reproduced an invisible room entirely beyond the PDF page. Fully off-page and partially clipped contours now fail before use. The first fix preempted the existing packed-path size diagnostic. Checking page bounds after the byte ceiling restored it. TypeScript and the focused 30 Node checks passed. The sign-out scenario passed five consecutive runs after the fixture cleanup correction. Verify the aggregate again on this follow-up.
+
 ## December 23, 2026 · Task 15 remains incomplete
 
 Work started from 9a4daa84736fea6f6f8b7505d6e2c4cd5a5d5155 (tree f994755e8cab079ef90767210552c03c54d3ce73) on dev/0.11.0-incomplete, draft PR #15. Source spec 0.1.0 and project schema 1 are unchanged. No migration. The clean local baseline with npm ci --ignore-scripts and STUDIO_BROWSER=chromium npm run verify passed TypeScript, production assets, 1,090 Node tests and 142 browser tests. Windows runs 51333961892 and 51333949737 failed on that base. The test build now observes wizard drafts in the same layout commit as the controls. Public code no longer broadcasts drafts to the window.
@@ -7,7 +15,7 @@ Work started from 9a4daa84736fea6f6f8b7505d6e2c4cd5a5d5155 (tree f994755e8cab079
 ## Public checks
 
 - Windows 10.0.26300 x64, Core i9-13900H, 32 GiB RAM, Node 24.19.0 and Chromium 160.0.8195.19. Cold here means first extraction in a fresh test process or newly created worker. Fixture construction and loading the browser harness precede the timer. Filesystem caches were not flushed.
-- A public 500-path, 150-text PDF took 193.4 ms in Node and 177.8 ms in a fresh browser worker in focused runs. Largest observed browser progress gap was 72.8 ms. The first smoke run handled 17 scripted clicks and 17 keyboard events. A separate production wizard upload verified a scale proposal using the shipped worker. These measurements cover extraction only. Long-running work still needs a 500 ms worst-case progress check.
+- A public 500-path, 150-text PDF took 193.4 ms in Node and 177.8 ms in a fresh browser worker in focused runs. Largest observed browser progress gap was 72.8 ms. The first smoke run handled 17 scripted clicks and 17 keyboard events. A separate production wizard upload verified a scale proposal using the shipped worker. These measurements cover extraction only. See the longer worker measurements above.
 - Gamma and Delta have 36 ft and 33 ft spans. Original, translated, 80% scale, 90-degree PDF rotation and label changes exercise scale, room decisions, device placement, route endpoints, length, IDs and synthetic electrical results. The first offset routes overlapped the panel border. A bend between facing anchors fixes the observed collision while keeping sheet/wall checks. Each PDF also produces a candidate between dimension extensions and the exterior wall. That candidate is skipped and the result retains room-review-unresolved. The zero-finding generalization target is outstanding.
 - The production source scan checks for reference sheet identifiers, the project title, branding, sample hashes and test imports. EOL provenance now records PDF page numbers instead of reference sheet labels. This changes the registry digest for new seeds. The symbol geometry is unchanged.
 

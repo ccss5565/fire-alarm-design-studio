@@ -9,7 +9,13 @@ export const test = base.extend<{ generation: Awaited<ReturnType<typeof setup>> 
     try {
       await use(await setup(page, (fn) => cleanups.push(fn)))
     } finally {
-      for (const cleanup of cleanups) await cleanup()
+      // A sign-out or navigation may still have a session request in flight.
+      // Drain the proxy before shutting down its disposable HTTP service.
+      try {
+        await page.unrouteAll({ behavior: 'wait' })
+      } finally {
+        for (const cleanup of cleanups) await cleanup()
+      }
     }
   },
 })

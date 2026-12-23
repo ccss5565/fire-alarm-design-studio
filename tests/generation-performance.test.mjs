@@ -47,6 +47,18 @@ test('partial and nonrectangular clips cannot turn invisible paths into detected
   }
 })
 
+test('a page boundary cannot turn off-page geometry into a visible room', async () => {
+  for (const clip of ['', '0 0 400 400 re W n']) {
+    for (const rectangle of ['450 450 50 50 re S', '350 350 100 100 re S']) {
+      const bytes = onePageVectorPdf({ widthPt: 400, heightPt: 400, operators: clip + '\n' + rectangle })
+      await assert.rejects(
+        extractVectorPage({ bytes, sourceId: crypto.randomUUID(), filename: 'outside.pdf', page: 1 }),
+        /outside the visible page/i,
+      )
+    }
+  }
+})
+
 test('production source contains no owner plan names, identifiers, hashes or test imports', async () => {
   const { assertProductionHasNoOwnerFixtures, loadOwnerSamples } = await import('./fixtures/ownerSamples.mjs')
   const files = ['src', 'server', 'shared', 'public'].flatMap((dir) =>

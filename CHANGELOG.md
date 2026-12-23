@@ -2,6 +2,11 @@
 
 ## 0.11.0 - In development - December 23, 2026
 
+- Rejected off-page and partially visible vector contours before room detection while retaining byte-limit error precedence. Added a repeatable responsiveness and oversize probe for the built worker.
+- Waited for signed-out UI and pending browser proxy requests before stopping the disposable test server. The isolated sign-out scenario passed five times after a recovery-clone connection reset. Full verification and owner acceptance are separate.
+
+## 0.11.0 - In development - December 23, 2026
+
 - Fixed PDF.js initialization in the production worker, added progress updates, accepted full-page clips and blocked unsupported partial clips and reported the exact extraction byte limit. Limited wizard draft observation to test builds.
 - Routed facing wall connections around symbol edges. Replaced reference sheet labels with PDF page numbers in EOL provenance and resealed the registry. Symbol geometry and model mappings are unchanged.
 - Added transformed public plan tests, owner-only checks, a previous-package probe and a recovery reconnection drill. Owner generation remains blocked. See evidence/plan-automation.md.
