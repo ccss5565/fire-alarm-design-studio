@@ -300,7 +300,7 @@ export const GENERATION_LIMITS = Object.freeze({
   requestBytes: 4 * 1024 * 1024,
   recordBytes: 20 * 1024 * 1024,
   intentBytes: 23 * 1024 * 1024,
-  recoveryBytes: 24 * 1024 * 1024,
+  recoveryBytes: 64 * 1024 * 1024,
 })
 export function assertGenerationSize(kind: keyof typeof GENERATION_LIMITS, value: unknown): void {
   let bytes: number
@@ -620,4 +620,110 @@ export async function verifyGenerationRecord(record: GenerationRecord): Promise<
     findings.push(integrityFinding('generation-integrity-unavailable', 'Saved generation evidence could not be canonically verified.'))
   }
   return findings
+}
+
+export type GenerationInspection = {
+  record: GenerationRecord
+  currentElectrical: GenerationElectricalResult | null
+  integrity: IntegrityFinding[]
+  replay: 'fresh-validation' | 'sealed-generation-evidence' | 'integrity-blocked'
+}
+
+async function bytesDigest(bytes: Uint8Array): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', bytes.slice())
+  return Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, '0')).join('')
+}
+
+export async function inspectCommittedGeneration(input: {
+  project: Project
+  generationId: string
+  catalogPackages?: CatalogPackage[]
+  readManual?: (attachmentId: string) => Promise<Uint8Array | null>
+}): Promise<GenerationInspection> {
+  const { project, generationId, catalogPackages = [], readManual } = input
+  const engineering = project.engineering as Engineering | undefined
+  const records = engineering?.generations?.filter(item => item.generationId === generationId)
+  if (records?.length !== 1) throw new Error('A unique committed generation is required.')
+  const record = records[0]
+  const integrity = await verifyGenerationRecord(record)
+  const { integrityFinding } = await import('./engineering.ts')
+  const blocked: GenerationInspection = { record, integrity, currentElectrical: null, replay: 'integrity-blocked' }
+  if (integrity.length) return blocked
+  const { request, equipment } = record
+  try {
+    const source = project.sources.find(item => item.id === request.source.sourceId)
+    const floor = project.floors.find(item => item.id === request.floorId)
+    if (!source || source.type !== 'pdf' || floor?.source !== source.id || floor.page !== request.source.page ||
+        await bytesDigest(Uint8Array.from(atob(source.base64), c => c.charCodeAt(0))) !== request.source.sha256) {
+      integrity.push(integrityFinding('generation-source-mismatch','The original plan bytes or floor page differ from the saved generation.'))
+    }
+    if (!equipment.panel || await contentDigest(equipment) !== equipment.digest ||
+        !record.decisionIds.every(id => engineering?.placementDecisions?.some(item => item.content.decisionId === id))) {
+      integrity.push(integrityFinding('generation-evidence-mismatch','The saved equipment or placement decisions are incomplete.'))
+      return blocked
+    }
+    const { evaluateGenerationElectrical } = await import('./generationElectrical.ts')
+    const currentElectrical = await evaluateGenerationElectrical({
+      project, floorId: request.floorId, routeEvidence: record.routes, routingFindings: [],
+      panel: equipment.panel, equipment, placements: record.placements,
+      detection: request.detection, review: request.review,
+    })
+    if (currentElectrical.findings.length || stableStructuralStringify(currentElectrical) !== stableStructuralStringify(record.electrical)) {
+      integrity.push(integrityFinding('generation-electrical-stale','The current electrical inputs or results differ from the saved generation.'))
+    }
+
+    // Resolve only the pinned revisions. Metadata alone cannot prove that the original manuals are available.
+    const pins = [equipment.panel.package, ...equipment.groups.map(group => group.package)]
+    const installed: CatalogPackage[] = []
+    let originals = true
+    const { catalogPackageSchema } = await import('./catalog.ts')
+    for (const pin of pins) {
+      if (installed.some(pkg => pkg.id === pin.packageId && pkg.revision === pin.revision)) continue
+      const matches = catalogPackages.filter(pkg => pkg.id === pin.packageId && pkg.revision === pin.revision)
+      if (!matches.length) continue
+      const pkg = catalogPackageSchema.parse(matches[0])
+      if (matches.length !== 1 || pkg.digest !== pin.digest || await contentDigest(pkg) !== pin.digest) {
+        integrity.push(integrityFinding('generation-catalog-mismatch','An installed catalog differs from its pinned revision.'))
+        return blocked
+      }
+      installed.push(pkg)
+      if (!pkg.sources.length) originals = false
+      for (const manual of pkg.sources) {
+        const bytes = manual.attachmentId && readManual ? await readManual(manual.attachmentId) : null
+        if (!bytes) originals = false
+        else if (bytes.length !== manual.byteCount || await bytesDigest(bytes) !== manual.originalSha256) {
+          integrity.push(integrityFinding('generation-manual-mismatch','An installed manual differs from the pinned original.'))
+        }
+      }
+    }
+    const complete = pins.every(pin => installed.some(pkg => pkg.id === pin.packageId && pkg.revision === pin.revision))
+    if (complete) {
+      const { resolveGenerationEquipment } = await import('./generationRequirements.ts')
+      const resolved = await resolveGenerationEquipment({ selection: request.equipmentSelection, packages: installed })
+      if (stableStructuralStringify(resolved) !== stableStructuralStringify(equipment)) {
+        integrity.push(integrityFinding('generation-equipment-mismatch','Installed evidence does not reproduce the saved equipment.'))
+      }
+    }
+    if (integrity.length) return blocked
+    return { record, currentElectrical, integrity, replay: complete && originals ? 'fresh-validation' : 'sealed-generation-evidence' }
+  } catch {
+    integrity.push(integrityFinding('generation-inspection-failed','The saved plan evidence could not be checked. Preserve the project for diagnosis.'))
+    return blocked
+  }
+}
+
+export async function compareGenerationPdf(record: GenerationRecord,
+  writer?: (scene: SheetScene, template: CompanyTemplate, at: string) => Promise<{
+    bytes: Uint8Array; sceneDigest: string; pdfLibVersion: string; generatorVersion: string
+  }>) {
+  if ((await verifyGenerationRecord(record)).length) throw new Error('Cannot compare a damaged generation.')
+  const write = writer ?? (await import('./vectorPdf.ts')).writeVectorPdf
+  const pdf = await write(structuredClone(record.scene), structuredClone(record.request.template), record.generatedAt)
+  const sha256 = await bytesDigest(pdf.bytes)
+  return {
+    sha256, pdfLibVersion: pdf.pdfLibVersion, generatorVersion: pdf.generatorVersion,
+    bytesMatch: sha256 === record.output.sha256,
+    sceneMatches: pdf.sceneDigest === record.scene.digest,
+    libraryChanged: pdf.pdfLibVersion !== record.output.pdfLibVersion,
+  }
 }

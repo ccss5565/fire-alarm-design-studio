@@ -14,7 +14,7 @@ const requiredText = (maximum: number) => z.string().trim().min(1).max(maximum)
 // Mirrors Object.keys(symbols) in design.ts. This module cannot import design.ts
 // at runtime (design.ts imports surveySchema from here); a Node contract test
 // pins this vocabulary against symbols so drift fails loudly.
-export const surveyKinds = ['S', 'H', 'F', 'HS', 'V', 'P'] as const
+export const surveyKinds = ['S', 'H', 'F', 'HS', 'V', 'P', 'M'] as const
 export type SurveyKind = (typeof surveyKinds)[number]
 
 export const surveyConfidenceSchema = z.enum(['verified', 'inferred'])

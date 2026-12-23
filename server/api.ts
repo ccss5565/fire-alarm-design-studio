@@ -19,6 +19,7 @@ import { buildProjectUpgrade, comparePackageRevisions } from '../shared/upgrades
 import { CatalogError, openCatalog, type CatalogStore } from './catalog.ts'
 import { handleCatalog, sendCatalogError, type CatalogRateLimits } from './catalogApi.ts'
 import {
+  projectEqual,
   validateEngineeringTransition,
   validateEquipmentAcceptance,
   validatePlacementAcceptance,
@@ -722,7 +723,7 @@ FROM projects p WHERE revision=(SELECT MAX(revision) FROM projects WHERE id=p.id
         let replacementSelections: string[] = []
         try {
           const historicalRestore = !upgrade && !placement && !equipment && !placementEquipment && !generation && !survey && baseRow &&
-            (canonicalize(baseProject?.engineering ?? null) !== canonicalize(project.engineering ?? null) ||
+            (!projectEqual(baseProject?.engineering ?? null, project.engineering ?? null) ||
               canonicalize(baseProject?.survey ?? null) !== canonicalize(project.survey ?? null)) &&
             exactHistoricalRestore(id, revision, project)
           await verifyRoomConfirmations(baseProject, project, actor.id, historicalRestore)

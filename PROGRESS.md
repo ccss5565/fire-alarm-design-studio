@@ -1,5 +1,13 @@
 # Milestones
 
+## December 23, 2026 · Task 14 recovery and reopen checkpoint
+
+On dev/0.11.0-incomplete from verified c8bb08fd2a970c0fd381a7ab5fc9b4add84d5a1b (tree bd0b9ce0cbee4b533fcfcbfc86fc09a8cdf7e755). App 0.11.0, spec 0.1.0, schema 1, no migration. The owner confirmed public GitHub visibility for this work. Keep draft PR #15 open and unmerged.
+
+Generation recovery now checks the exact committed revision before adoption. The editor provides explicit reconciliation, retry and discard, saved sheet inspection, sealed replay and diagnosis. Server history comparison accepts fractional values without relaxing exact restoration. Archive production code is unchanged. See evidence/recovery.md for files, failures and checks.
+
+Focused Chromium passed 29/29. The aggregate run passed 1,087 Node checks and is still running browser verification. Next, check aggregate results and final recovery regressions, then record the final branch and tree comparison. Task 15 remains pending. No release, owner acceptance, professional approval or real equipment enablement.
+
 ## December 22, 2026 · 0.11.0 Task 13 strict atomic generation locally verified
 
 Completed Task 13 on `dev/0.11.0-incomplete` above verified clean local/remote base `501c5bbeff90789ef79bef7b81674a322d4cec85` (tree `8ea7d19e732210f2e2ba66325395bc8091d6562e`). Application/source specification/project schema remain `0.11.0` / `0.1.0` / `1`; no migration. Tasks 1–12 remain review-clean and the approved specification/plan is unchanged.

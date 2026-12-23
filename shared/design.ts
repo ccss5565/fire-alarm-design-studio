@@ -183,7 +183,7 @@ const projectRecord = (engineering: z.ZodType) => z
   )
   .refine((p) => p.floors.every((floor) => floor.routes.every((route) =>
     route.kind === 'Room' || route.geometryConfirmation === undefined)))
-export const projectSchema = projectRecord(engineeringSchema)
+export const projectSchema = projectRecord(z.lazy(() => engineeringSchema))
 // Stored rows may contain damaged evidence. Preserve it for diagnosis and export
 // while the normal write schema above remains strict.
 export const storedProjectSchema = projectRecord(z.unknown())

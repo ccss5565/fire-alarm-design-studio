@@ -109,6 +109,9 @@ function parseRecord(value: unknown, accountId: string, projectId: string): Wiza
       typeof record.serialized !== 'string') {
     throw new Error('Retained recovery ownership does not match this account and project.')
   }
+  if (new Blob([record.serialized]).size > MAX_SERIALIZED_BYTES) {
+    throw new Error('Retained wizard recovery exceeds the 64 MiB recovery limit.')
+  }
   return record as WizardRecoveryRecord
 }
 

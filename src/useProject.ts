@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { type Snapshot, type Project, projectSchema } from '../shared/design.ts'
 import { useEditorLease } from './useEditorLease.ts'
-import { LeaseLost, save } from './ui.tsx'
+import { useGenerationInspection } from './CommittedGeneration.tsx'
+import { api, LeaseLost, save } from './ui.tsx'
 import type { PackageComparison } from '../shared/upgrades.ts'
 import type { PlacementProposal } from '../shared/placement.ts'
 import type { PlacementAcceptanceIntent } from '../shared/placementDecisions.ts'
@@ -25,6 +26,9 @@ export type WizardRecoveryState = 'loading' | 'ready' | 'unavailable'
 export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, accountId: string) {
   const [project, set] = useState(snapshot.project)
   const [stored, setStored] = useState(snapshot.project)
+  const inspection = useGenerationInspection(stored)
+  const [recovering, setRecovering] = useState(false)
+  const [, refreshRecovery] = useState(0)
   const [wizardRecoveryState, setWizardRecoveryState] = useState<WizardRecoveryState>('loading')
   const wizard = useRef<WizardAcceptanceController | null>(null)
   const recoveryWriter = useRef<WizardRecoveryWriter | null>(null)
@@ -65,9 +69,10 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
   const [future, setFuture] = useState<Project[]>([])
   const lease = useEditorLease(snapshot.project.id, snapshot.revision)
   const [pending, offer] = useState(snapshot.interrupted)
-  const recoveryReady = wizardRecoveryState === 'ready'
+  const recoveryReady = wizardRecoveryState === 'ready' && !inspection?.blocked
+  const recovery = wizardAcceptance.generationRecovery
   const wizardRetained = wizardAcceptance.hasRecovery
-  const readOnly = lease.access !== 'editing' || !!pending || wizardPhase !== 'idle' || !recoveryReady
+  const readOnly = recovering || !!recovery || lease.access !== 'editing' || !!pending || wizardPhase !== 'idle' || !recoveryReady
   useEffect(() => {
     let active = true
     async function restore() {
@@ -109,7 +114,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
   }, [snapshot.project.id, accountId])
   const sequence = useRef(0)
   async function resolveDraft(apply: boolean) {
-    if (!pending || !recoveryReady || !lease.canEdit()) return
+    if (!pending || !recoveryReady || wizardAcceptance.locked || recovery || !lease.canEdit()) return
     if (apply) {
       if (pending.revision !== rev) return
       setPast([project])
@@ -180,11 +185,12 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     }
   }, [project, rev, changed, error, saving, readOnly])
   function edit(next: Project) {
+    if (readOnly) return false
     if (upgradeFailed) {
       alert('The upgrade was not saved. Undo it before editing or staging a fresh comparison.')
       return false
     }
-    if (atomicSave || atomic.current || wizardAcceptance.locked || !recoveryReady || pending || !lease.canEdit()) return false
+    if (readOnly || atomicSave || atomic.current || wizardAcceptance.locked || !recoveryReady || pending || !lease.canEdit()) return false
     if (!projectSchema.safeParse(next).success) {
       alert('Invalid change. Check names, coordinates and project limits.')
       return false
@@ -195,7 +201,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     return true
   }
   function undo() {
-    if (atomicSave || atomic.current || wizardAcceptance.locked || !recoveryReady || !lease.canEdit() || !past.length) return
+    if (readOnly || atomicSave || atomic.current || wizardAcceptance.locked || !recoveryReady || !lease.canEdit() || !past.length) return
     setUpgradeFailed(false)
     setError('')
     setFuture([project, ...future])
@@ -203,7 +209,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     setPast(past.slice(0, -1))
   }
   function redo() {
-    if (atomicSave || atomic.current || wizardAcceptance.locked || !recoveryReady || upgradeFailed || !lease.canEdit() || !future.length) return
+    if (readOnly || atomicSave || atomic.current || wizardAcceptance.locked || !recoveryReady || upgradeFailed || !lease.canEdit() || !future.length) return
     setPast([...past, project])
     set(future[0])
     setFuture(future.slice(1))
@@ -233,7 +239,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
   ): Promise<boolean> {
     if (!recoveryReady) throw new Error('Wizard recovery is not ready. Preserve this window and do not reload.')
     try {
-      return await wizardAcceptance.accept(next, intent, {
+      const accepted = await wizardAcceptance.accept(next, intent, {
         before: project,
         revision: rev,
         clean: !changed,
@@ -256,13 +262,52 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
         load: loadCommittedAcceptance,
         save: (candidate, command, revision) => save(candidate, revision, lease.editor, command),
       })
+      if (intent.kind === 'generation' && accepted) {
+        if (!await finishWizardRecoveryBeforeClose(wizardAcceptance.dismiss(intent.acceptanceId))) return false
+        setError('')
+        refreshRecovery(value => value + 1)
+      }
+      return accepted
     } catch (cause) {
       if (cause instanceof LeaseLost) lease.lost()
       throw cause
     }
   }
+  async function recoverGeneration(discard = false) {
+    if (!recovery || recovering || !recoveryReady || wizardPhase === 'pending') return false
+    setRecovering(true)
+    try {
+      if (discard) {
+        const cleared = await finishWizardRecoveryBeforeClose(wizardAcceptance.discard(recovery.intent.acceptanceId))
+        if (cleared) setError('')
+        return cleared
+      }
+      // After a restart the open project can already be the committed revision.
+      // Restore its actual prior snapshot for Undo without applying generation again.
+      let previous: Snapshot | undefined
+      if (rev === recovery.intent.baseRevision + 1) {
+        const base = await api('/' + project.id + '/' + recovery.intent.baseRevision)
+        if (base.revision !== recovery.intent.baseRevision || base.project.id !== project.id) {
+          throw new Error('The original generation revision could not be verified.')
+        }
+        previous = { ...base, project: projectSchema.parse(base.project) }
+      }
+      const accepted = await acceptWizard(recovery.next, recovery.intent)
+      if (accepted && previous) {
+        setPast([previous.project])
+        setFuture([])
+      }
+      return accepted
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not reconcile the saved plan.')
+      return false
+    } finally {
+      setRecovering(false)
+    }
+  }
+
   async function acceptUpgrade(next: Project, comparison: PackageComparison) {
-    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
+    if (readOnly || !recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw Error('Save the current project and resolve editing access before accepting an upgrade.')
     }
     if (comparison.projectRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -307,7 +352,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     proposal: PlacementProposal,
     intent: PlacementAcceptanceIntent,
   ): Promise<boolean> {
-    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
+    if (readOnly || !recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before accepting placement.')
     }
     if (proposal.baseRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -344,7 +389,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     onAccepted?: (snapshot: Snapshot) => void,
   ): Promise<boolean> {
     if ('acceptanceId' in intent) return acceptWizard(next, intent, onAccepted)
-    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
+    if (readOnly || !recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before applying equipment.')
     }
     if (intent.baseRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -383,7 +428,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     return acceptWizard(next, intent, onAccepted)
   }
   async function saveGenerationSetup(next: Project, revision: number): Promise<Snapshot> {
-    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current ||
+    if (readOnly || !recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current ||
         wizardAcceptance.locked || upgradeFailed || revision !== rev) {
       throw new Error('Save the current project and resolve editing access before saving plan setup.')
     }
@@ -424,7 +469,7 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
     next: Project,
     intent: import('../shared/survey.ts').SurveyIntent,
   ): Promise<boolean> {
-    if (!recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
+    if (readOnly || !recoveryReady || pending || !lease.canEdit() || changed || saving || blocked.current || wizardAcceptance.locked || upgradeFailed) {
       throw new Error('Save the current project and resolve editing access before saving survey evidence.')
     }
     if (intent.baseRevision !== rev || !projectSchema.safeParse(next).success) {
@@ -457,6 +502,8 @@ export function useProject(snapshot: Snapshot, dirty: (value: boolean) => void, 
   }
   return {
     project,
+    inspection: changed ? undefined : inspection,
+    recovery, recoverGeneration, recovering,
     edit,
     undo,
     redo,

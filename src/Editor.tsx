@@ -75,6 +75,7 @@ import { Sheet, type CoverageLayer, type Layers, type Tool } from './Sheet.tsx'
 import { Modal, download } from './ui.tsx'
 import { PlacementRationale } from './Placement.tsx'
 import { EquipmentWizard } from './EquipmentWizard.tsx'
+import { CommittedGeneration } from './CommittedGeneration.tsx'
 import { PlanGenerationWizard } from './PlanGenerationWizard.tsx'
 import { commitPlanGeneration } from './planGenerationActions.ts'
 
@@ -851,6 +852,23 @@ export function Editor({ snapshot, advanced, coverage, actor, role, dirty, setWi
           <span>Export</span>
         </button>
       </nav>
+      {store.inspection && <CommittedGeneration project={p} inspection={store.inspection} />}
+      {store.wizardRecoveryState === 'unavailable' && <div role="alert" className="accessNotice">
+        {store.error || 'Reload recovery unavailable. Preserve this window and export a backup.'}
+      </div>}
+      {store.recovery && store.wizardRecoveryState === 'ready' && <div className="accessNotice" role="status">
+        <span><strong>Plan generation · </strong>{store.wizardPhase === 'pending' || store.recovering
+          ? 'Waiting for confirmation…' : store.wizardPhase === 'outcome-unknown'
+            ? 'Outcome unknown. Check the saved request before editing.' : 'Retained request: ' + store.recovery.status.state}
+          {store.error && ' ' + store.error}
+        </span>
+        <button className="box" disabled={store.recovering || store.wizardPhase === 'pending' || access !== 'editing'}
+          onClick={async () => { if (await store.recoverGeneration()) show('') }}>
+          {store.wizardPhase === 'idle' ? 'Retry identical generation' : 'Check generation status'}
+        </button>
+        {store.wizardPhase === 'idle' && <button className="box" disabled={store.recovering}
+          onClick={async () => { if (await store.recoverGeneration(true)) show('') }}>Discard generation draft</button>}
+      </div>}
       {!!engineering?.historicalWorksheetIds?.length && (
         <div className="accessNotice" role={replayFailed ? 'alert' : 'status'}>
           <Info />

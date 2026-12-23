@@ -5,7 +5,7 @@ import {
   type AcceptanceStatus,
 } from '../shared/acceptance.ts'
 import { projectSchema, type Project, type Snapshot } from '../shared/design.ts'
-import { canonicalize } from '../shared/canonical.ts'
+import { stableStructuralStringify, structuralDigest } from '../shared/planGeneration.ts'
 import type { WizardEquipmentIntent } from '../shared/equipment.ts'
 import type { PlacementEquipmentIntent } from '../shared/placementEquipment.ts'
 import { assertGenerationSize, type GenerationIntent } from '../shared/generation.ts'
@@ -116,7 +116,7 @@ export function decideAcceptanceRecovery(input: {
     retained.kind === candidate.kind && retained.intentDigest === candidate.intentDigest
   if (!identical) {
     if (input.discarded && retained.acceptanceId !== candidate.acceptanceId &&
-        (status.state === 'rejected' || status.state === 'retryable')) {
+        (status.state === 'rejected' || status.state === 'retryable' || (retained.kind === 'generation' && status.state === 'absent'))) {
       return 'allow-new-draft'
     }
     return 'block-integrity'
@@ -318,6 +318,12 @@ export class WizardAcceptanceController {
     return this.phase !== 'idle'
   }
 
+  get generationRecovery() {
+    const item = this.retained
+    if (!item || item.intent.kind !== 'generation' || item.discarded) return undefined
+    return { next: item.next, intent: item.intent, status: item.status, installed: !!this.installed }
+  }
+
   get canDismiss(): boolean {
     return !this.locked
   }
@@ -376,7 +382,8 @@ export class WizardAcceptanceController {
 
   discard(acceptanceId: string): boolean {
     if (this.locked || !this.retained || this.retained.intent.acceptanceId !== acceptanceId) return false
-    if (this.retained.status.state !== 'rejected' && this.retained.status.state !== 'retryable') return false
+    if (this.retained.status.state !== 'rejected' && this.retained.status.state !== 'retryable' &&
+        !(this.retained.intent.kind === 'generation' && this.retained.status.state === 'absent')) return false
     this.retained.discarded = true
     this.queueRecovery()
     return true
@@ -427,7 +434,8 @@ export class WizardAcceptanceController {
       throw new Error('Retained installed acceptance identity or committed revision is inconsistent.')
     }
     const controller = new WizardAcceptanceController(phaseChanged, recoveryChanged)
-    controller.phase = record.installed || record.retained.status.state === 'committed'
+    controller.phase = record.installed || record.retained.status.state === 'committed' ||
+      (intent.kind === 'generation' && record.phase === 'pending')
       ? 'outcome-unknown'
       : record.phase
     controller.retained = {
@@ -559,6 +567,13 @@ export class WizardAcceptanceController {
         throw new Error('This wizard candidate is invalid. Restage it from the saved project.')
       }
 
+      if (attempt.intent.kind === 'generation') {
+        const { generationIntentSchema } = await import('../shared/generationAcceptance.ts')
+        if (!(await generationIntentSchema.safeParseAsync(attempt.intent)).success ||
+            await structuralDigest(attempt.next) !== attempt.intent.candidateStructuralDigest) {
+          throw new AcceptanceIntegrityError('Generation candidate and retained evidence do not match.')
+        }
+      }
       const digest = await attempt.digest
       const candidate: AcceptanceRecoveryIdentity = {
         acceptanceId: attempt.intent.acceptanceId,
@@ -610,7 +625,16 @@ export class WizardAcceptanceController {
       }
       // The retained candidate and intent must be transaction-complete before
       // any authoritative reconciliation, installation fast path, or save.
+      if (retained.intent.kind === 'generation' && retainLock) this.queueRecovery()
       await this.flushRecovery(context.onError)
+
+      const checkGeneration = async (snapshot: Snapshot) => {
+        if (retained.intent.kind === 'generation' &&
+            (snapshot.revision !== retained.intent.baseRevision + 1 ||
+             await structuralDigest(snapshot.project) !== retained.intent.candidateStructuralDigest)) {
+          throw new AcceptanceIntegrityError('The committed generation does not match the retained candidate.')
+        }
+      }
 
       if (this.installed && this.installed.acceptanceId === retained.intent.acceptanceId &&
           this.installed.kind === retained.intent.kind && this.installed.digest === retained.digest) {
@@ -668,8 +692,9 @@ export class WizardAcceptanceController {
             snapshot.project.id !== context.before.id) {
           throw new Error('Committed acceptance snapshot revision or project does not match the ledger.')
         }
+        await checkGeneration(snapshot)
         if (context.revision === status.revision) {
-          if (canonicalize(context.before) !== canonicalize(snapshot.project)) {
+          if (stableStructuralStringify(context.before) !== stableStructuralStringify(snapshot.project)) {
             throw new Error('The current revision does not exactly match the committed acceptance snapshot.')
           }
           this.installed = {
@@ -719,12 +744,15 @@ export class WizardAcceptanceController {
       if (!Number.isSafeInteger(result.revision) || !result.updated) {
         throw new Error('Wizard acceptance returned no committed revision.')
       }
-      const snapshot = parseAcceptanceSnapshot({
-        project: result.project ?? retained.next,
-        revision: result.revision,
-        updated: result.updated,
-      })
-      if (snapshot.project.id !== context.before.id) {
+      const snapshot = parseAcceptanceSnapshot(
+        retained.intent.kind === 'generation' && !result.project
+          ? await transport.load(context.before.id, retained.intent.acceptanceId, {
+              state: 'committed', revision: result.revision!, updated: result.updated,
+            })
+          : { project: result.project ?? retained.next, revision: result.revision, updated: result.updated },
+      )
+      await checkGeneration(snapshot)
+      if (snapshot.project.id !== context.before.id || snapshot.revision !== result.revision || snapshot.updated !== result.updated) {
         throw new Error('Wizard acceptance returned a snapshot for a different project.')
       }
       context.onSuccess(snapshot)

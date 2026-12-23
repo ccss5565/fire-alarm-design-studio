@@ -1,5 +1,21 @@
 # Recovery and verification
 
+## December 23, 2026 · Task 14 recovery and reopen checkpoint
+
+On dev/0.11.0-incomplete from verified c8bb08fd2a970c0fd381a7ab5fc9b4add84d5a1b (tree bd0b9ce0cbee4b533fcfcbfc86fc09a8cdf7e755). App 0.11.0, spec 0.1.0, schema 1, no migration. The owner confirmed public GitHub visibility for this work. Keep draft PR #15 open and unmerged.
+
+Generation recovery now checks the exact committed revision before adoption. The editor provides explicit reconciliation, retry and discard, saved sheet inspection, sealed replay and diagnosis. Server history comparison accepts fractional values without relaxing exact restoration. Archive production code is unchanged. See evidence/recovery.md for files, failures and checks.
+
+Focused Chromium passed 29/29. The aggregate run passed 1,087 Node checks and is still running browser verification. Next, check aggregate results and final recovery regressions, then record the final branch and tree comparison. Task 15 remains pending. No release, owner acceptance, professional approval or real equipment enablement.
+
+### Tests and changes
+
+- Baseline npm ci --ignore-scripts installed 88 packages with no reported vulnerabilities. Baseline npm run verify passed TypeScript/build, then failed 3 of 1,074 Node checks. Two suites hit engineeringSchema initialization and surveyKinds omitted M. Deferred the schema lookup in shared/design.ts and mirrored the existing module symbol in shared/survey.ts. All three affected suites passed on retry.
+- New tests initially failed on missing inspection, integer-only canonicalization on restart, and HTTP 500 during Undo. Fixed exact history comparison in server/api.ts. Added sealed inspection, current electrical evaluation and explicit PDF comparison in shared/generation.ts. Updated src/acceptanceRecovery.ts, src/wizardRecoveryStore.ts, src/useProject.ts and src/Editor.tsx and added src/CommittedGeneration.tsx. IndexedDB recovery stays bounded at 64 MiB independently of the API limit.
+- Shared the test service setup from tests/generation-server.test.mjs through tests/fixtures/generation-server.mjs and its declarations. Added tests/generation-{recovery,archives}.test.mjs, tests/generationBrowser.ts and tests/plan-generation-{offline,recovery}.spec.ts. Initial six-suite run passed 93/93. A subsequent added same-ID/new-ID and successful response test passed in a 3/3 generation recovery rerun.
+- Chromium initially exposed an IndexedDB abort after the first query. Reconciliation now waits for transaction completion. The synthetic plan has a skipped room, so direct download remains blocked there. Verified the embedded original via .fads export and byte comparison, plus the existing eligible sheet download scenario. The offline test cuts catalog access only. Changed library output is simulated. Tests use disposable synthetic data. Production still requires exact equipment evidence.
+
+
 ## 0.10.0 M7 Task 13 fresh-maintainer identification · December 20, 2026
 
 - Fresh-maintainer agent-28 independently inspected `dev/0.10.0-incomplete` at clean local/remote commit `820e65ac63ed0ebc1ed08ca3c0a4b97451a9f581`, tree `3bcdcaeec782415ba18833da906c7044c71254f5`, parent `fd27405168461f31627aefaf868a24b0fad3baba`. It confirmed Task 13 incomplete and identified an unchanged rerun of failed push run `50603216880`, followed by recording the outcome and fresh-maintainer review, as the next action.
